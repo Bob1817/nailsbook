@@ -13,7 +13,7 @@ vm.runInNewContext(source, {
 });
 const instance = { ...page, data: { ...page.data }, setData(patch) { Object.assign(this.data, patch); } };
 (async () => {
-  assert(Array.isArray(instance.data.work.comments));
+  assert.equal(instance.data.work.comments, undefined);
   assert(Array.isArray(instance.data.work.imageUrls));
   assert.equal(instance.data.sharePath, '');
   instance.onLoad({});

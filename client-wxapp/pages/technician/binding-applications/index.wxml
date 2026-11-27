@@ -30,3 +30,13 @@
     </view>
   </view>
 </view>
+
+<quota-limit-sheet
+  show="{{quotaSheetShow}}"
+  resource="{{quotaSheetResource}}"
+  limit="{{quotaSheetLimit}}"
+  used="{{quotaSheetUsed}}"
+  current-plan-name="{{quotaSheetPlanName}}"
+  message="{{quotaSheetMessage}}"
+  bind:close="closeQuotaSheet"
+/>

@@ -15,6 +15,7 @@ Page({
     services: [],
     serviceQuantities: {},
     draftServiceQuantities: {},
+    servicePriceOverrides: {},
     temporaryFee: { name: '', price: '' },
     selectedServices: [],
     servicePickerCount: 0,
@@ -69,14 +70,21 @@ Page({
           _pickerCategory: ({ basic_care: '基础服务', color_style: '美甲设计', extension_reinforcement: '进阶服务', removal: '基础服务', surcharge_home: '上门服务费', surcharge_night: '晚间服务费', surcharge_holiday: '假日服务费' })[item.category] || '美甲服务'
         }));
       this.setData({ services, serviceType, canChooseServiceType, loading: false });
+      this._loaded = true;
       if (options.quoteId) {
         const quote = await api.technician.bookingQuotes.detail(Number(options.quoteId));
         const serviceQuantities = {};
+        const servicePriceOverrides = {};
         quote.lines.filter(item => item.lineType === 'service').forEach(item => {
-          serviceQuantities[item.servicePublicIdSnapshot] = item.quantity;
+          const sid = String(item.servicePublicIdSnapshot);
+          serviceQuantities[sid] = 1;
+          if (item.unitPriceFen != null) {
+            servicePriceOverrides[sid] = money(item.unitPriceFen);
+          }
         });
         this.setData({
           serviceQuantities,
+          servicePriceOverrides,
           otherFees: quote.lines.filter(item => item.lineType !== 'service').map(item => ({ name: item.nameSnapshot, price: money(item.subtotalFen) })),
           requirement: quote.requirement || '',
           serviceType: quote.serviceType || serviceType
@@ -93,6 +101,26 @@ Page({
     } catch (err) {
       this.setData({ loading: false });
       wx.showToast({ title: err.message || '服务加载失败', icon: 'none' });
+    }
+  },
+
+  async onShow() {
+    if (!this._loaded) return;
+    try {
+      const serviceResult = await api.technician.services.list();
+      const services = (serviceResult.list || serviceResult.data || serviceResult || [])
+        .filter(item => item.isActive !== false && item.isBookable !== false && item.price !== null && item.price !== undefined)
+        .map(item => ({
+          ...item,
+          _priceText: Number(item.price || 0).toFixed(2),
+          _pickerPriceText: String(Number(item.price || 0)),
+          _pickerCategory: ({ basic_care: '基础服务', color_style: '美甲设计', extension_reinforcement: '进阶服务', removal: '基础服务', surcharge_home: '上门服务费', surcharge_night: '晚间服务费', surcharge_holiday: '假日服务费' })[item.category] || '美甲服务'
+        }));
+      this.setData({ services });
+      this.syncSelectedServices();
+      this.recalculate(false);
+    } catch {
+      // 容错静默
     }
   },
 
@@ -138,68 +166,98 @@ Page({
     this.updateServicePickerSummary();
   },
   closeServicePicker() { this.setData({ showServicePicker: false }); },
-  changeDraftServiceQuantity(e) {
+  goToServiceSettings() {
+    this.setData({ showServicePicker: false });
+    wx.navigateTo({
+      url: '/pages/technician/services/index?action=create'
+    });
+  },
+  toggleDraftService(e) {
     const id = String(e.currentTarget.dataset.id);
-    const delta = Number(e.currentTarget.dataset.delta || 0);
     const draft = { ...this.data.draftServiceQuantities };
-    const quantity = Math.max(0, Math.min(99, Number(draft[id] || 0) + delta));
-    if (quantity) draft[id] = quantity;
-    else delete draft[id];
+    if (draft[id]) delete draft[id];
+    else draft[id] = 1;
     this.setData({ draftServiceQuantities: draft });
     this.updateServicePickerSummary();
+  },
+  getEffectiveServicePriceFen(item) {
+    const override = this.data.servicePriceOverrides && this.data.servicePriceOverrides[String(item.id)];
+    if (override !== undefined && override !== '') {
+      const parsed = Number(override);
+      if (Number.isFinite(parsed) && parsed >= 0) return Math.round(parsed * 100);
+    }
+    return servicePriceFen(item);
   },
   updateServicePickerSummary() {
     let count = 0;
     let totalFen = 0;
     let duration = 0;
     this.data.services.forEach(item => {
-      const quantity = Number(this.data.draftServiceQuantities[String(item.id)] || 0);
-      count += quantity;
-      totalFen += servicePriceFen(item) * quantity;
-      duration += Number(item.durationMinutes || 0) * quantity;
+      if (!this.data.draftServiceQuantities[String(item.id)]) return;
+      count += 1;
+      totalFen += this.getEffectiveServicePriceFen(item);
+      duration += Number(item.durationMinutes || 0);
     });
     this.setData({ servicePickerCount: count, servicePickerTotalText: money(totalFen), servicePickerDurationText: formatDuration(duration) });
   },
   confirmServicePicker() {
     if (!this.data.servicePickerCount) return;
     const serviceQuantities = { ...this.data.draftServiceQuantities };
-    this.setData({ serviceQuantities, showServicePicker: false });
+    const servicePriceOverrides = { ...this.data.servicePriceOverrides };
+    this.data.services.forEach(item => {
+      const id = String(item.id);
+      if (serviceQuantities[id]) {
+        if (servicePriceOverrides[id] === undefined) {
+          servicePriceOverrides[id] = money(servicePriceFen(item));
+        }
+      } else {
+        delete servicePriceOverrides[id];
+      }
+    });
+    this.setData({ serviceQuantities, servicePriceOverrides, showServicePicker: false });
     this.syncSelectedServices();
     this.recalculate();
   },
-  changeSelectedServiceQuantity(e) {
+  onServicePriceInput(e) {
     const id = String(e.currentTarget.dataset.id);
-    const delta = Number(e.currentTarget.dataset.delta || 0);
-    const serviceQuantities = { ...this.data.serviceQuantities };
-    const current = Number(serviceQuantities[id] || 0);
-    if (delta < 0 && current === 1) {
-      wx.showModal({
-        title: '移除服务项目',
-        content: '确定从本次报价中去掉该服务吗？',
-        confirmText: '移除',
-        success: result => {
-          if (!result.confirm) return;
-          const next = { ...this.data.serviceQuantities };
-          delete next[id];
-          this.setData({ serviceQuantities: next });
-          this.syncSelectedServices();
-          this.recalculate();
-        }
-      });
-      return;
-    }
-    serviceQuantities[id] = Math.min(99, current + delta);
-    this.setData({ serviceQuantities });
+    const value = e.detail.value;
+    const servicePriceOverrides = { ...this.data.servicePriceOverrides, [id]: value };
+    this.setData({ servicePriceOverrides });
+    this.recalculate(false);
+  },
+  onServicePriceBlur(e) {
+    const id = String(e.currentTarget.dataset.id);
+    const raw = (this.data.servicePriceOverrides && this.data.servicePriceOverrides[id]) || '';
+    const parsed = Number(raw);
+    const item = this.data.services.find(s => String(s.id) === id);
+    const formatted = Number.isFinite(parsed) && parsed >= 0 && raw !== ''
+      ? parsed.toFixed(2)
+      : (item ? money(servicePriceFen(item)) : '0.00');
+    const servicePriceOverrides = { ...this.data.servicePriceOverrides, [id]: formatted };
+    this.setData({ servicePriceOverrides });
+    this.syncSelectedServices();
+    this.recalculate(false);
+  },
+  removeSelectedService(e) {
+    const id = String(e.currentTarget.dataset.id);
+    const next = { ...this.data.serviceQuantities };
+    delete next[id];
+    const nextOverrides = { ...this.data.servicePriceOverrides };
+    delete nextOverrides[id];
+    this.setData({ serviceQuantities: next, servicePriceOverrides: nextOverrides });
     this.syncSelectedServices();
     this.recalculate();
   },
   syncSelectedServices() {
     const selectedServices = this.data.services
       .map(item => {
-        const quantity = Number(this.data.serviceQuantities[String(item.id)] || 0);
-        if (!quantity) return null;
-        const subtotalFen = servicePriceFen(item) * quantity;
-        return { ...item, quantity, _subtotalText: money(subtotalFen) };
+        const id = String(item.id);
+        if (!this.data.serviceQuantities[id]) return null;
+        const subtotalFen = this.getEffectiveServicePriceFen(item);
+        const priceValue = (this.data.servicePriceOverrides && this.data.servicePriceOverrides[id] !== undefined)
+          ? this.data.servicePriceOverrides[id]
+          : money(subtotalFen);
+        return { ...item, quantity: 1, _priceInput: priceValue, _subtotalText: money(subtotalFen) };
       })
       .filter(Boolean);
     this.setData({ selectedServices });
@@ -239,10 +297,9 @@ Page({
     let duration = 0;
     const quoteLines = [];
     this.data.services.forEach(item => {
-      const quantity = Number(this.data.serviceQuantities[String(item.id)] || 0);
-      if (!quantity) return;
-      const subtotalFen = servicePriceFen(item) * quantity;
-      const lineDuration = Number(item.durationMinutes || 0) * quantity;
+      if (!this.data.serviceQuantities[String(item.id)]) return;
+      const subtotalFen = this.getEffectiveServicePriceFen(item);
+      const lineDuration = Number(item.durationMinutes || 0);
       calculatedFen += subtotalFen;
       duration += lineDuration;
       quoteLines.push({
@@ -250,7 +307,7 @@ Page({
         name: item.name,
         subtotalText: money(subtotalFen),
         duration: lineDuration,
-        quantity
+        quantity: 1
       });
     });
     // 临时收费项目仅在点击【添加】后进入服务项目列表
@@ -287,9 +344,13 @@ Page({
       return wx.showToast({ title: '请先点击【添加】加入临时收费项目', icon: 'none' });
     }
     const serviceLines = this.data.services
-      .map(item => ({ item, quantity: Number(this.data.serviceQuantities[String(item.id)] || 0) }))
-      .filter(entry => entry.quantity > 0)
-      .map(entry => ({ lineType: 'service', servicePublicId: entry.item.id, quantity: entry.quantity }));
+      .filter(item => Boolean(this.data.serviceQuantities[String(item.id)]))
+      .map(item => ({
+        lineType: 'service',
+        servicePublicId: item.id,
+        quantity: 1,
+        unitPriceFen: this.getEffectiveServicePriceFen(item)
+      }));
     const feeLines = this.data.displayFees
       .filter(item => item.name.trim() && Number(item.price || 0) > 0)
       .map(item => ({

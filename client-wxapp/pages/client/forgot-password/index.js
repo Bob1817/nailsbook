@@ -62,6 +62,8 @@ Page({
         newPassword: this.data.newPassword
       });
       wx.hideLoading();
+      wx.removeStorageSync('client_default_password');
+      wx.removeStorageSync('client_password_setup_token');
       wx.showModal({
         title: '重置成功',
         content: '密码已重置，请使用新密码登录',

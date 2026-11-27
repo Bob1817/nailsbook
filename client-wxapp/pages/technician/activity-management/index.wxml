@@ -1,0 +1,100 @@
+<nav-bar title="活动管理" showBack/>
+<view class="page-container">
+  <!-- 顶部 Tab 栏 -->
+  <view class="tab-bar">
+    <scroll-view scroll-x class="tab-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="tab-inner">
+        <view
+          wx:for="{{tabs}}"
+          wx:key="key"
+          class="tab-item {{currentTab === item.key ? 'tab-item-active' : ''}}"
+          bindtap="onTabChange"
+          data-tab="{{item.key}}"
+        >
+          <text class="tab-label">{{item.label}}</text>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 活动列表内容区 -->
+  <scroll-view scroll-y class="activity-scroll" enhanced show-scrollbar="{{false}}">
+    <!-- 加载中 -->
+    <view wx:if="{{loading}}" class="skeleton-list">
+      <view wx:for="{{[1,2,3]}}" wx:key="*this" class="skeleton-card"></view>
+    </view>
+
+    <!-- 加载失败 -->
+    <view wx:elif="{{loadFailed}}" class="state-empty">
+      <text class="empty-title">活动列表加载失败</text>
+      <button class="retry-btn booking-action" bindtap="loadData">重试</button>
+    </view>
+
+    <!-- 列表数据 -->
+    <block wx:elif="{{list.length > 0}}">
+      <view class="activity-list">
+        <view wx:for="{{list}}" wx:key="id" class="activity-card" bindtap="editActivity" data-id="{{item.id}}">
+          <view class="card-main-row">
+            <image class="cover-thumb" src="{{item.coverUrl}}" mode="aspectFill" lazy-load/>
+            <view class="card-info">
+              <view class="title-row">
+                <text class="activity-title">{{item.title}}</text>
+                <view class="status-tag {{item.statusClass}}">
+                  <text class="status-tag-text">{{item.statusLabel}}</text>
+                </view>
+              </view>
+              <view class="validity-row">
+                <image class="calendar-icon" src="/static/icons/calendar.svg" mode="aspectFit"/>
+                <text class="validity-text">{{item.validityText}}</text>
+              </view>
+              <view class="view-count-row">
+                <text class="view-count-text">浏览 {{item.viewCount || 0}} 次</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 卡片底部设置与操作栏 -->
+          <view class="card-bottom-row" catchtap="noop">
+            <view class="hero-toggle-wrap">
+              <text class="hero-toggle-label">推荐到首页 Hero</text>
+              <switch
+                checked="{{item.recommendToHero}}"
+                bindchange="toggleHero"
+                data-id="{{item.id}}"
+                color="#111111"
+                disabled="{{item.displayStatus === 'ended' || item.displayStatus === 'offline'}}"
+              />
+            </view>
+            <view class="actions-group">
+              <view class="action-btn-copy booking-action" catchtap="copyActivity" data-id="{{item.id}}">
+                <text>复制再发</text>
+              </view>
+              <view wx:if="{{item.displayStatus !== 'offline'}}" class="action-btn-del booking-action" catchtap="deleteActivity" data-id="{{item.id}}">
+                <text>下线</text>
+              </view>
+              <view class="action-btn-edit booking-action" catchtap="editActivity" data-id="{{item.id}}">
+                <text>编辑</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 空状态 -->
+    <view wx:else class="state-empty">
+      <image class="empty-icon" src="/static/icons/share.svg" mode="aspectFit"/>
+      <text class="empty-title">暂无活动记录</text>
+      <text class="empty-desc">创建专属营销活动，在首页 Hero 大图与客户消息中展示</text>
+    </view>
+
+    <view class="bottom-safe-space"></view>
+  </scroll-view>
+
+  <!-- 底部吸底操作栏 -->
+  <view class="bottom-bar">
+    <button class="create-btn booking-action" bindtap="createActivity">
+      <text class="create-btn-text">+ 创建新活动</text>
+    </button>
+  </view>
+</view>

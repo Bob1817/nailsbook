@@ -46,6 +46,14 @@ const cases = [
     requiresInputHeight: false,
   },
   {
+    name: '美甲师申请试用',
+    wxml: 'pages/technician/apply/index.wxml',
+    wxss: 'pages/technician/apply/index.wxss',
+    requiredControls: 1,
+    inputRule: '.input-row {',
+    requiresInputHeight: false,
+  },
+  {
     name: '设置密码',
     wxml: 'pages/setup-password/index.wxml',
     wxss: 'pages/setup-password/index.wxss',

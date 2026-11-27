@@ -195,22 +195,34 @@ api.technician.orders.complete = async (id, data) => { completeCalls.push({ id, 
   assert.strictEqual(grant.customerOrders[grant.selectedOrderIndex - 1].id, 12, '应预选本次完成的订单');
   assert.ok(grant.selectedOrderText.includes('猫眼'), '关联预约文案应显示所选订单');
 
-  // 基础服务数量应同步累加原价与时长，综合报价差额应区分优惠/其他
-  workPage.incrementService({ currentTarget: { dataset: { id: 'basic' } } });
-  workPage.incrementService({ currentTarget: { dataset: { id: 'basic' } } });
-  assert.deepStrictEqual(workPage.data.selectedServiceIds, ['basic', 'basic'], '同一基础服务应允许多份累加');
-  assert.strictEqual(workPage.data.serviceSubtotalFen, 17600, '服务原价应按单价 × 数量累加');
-  assert.strictEqual(workPage.data.totalDurationMinutes, 120, '预计时长应按基础时长 × 数量累加');
-  workPage.data.standardPrice = '128';
+  // 选中的基础服务支持组合且不可重复，支持自定义单价与原价差额计算
+  workPage.openServicePicker();
+  workPage.toggleDraftService({ currentTarget: { dataset: { id: 'basic' } } });
+  workPage.confirmServicePicker();
+  assert.deepStrictEqual(workPage.data.selectedServiceIds, ['basic'], '基础服务选中且不重复');
+  assert.strictEqual(workPage.data.serviceSubtotalFen, 8800, '默认采用服务管理原价');
+  assert.strictEqual(workPage.data.totalDurationMinutes, 60, '预计时长按基础服务时长');
+  workPage.onServicePriceInput({ currentTarget: { dataset: { id: 'basic' } }, detail: { value: '100' } });
+  assert.strictEqual(workPage.data.serviceSubtotalFen, 10000, '支持自定义服务价格并实时重算');
+  workPage.data.standardPrice = '80';
   workPage.recalculatePricing();
   assert.strictEqual(workPage.data.priceDifferenceType, 'discount', '综合报价低于原价应显示优惠');
-  assert.strictEqual(workPage.data.priceDifferenceFen, 4800, '优惠应为原价与综合报价差额');
-  workPage.data.standardPrice = '200';
+  assert.strictEqual(workPage.data.priceDifferenceFen, 2000, '优惠应为原价与综合报价差额');
+  workPage.data.standardPrice = '120';
   workPage.recalculatePricing();
   assert.strictEqual(workPage.data.priceDifferenceType, 'surcharge', '综合报价高于原价应显示其他');
-  assert.strictEqual(workPage.data.priceDifferenceFen, 2400, '其他应为综合报价与原价差额');
-  workPage.decrementService({ currentTarget: { dataset: { id: 'basic' } } });
-  assert.strictEqual(workPage.data.selectedServiceIds.length, 1, '减少服务应仅扣减一份数量');
+  assert.strictEqual(workPage.data.priceDifferenceFen, 2000, '其他应为综合报价与原价差额');
+
+  // 输入过程可删除到小数点和删空，失焦后才恢复填充系统累计原价
+  workPage.onPriceAdjustInput({ detail: { value: '686.' } });
+  assert.strictEqual(workPage.data.standardPrice, '686.', '输入中删除到小数点不应被强制覆盖');
+  workPage.onPriceAdjustInput({ detail: { value: '' } });
+  assert.strictEqual(workPage.data.standardPrice, '', '输入中可完全删除到空');
+  workPage.onPriceAdjustBlur({ detail: { value: '' } });
+  assert.strictEqual(workPage.data.standardPrice, '100.00', '为空时失焦应恢复填充系统累计原价并保留两位小数');
+  workPage.onPriceAdjustInput({ detail: { value: '99' } });
+  workPage.onPriceAdjustBlur({ detail: { value: '99' } });
+  assert.strictEqual(workPage.data.standardPrice, '99.00', '有输入内容失焦后应规整为两位小数');
 
   // buildGrants 提交载荷应携带该订单
   workPage.data.title = '小美猫眼';

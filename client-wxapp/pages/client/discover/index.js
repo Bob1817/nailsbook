@@ -1,8 +1,9 @@
 var api = require('../../../services/api');
 var { normalizeWork } = require('../../../utils/normalize-work');
+var { BUILTIN_SCENES, matchesSceneCategory } = require('../../../utils/work-scenes');
 var { getLayout, buildColumns } = require('../utils/waterfall');
 
-var CATEGORIES = ['全部', '法式', '渐变', '日系', 'ins风', '简约', '可爱', '水晶', '炫彩'];
+var CATEGORIES = ['全部'].concat(BUILTIN_SCENES);
 var PAGE_SIZE = 10;
 
 function isClientLoggedIn() {
@@ -76,20 +77,25 @@ Page({
   },
 
   onLoad: function () {
+    this.syncNavBarHeight();
+    this.updateLayout();
+    this.loadWorks();
+  },
+
+  syncNavBarHeight: function () {
     // 计算导航栏高度，供 discover-head sticky top 使用
     try {
-      var si = wx.getSystemInfoSync();
+      var si = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
       var mb = wx.getMenuButtonBoundingClientRect();
       var navH = mb.top + mb.height + (mb.top - si.statusBarHeight);
       this.setData({ navBarHeight: navH });
     } catch (e) {
       // 保持默认 88px
     }
-    this.updateLayout();
-    this.loadWorks();
   },
 
   onResize: function () {
+    this.syncNavBarHeight();
     this.updateLayout();
     this.applyFilter();
   },
@@ -169,6 +175,7 @@ Page({
             id: String(boundTechSnapshot.id || boundTechSnapshot.technicianId || workTechId),
             name: boundTechSnapshot.name || w.technicianName || '',
             avatarUrl: boundTechSnapshot.avatarUrl || w.technicianAvatarUrl || '',
+            invitationCode: boundTechSnapshot.invitationCode || w.invitationCode || '',
             city: boundTechSnapshot.city || '',
             experienceYears: Number(boundTechSnapshot.experienceYears || 0) || 0,
             specialtiesText: boundTechSnapshot.specialtiesText || '',
@@ -223,12 +230,10 @@ Page({
     var all = this.data.works;
 
     var filtered = all.filter(function (w) {
-      var categoryMatched = cat === '全部' || w.tags.some(function (t) {
-        return t.indexOf(cat) !== -1 || cat.indexOf(t) !== -1;
-      });
+      var categoryMatched = matchesSceneCategory(w, cat);
       if (!categoryMatched) return false;
       if (!keyword) return true;
-      var searchable = [w.title, w.technicianName].concat(w.tags).join(' ').toLowerCase();
+      var searchable = [w.title, w.technicianName, w.suitableScene, w.outfitSuggestion].concat(w.tags || []).join(' ').toLowerCase();
       return searchable.indexOf(keyword) !== -1;
     });
 

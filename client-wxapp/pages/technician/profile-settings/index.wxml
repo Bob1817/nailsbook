@@ -10,7 +10,7 @@
   </view>
   <view class="section-heading"><text class="section-title">基本信息</text><text class="section-note">用于客户识别你</text></view>
   <view class="form-card">
-    <view class="field"><text class="label">姓名</text><input class="input form-input" value="{{name}}" bindinput="onNameInput" placeholder="请输入姓名" placeholder-class="ph" confirm-type="done" cursor-spacing="24"/></view>
+    <view class="field"><text class="label">姓名</text><input class="input form-input" value="{{name}}" bindinput="onNameInput" placeholder="请输入姓名" placeholder-class="ph" maxlength="20" confirm-type="done" cursor-spacing="24" aria-label="姓名"/></view>
     <view class="field"><text class="label">所在城市</text><picker mode="region" value="{{cityRegion}}" bindchange="onCityChange"><view class="picker-row form-input"><text class="picker-val {{cityDisplay ? '' : 'ph'}}">{{cityDisplay || '请选择城市'}}</text><view class="picker-chevron"></view></view></picker></view>
     <view class="field"><view class="field-label-row"><text class="label">服务区域</text><text class="label-badge">预约范围</text></view><picker mode="region" value="{{serviceAreaRegion}}" bindchange="onServiceAreaChange"><view class="picker-row"><text class="picker-val {{serviceAreaDisplay ? '' : 'ph'}}">{{serviceAreaDisplay || '请选择服务区域'}}</text><view class="picker-chevron"></view></view></picker><text class="field-hint">客户预约时将根据此区域匹配服务范围</text></view>
     <view class="field field-textarea"><view class="field-label-row"><text class="label">个人简介</text><text class="field-count">{{bio.length}}/200</text></view><textarea class="form-textarea textarea" value="{{bio}}" bindinput="onBioInput" placeholder="介绍你的经验、风格和服务理念" placeholder-class="ph" maxlength="200" adjust-position cursor-spacing="120" confirm-type="done"/></view>
@@ -23,7 +23,7 @@
         <text class="label">微信号防骚扰保护</text>
         <text class="field-hint">开启后仅已登录客户可查看完整微信号，避免游客骚扰</text>
       </view>
-      <switch class="form-switch" checked="{{protectWechat}}" bindchange="onProtectWechatChange" color="#111111"/>
+      <nb-switch checked="{{protectWechat}}" bindchange="onProtectWechatChange" label="保护微信号"/>
     </view>
     <view class="field">
       <text class="label">个人微信二维码</text>

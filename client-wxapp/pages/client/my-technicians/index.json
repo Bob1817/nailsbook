@@ -5,6 +5,7 @@
     "tab-bar": "/components/tab-bar/index",
     "nav-bar": "/components/nav-bar/index",
     "form-field": "/components/form-field/index",
-    "action-button": "/components/action-button/index"
+    "action-button": "/components/action-button/index",
+    "artist-info-card": "/components/artist-info-card/index"
   }
 }

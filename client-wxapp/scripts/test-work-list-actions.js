@@ -13,7 +13,7 @@ const technicianWxml = fs.readFileSync(technicianBase + '.wxml', 'utf8');
 const technicianCss = fs.readFileSync(technicianBase + '.wxss', 'utf8');
 assert(technicianWxml.includes('bind:actiontap="showActions"'), '美甲师作品卡必须提供右上角统一操作入口');
 assert(!technicianWxml.includes('work-quick-actions'), '作品卡下方不应重复堆叠快捷操作');
-assert(technicianWxml.includes('bindinput="onKeywordInput"') && technicianWxml.includes('categoryFilters') && technicianWxml.includes('statusFilters'), '美甲师作品库必须支持搜索、分类和状态筛选');
+assert(technicianWxml.includes('bindinput="onKeywordInput"') && technicianWxml.includes('categoryFilters') && technicianWxml.includes('chooseStatusFilter'), '美甲师作品库必须支持搜索、分类和状态筛选');
 assert(technicianWxml.includes('<work-card') && technicianWxml.includes('manageable'), '作品管理列表应使用紧凑管理卡片');
 assert(technicianCss.includes("@import '../../../styles/booking-actions.wxss'"));
 
@@ -26,11 +26,17 @@ const technicianWaterfallPath = path.join(__dirname, '../pages/technician/utils/
 assert.equal(fs.readFileSync(clientWaterfallPath, 'utf8'), fs.readFileSync(technicianWaterfallPath, 'utf8'), '双端瀑布流算法必须一致');
 const waterfall = require(clientWaterfallPath);
 const works = Array.from({ length: 12 }, (_, id) => ({ id, coverWidth: 600, coverHeight: id % 2 ? 800 : 450 }));
-for (const width of [320, 430, 768]) {
+for (const [width, expectedCols] of [[320, 2], [375, 2], [430, 2], [520, 2], [674, 3], [710, 3], [768, 4], [1024, 5]]) {
   const layout = waterfall.getLayout({ windowWidth: width });
   const columns = waterfall.buildColumns(works, layout);
+  assert.equal(layout.columns, expectedCols, `宽度 ${width}px 应展示 ${expectedCols} 列`);
   assert.equal(columns.length, layout.columns);
   assert(layout.columnWidth > 0);
+  if (layout.columns > 2) {
+    assert(layout.columnWidth >= layout.minCardWidth, `宽屏多列时单卡宽度不得低于最低宽度 ${layout.minCardWidth}px`);
+  }
+  const filledWidth = layout.columns * layout.columnWidth + (layout.columns - 1) * layout.gap;
+  assert(Math.abs(filledWidth - layout.availableWidth) < 0.01, `宽度 ${width}px 未达下一倍数时应均摊填满剩余空白`);
   assert.deepEqual(columns.flatMap((column) => column.items).map((work) => work.id).sort((a, b) => a - b), works.map((work) => work.id), '移动分包后不得丢失或重复作品');
 }
 console.log('双端作品分类浏览、分包隔离及美甲师分享主推操作检查通过');

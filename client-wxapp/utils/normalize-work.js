@@ -1,4 +1,5 @@
 const { buildThumbnail } = require('./cdn-image');
+const { parseScenes, formatDurationText } = require('./work-scenes');
 
 /**
  * normalizeWork(raw, technician, options)
@@ -34,10 +35,15 @@ function normalizeWork(raw, technician, options) {
     if (hasTechParam && technician[field] != null) return technician[field];
     if (rawTech[field] != null) return rawTech[field];
     flatField = flatField || field;
-    return raw[flatField] != null ? raw[flatField] : undefined;
+    if (raw[flatField] != null) return raw[flatField];
+    if ((field === 'id' || field === 'technicianId' || flatField === 'technicianId') && raw.techId != null) {
+      return raw.techId;
+    }
+    return undefined;
   }
 
-  const fallbackId = String(pickTech('id', 'technicianId') || pickTech('technicianId') || '');
+  const fallbackId = String(pickTech('id', 'technicianId') || pickTech('technicianId') || raw.techId || '');
+  const fallbackInvite = pickTech('invitationCode', 'invitationCode') || raw.invitationCode || '';
   const fallbackName = pickTech('name', 'technicianName') || '';
   const fallbackAvatar = pickTech('avatarUrl', 'technicianAvatarUrl') || '';
   const fallbackCity = pickTech('city', 'technicianCity') || '';
@@ -90,6 +96,10 @@ function normalizeWork(raw, technician, options) {
   const priceFen = Number(raw.standardPriceFen || raw.serviceSubtotalFen || raw.priceCents || 0);
   const normalizedPrice = priceFen > 0 ? priceFen / 100 : Number(raw.price || 0);
 
+  const totalDurationMinutes = Number(raw.totalDurationMinutes || 0);
+  const scenes = parseScenes(raw.suitableScene);
+  const outfitSuggestion = String(raw.outfitSuggestion || '').trim();
+
   return {
     id: raw.id,
     title: raw.title || '美甲作品',
@@ -101,14 +111,18 @@ function normalizeWork(raw, technician, options) {
     imageUrls: imageUrls,
     tags: tags,
     tagsText: tags.join(' · '),
+    suitableScene: raw.suitableScene || '',
+    scenes: scenes,
+    outfitSuggestion: outfitSuggestion,
     styleText: firstTag || '美甲设计',
     duration: duration,
+    durationText: formatDurationText(totalDurationMinutes),
     dateStr: raw.dateStr || raw.createdAt || '',
     price: normalizedPrice,
     priceText: raw.priceText || (normalizedPrice > 0 ? '¥' + normalizedPrice : ''),
     serviceSubtotalFen: Number(raw.serviceSubtotalFen || 0),
     standardPriceFen: raw.standardPriceFen == null ? null : Number(raw.standardPriceFen),
-    totalDurationMinutes: Number(raw.totalDurationMinutes || 0),
+    totalDurationMinutes: totalDurationMinutes,
     likeCount: Number(raw.likeCount || 0),
     favoriteCount: Number(raw.favoriteCount || 0),
     commentCount: Number(raw.commentCount || 0),
@@ -152,6 +166,7 @@ function normalizeWork(raw, technician, options) {
       id: mergedTech.id,
       name: mergedTech.name,
       avatarUrl: mergedTech.avatarUrl,
+      invitationCode: fallbackInvite,
       city: mergedTech.city,
       cityText: mergedTech.cityText,
       experienceYears: mergedTech.experienceYears,
@@ -162,6 +177,7 @@ function normalizeWork(raw, technician, options) {
 
     // —— 美甲师信息：扁平字段（work-card 通用组件用）——
     technicianId: mergedTech.id,
+    invitationCode: fallbackInvite,
     technicianName: mergedTech.name,
     technicianAvatarUrl: mergedTech.avatarUrl,
     technicianAvatarThumbUrl: buildThumbnail(mergedTech.avatarUrl, 'avatar'),
@@ -216,10 +232,18 @@ function normalizeWorkDetail(raw) {
     (raw._count && (raw._count.sourceOrders || raw._count.completedOrders)) ||
     0
   );
+  const totalDurationMinutes = Number(raw.totalDurationMinutes || 0);
+  const scenes = parseScenes(raw.suitableScene);
+  const outfitSuggestion = String(raw.outfitSuggestion || '').trim();
   const doneCountText = completedBookingsCount > 0 ? `${completedBookingsCount}人做过` : '';
   return {
     ...raw,
     tags,
+    suitableScene: raw.suitableScene || '',
+    scenes,
+    outfitSuggestion,
+    totalDurationMinutes,
+    durationText: formatDurationText(totalDurationMinutes),
     serviceSubtotalFen,
     standardPriceFen: standardPriceFen || null,
     completedBookingsCount,

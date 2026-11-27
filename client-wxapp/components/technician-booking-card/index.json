@@ -1,6 +1,8 @@
 {
   "component": true,
+  "externalClasses": ["custom-class"],
   "usingComponents": {
-    "booking-confirm": "/components/booking-confirm/index"
+    "booking-confirm": "/components/booking-confirm/index",
+    "booking-quote-sheet": "/components/booking-quote-sheet/index"
   }
 }

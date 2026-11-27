@@ -1,15 +1,18 @@
 <nav-bar title="问题反馈" showBack />
 <scroll-view scroll-y class="page" enhanced show-scrollbar="{{false}}">
-  <secondary-page-header title="反馈记录" subtitle="问题进度与平台回复会保留在这里" metaText="{{list.length}} 条" />
-  <view class="section-title">我的反馈</view>
+  <secondary-page-header title="咨询与反馈记录" subtitle="在线客服问询、问题反馈与平台回复都会保留在这里" metaText="{{list.length}} 条" />
+  <view class="section-title">我的记录</view>
   <view wx:if="{{loading}}" class="state">正在加载…</view>
   <view wx:elif="{{loadError}}" class="state"><text>暂时无法加载反馈记录</text><button class="retry booking-action" bindtap="load">重新加载</button></view>
-  <view wx:elif="{{!list.length}}" class="empty"><text class="empty-title">还没有反馈记录</text><text class="empty-sub">遇到问题或有建议，可点击右下角新增反馈</text><view class="empty-action"><action-button label="新增反馈" block="{{false}}" bind:tap="openCreate" /></view></view>
+  <view wx:elif="{{!list.length}}" class="empty"><text class="empty-title">还没有反馈记录</text><text class="empty-sub">遇到问题或有建议，可点击右下角新增反馈并上传截图</text><view class="empty-action"><action-button label="新增反馈" block="{{false}}" bind:tap="openCreate" /></view></view>
   <view wx:else class="records">
     <view class="record" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openDetail">
       <view class="record-head"><text class="record-type">{{item.type}}</text><text class="status {{item.statusClass}}">{{item.statusText}}</text></view>
       <text class="record-title">{{item.title}}</text><text class="record-content">{{item.content}}</text>
-      <view class="record-foot"><text>{{item.dateText}}</text><text class="result">{{item.replyContent ? '查看回复' : '查看进度'}} ›</text></view>
+      <view wx:if="{{item.attachmentUrls.length}}" class="record-shots">
+        <image wx:for="{{item.attachmentUrls}}" wx:for-item="shot" wx:key="*this" class="record-shot-thumb" src="{{shot}}" mode="aspectFill" />
+      </view>
+      <view class="record-foot"><text>{{item.dateText}}{{item.attachmentUrls.length ? ' · ' + item.attachmentUrls.length + '张截图' : ''}}</text><text class="result">{{item.replyContent ? '查看回复' : '查看进度'}} ›</text></view>
     </view>
   </view>
 </scroll-view>
@@ -19,13 +22,26 @@
 <view wx:if="{{showCreate}}" class="overlay" bindtap="closeCreate">
   <view class="sheet" catchtap="stopBubble">
     <view class="sheet-handle"></view>
-    <view class="sheet-head"><view><text class="sheet-title">新增反馈</text><text class="sheet-sub">请描述你遇到的问题或建议</text></view><view class="close" bindtap="closeCreate"><image class="sheet-close-icon" src="/static/icons/close.svg" mode="aspectFit" /></view></view>
+    <view class="sheet-head"><view><text class="sheet-title">新增问题反馈</text><text class="sheet-sub">支持上传问题截图，提交后将实时通知管理员处理</text></view><view class="close" bindtap="closeCreate"><image class="sheet-close-icon" src="/static/icons/close.svg" mode="aspectFit" /></view></view>
     <scroll-view scroll-y class="form-scroll">
       <form-field label="问题标题" required value="{{title}}" maxlength="{{titleMax}}" placeholder="一句话描述你的问题" hint="{{title.length}}/{{titleMax}}" bind:input="onTitleInput" />
       <view class="field"><text class="label">问题类型</text><picker mode="selector" range="{{types}}" value="{{typeIndex}}" bindchange="onTypeChange"><view class="picker-row"><text>{{types[typeIndex]}}</text><text class="chevron">⌄</text></view></picker></view>
       <view class="field"><view class="label-row"><text>问题内容</text><text>{{content.length}}/{{contentMax}}</text></view><textarea value="{{content}}" maxlength="{{contentMax}}" placeholder="请详细描述问题，便于我们快速定位" placeholder-class="ph" bindinput="onContentInput" /></view>
+      <view class="field">
+        <view class="label-row"><text>问题截图（选填）</text><text>{{attachmentUrls.length}}/4</text></view>
+        <view class="shot-grid">
+          <view wx:for="{{attachmentUrls}}" wx:key="*this" class="shot-item">
+            <image class="shot-img" src="{{item}}" mode="aspectFill" bindtap="previewImage" data-url="{{item}}" data-urls="{{attachmentUrls}}" />
+            <view class="shot-remove" catchtap="removeScreenshot" data-index="{{index}}" role="button" aria-label="删除截图"><image class="shot-remove-icon" src="/static/icons/close-white.svg" mode="aspectFit" /></view>
+          </view>
+          <view wx:if="{{attachmentUrls.length < 4}}" class="shot-add" bindtap="chooseScreenshots" role="button" aria-label="上传问题截图">
+            <image class="shot-plus" src="/static/icons/plus.svg" mode="aspectFit" />
+            <text class="shot-add-text">{{uploading ? '上传中…' : '上传截图'}}</text>
+          </view>
+        </view>
+      </view>
     </scroll-view>
-    <view class="sheet-footer"><action-button label="{{submitting ? '提交中…' : '提交反馈'}}" loading="{{submitting}}" bind:tap="submit" /></view>
+    <view class="sheet-footer"><action-button label="{{submitting ? '提交中…' : '提交反馈'}}" loading="{{submitting || uploading}}" bind:tap="submit" /></view>
   </view>
 </view>
 <view wx:if="{{selected}}" class="overlay" bindtap="closeDetail">
@@ -35,6 +51,14 @@
     <scroll-view scroll-y class="detail-scroll">
       <view class="detail-status"><text class="status {{selected.statusClass}}">{{selected.statusText}}</text><text>{{selected.type}}</text></view>
       <text class="detail-title">{{selected.title}}</text><text class="detail-content">{{selected.content}}</text>
+      <view wx:if="{{selected.attachmentUrls.length}}" class="detail-shots">
+        <text class="detail-shots-label">问题截图（点击放大）</text>
+        <view class="shot-grid">
+          <view wx:for="{{selected.attachmentUrls}}" wx:key="*this" class="shot-item">
+            <image class="shot-img" src="{{item}}" mode="aspectFill" bindtap="previewImage" data-url="{{item}}" data-urls="{{selected.attachmentUrls}}" />
+          </view>
+        </view>
+      </view>
       <view class="reply-box {{selected.replyContent ? 'has-reply' : ''}}"><text class="reply-label">平台回复</text><text class="reply-content">{{selected.replyContent || '我们已收到反馈，处理进度会在这里更新。'}}</text><text wx:if="{{selected.replyDateText}}" class="reply-date">{{selected.replyDateText}}</text></view>
     </scroll-view>
   </view>

@@ -1,8 +1,8 @@
 {
+  "navigationBarTitleText": "注册",
+  "navigationStyle": "custom",
+  "navigationBarTextStyle": "white",
   "usingComponents": {
     "nav-bar": "/components/nav-bar/index"
-  },
-  "navigationBarTitleText": "",
-  "navigationStyle": "custom",
-  "navigationBarTextStyle": "black"
+  }
 }

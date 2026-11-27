@@ -1,23 +1,19 @@
+<page-meta page-style="{{quotingOrder || confirmationOrder ? 'overflow: hidden;' : ''}}" />
 <nav-bar title="首页"/>
 <view class="page">
 
-  <!-- ===== 游客模式提示 ===== -->
-  <view wx:if="{{isTourist}}" class="tourist-banner" bindtap="goActivate">
-    <view class="tourist-banner-icon">⚠️</view>
-    <view class="tourist-banner-body">
-      <text class="tourist-banner-title">游客模式 · 功能受限</text>
-      <text class="tourist-banner-desc">您当前为游客身份，可浏览页面但无法发布作品、接单或管理客户。设置密码后即可激活完整功能。</text>
-    </view>
-    <view class="tourist-banner-action">去激活 ›</view>
+  <view wx:if="{{isDemoMode}}" style="display:flex;align-items:center;justify-content:space-between;gap:20rpx;background:#1D1D1F;color:#FFFFFF;padding:18rpx 24rpx;border-radius:20rpx;margin-bottom:20rpx;box-sizing:border-box;">
+    <text style="font-size:22rpx;line-height:1.4;flex:1;min-width:0;color:#FFFFFF;">演示账号 · 数据每日凌晨 04:00 自动重置</text>
+    <view bindtap="exitDemoMode" role="button" aria-label="退出演示" style="flex-shrink:0;padding:0 24rpx;height:56rpx;line-height:56rpx;border-radius:999rpx;background:#FFFFFF;color:#1D1D1F;font-size:22rpx;font-weight:600;white-space:nowrap;">退出演示</view>
   </view>
 
   <view
-    wx:if="{{!isTourist && bookingReminderNeeded}}"
+    wx:if="{{bookingReminderNeeded}}"
     class="reminder-card"
   >
     <view class="reminder-copy">
       <text class="reminder-title">{{reminderStatus.status === 'needs_top_up' ? '补充接单提醒' : '开启接单提醒'}}</text>
-      <text class="reminder-desc">允许微信在有新预约和临近预约时提醒你</text>
+      <text class="reminder-desc">有新预约或临近预约时，微信及时提醒你</text>
     </view>
     <button
       class="reminder-action"
@@ -27,8 +23,30 @@
     >{{reminderStatus.status === 'needs_top_up' ? '补充提醒' : '立即开启'}}</button>
   </view>
 
-  <!-- ===== 经营信息 ===== -->
-  <view class="business-hero" bindtap="openBusinessDetail" role="button" aria-label="查看经营数据详情">
+  <!-- ===== 首次接单前置引导配置清单卡片 ===== -->
+  <view wx:if="{{needsAcceptingSetup}}" class="accepting-onboarding-banner" bindtap="goToAcceptingSetup" role="button" aria-label="开启接单前置配置清单">
+    <view class="accepting-banner-head">
+      <view class="accepting-pill">
+        <text class="accepting-pill-dot"></text>
+        <text>接单前置引导 · 尚未开启接单</text>
+      </view>
+    </view>
+    <view class="accepting-banner-body">
+      <text class="accepting-banner-title">开启接单配置清单</text>
+      <text class="accepting-banner-desc">完成服务项目、形式与接单配置 3 步设置，即可开启接单接收客户预约</text>
+      <view class="accepting-steps-flow">
+        <text class="accepting-step-pill">1. 服务项目</text>
+        <text class="accepting-step-arrow">→</text>
+        <text class="accepting-step-pill">2. 服务形式</text>
+        <text class="accepting-step-arrow">→</text>
+        <text class="accepting-step-pill">3. 接单配置</text>
+      </view>
+    </view>
+    <button class="accepting-cta-btn"><text class="accepting-cta-text">立即配置并开启接单</text><text class="accepting-cta-arrow">›</text></button>
+  </view>
+
+  <!-- ===== 经营信息（未开启接单配置前隐藏） ===== -->
+  <view wx:if="{{!needsAcceptingSetup}}" class="business-hero" bindtap="openBusinessDetail" role="button" aria-label="查看经营数据详情">
     <view class="hero-orb hero-orb-left"></view>
     <view class="hero-orb hero-orb-right"></view>
     <view class="business-hero-head">
@@ -70,10 +88,10 @@
     </button>
   </view>
 
-  <!-- ===== 下一单 ===== -->
-  <view class="card next-card {{nextOrder ? 'next-card-filled' : ''}}">
+  <!-- ===== 下一单 / 行程安排（未开启接单配置前隐藏） ===== -->
+  <view wx:if="{{!needsAcceptingSetup}}" class="card next-card {{nextOrder ? 'next-card-filled' : ''}}">
     <block wx:if="{{nextOrder}}">
-      <technician-booking-card order="{{nextOrder}}" variant="hero" bind:open="onBookingCardOpen" bind:message="onBookingCardMessage" bind:navigate="onBookingCardNavigate" bind:contact="onBookingCardContact" />
+      <technician-booking-card order="{{nextOrder}}" variant="hero" bind:open="onBookingCardOpen" bind:message="onBookingCardMessage" bind:navigate="onBookingCardNavigate" bind:contact="onBookingCardContact" bind:quote="onTodoQuote" bind:confirm="confirmConfirmation" bind:refuse="refuseConfirmation" />
     </block>
 
     <view wx:else class="next-empty">
@@ -92,23 +110,61 @@
       <text wx:if="{{pendingTotal > 0}}" class="todo-total-text">共 {{pendingTotal}} 项</text>
     </view>
 
+    <!-- 1. 紧急待处理预约 -->
     <view wx:if="{{confirmationTodos.length > 0}}" class="todo-priority">
-      <view class="todo-priority-head">
-        <text class="todo-priority-label">下一项</text>
-        <text wx:if="{{confirmationTodos.length > 1}}" class="todo-priority-more" bindtap="onTodoTap" data-key="pending" role="button">另有 {{confirmationTodos.length - 1}} 个预约 ›</text>
+      <view class="todo-priority-card">
+        <technician-booking-card order="{{confirmationTodos[0]}}" variant="hero" hero-title="下一项" hero-subtitle="最早开始的待处理预约" bind:open="onBookingCardOpen" bind:message="onBookingCardMessage" bind:quote="onTodoQuote" bind:confirm="confirmConfirmation" bind:refuse="refuseConfirmation" />
       </view>
-      <technician-booking-card order="{{confirmationTodos[0]}}" variant="confirmation" bind:open="onBookingCardOpen" bind:refuse="refuseConfirmation" bind:confirm="confirmConfirmation" bind:quote="onTodoQuote" />
+      <view wx:if="{{confirmationTodos.length > 1}}" class="todo-priority-more" bindtap="onTodoTap" data-key="pending" role="button">另有 {{confirmationTodos.length - 1}} 个预约 ›</view>
     </view>
 
+    <!-- 2. 未读客户消息 -->
     <view wx:elif="{{unreadMessageCount > 0}}" class="confirmation-todo-list">
       <technician-booking-card variant="unread-messages" unread-count="{{unreadMessageCount}}" unread-conversations="{{unreadConversations}}" bind:openmessages="navigateToMessages" bind:openconversation="onOpenConversation" />
     </view>
 
-    <view wx:if="{{pendingTotal > 0}}" class="todo-summary-grid" aria-label="待处理事项分类">
+    <!-- 3. 基于功能的新手引导待办（非强制，功能型待办） -->
+    <view wx:if="{{pendingFeatureTodos.length > 0}}" class="onboarding-todo-list" aria-label="功能引导待办列表">
+      <view
+        wx:for="{{showAllFeatureTodos ? pendingFeatureTodos : displayFeatureTodos}}"
+        wx:key="key"
+        class="onboarding-todo-item"
+        bindtap="navigateToFeatureTodo"
+        data-url="{{item.url}}"
+        role="button"
+        aria-label="{{item.title}}"
+      >
+        <view class="ob-todo-copy">
+          <view class="ob-todo-title-row">
+            <text class="ob-todo-badge">{{item.tag}}</text>
+            <text class="ob-todo-title">{{item.title}}</text>
+          </view>
+          <text class="ob-todo-desc">{{item.desc}}</text>
+        </view>
+        <view class="ob-todo-action-btn">
+          <text class="ob-todo-btn-text">{{item.actionText}}</text>
+          <text class="ob-todo-btn-arrow">›</text>
+        </view>
+      </view>
+
+      <view
+        wx:if="{{pendingFeatureTodos.length > 3}}"
+        class="ob-todo-toggle-btn"
+        bindtap="toggleAllFeatureTodos"
+        role="button"
+        aria-label="展开或收起功能引导待办"
+      >
+        <text>{{showAllFeatureTodos ? '收起 ▴' : '展开其余 ' + (pendingFeatureTodos.length - 3) + ' 项功能待办 ▾'}}</text>
+      </view>
+    </view>
+
+    <!-- 4. 其它常规待办汇总统计（如待付定金、待确认地址等） -->
+    <view wx:if="{{todoItems.length > 0}}" class="todo-summary-grid" aria-label="待处理事项分类">
       <view
         wx:for="{{todoSummaryItems}}"
         wx:key="key"
-        class="todo-summary-item {{item.count > 0 ? 'is-active' : ''}}"
+        wx:if="{{item.count > 0}}"
+        class="todo-summary-item is-active"
         bindtap="onTodoTap"
         data-key="{{item.key}}"
         role="button"
@@ -119,7 +175,8 @@
       </view>
     </view>
 
-    <view wx:if="{{confirmationTodos.length === 0 && unreadMessageCount === 0 && todoItems.length === 0}}" class="empty-soft">今日待办已清空，可以专心服务客户。</view>
+    <!-- 5. 全部清空时的空态展示 -->
+    <view wx:if="{{pendingTotal === 0}}" class="empty-soft">今日待办已清空，可以专心服务客户。</view>
   </view>
 
   <!-- ===== 热门作品 ===== -->
@@ -127,11 +184,12 @@
     <view class="card-head">
       <view>
         <text class="card-title">今日热门</text>
-        <text class="card-sub">最近受欢迎的款式和客户收藏</text>
+        <text class="card-sub">{{featuredWorks.length ? '最近受欢迎的款式和客户收藏' : '上传作品展示专业实力，吸引客户预约'}}</text>
       </view>
-      <view class="card-more pink semantic-link" bindtap="navigateToWorks">更多</view>
+      <view class="card-more pink semantic-link" bindtap="navigateToWorks">作品管理 ›</view>
     </view>
 
+    <!-- 有作品展示瀑布流 -->
     <view wx:if="{{featuredWorks.length}}" class="hw-wall">
       <view class="hw-col">
         <view wx:for="{{worksLeft}}" wx:key="id" class="hw-card">
@@ -145,12 +203,24 @@
       </view>
     </view>
 
-    <view wx:else class="empty-soft">还没有上传作品，先补几张好看的款式吧。</view>
+    <!-- 暂无作品时：引导上传作品卡片 -->
+    <view wx:else class="works-empty-guide" bindtap="navigateToWorks" role="button" aria-label="暂无作品，立即上传作品">
+      <view class="works-empty-icon-wrap">
+        <image class="works-empty-icon" src="/static/icons/image.svg" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <text class="works-empty-title">暂无作品展示</text>
+      <text class="works-empty-desc">上传精选美甲设计与客照，打造个人专属作品橱窗，让客户一眼相中您的手艺与风格</text>
+      <button class="works-empty-btn" catchtap="navigateToWorks" aria-label="立即上传作品">
+        <text class="works-btn-text">立即上传作品</text>
+        <text class="works-btn-arrow"> ›</text>
+      </button>
+    </view>
   </view>
 </view>
 <tab-bar selected="home" />
 
 <booking-confirm wx:if="{{confirmationOrder}}" order="{{confirmationOrder}}" bindclose="closeConfirmation" bindsaved="confirmationSaved" />
+<booking-quote-sheet wx:if="{{quotingOrder}}" order="{{quotingOrder}}" bind:close="closeQuoteSheet" bind:saved="onQuoteSheetSaved" />
 <subscription-onboarding
   visible="{{showSubscriptionOnboarding}}"
   role="technician"

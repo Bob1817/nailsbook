@@ -35,6 +35,18 @@ Page({
     "label": "作品宣传海报",
     "icon": "/static/icons/share.svg",
     "url": "/pages/technician/marketing-poster/index"
+  },
+  {
+    "key": "notices",
+    "label": "通知发布",
+    "icon": "/static/icons/notification-system.svg",
+    "url": "/pages/technician/notice-management/index"
+  },
+  {
+    "key": "activities",
+    "label": "活动发布",
+    "icon": "/static/icons/share.svg",
+    "url": "/pages/technician/activity-management/index"
   }
 ] },
   openTool(e) {

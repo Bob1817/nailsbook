@@ -96,9 +96,9 @@ const clientWorksWxss = fs.readFileSync(path.join(root, 'pages/client/works/inde
 const techWorksWxml = fs.readFileSync(path.join(root, 'pages/technician/works/index.wxml'), 'utf8');
 const techWorksWxss = fs.readFileSync(path.join(root, 'pages/technician/works/index.wxss'), 'utf8');
 
-assert.match(clientWorksWxml, /<view wx:if="\{\{loading\}\}" class="waterfall skel-mode">/, '客户端作品列表加载态必须使用瀑布流骨架屏');
+assert.match(clientWorksWxml, /<view wx:if="\{\{loading && !hasLoaded\}\}" class="waterfall skel-mode">/, '客户端作品列表首次加载态必须使用瀑布流骨架屏');
 assert.match(clientWorksWxss, /\.skel-card/, '客户端作品列表必须声明骨架卡片样式');
-assert.match(techWorksWxml, /<view wx:if="\{\{loading\}\}" class="waterfall skel-mode">/, '技师端作品管理加载态必须使用瀑布流骨架屏');
+assert.match(techWorksWxml, /<view wx:if="\{\{loading && !hasLoaded\}\}" class="waterfall skel-mode">/, '技师端作品管理首次加载态必须使用瀑布流骨架屏');
 assert.match(techWorksWxss, /\.skel-card/, '技师端作品管理必须声明骨架卡片样式');
 
 console.log('图片管线 CDN 动态缩放与骨架屏感知专项测试全部通过！');

@@ -1,3 +1,4 @@
+const { updater } = require('./utils/app-updates');
 const bookingRealtime = require('./utils/booking-realtime');
 // === 主包共享模块注册（解决「主包未使用的 js 文件」上传报错）===
 // 以下模块被子包页面 require，必须在主包 app.js 中声明引用才能通过上传校验。
@@ -20,6 +21,28 @@ require('./utils/work-share-registration');
 require('./utils/avatar');
 require('./utils/booking-location');
 require('./utils/share-copy');
+require('./utils/accepting-guard');
+require('./utils/app-version');
+require('./utils/error-monitor');
+require('./utils/contact-helper');
+require('./utils/booking-time-engine');
+require('./utils/colors');
+
+// 统一优化提示信息展示时长：微信小程序默认仅 1500ms 容易看不清，统一默认扩展为 2500ms~3000ms
+if (typeof wx !== 'undefined' && wx.showToast) {
+  const rawShowToast = wx.showToast;
+  wx.showToast = function(options) {
+    if (options && typeof options === 'object') {
+      const titleLen = String(options.title || '').length;
+      const defaultDuration = titleLen >= 10 ? 3000 : 2500;
+      return rawShowToast.call(wx, {
+        duration: defaultDuration,
+        ...options
+      });
+    }
+    return rawShowToast.apply(wx, arguments);
+  };
+}
 
 App({
   globalData: {
@@ -34,12 +57,13 @@ App({
 
   onLaunch(options = {}) {
     console.log('App launched');
+    updater.init();
     this.loadCapabilities();
     this.loadLaunchConfig();
     this.normalizeStoredSession();
 
-    // 恢复游客状态
-    this.globalData.isTourist = !!wx.getStorageSync('isTourist');
+    // 游客判定：仅未登录用户为游客
+    this.globalData.isTourist = !wx.getStorageSync('token');
 
     // 检查登录态 → 校验 token 有效性 → 自动跳转
     const token = wx.getStorageSync('token');
@@ -98,9 +122,10 @@ App({
     // 无 token 时保留当前入口；公开作品与美甲师主页允许游客浏览。
   },
 
-  onHide() { bookingRealtime.stop(); },
+  onHide() { updater.onHide(); bookingRealtime.stop(); },
 
   onShow() {
+    updater.onShow();
     bookingRealtime.start();
     const token = this.globalData.token || wx.getStorageSync('token');
     const expiresAt = this.getTokenExpiresAt(token);
@@ -170,6 +195,10 @@ App({
         header: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         timeout: 5000,
         success: (res) => {
+          if (this.globalData.token !== token || this.globalData.role !== role) {
+            resolve(false);
+            return;
+          }
           // 受保护的身份接口返回非 401，说明当前角色令牌仍可使用
           if (res.statusCode !== 401) {
             resolve(true);
@@ -280,19 +309,24 @@ App({
     this.globalData.role = role;
     this.globalData.token = token;
     this.globalData.userInfo = userInfo;
-    this.globalData.isTourist = !!isTourist;
+    this.globalData.isTourist = false;
 
     wx.setStorageSync('role', role);
     wx.setStorageSync('token', token);
     wx.setStorageSync(`${role}_token`, token);
     wx.setStorageSync('userInfo', userInfo);
     wx.setStorageSync(`${role}_userInfo`, userInfo);
-    wx.setStorageSync('isTourist', !!isTourist);
+    wx.setStorageSync('isTourist', false);
 
     this.globalData.roles = [role];
     wx.setStorageSync('roles', [role]);
     const other = role === 'client' ? 'technician' : 'client';
     ['token', 'refreshToken', 'userInfo'].forEach(key => wx.removeStorageSync(`${other}_${key}`));
+    if (userInfo && userInfo.isDemo) {
+      wx.setStorageSync('is_demo_mode', true);
+    } else {
+      wx.removeStorageSync('is_demo_mode');
+    }
 
   },
 
@@ -321,5 +355,44 @@ App({
     const stored = wx.getStorageSync('isTourist');
     this.globalData.isTourist = !!stored;
     return this.globalData.isTourist;
+  },
+
+  onPageNotFound(res) {
+    try {
+      const token = wx.getStorageSync('token');
+      const role = wx.getStorageSync('role') || 'client';
+      const target = token
+        ? (role === 'technician' ? '/pages/technician/home/index' : '/pages/client/home/index')
+        : '/pages/login/index';
+      if (res && res.path && `/${res.path}` === target) return;
+      wx.reLaunch({ url: target });
+    } catch {}
+  },
+
+  onError(err) {
+    try {
+      const em = require('./utils/error-monitor');
+      if (em && typeof em.reportError === 'function') {
+        em.reportError({
+          errorType: 'js_error',
+          message: err && (err.message || err.errMsg) ? (err.message || err.errMsg) : String(err || 'Runtime Error'),
+          stack: err && err.stack ? String(err.stack) : typeof err === 'string' ? err : undefined
+        });
+      }
+    } catch {}
+  },
+
+  onUnhandledRejection(res) {
+    try {
+      const em = require('./utils/error-monitor');
+      if (em && typeof em.reportError === 'function') {
+        const reason = res && res.reason;
+        em.reportError({
+          errorType: 'unhandled_rejection',
+          message: reason && (reason.message || reason.errMsg) ? (reason.message || reason.errMsg) : String(reason || 'Unhandled Promise Rejection'),
+          stack: reason && reason.stack ? String(reason.stack) : undefined
+        });
+      }
+    } catch {}
   }
 });

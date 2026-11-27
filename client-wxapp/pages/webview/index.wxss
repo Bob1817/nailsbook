@@ -1,0 +1,41 @@
+@import '../../styles/booking-actions.wxss';
+
+page {
+  background: var(--nb-page);
+}
+
+.webview-fallback {
+  min-height: 100vh;
+  padding: 0 var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.webview-fallback-title {
+  font-size: var(--font-lg);
+  font-weight: var(--weight-bold);
+  color: var(--nb-ink);
+  margin-bottom: 12rpx;
+}
+
+.webview-fallback-sub {
+  font-size: var(--font-sm);
+  color: var(--nb-muted);
+  line-height: 1.5;
+  margin-bottom: 36rpx;
+}
+
+.webview-btn {
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  margin: 0;
+  background: var(--nb-action);
+  color: var(--nb-inverse);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+}

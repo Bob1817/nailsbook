@@ -7,7 +7,21 @@ const { needsClientProfile, completionUrl } = require('../../../utils/client-pro
 const privacy = require('../../../utils/privacy');
 
 Page({
+  onQuickLoginTap() {
+    if (!this.data.privacyAgreed) this.openConsentDialog();
+  },
+  openConsentDialog() {
+    this.setData({ showConsentDialog: true });
+  },
+  continueConsentLogin() {
+    if (!this.data.privacyAgreed || this.data.loading || this.data.wechatLoading) return;
+    this.setData({ showConsentDialog: false });
+  },
+  closeConsentDialog() {
+    this.setData({ showConsentDialog: false });
+  },
   data: {
+    showConsentDialog: false,
     step: 'phone', // 'phone' | 'login'
     phone: '',
     password: '',
@@ -21,14 +35,23 @@ Page({
   },
 
   onLoad(options) {
-    this.redirect = options.redirect ? decodeURIComponent(options.redirect) : '';
-    this.inviteCode = options.invite ? decodeURIComponent(options.invite) : '';
-    this.registrationSource = options.source === 'card' ? 'card' : 'invite';
-    if (options.referral) {
+    this.redirect = options && options.redirect ? decodeURIComponent(options.redirect) : '';
+    this.inviteCode = options && options.invite ? decodeURIComponent(options.invite) : '';
+    this.registrationSource = options && options.source === 'card' ? 'card' : 'invite';
+    if (options && options.referral) {
       this.referralToken = options.referral;
       wx.setStorageSync('pending_referral_token', options.referral);
     }
-    this.prepareLoginMethods();
+    const params = [];
+    if (options) {
+      Object.keys(options).forEach((k) => {
+        if (options[k] !== undefined && options[k] !== null) {
+          params.push(`${k}=${encodeURIComponent(options[k])}`);
+        }
+      });
+    }
+    const qs = params.length > 0 ? `?${params.join('&')}` : '';
+    wx.reLaunch({ url: `/pages/login/index${qs}` });
   },
 
   async prepareLoginMethods() {
@@ -82,6 +105,7 @@ Page({
 
   async handleWechatPhone(e) {
     if (!privacy.requireAgreement(this)) return;
+    this.setData({ showConsentDialog: false });
     const phoneCode = e.detail && e.detail.code;
     if (!phoneCode || this.data.loading) {
       if (!phoneCode) wx.showToast({ title: '需要授权手机号才能继续', icon: 'none' });
@@ -194,8 +218,19 @@ Page({
     this.setData({ loading: true });
     wx.showLoading({ title: '登录中...' });
     try {
-      const res = await api.auth.login(phone, password, 'client');
-      await this._afterAuth(res);
+      const account = await api.auth.accountStatus(phone);
+      if (!account.exists) {
+        wx.hideLoading();
+        this.setData({ loading: false });
+        const redirect = this.redirect ? `&redirect=${encodeURIComponent(this.redirect)}` : '';
+        const invite = this.inviteCode ? `&invite=${encodeURIComponent(this.inviteCode)}` : '';
+        const source = `&source=${this.registrationSource}`;
+        wx.navigateTo({ url: `/pages/register/index?phone=${phone}${redirect}${invite}${source}` });
+        return;
+      }
+      const loginRole = account.role || 'client';
+      const res = await api.auth.login(phone, password, loginRole);
+      await this._afterAuth({ ...res, role: loginRole });
     } catch (err) {
       wx.hideLoading();
       this.setData({ loading: false });
@@ -242,6 +277,17 @@ Page({
     if (res.refreshToken) {
       wx.setStorageSync(`${role}_refreshToken`, res.refreshToken);
     }
+    if (role === 'client') {
+      if (res.isDefaultPassword) {
+        wx.setStorageSync('client_default_password', true);
+        if (res.passwordSetupToken) {
+          wx.setStorageSync('client_password_setup_token', res.passwordSetupToken);
+        }
+      } else {
+        wx.removeStorageSync('client_default_password');
+        wx.removeStorageSync('client_password_setup_token');
+      }
+    }
     wx.removeStorageSync('wechat_session_token');
     if (role === 'client' && res.technician) {
       wx.setStorageSync('client_bindings', res.technicians || [res.technician]);
@@ -263,7 +309,28 @@ Page({
     }
     wx.hideLoading();
     const nextPage = postLoginPath(role, consumePostAuthRedirect(this.redirect));
-    wx.reLaunch({ url: needsClientProfile(userInfo) ? completionUrl(nextPage) : nextPage });
+    const targetUrl = needsClientProfile(userInfo) ? completionUrl(nextPage) : nextPage;
+
+    if (role === 'client' && res.isDefaultPassword && res.passwordSetupToken) {
+      wx.showModal({
+        title: '建议设置登录密码',
+        content: '当前账号使用的是系统初始随机密码。设置专属密码后，可使用手机号与密码在其他端直接登录。',
+        confirmText: '去设置',
+        cancelText: '稍后再说',
+        success: (modalRes) => {
+          if (modalRes.confirm) {
+            wx.navigateTo({
+              url: `/pages/setup-password/index?token=${encodeURIComponent(res.passwordSetupToken)}&phone=${encodeURIComponent(userInfo && userInfo.phone || '')}&redirect=${encodeURIComponent(targetUrl)}`
+            });
+          } else {
+            wx.reLaunch({ url: targetUrl });
+          }
+        }
+      });
+      return;
+    }
+
+    wx.reLaunch({ url: targetUrl });
   },
 
   handleBack() {

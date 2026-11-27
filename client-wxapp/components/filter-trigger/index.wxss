@@ -11,7 +11,7 @@
   background: var(--nb-soft-surface);
   color: var(--nb-secondary);
 }
-.filter-trigger:active { background: var(--nb-pressed); }
+.filter-trigger:active, .filter-trigger.is-pressed { background: var(--nb-pressed); }
 .filter-trigger-label { font-size: var(--font-xs); line-height: 1; white-space: nowrap; }
 .filter-trigger-arrow {
   width: 10rpx;
@@ -28,3 +28,6 @@
   color: var(--nb-link);
   font-weight: var(--weight-semibold);
 }
+
+.filter-trigger { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .filter-trigger { transition: none; } }

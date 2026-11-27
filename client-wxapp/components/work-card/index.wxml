@@ -3,6 +3,7 @@
     <view wx:if="{{!imageLoaded && !imageError && resolvedCoverUrl}}" class="wc-skeleton-shimmer" aria-hidden="true"></view>
     <image wx:if="{{resolvedCoverUrl && !imageError}}" src="{{resolvedCoverUrl}}" mode="aspectFill" class="wc-bar-cover {{imageLoaded ? 'is-loaded' : 'is-loading'}}" lazy-load bindload="onImageLoad" binderror="onImageError" aria-label="{{displayTitle || '作品图片'}}"/>
     <view wx:else class="wc-bar-cover wc-bar-empty"><image class="wc-fallback-icon-sm" src="/static/icons/image.svg" mode="aspectFit" aria-hidden="true"/></view>
+    <button wx:if="{{imageError}}" class="wc-image-retry" catchtap="retryImage" aria-label="图片加载失败，点击重试">重试图片</button>
   </view>
   <view class="wc-bar-copy">
     <text class="wc-bar-label">{{label || '预约同款来源'}}</text>
@@ -24,6 +25,7 @@
     <view wx:if="{{!imageLoaded && !imageError && (resolvedCoverUrl || work.coverUrl)}}" class="wc-skeleton-shimmer" aria-hidden="true"></view>
     <image wx:if="{{(resolvedCoverUrl || work.coverUrl) && !imageError}}" src="{{resolvedCoverUrl || work.coverUrl}}" mode="aspectFill" class="wc-editorial-img {{imageLoaded ? 'is-loaded' : 'is-loading'}}" lazy-load bindload="onImageLoad" binderror="onImageError" aria-label="{{work.title || '美甲作品'}}"/>
     <view wx:else class="wc-editorial-img wc-img-empty"><image class="wc-fallback-icon" src="/static/icons/image.svg" mode="aspectFit" aria-hidden="true"/></view>
+    <button wx:if="{{imageError}}" class="wc-image-retry" catchtap="retryImage" aria-label="图片加载失败，点击重试">重试图片</button>
     <view wx:if="{{manageable}}" class="wc-status-icons" aria-label="作品状态">
       <view wx:if="{{work.publicationStatus === 'draft'}}" class="wc-status-pill"><text>草稿</text></view>
       <view wx:if="{{!work.isVisible}}" class="wc-status-pill"><image src="/static/icons/eye-closed.svg" class="wc-status-icon"/><text>私密</text></view>
@@ -31,7 +33,7 @@
       <view wx:if="{{work.isFeatured}}" class="wc-status-pill"><image src="/static/icons/status-featured.svg" class="wc-status-icon"/><text>精选</text></view>
       <view wx:if="{{work.heroSlot}}" class="wc-status-pill"><image src="/static/icons/crown.svg" class="wc-status-icon"/><text>主推</text></view>
     </view>
-    <view wx:if="{{!manageable && work.heroSlot}}" class="wc-curated-badge"><image src="/static/icons/crown.svg"/><text>精选主推</text></view>
+    <view wx:if="{{!manageable && work.heroSlot}}" class="wc-curated-badge"><image class="wc-curated-icon" src="/static/icons/crown.svg"/><text>精选主推</text></view>
     <view wx:if="{{manageable}}" class="wc-manage" catchtap="onActionTap" role="button" aria-label="管理作品"><image src="/static/icons/more-horizontal.svg" class="wc-manage-icon"/></view>
     <text wx:if="{{displayPrice && !managementMinimal}}" class="wc-price-pill">{{displayPrice}}</text>
   </view>
@@ -39,13 +41,13 @@
     <text wx:if="{{managementMinimal && displayPrice}}" class="wc-management-price semantic-money">{{displayPrice}}</text>
     <!-- 标题：一级视觉焦点，粗体两行截断 -->
     <text class="wc-editorial-title">{{work.title}}</text>
-    <!-- 正文：二级视觉层级，精炼作品介绍 -->
-    <text wx:if="{{displayDesc && !managementMinimal}}" class="wc-editorial-desc">{{displayDesc}}</text>
-    <!-- 标签：三级视觉层级，轻量标签胶囊 -->
-    <view wx:if="{{!managementMinimal && ((displayTags && displayTags.length) || doneCountText)}}" class="wc-editorial-tags">
-      <text wx:for="{{displayTags}}" wx:key="*this" class="wc-editorial-tag">#{{item}}</text>
-      <text wx:if="{{doneCountText}}" class="wc-editorial-tag wc-editorial-tag-done">{{doneCountText}}</text>
+    <!-- 核心决策信息：时长 + 场景 -->
+    <view wx:if="{{!managementMinimal && (displayDuration || (displayScenes && displayScenes.length))}}" class="wc-editorial-tags">
+      <text wx:if="{{displayDuration}}" class="wc-editorial-tag wc-editorial-duration">{{displayDuration}}</text>
+      <text wx:for="{{displayScenes}}" wx:key="*this" class="wc-editorial-tag">{{item}}</text>
     </view>
+    <!-- 穿搭建议：1行轻量提示 -->
+    <text wx:if="{{!managementMinimal && displayOutfit}}" class="wc-editorial-outfit">搭配：{{displayOutfit}}</text>
     <view wx:if="{{!manageable && showArtist}}" class="wc-editorial-artist" catchtap="onArtistTap" role="button" aria-label="查看{{work.technicianName || '美甲师'}}的主页">
       <image wx:if="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" src="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" mode="aspectFill" class="wc-editorial-avatar" lazy-load aria-label="{{work.technicianName || '美甲师'}}的头像"/>
       <view wx:else class="wc-editorial-avatar wc-editorial-avatar-fallback"><image src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" aria-label="美甲师默认头像" /></view>
@@ -56,7 +58,7 @@
     </view>
     <text wx:if="{{manageable && artistStatus}}" class="wc-manage-status">{{artistStatus}}</text>
   </view>
-  <view wx:if="{{showClientActions || showBookSame}}" class="wc-client-actions">
+  <view wx:if="{{showActions && (showClientActions || showBookSame)}}" class="wc-client-actions">
     <view wx:if="{{showClientActions}}" class="wc-client-tools">
       <view class="wc-client-action {{localLiked ? 'is-active' : ''}}" catchtap="onLikeTap" role="button" aria-label="{{localLiked ? '取消点赞' : '点赞'}}">
         <image src="{{localLiked ? '/static/icons/social-heart-active.svg' : '/static/icons/social-heart.svg'}}" class="wc-client-action-icon"/>
@@ -75,6 +77,7 @@
   <view wx:if="{{!imageLoaded && !imageError && (resolvedCoverUrl || work.coverUrl)}}" class="wc-skeleton-shimmer" aria-hidden="true"></view>
   <image wx:if="{{(resolvedCoverUrl || work.coverUrl) && !imageError}}" src="{{resolvedCoverUrl || work.coverUrl}}" mode="aspectFill" class="wc-img {{imageLoaded ? 'is-loaded' : 'is-loading'}}" lazy-load bindload="onImageLoad" binderror="onImageError" aria-label="{{work.title || '美甲作品'}}"/>
   <view wx:else class="wc-img wc-img-empty"><image class="wc-fallback-icon" src="/static/icons/image.svg" mode="aspectFit" aria-hidden="true"/></view>
+    <button wx:if="{{imageError}}" class="wc-image-retry" catchtap="retryImage" aria-label="图片加载失败，点击重试">重试图片</button>
   <view class="wc-gradient"></view>
 
   <!-- 顶部：美甲师 + 点赞 -->

@@ -1,7 +1,15 @@
 const api = require('../../../services/api');
+const { openTechnicianWechatContact } = require('../../../utils/contact-helper');
 const { requestBookingReminder } = require('../../../utils/wechat-subscription');
 const { summarizeServices } = require('../../../utils/service-pricing');
 const { buildClientLoginUrl } = require('../../../utils/artist-navigation');
+const sceneUtils = require('../../../utils/work-scenes') || {};
+const BUILTIN_SCENES = Array.isArray(sceneUtils.BUILTIN_SCENES)
+  ? sceneUtils.BUILTIN_SCENES
+  : ['日常通勤', '约会', '婚礼/宴会', '聚会/上镜', '度假/出游', '节日/氛围感'];
+const matchesSceneCategory = typeof sceneUtils.matchesSceneCategory === 'function'
+  ? sceneUtils.matchesSceneCategory
+  : function () { return true; };
 const DRAFT_KEY='client_booking_application_draft';
 
 function selectionMap(ids) {
@@ -365,8 +373,9 @@ Page({
         var t = b.technician || b;
         return {
           id: t.id, name: t.name, avatarUrl: t.avatarUrl, city: t.city,
+          phone: t.phone || '', socialMedia: t.socialMedia || {},
           status: t.status, shopService: t.shopService, homeService: t.homeService, homeServiceSettings:t.homeServiceSettings,
-          shopAddresses: (t.shopAddresses || []).filter(function (sa) { return sa.enabled !== false; }),
+          shopAddresses: (t.shopAddresses || []).filter(function (sa) { return sa.enabled !== false && sa.bookingSelected === true; }),
           serviceItems: (t.serviceItems || []).filter(function (si) { return si.isActive; }),
           serviceSchedule: t.serviceSchedule || null,
           isDefault: b.isDefault || false
@@ -510,15 +519,10 @@ Page({
       var works = (res.list || res.data || res || []).filter(function (w) {
         return w.technicianId === techId || (w.technician && w.technician.id === techId);
       });
-      var tagSet = {};
-      works.forEach(function (w) {
-        if (Array.isArray(w.tags)) {
-          w.tags.forEach(function (t) { if (t && typeof t === 'string' && t.trim()) tagSet[t.trim()] = true; });
-        }
-        if (w.category && typeof w.category === 'string' && w.category.trim()) tagSet[w.category.trim()] = true;
-        if (w.style && typeof w.style === 'string' && w.style.trim()) tagSet[w.style.trim()] = true;
+      var matchedScenes = BUILTIN_SCENES.filter(function (scene) {
+        return works.some(function (w) { return matchesSceneCategory(w, scene); });
       });
-      var tags = ['全部'].concat(Object.keys(tagSet));
+      var tags = ['全部'].concat(matchedScenes);
       var reordered = organizeTechWorks(works, self.data.repeatService);
       self.setData({
         techWorks: reordered,
@@ -538,18 +542,16 @@ Page({
     var tag = this.data.selectedWorkTag || '全部';
     var kw = (this.data.workSearchKeyword || '').trim().toLowerCase();
     var filtered = works.filter(function (w) {
-      if (tag !== '全部') {
-        var hasTag = (Array.isArray(w.tags) && w.tags.indexOf(tag) >= 0) ||
-          w.category === tag ||
-          w.style === tag ||
-          ((w.title || '').indexOf(tag) >= 0);
-        if (!hasTag) return false;
+      if (tag !== '全部' && !matchesSceneCategory(w, tag)) {
+        return false;
       }
       if (kw) {
         var inTitle = (w.title || '').toLowerCase().indexOf(kw) >= 0;
         var inDesc = (w.description || '').toLowerCase().indexOf(kw) >= 0;
+        var inScene = (w.suitableScene || '').toLowerCase().indexOf(kw) >= 0;
+        var inOutfit = (w.outfitSuggestion || '').toLowerCase().indexOf(kw) >= 0;
         var inTags = Array.isArray(w.tags) && w.tags.some(function (t) { return (t || '').toLowerCase().indexOf(kw) >= 0; });
-        if (!inTitle && !inDesc && !inTags) return false;
+        if (!inTitle && !inDesc && !inScene && !inOutfit && !inTags) return false;
       }
       return true;
     });
@@ -668,7 +670,7 @@ Page({
     if (!tech) return;
     this._serviceOptionTouched = false;
     this.sourceWorkId = null;
-    var shopAddrs = (tech.shopAddresses || []).filter(function (shop) { return shop.enabled !== false; });
+    var shopAddrs = (tech.shopAddresses || []).filter(function (shop) { return shop.enabled !== false && shop.bookingSelected === true; });
     var serviceItems = (tech.serviceItems || []).filter(function (item) {
       return !String(item.category).startsWith('surcharge_') && item.isActive !== false && Number.isFinite(Number(item.price)) && Number(item.durationMinutes) > 0;
     });
@@ -737,7 +739,16 @@ Page({
 
   contactSelectedTech: function () {
     var tech = this.data.selectedTech;
-    if (tech) wx.navigateTo({ url: '/pages/client/chat-detail/index?techId=' + tech.id + '&techName=' + encodeURIComponent(tech.name || '') });
+    if (!tech) return;
+    if (tech.wechat || (tech.socialMedia && tech.socialMedia.wechat) || tech.phone) {
+      openTechnicianWechatContact({
+        name: tech.name,
+        phone: tech.phone,
+        wechat: tech.wechat || (tech.socialMedia && tech.socialMedia.wechat)
+      });
+    } else {
+      wx.navigateTo({ url: '/pages/client/chat-detail/index?techId=' + tech.id + '&techName=' + encodeURIComponent(tech.name || '') });
+    }
   },
 
   checkBookingAvailability: function () {
@@ -833,12 +844,22 @@ Page({
       return { rangeText:(index ? tiers[index - 1].maxKm : 0) + '–' + tier.maxKm + 'km', feeText:(Number(tier.feeFen) / 100).toFixed(2) };
     }) : [];
     this.setData({ homeFeeTiers:feeTiers, homeServiceArea:[home.province, home.city, home.district].filter(Boolean).join(' ') });
-    var shops = tech.shopService ? (tech.shopAddresses || []).filter(function (shop) { return shop.enabled !== false; }) : [];
+    var shops = tech.shopService ? (tech.shopAddresses || []).filter(function (shop) { return shop.enabled !== false && shop.bookingSelected === true; }) : [];
+    var techWechat = (tech.socialMedia && tech.socialMedia.wechat) || tech.wechat || '';
     var options = shops.map(function (shop, index) {
       return {
         key: 'shop:' + index + ':' + (shop.name || ''), type: '到店美甲', shopIndex: index,
         title: '到店美甲 · ' + (shop.name || '门店'),
-        detail: formatAddr(shop), contact:shop.phone || '', guidance: shop.guidance
+        shopName: shop.name || '门店',
+        detail: formatAddr(shop),
+        businessHours: shop.businessHours || null,
+        phone: shop.phone || tech.phone || '',
+        contact: shop.phone || '',
+        wechat: techWechat,
+        latitude: shop.latitude || 0,
+        longitude: shop.longitude || 0,
+        guidance: shop.guidance,
+        hasShopPage: !!shop.name
       };
     });
     var isAudit = Boolean(tech.auditMode || this.data.auditMode);
@@ -1282,8 +1303,12 @@ Page({
       wx.showToast({ title: '请先确认预约申请规则', icon: 'none' });
       return;
     }
-    await requestBookingReminder('client');
-    this.setData({ showApplicationReview: false });
+    if (this._requestingReminder) return;
+    this._requestingReminder = true;
+    try {
+      await requestBookingReminder('client', {}, ['bookingStatus']);
+      this.setData({ showApplicationReview: false });
+    } finally { this._requestingReminder = false; }
     this.doSubmit();
   },
 

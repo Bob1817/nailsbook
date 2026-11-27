@@ -15,14 +15,18 @@ Component({
     },
     detached(){ this._mounted=false; if (wx.offKeyboardHeightChange && this._keyboard) wx.offKeyboardHeightChange(this._keyboard); }
   },
-  pageLifetimes:{ resize(){ this.measure(); }, show(){ this.measure(); } },
+  pageLifetimes:{
+    resize(){ this.measure(); },
+    show(){ this.measure(); },
+    hide(){ if (this._mounted && this.data.keyboardVisible) this.setData({ keyboardVisible:false }); }
+  },
   methods:{
     measure(){
       if (!this._mounted || !this.data.fixed || this.data.keyboardVisible) return;
       wx.nextTick(()=>{
-        if (!this._mounted) return;
+        if (!this._mounted || this.data.keyboardVisible) return;
         this.createSelectorQuery().select('.bottom-actions').boundingClientRect(rect=>{
-          if (this._mounted && rect && rect.height>0 && rect.height!==this.data.height) this.setData({height:rect.height});
+          if (this._mounted && !this.data.keyboardVisible && rect && rect.height>0 && rect.height!==this.data.height) this.setData({height:rect.height});
         }).exec();
       });
     },

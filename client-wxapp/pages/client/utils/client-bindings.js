@@ -3,6 +3,9 @@ function normalizeBindings(bindings) {
     const technician = b.technician || b;
     const defaultShop = (technician.shopAddresses || []).find(shop => shop.enabled !== false);
     const status = technician.status || 'active';
+    const accountUnavailable = ['disabled', 'deleted', 'banned'].includes(status);
+    const intakePaused = technician.acceptingBookings === false || status === 'inactive';
+    const canBook = !accountUnavailable && !intakePaused;
     const relationship = technician.relationship || {};
     const completedVisits = Number(relationship.completedVisits || 0);
     const savedAmountFen = Number(relationship.savedAmountFen || 0);
@@ -24,9 +27,10 @@ function normalizeBindings(bindings) {
       address: defaultShop ? [defaultShop.province, defaultShop.city, defaultShop.district, defaultShop.detailAddress || defaultShop.address].filter(Boolean).join('') : technician.serviceArea || '',
       location: [defaultShop?.name || technician.shopName, technician.city].filter(Boolean).join(' · '),
       status,
-      statusLabel: status === 'active' ? '接单中' : status === 'inactive' ? '休息中' : '暂停服务',
-      statusTone: status === 'active' ? 'active' : 'inactive',
-      canBook: status === 'active', shopService: !!technician.shopService,
+      statusLabel: accountUnavailable ? '暂停服务' : intakePaused ? '暂停接单' : '接单中',
+      statusTone: canBook ? 'active' : 'inactive',
+      canBook, shopService: !!technician.shopService, homeService: !!technician.homeService,
+      shopAddresses: technician.shopAddresses || [],
       relationship: {
         lifetimeSpendText: relationship.lifetimeSpend == null ? '待同步' : `¥${Number(relationship.lifetimeSpend).toFixed(2)}`,
         lastServiceAt: relationship.lastServiceAt || '',

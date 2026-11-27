@@ -1,0 +1,622 @@
+<view class="setup-root">
+  <nav-bar title="开启接单配置清单" showBack customBack bind:back="goBack" />
+
+  <!-- 顶部 3 步进度条 -->
+  <view class="step-progress-bar">
+    <view class="step-progress-item {{currentStep >= 1 ? 'is-active' : ''}} {{currentStep > 1 ? 'is-done' : ''}}">
+      <view class="step-num">{{currentStep > 1 ? '✓' : '1'}}</view>
+      <text class="step-text">服务项目</text>
+    </view>
+    <view class="step-line {{currentStep >= 2 ? 'is-active' : ''}}"></view>
+    <view class="step-progress-item {{currentStep >= 2 ? 'is-active' : ''}} {{currentStep > 2 ? 'is-done' : ''}}">
+      <view class="step-num">{{currentStep > 2 ? '✓' : '2'}}</view>
+      <text class="step-text">服务形式</text>
+    </view>
+    <view class="step-line {{currentStep >= 3 ? 'is-active' : ''}}"></view>
+    <view class="step-progress-item {{currentStep >= 3 ? 'is-active' : ''}}">
+      <view class="step-num">3</view>
+      <text class="step-text">接单配置</text>
+    </view>
+  </view>
+
+  <view class="setup-container">
+    <!-- ================= 步骤 1: 服务内容 ================= -->
+    <view wx:if="{{currentStep === 1}}" class="step-panel">
+      <view class="step-intro">
+        <text class="step-eyebrow">STEP 1 OF 3</text>
+        <text class="step-title">设置系统服务项目与价格</text>
+        <text class="step-desc">请至少添加一项常规服务项目。客户在线预约或您微信快捷报价时，可直接勾选组合。</text>
+      </view>
+
+      <!-- 服务列表预览卡片（与服务管理保持一致的卡片风格与两栏数据格） -->
+      <view class="service-preview-list">
+        <view wx:for="{{services}}" wx:key="index" class="svc-card">
+          <view class="svc-card-body">
+            <view class="card-top">
+              <text class="svc-category">{{item.categoryLabel || '美色造型'}}</text>
+              <view class="card-actions">
+                <text class="card-action-btn" bindtap="openEditService" data-index="{{index}}">编辑</text>
+                <text class="card-action-sep" wx:if="{{services.length > 1}}">·</text>
+                <text
+                  wx:if="{{services.length > 1}}"
+                  class="card-action-btn card-action-del"
+                  bindtap="removeService"
+                  data-index="{{index}}"
+                >
+                  删除
+                </text>
+              </view>
+            </view>
+
+            <view class="svc-title-row">
+              <text class="svc-name">{{item.name}}</text>
+            </view>
+            <text wx:if="{{item.description}}" class="svc-desc">{{item.description}}</text>
+
+            <view class="svc-meta">
+              <view class="svc-meta-group">
+                <text class="svc-meta-label">服务价格</text>
+                <text class="svc-price">¥{{item.price != null ? item.price : '待设置'}}</text>
+              </view>
+              <view class="svc-meta-group">
+                <text class="svc-meta-label">预计时长</text>
+                <view class="svc-duration-value">
+                  <text class="svc-duration-number">{{item.durationMinutes || '待设置'}}</text>
+                  <text class="svc-duration-unit">分钟</text>
+                </view>
+              </view>
+            </view>
+
+            <view wx:if="{{item.depositMode && item.depositMode !== 'none'}}" class="svc-deposit-info">
+              <text class="svc-deposit-label">定金</text>
+              <text class="svc-deposit-value">
+                {{item.depositMode === 'fixed' ? ('¥' + item.depositValue) : (item.depositPercent ? (item.depositPercent * 100 + '%') : '按比例')}}
+              </text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="add-service-dashed-btn" bindtap="openAddService">
+        <text class="add-plus-icon">+</text>
+        <text>添加服务项目</text>
+      </view>
+    </view>
+
+    <!-- ================= 步骤 2: 服务形式与时间 ================= -->
+    <view wx:if="{{currentStep === 2}}" class="step-panel">
+      <view class="step-intro">
+        <text class="step-eyebrow">STEP 2 OF 3</text>
+        <text class="step-title">选择服务形式并设置服务时间</text>
+        <text class="step-desc">请选择开启到店美甲或上门美甲（可多选）。设置的营业/上门时间将综合生成您的接单时段。</text>
+      </view>
+
+      <!-- 选项 1: 到店美甲（对齐服务类型页面卡片规范与精致绿色开关） -->
+      <view class="forms-card {{shopEnabled ? 'is-enabled' : ''}}">
+        <view class="forms-card-head">
+          <image class="forms-icon" src="/static/icons/shop.svg" mode="aspectFit"/>
+          <view class="forms-card-copy">
+            <text class="forms-heading">到店美甲服务</text>
+            <text class="forms-note">{{shopEnabled ? '已开启' : '未开启'}} · 前往实体工作室或门店接受服务</text>
+          </view>
+          <view class="forms-switch">
+            <nb-switch checked="{{shopEnabled}}" bindchange="toggleShopService" label="到店美甲服务开关"/>
+          </view>
+        </view>
+
+        <view wx:if="{{shopEnabled}}" class="section-fields-body">
+          <view class="form-group">
+            <text class="field-label">店铺名称 <text class="req-star">*</text></text>
+            <input
+              class="input-field"
+              placeholder="如：林苏美甲工作室（文三路店）"
+              placeholder-class="input-ph"
+              value="{{shopName}}"
+              bindinput="onShopNameInput"
+              maxlength="40"
+            />
+          </view>
+
+          <view class="form-row-duo">
+            <view class="form-group form-col-city">
+              <text class="field-label">所在城市 <text class="req-star">*</text></text>
+              <input
+                class="input-field"
+                placeholder="如：杭州市"
+                placeholder-class="input-ph"
+                value="{{shopCity}}"
+                bindinput="onShopCityInput"
+                maxlength="20"
+              />
+            </view>
+            <view class="form-group form-col-addr">
+              <text class="field-label">详细地址 <text class="req-star">*</text></text>
+              <input
+                class="input-field"
+                placeholder="如：西湖区文三路 100 号 3 幢 201 室"
+                placeholder-class="input-ph"
+                value="{{shopAddress}}"
+                bindinput="onShopAddressInput"
+                maxlength="80"
+              />
+            </view>
+          </view>
+
+          <!-- 营业时间：精修更优输入框形式 -->
+          <view class="form-group">
+            <text class="field-label">店铺营业时间 <text class="req-star">*</text></text>
+            <view class="time-range-input-group">
+              <picker mode="time" value="{{shopStartTime}}" bindchange="onShopStartTimeChange" class="time-picker-flex">
+                <view class="time-input-box">
+                  <text class="time-input-label">开门营业</text>
+                  <text class="time-input-value">{{shopStartTime}}</text>
+                  <text class="time-input-arrow">▾</text>
+                </view>
+              </picker>
+              <text class="time-range-sep">至</text>
+              <picker mode="time" value="{{shopEndTime}}" bindchange="onShopEndTimeChange" class="time-picker-flex">
+                <view class="time-input-box">
+                  <text class="time-input-label">打烊结束</text>
+                  <text class="time-input-value">{{shopEndTime}}</text>
+                  <text class="time-input-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+            <text class="field-hint">✓ 信息将自动同步到店铺管理中创建门店，后续可补充图片与路线指引</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 选项 2: 上门美甲（对齐服务类型卡片规范，包含出发点基准位置） -->
+      <view class="forms-card {{homeEnabled ? 'is-enabled' : ''}}">
+        <view class="forms-card-head">
+          <image class="forms-icon" src="/static/icons/pin.svg" mode="aspectFit"/>
+          <view class="forms-card-copy">
+            <text class="forms-heading">上门美甲服务</text>
+            <text class="forms-note">{{homeEnabled ? '已开启' : '未开启'}} · 美甲师携带工具前往客户指定地点</text>
+          </view>
+          <view class="forms-switch">
+            <nb-switch checked="{{homeEnabled}}" bindchange="toggleHomeService" label="上门美甲服务开关"/>
+          </view>
+        </view>
+
+        <view wx:if="{{homeEnabled}}" class="section-fields-body">
+          <!-- 上门出发点：确定服务范围基准原点 -->
+          <view class="form-group">
+            <text class="field-label">上门出发点基准 <text class="req-star">*</text></text>
+            <location-field
+              label="上门出发点"
+              required
+              confirmed="{{!!homeOrigin && !!homeOrigin.address}}"
+              value="{{homeOrigin ? (homeOrigin.name ? (homeOrigin.name + ' (' + homeOrigin.address + ')') : homeOrigin.address) : (homeOriginText || '')}}"
+              loading="{{choosingOrigin}}"
+              hint="地图位置用于计算上门服务范围半径与距离，保护隐私不公开给客户。"
+              bindchoose="chooseHomeOrigin"
+            />
+            <input
+              class="input-field"
+              placeholder="或直接输入出发点详细地址（如：西湖区文三路 100 号）"
+              placeholder-class="input-ph"
+              value="{{homeOriginText}}"
+              bindinput="onHomeOriginTextInput"
+              maxlength="80"
+              style="margin-top: 14rpx;"
+            />
+          </view>
+
+          <view class="form-group">
+            <text class="field-label">服务范围半径 (公里) <text class="req-star">*</text></text>
+            <view class="radius-pills-row">
+              <view
+                class="radius-pill {{homeRadius === 5 ? 'is-active' : ''}}"
+                data-radius="5"
+                bindtap="onHomeRadiusSelect"
+              >5公里内</view>
+              <view
+                class="radius-pill {{homeRadius === 10 ? 'is-active' : ''}}"
+                data-radius="10"
+                bindtap="onHomeRadiusSelect"
+              >10公里内</view>
+              <view
+                class="radius-pill {{homeRadius === 15 ? 'is-active' : ''}}"
+                data-radius="15"
+                bindtap="onHomeRadiusSelect"
+              >15公里内</view>
+              <view
+                class="radius-pill {{homeRadius === 20 ? 'is-active' : ''}}"
+                data-radius="20"
+                bindtap="onHomeRadiusSelect"
+              >20公里内</view>
+            </view>
+          </view>
+
+          <view class="form-group">
+            <text class="field-label">上门路费/服务费 (元，选填)</text>
+            <input
+              class="input-field"
+              type="digit"
+              placeholder="0 (免费上门) 或输入如 20"
+              placeholder-class="input-ph"
+              value="{{homeFee}}"
+              bindinput="onHomeFeeInput"
+            />
+          </view>
+
+          <!-- 上门时间区间：精修更优输入框形式 -->
+          <view class="form-group">
+            <text class="field-label">上门时间区间 <text class="req-star">*</text></text>
+            <view class="time-range-input-group">
+              <picker mode="time" value="{{homeStartTime}}" bindchange="onHomeStartTimeChange" class="time-picker-flex">
+                <view class="time-input-box">
+                  <text class="time-input-label">最早可约</text>
+                  <text class="time-input-value">{{homeStartTime}}</text>
+                  <text class="time-input-arrow">▾</text>
+                </view>
+              </picker>
+              <text class="time-range-sep">至</text>
+              <picker mode="time" value="{{homeEndTime}}" bindchange="onHomeEndTimeChange" class="time-picker-flex">
+                <view class="time-input-box">
+                  <text class="time-input-label">最晚可约</text>
+                  <text class="time-input-value">{{homeEndTime}}</text>
+                  <text class="time-input-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 服务时间综合显示预览 -->
+      <view class="composite-time-preview-card">
+        <view class="composite-header">
+          <text class="composite-badge">综合接单时段预览</text>
+        </view>
+        <text class="composite-time-text">{{serviceTimeSummary}}</text>
+        <text class="composite-desc">客户在线预约时，系统将基于上述时段与服务形式智能匹配可用预约档期。</text>
+      </view>
+    </view>
+
+    <!-- ================= 步骤 3: 接单能力与休息日 ================= -->
+    <view wx:if="{{currentStep === 3}}" class="step-panel">
+      <view class="step-intro">
+        <text class="step-eyebrow">STEP 3 OF 3</text>
+        <text class="step-title">设置接单能力与每周休息日</text>
+        <text class="step-desc">配置同时段接待上限与每周固定休息日，防止预约撞单并保障服务节奏。</text>
+      </view>
+
+      <!-- 接单能力设置 -->
+      <view class="form-section-card">
+        <text class="section-title">接单接待能力</text>
+
+        <view class="capacity-setting-row">
+          <view class="setting-col-info">
+            <text class="setting-label">同一时段最多接待人数</text>
+            <text class="setting-caption">独立美甲师建议 1 人，约满该时段自动对新客户关闭</text>
+          </view>
+          <view class="stepper-box">
+            <button
+              class="stepper-btn"
+              data-delta="-1"
+              bindtap="onConcurrentStepper"
+              disabled="{{concurrentLimit <= 1}}"
+            >-</button>
+            <text class="stepper-num">{{concurrentLimit}} 人</text>
+            <button
+              class="stepper-btn"
+              data-delta="1"
+              bindtap="onConcurrentStepper"
+              disabled="{{concurrentLimit >= 5}}"
+            >+</button>
+          </view>
+        </view>
+
+        <view class="capacity-setting-row">
+          <view class="setting-col-info">
+            <text class="setting-label">每日最大接单量</text>
+            <text class="setting-caption">达到上限后当日停止接受新预约</text>
+          </view>
+          <view class="stepper-box">
+            <button
+              class="stepper-btn"
+              data-delta="-1"
+              bindtap="onDailyLimitStepper"
+              disabled="{{dailyLimit <= 1}}"
+            >-</button>
+            <text class="stepper-num">{{dailyLimit}} 单</text>
+            <button
+              class="stepper-btn"
+              data-delta="1"
+              bindtap="onDailyLimitStepper"
+              disabled="{{dailyLimit >= 20}}"
+            >+</button>
+          </view>
+        </view>
+
+        <view class="form-group" style="margin-top: 24rpx;">
+          <text class="field-label">每单间隔缓冲时间</text>
+          <view class="radius-pills-row">
+            <view
+              class="radius-pill {{!isCustomBuffer && bufferMinutes === 0 ? 'is-active' : ''}}"
+              data-minutes="0"
+              bindtap="onBufferSelect"
+            >0分钟</view>
+            <view
+              class="radius-pill {{!isCustomBuffer && bufferMinutes === 15 ? 'is-active' : ''}}"
+              data-minutes="15"
+              bindtap="onBufferSelect"
+            >15分钟</view>
+            <view
+              class="radius-pill {{!isCustomBuffer && bufferMinutes === 30 ? 'is-active' : ''}}"
+              data-minutes="30"
+              bindtap="onBufferSelect"
+            >30分钟</view>
+            <view
+              class="radius-pill {{isCustomBuffer ? 'is-active' : ''}}"
+              bindtap="onBufferMoreSelect"
+            >{{isCustomBuffer && bufferMinutes && bufferMinutes !== 0 && bufferMinutes !== 15 && bufferMinutes !== 30 ? (bufferMinutes + '分钟') : '更多'}}</view>
+          </view>
+
+          <!-- 展开自定义时间输入框 -->
+          <view wx:if="{{isCustomBuffer}}" class="custom-buffer-box">
+            <view class="custom-buffer-input-wrap">
+              <input
+                class="input-field custom-buffer-input"
+                type="number"
+                placeholder="输入自定义间隔分钟（如：20、45、60）"
+                placeholder-class="input-ph"
+                value="{{customBufferInput}}"
+                bindinput="onCustomBufferInput"
+                maxlength="3"
+                focus="{{isCustomBuffer}}"
+              />
+              <text class="custom-buffer-unit">分钟</text>
+            </view>
+            <text class="field-hint">✓ 美甲每单完成后的清洁、消毒或换工具准备时间</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 每周休息日设置 -->
+      <view class="form-section-card">
+        <text class="section-title">每周工作与休息安排</text>
+        <text class="section-sub">点击下方星期切换工作日与休息日（高亮表示接单，灰色标“休”为固定休息日）</text>
+
+        <view class="weekdays-grid">
+          <view
+            wx:for="{{weekdays}}"
+            wx:key="key"
+            class="weekday-chip {{item.active ? 'is-working' : 'is-resting'}}"
+            data-key="{{item.key}}"
+            bindtap="toggleWeekday"
+          >
+            <text class="weekday-name">{{item.label}}</text>
+            <text class="weekday-status">{{item.active ? '接单' : '休息'}}</text>
+          </view>
+        </view>
+
+        <view class="rest-summary-box">
+          <text class="rest-summary-icon">🗓️</text>
+          <text class="rest-summary-text">{{restDaysSummary}}</text>
+        </view>
+      </view>
+
+      <!-- 最终配置综合概览 -->
+      <view class="final-overview-card">
+        <view class="overview-header">
+          <text class="overview-title">配置清单就绪确认</text>
+          <text class="overview-badge">立即生效</text>
+        </view>
+        <view class="overview-rows">
+          <view class="overview-row">
+            <text class="overview-label">服务内容</text>
+            <text class="overview-val">{{serviceItemsSummary}}</text>
+          </view>
+          <view class="overview-row">
+            <text class="overview-label">服务形式</text>
+            <text class="overview-val">{{serviceFormsSummary}}</text>
+          </view>
+          <view class="overview-row">
+            <text class="overview-label">接单时段</text>
+            <text class="overview-val">{{serviceTimeSummary}}</text>
+          </view>
+          <view class="overview-row">
+            <text class="overview-label">接待能力</text>
+            <text class="overview-val">同时最多{{concurrentLimit}}人 · 每日上限{{dailyLimit}}单 · 缓冲{{bufferMinutes}}m</text>
+          </view>
+        </view>
+        <text class="overview-hint">点击下方按钮将自动把上述配置同步生效至服务、店铺、排期各模块，并开启您的接单状态。</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ================= 底部固定悬浮操作栏（所有步骤统一固定在视口底部） ================= -->
+  <view class="setup-fixed-footer">
+    <block wx:if="{{currentStep === 1}}">
+      <button class="primary-step-btn" bindtap="nextToStep2">
+        <text class="btn-text">下一步：配置服务形式与时间 ›</text>
+      </button>
+    </block>
+    <block wx:elif="{{currentStep === 2}}">
+      <button class="secondary-step-btn" bindtap="prevStep">
+        <text class="btn-text">上一步</text>
+      </button>
+      <button class="primary-step-btn-flex" bindtap="nextToStep3">
+        <text class="btn-text">下一步：接单能力与休息日 ›</text>
+      </button>
+    </block>
+    <block wx:elif="{{currentStep === 3}}">
+      <button class="secondary-step-btn" bindtap="prevStep">
+        <text class="btn-text">上一步</text>
+      </button>
+      <button
+        class="primary-step-btn-flex"
+        bindtap="saveAndActivate"
+        loading="{{saving}}"
+        disabled="{{saving}}"
+      >
+        <text class="btn-text">保存配置并开启接单</text>
+      </button>
+    </block>
+  </view>
+
+  <!-- ================= 抽屉式添加/编辑服务项目表单（与服务管理保持一致） ================= -->
+  <view wx:if="{{showServiceSheet}}" class="mask" bindtap="closeServiceSheet" />
+  <view class="form-sheet {{showServiceSheet ? 'show' : ''}}">
+    <view class="sheet-header">
+      <text class="sheet-title">{{editingServiceIndex !== null ? '编辑服务' : '添加服务'}}</text>
+      <view class="sheet-close" bindtap="closeServiceSheet" role="button" aria-label="关闭">
+        <image class="sheet-close-icon" src="/static/icons/close.svg" mode="aspectFit" />
+      </view>
+    </view>
+
+    <view class="sheet-body-scroll">
+      <view class="form-item">
+        <text class="label">服务名称 <text class="required-star">*</text></text>
+        <input
+          placeholder-class="form-placeholder"
+          class="input form-input"
+          placeholder="例：精致纯色美甲 / 法式手绘造型"
+          value="{{serviceForm.name}}"
+          data-field="name"
+          bindinput="onServiceFormInput"
+          confirm-type="done"
+        />
+      </view>
+
+      <view class="form-item">
+        <text class="label">分类</text>
+        <picker
+          mode="selector"
+          range="{{categories}}"
+          range-key="label"
+          value="{{categoryIndex}}"
+          bindchange="onServiceCategoryChange"
+        >
+          <view class="picker-view form-input">
+            <text class="picker-value">{{categories[categoryIndex].label}}</text>
+            <text class="picker-arrow">›</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-pair">
+        <view class="form-item form-half">
+          <text class="label">服务价格（元）<text class="required-star">*</text></text>
+          <view class="input-wrap">
+            <text class="input-affix">¥</text>
+            <input
+              placeholder-class="form-placeholder"
+              class="input form-input input-with-affix"
+              type="digit"
+              placeholder="168"
+              value="{{serviceForm.price}}"
+              data-field="price"
+              bindinput="onServiceFormInput"
+              confirm-type="done"
+            />
+          </view>
+        </view>
+        <view class="form-item form-half">
+          <text class="label">预计时长（分钟）<text class="required-star">*</text></text>
+          <view class="input-wrap">
+            <input
+              placeholder-class="form-placeholder"
+              class="input form-input input-with-suffix"
+              type="number"
+              placeholder="60"
+              value="{{serviceForm.durationMinutes}}"
+              data-field="durationMinutes"
+              bindinput="onServiceFormInput"
+              confirm-type="done"
+            />
+            <text class="input-suffix">分钟</text>
+          </view>
+        </view>
+      </view>
+
+      <text class="form-helper">客户预约时可多选服务，系统会按这里的价格自动累加。</text>
+
+      <view class="form-item">
+        <text class="label">定金设置</text>
+        <view class="deposit-options">
+          <view
+            class="deposit-option {{serviceForm.depositMode === 'none' ? 'deposit-option-active' : ''}}"
+            bindtap="onDepositModeSelect"
+            data-mode="none"
+          >
+            <view class="deposit-radio {{serviceForm.depositMode === 'none' ? 'deposit-radio-active' : ''}}"></view>
+            <text>无定金</text>
+          </view>
+          <view
+            class="deposit-option {{serviceForm.depositMode === 'fixed' ? 'deposit-option-active' : ''}}"
+            bindtap="onDepositModeSelect"
+            data-mode="fixed"
+          >
+            <view class="deposit-radio {{serviceForm.depositMode === 'fixed' ? 'deposit-radio-active' : ''}}"></view>
+            <text>一口价</text>
+          </view>
+          <view
+            class="deposit-option {{serviceForm.depositMode === 'percentage' ? 'deposit-option-active' : ''}}"
+            bindtap="onDepositModeSelect"
+            data-mode="percentage"
+          >
+            <view class="deposit-radio {{serviceForm.depositMode === 'percentage' ? 'deposit-radio-active' : ''}}"></view>
+            <text>按比例</text>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{serviceForm.depositMode === 'fixed'}}" class="form-item">
+        <text class="label">定金金额（元）<text class="required-star">*</text></text>
+        <view class="input-wrap">
+          <text class="input-affix">¥</text>
+          <input
+            placeholder-class="form-placeholder"
+            class="input form-input input-with-affix"
+            type="digit"
+            placeholder="输入定金金额，需大于0"
+            value="{{serviceForm.depositValue}}"
+            data-field="depositValue"
+            bindinput="onServiceFormInput"
+            confirm-type="done"
+          />
+        </view>
+      </view>
+
+      <view wx:if="{{serviceForm.depositMode === 'percentage'}}" class="form-item">
+        <text class="label">定金比例<text class="required-star">*</text></text>
+        <view class="input-wrap">
+          <input
+            placeholder-class="form-placeholder"
+            class="input form-input input-with-suffix"
+            type="digit"
+            placeholder="输入比例，如 0.3 表示 30%"
+            value="{{serviceForm.depositPercent}}"
+            data-field="depositPercent"
+            bindinput="onDepositPercentInput"
+            confirm-type="done"
+          />
+          <text class="input-suffix">占比</text>
+        </view>
+        <text class="form-helper">大于 0 小于 1。例如输入 0.3 即收取服务价格的 30% 作为定金。</text>
+      </view>
+
+      <view class="form-item">
+        <text class="label">描述（选填）</text>
+        <textarea
+          placeholder-class="form-placeholder"
+          class="form-textarea textarea"
+          placeholder="补充说明服务的包含内容、工艺细节或质保说明（选填）"
+          value="{{serviceForm.description}}"
+          data-field="description"
+          bindinput="onServiceFormInput"
+          confirm-type="done"
+        />
+      </view>
+
+      <button class="booking-action btn-save" bindtap="saveServiceForm">
+        保存服务项目
+      </button>
+    </view>
+  </view>
+</view>

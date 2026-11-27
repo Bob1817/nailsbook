@@ -16,7 +16,6 @@ const routes = [
   'pages/client/trade-orders/index',
   'pages/client/referrals/index',
   'pages/technician/trade-orders/index',
-  'pages/technician/subscription/index',
   'pages/technician/home-service-settings/index',
 ].forEach((route) => assert(!routes.includes(route), `forbidden launch route: ${route}`));
 
@@ -64,7 +63,10 @@ const referralJs = read('pages/technician/referral-campaign/index.js');
 assert(referralJs.includes('api.technician.insights.overview'), '推荐数据页应复用首期已开放的经营统计接口');
 assert(!referralJs.includes('fundSummary()'), '推荐数据页不得依赖首期未开放的基金账户接口');
 
-assert.strictEqual(app.pages.length, 5, 'main package should contain only boot/auth, booking router and account-deletion pages');
+assert.strictEqual(app.pages.length, 8, '主包只保留启动登录、预约路由、注销、两端共享更新记录、平台活动着陆页与官网入口页');
+assert(app.pages.includes('pages/webview/index'), '官网入口页需要在主包');
+assert(app.pages.includes('pages/platform-campaign/index'), '平台活动着陆页需要在主包');
+assert(app.pages.includes('pages/update-notes/index'), '两端需要共用更新记录入口');
 assert(app.pages.includes('pages/booking/index'), '公众号立即预约需要主包角色路由页');
 assert(!app.pages.includes('pages/onboarding/index'), '一号一角色后不得打包角色引导页');
 assert(read('pages/client/agreement/index.js').includes('不提供在线支付'));

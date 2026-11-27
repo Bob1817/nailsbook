@@ -526,3 +526,15 @@ page {
   0%   { background-position: 100% 0; }
   100% { background-position: -100% 0; }
 }
+
+.refresh-status { min-height:44px; display:flex; align-items:center; color:var(--nb-secondary); font-size:var(--font-xs); }
+.refresh-retry { margin:0; padding:0; min-height:44px; background:transparent; color:var(--nb-text-link); font-size:var(--font-xs); text-align:left; line-height:1.5; display:flex; align-items:center; }
+.refresh-retry::after { border:0; }
+
+.filter-summary { display:flex; align-items:center; justify-content:space-between; gap:var(--space-sm); min-height:44px; color:var(--nb-secondary); font-size:var(--font-xs); }
+.clear-filters { flex-shrink:0; margin:0; padding:0 var(--space-sm); background:transparent; color:var(--nb-text-link); }
+
+@media (min-width: 520px) {
+  .content { padding: 12px 16px; }
+  .waterfall, .col, .skel-mode { gap: 10px; }
+}

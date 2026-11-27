@@ -75,6 +75,6 @@ page.setData = data => Object.assign(page.data, data);
   assert.equal(writes, afterCancel, '首项不能上移');
   const home = fs.readFileSync(path.join(root,'pages/client/home/index.wxml'),'utf8');
   assert(home.includes('autoplay="{{recentWorks.length > 1}}"'));
-  assert(home.includes('美甲师暂未设置首页推荐'));
+  assert(home.includes('美甲师暂无可展示的推荐作品'));
   console.log('Hero满额显式替换、失败保留、重复点击与5位横向预览/待审计数通过');
 })().catch(error => { console.error(error); process.exitCode=1; });

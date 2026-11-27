@@ -23,7 +23,10 @@
         <text class="cu-name">{{customer._displayName}}</text>
         <text wx:if="{{customer.phone}}" class="cu-phone">{{customer._phoneMasked}}</text>
       </view>
-      <view wx:if="{{customer.phone}}" class="round-btn" catchtap="callCustomer" role="button" aria-label="拨打客户电话"><image class="phone-icon" src="/static/icons/phone-white.svg" mode="aspectFit" /></view>
+      <view class="header-actions">
+        <view wx:if="{{customer.phone}}" class="round-btn" catchtap="callCustomer" role="button" aria-label="拨打客户电话"><image class="phone-icon" src="/static/icons/phone-white.svg" mode="aspectFit" /></view>
+        <view wx:if="{{customer.wechat || customer.phone}}" class="round-btn round-btn-wechat" catchtap="contactCustomerWechat" role="button" aria-label="微信沟通客户"><image class="phone-icon" src="/static/icons/wechat.svg" mode="aspectFit" /></view>
+      </view>
     </view>
 
     <!-- 悬浮统计卡 -->

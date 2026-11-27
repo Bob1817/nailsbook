@@ -2,10 +2,12 @@
   <!-- 顶部导航 -->
   <nav-bar title="首页"></nav-bar>
 
+  <!-- 首屏双栏容器（手机端垂直堆叠，700px+ 折叠屏内屏左右并排） -->
+  <view class="home-top-grid">
   <!-- 轮播 - 最新作品 -->
   <view class="hero-section">
     <swiper wx:if="{{recentWorks.length > 0}}" class="hero-swiper" autoplay="{{recentWorks.length > 1}}" interval="4000" circular="{{recentWorks.length > 1}}" current="{{swiperIndex}}" bindchange="onSwiperChange">
-      <swiper-item wx:for="{{recentWorks}}" wx:key="id" bindtap="viewWork" data-id="{{item.id}}">
+      <swiper-item wx:for="{{recentWorks}}" wx:key="id" bindtap="onHeroItemTap" data-item="{{item}}">
         <view class="hero-item">
           <image wx:if="{{item.coverUrl}}" src="{{item.coverUrl}}" mode="aspectFill" class="hero-img" aria-label="{{item.title || '精选美甲作品'}}" />
           <view wx:else class="hero-img-empty"></view>
@@ -13,13 +15,16 @@
             <view class="hero-bottom-area">
               <view class="hero-bottom-row">
                 <view class="hero-info">
+                  <view wx:if="{{item.isActivity}}" class="hero-badge-activity">
+                    <text class="hero-badge-text">热门活动</text>
+                  </view>
                   <text class="hero-info-title">{{item.title}}</text>
                   <view class="hero-info-meta">
                     <text>{{item.technicianName}}</text>
                   </view>
                 </view>
-                <view class="hero-cta-btn booking-action" catchtap="viewWork" data-id="{{item.id}}">
-                  <text class="hero-cta-label">查看详情</text>
+                <view class="hero-cta-btn booking-action" catchtap="onHeroItemTap" data-item="{{item}}">
+                  <text class="hero-cta-label">{{item.isActivity ? '查看活动' : '查看详情'}}</text>
                   <text class="hero-cta-arrow">›</text>
                 </view>
               </view>
@@ -31,7 +36,7 @@
 
     <view wx:else class="hero-placeholder">
       <image class="hero-placeholder-icon" src="/static/icons/image.svg" mode="aspectFit" />
-      <text class="hero-placeholder-text">{{heroLoadFailed ? '推荐作品加载失败' : (technicianCount > 0 ? '美甲师暂未设置首页推荐' : (clientLoggedIn ? '绑定美甲师后查看首页推荐' : '暂无公开推荐作品'))}}</text>
+      <text class="hero-placeholder-text">{{heroLoadFailed ? '推荐作品加载失败' : (technicianCount > 0 ? '美甲师暂无可展示的推荐作品' : (clientLoggedIn ? '绑定美甲师后查看首页推荐' : '暂无公开推荐作品'))}}</text>
       <view class="booking-action hero-empty-action" bindtap="{{heroLoadFailed ? 'loadData' : 'navigateToWorks'}}" role="button">{{heroLoadFailed ? '重新加载' : '浏览作品'}}</view>
     </view>
 
@@ -53,50 +58,36 @@
       <view wx:if="{{upcomingOrder}}" class="section-more semantic-link" bindtap="navigateToOrders">查看全部 ›</view>
     </view>
 
-    <view wx:if="{{upcomingOrder}}" class="order-card">
-      <view class="order-card-content">
-        <view class="order-card-body">
-          <view class="order-date-box">
-            <text class="order-date-month order-date-sub">{{orderMonth}}</text>
-            <text class="order-date-day">{{orderDay}}</text>
-            <text class="order-date-weekday">{{orderWeekday}}</text>
-          </view>
-          <view class="order-details">
-            <view class="order-title-row">
-              <view class="info-row order-time-row">
-                <image class="info-icon" src="/static/icons/clock.svg" mode="aspectFit" />
-                <text class="order-time-title order-time-range">{{upcomingOrder.timeStr}}</text>
-              </view>
-              <view class="order-status-col">
-                <view class="status-badge {{upcomingOrder.statusClass}}">{{upcomingOrder.statusText}}</view>
-                <text wx:if="{{upcomingOrder.countdownText || upcomingOrder.countdown}}" class="order-countdown-text">{{upcomingOrder.countdownText || (upcomingOrder.countdown === '已开始' ? '已开始' : '还有 ' + upcomingOrder.countdown)}}</text>
-              </view>
-            </view>
-            <view wx:if="{{orderShopName}}" class="info-row">
-              <image class="info-icon" src="/static/icons/shop.svg" mode="aspectFit" />
-              <text class="info-text info-text-strong order-shop-name">{{orderShopName}}</text>
-            </view>
-            <view wx:if="{{upcomingOrder.technician}}" class="info-row">
-              <image class="info-icon" src="/static/icons/role-client.svg" mode="aspectFit" />
-              <text class="info-text">美甲师 {{upcomingOrder.technician.name}}</text>
-            </view>
-            <view wx:if="{{orderAddress}}" class="info-row info-row-address order-address-row">
-              <image class="info-icon" src="/static/icons/pin.svg" mode="aspectFit" />
-              <view class="order-detail-address-wrap">
-                <text class="info-text info-text-muted order-detail-address">{{orderAddress}}</text>
-                <text class="address-nav-action" catchtap="navigateToShop" role="button" aria-label="导航到店"><text class="guidance-sep"> · </text><text class="nav-link-text">导航 ›</text></text>
-                <text wx:if="{{orderShopGuidance}}" class="order-guidance-link" catchtap="openUpcomingGuidance" role="button" aria-label="查看到店指引"><text class="guidance-sep"> · </text><text class="guidance-link-text">查看到店指引 ›</text></text>
-              </view>
-            </view>
-          </view>
-        </view>
-        <view class="order-card-actions" catchtap="">
-          <view class="order-action-btn booking-action" bindtap="navigateToChat"><image class="order-action-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" /><text>发消息</text></view>
-          <view wx:if="{{upcomingOrder.technician.phone}}" class="order-action-btn booking-action" bindtap="callTech"><image class="order-action-icon order-action-icon-phone" src="/static/icons/phone-white.svg" mode="aspectFit" /><text>打电话</text></view>
-          <view class="order-action-btn order-action-primary booking-action" bindtap="viewUpcomingOrder" role="button" aria-label="查看预约详情">查看详情</view>
-        </view>
-      </view>
-    </view>
+    <client-booking-card
+      wx:if="{{upcomingOrder}}"
+      order-id="{{upcomingOrder.id}}"
+      month-text="{{orderMonth}}"
+      day-text="{{orderDay}}"
+      weekday-text="{{orderWeekday}}"
+      time-text="{{upcomingOrder.timeStr}}"
+      countdown-text="{{upcomingOrder.countdownText || (upcomingOrder.countdown ? (upcomingOrder.countdown === '已开始' ? '已开始' : '还有 ' + upcomingOrder.countdown) : '')}}"
+      status="{{upcomingOrder.status}}"
+      status-text="{{upcomingOrder.statusText}}"
+      status-class="{{upcomingOrder.statusClass}}"
+      service-type="{{upcomingOrder.serviceType}}"
+      is-shop-service="{{upcomingOrder.serviceType !== '上门美甲' && (upcomingOrder.serviceType === '到店美甲' || !!orderShopName)}}"
+      shop-name="{{orderShopName}}"
+      technician-name="{{upcomingOrder.technician ? upcomingOrder.technician.name : ''}}"
+      address-text="{{orderAddress}}"
+      hint-text="{{upcomingOrder.actionHint}}"
+      hint-highlight="{{upcomingOrder.status === 'pending_agree'}}"
+      show-navigation="{{!!orderAddress}}"
+      show-guidance="{{!!orderShopGuidance}}"
+      has-phone="{{!!(upcomingOrder.technician && upcomingOrder.technician.phone)}}"
+      mode="home"
+      bind:cardtap="viewUpcomingOrder"
+      bind:navigate="navigateToShop"
+      bind:guidance="openUpcomingGuidance"
+      bind:wechat="contactTechWechat"
+      bind:call="callTech"
+      bind:agree="agreeUpcomingQuote"
+      bind:reject="rejectUpcomingQuote"
+    />
 
     <view wx:else class="no-order-card" bindtap="navigateToBooking">
       <view class="no-order-content">
@@ -114,6 +105,7 @@
         </view>
       </view>
     </view>
+  </view>
   </view>
 
   <!-- 精选作品 -->

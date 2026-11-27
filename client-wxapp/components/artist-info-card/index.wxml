@@ -1,0 +1,53 @@
+<view
+  class="aic-card aic-style-{{cardStyle}} {{selected ? 'aic-selected' : ''}}"
+  bindtap="onCardTap"
+  role="{{selectable ? 'radio' : (clickable ? 'button' : '')}}"
+  aria-checked="{{selectable ? selected : ''}}"
+  aria-label="美甲师 {{displayName}}"
+>
+  <view class="aic-main">
+    <view class="aic-avatar-wrap" catchtap="{{selectable ? 'onAvatarTap' : ''}}" bindtap="{{selectable ? '' : 'onCardTap'}}">
+      <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill" class="aic-avatar" lazy-load aria-label="{{displayName}}的头像" />
+      <view wx:else class="aic-avatar aic-avatar-fallback">
+        <image src="/static/icons/technician.svg" mode="aspectFit" class="aic-default-avatar" aria-label="美甲师默认头像" />
+      </view>
+    </view>
+
+    <view class="aic-body">
+      <view class="aic-name-row">
+        <text class="aic-name">{{displayName}}</text>
+        <text wx:if="{{badgeText}}" class="aic-badge">{{badgeText}}</text>
+        <text wx:if="{{showStatus && statusText}}" class="aic-status aic-status-{{statusTone}}">{{statusText}}</text>
+      </view>
+      <view wx:if="{{showServiceTypes && serviceTypeTags.length}}" class="aic-service-tags">
+        <text wx:for="{{serviceTypeTags}}" wx:key="*this" class="aic-service-tag">{{item}}</text>
+      </view>
+      <text wx:if="{{metaLine}}" class="aic-meta">{{metaLine}}</text>
+      <text wx:if="{{showBio && bioText}}" class="aic-bio">{{bioText}}</text>
+    </view>
+
+    <view wx:if="{{showContactActions}}" class="aic-contact-actions">
+      <view wx:if="{{hasPhone}}" class="aic-icon-btn" catchtap="onCallTap" hover-class="aic-btn-pressed" role="button" aria-label="拨打美甲师电话">
+        <image class="aic-icon-img" src="/static/icons/phone.svg" mode="aspectFit" />
+      </view>
+      <view class="aic-icon-btn aic-icon-btn-wechat" catchtap="onWechatTap" hover-class="aic-btn-pressed" role="button" aria-label="微信私聊美甲师">
+        <image class="aic-icon-img" src="/static/icons/wechat.svg" mode="aspectFit" />
+      </view>
+    </view>
+
+    <view wx:elif="{{selectable}}" class="aic-radio {{selected ? 'aic-radio-active' : ''}}">
+      <image wx:if="{{selected}}" class="aic-radio-icon" src="/static/icons/check-white.svg" mode="aspectFit" />
+    </view>
+
+    <view wx:else class="aic-right-slot">
+      <view wx:if="{{showHomeLink}}" class="aic-home-link">
+        <text class="aic-home-text">进入主页</text>
+        <text class="aic-home-arrow" aria-hidden="true">›</text>
+      </view>
+      <slot name="action"></slot>
+      <text wx:if="{{showArrow}}" class="aic-arrow" aria-hidden="true">›</text>
+    </view>
+  </view>
+
+  <slot name="footer"></slot>
+</view>

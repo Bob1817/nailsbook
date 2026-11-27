@@ -6,3 +6,5 @@
 .address-default-title{font-size:var(--font-sm);font-weight:var(--weight-medium)}.address-default-note{display:block;font-size:var(--font-xs);color:var(--nb-secondary);line-height:1.5;margin-top:var(--space-xs)}
 
 .region-value{height:var(--input-height);min-height:44px}
+
+.address-field-error { display:block; color:var(--nb-danger); font-size:var(--font-xs); line-height:1.5; margin-top:var(--space-xs); }

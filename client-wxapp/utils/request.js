@@ -13,6 +13,18 @@ function getAppInstance() {
   return app;
 }
 
+function isCurrentSession(role, token) {
+  const currentApp = getAppInstance();
+  const currentRole = currentApp?.globalData?.role || wx.getStorageSync('role');
+  const currentToken = (currentRole && wx.getStorageSync(`${currentRole}_token`))
+    || currentApp?.globalData?.token || wx.getStorageSync('token');
+  return currentRole === role && currentToken === token;
+}
+
+function sessionChangedError() {
+  return { code: 'SESSION_CHANGED', message: '登录状态已变化，请重试' };
+}
+
 function request(options) {
   const {
     url,
@@ -65,7 +77,7 @@ function request(options) {
     ...header
   };
 
-  if (needAuth && token) {
+  if ((needAuth || options.optionalAuth) && token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
@@ -81,12 +93,19 @@ function request(options) {
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(res.data);
         } else if (res.statusCode === 401) {
+          if (needAuth && !isCurrentSession(role, token)) {
+            reject(sessionChangedError());
+            return;
+          }
           if (needAuth && !_retried) {
             refreshAccessToken(apiBase)
-              .then(() => request({ ...options, _retried: true }))
+              .then((refreshedToken) => {
+                if (!isCurrentSession(role, refreshedToken)) throw sessionChangedError();
+                return request({ ...options, _retried: true });
+              })
               .then(resolve)
               .catch((error) => {
-                if (Number(error?.code) === 401) handleUnauthorized();
+                if (Number(error?.code) === 401 && isCurrentSession(role, token)) handleUnauthorized();
                 reject(error);
               });
             return;
@@ -96,6 +115,20 @@ function request(options) {
           }
           reject(normalizeResponseError(res, '登录已过期，请重新登录'));
         } else {
+          if (res.statusCode >= 500 && !url.includes('/public/error-reports')) {
+            try {
+              const em = require('./error-monitor');
+              if (em && typeof em.reportError === 'function') {
+                em.reportError({
+                  errorType: 'api_error',
+                  route: url,
+                  method,
+                  statusCode: res.statusCode,
+                  message: (res.data && (res.data.message || res.data.error)) || `HTTP ${res.statusCode}`
+                });
+              }
+            } catch {}
+          }
           const fallback = res.statusCode >= 500
             ? '服务暂时不可用，请稍后重试'
             : '请求失败，请重试';
@@ -103,6 +136,19 @@ function request(options) {
         }
       },
       fail: (err) => {
+        if (!url.includes('/public/error-reports')) {
+          try {
+            const em = require('./error-monitor');
+            if (em && typeof em.reportError === 'function') {
+              em.reportError({
+                errorType: 'network_error',
+                route: url,
+                method,
+                message: err && err.errMsg ? err.errMsg : 'Network request failed'
+              });
+            }
+          } catch {}
+        }
         const isTimeout = String(err && err.errMsg || '').toLowerCase().includes('timeout');
         const message = isTimeout ? '请求超时，请重试' : '网络错误，请检查网络连接';
         if (!silent) {
@@ -123,6 +169,8 @@ function refreshAccessToken(apiBase) {
 
   const appInstance = getAppInstance();
   const role = appInstance?.globalData?.role || wx.getStorageSync('role');
+  const token = (role && wx.getStorageSync(`${role}_token`))
+    || appInstance?.globalData?.token || wx.getStorageSync('token');
   const refreshToken = role && wx.getStorageSync(`${role}_refreshToken`);
   if (!role || !refreshToken) {
     return Promise.reject({ code: 401, message: '登录已过期，请重新登录' });
@@ -140,6 +188,10 @@ function refreshAccessToken(apiBase) {
       header: { 'Content-Type': 'application/json' },
       timeout: 30000,
       success: (res) => {
+        if (!isCurrentSession(role, token)) {
+          reject(sessionChangedError());
+          return;
+        }
         if (res.statusCode < 200 || res.statusCode >= 300 || !res.data?.accessToken) {
           reject(normalizeResponseError(res, '登录已过期，请重新登录'));
           return;

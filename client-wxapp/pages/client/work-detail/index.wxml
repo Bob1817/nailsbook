@@ -1,1 +1,42 @@
-<work-detail-view isClientView submittingComment="{{submittingComment}}" canRetryShare="{{permissions.canShare}}" bind:shareretry="prepareSharePath" sharePath="{{sharePath}}" canShare="{{!!sharePath}}" work="{{work}}" imageUrls="{{imageUrls}}" comments="{{comments}}" loading="{{loading}}" loadFailed="{{loadFailed}}" loadErrorText="{{loadErrorText}}" canRetryLoad="{{canRetryLoad}}" canComment="{{permissions.canComment}}" commentText="{{commentText}}" replyingTo="{{replyingTo}}" bind:back="goBack" bind:home="goHome" bind:retry="loadWork" bind:book="bookSameStyle" bind:artist="viewArtist" bind:like="toggleLike" bind:favorite="toggleFavorite" bind:commentfocus="focusComment" bind:commentinput="onSharedCommentInput" bind:commentsubmit="submitComment" bind:commentreply="onSharedCommentReply" bind:commentcancel="cancelReply" />
+<work-detail-view
+  id="work-detail"
+  isClientView
+  work="{{work}}"
+  imageUrls="{{imageUrls}}"
+  shopInfo="{{shopInfo}}"
+  recommendedWorks="{{recommendedWorks}}"
+  recommendShowArtist="{{recommendShowArtist}}"
+  loading="{{loading}}"
+  loadFailed="{{loadFailed}}"
+  loadErrorText="{{loadErrorText}}"
+  canRetryLoad="{{canRetryLoad}}"
+  canRetryShare="{{permissions.canShare}}"
+  sharePath="{{sharePath}}"
+  canShare="{{!!sharePath}}"
+  useShareSheet="{{true}}"
+  isSinglePageMode="{{isSinglePageMode}}"
+  bind:share="openShareSheet"
+  bind:shareretry="prepareSharePath"
+  bind:back="goBack"
+  bind:home="goHome"
+  bind:retry="loadWork"
+  bind:book="bookSameStyle"
+  bind:artist="viewArtist"
+  bind:shop="openShopHome"
+  bind:guidance="openGuidance"
+  bind:recommendtap="openRecommendedWork"
+  bind:moreworks="viewAllWorks"
+  bind:like="toggleLike"
+  bind:favorite="toggleFavorite"
+/>
+<work-share-poster
+  show="{{showShareSheet}}"
+  shareType="work"
+  showXhs="{{false}}"
+  cleanExport
+  sharePath="{{sharePath}}"
+  work="{{work}}"
+  imageUrls="{{imageUrls}}"
+  shopInfo="{{shopInfo}}"
+  bind:close="closeShareSheet"
+/>

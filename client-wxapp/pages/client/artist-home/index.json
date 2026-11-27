@@ -2,6 +2,8 @@
   "navigationStyle": "custom",
   "usingComponents": {
     "nav-bar": "/components/nav-bar/index",
-    "work-card": "/components/work-card/index"
+    "work-card": "/components/work-card/index",
+    "work-share-poster": "/components/work-share-poster/index",
+    "shop-info-card": "/components/shop-info-card/index"
   }
 }

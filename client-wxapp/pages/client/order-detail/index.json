@@ -4,8 +4,12 @@
   "backgroundColor": "#FFF9F8",
   "navigationStyle": "custom",
   "usingComponents": {
+    "booking-reminder-settings": "/components/booking-reminder-settings/index",
     "nav-bar": "/components/nav-bar/index",
     "booking-time-picker": "/components/booking-time-picker/index",
-    "work-card": "/components/work-card/index"
+    "work-card": "/components/work-card/index",
+    "artist-info-card": "/components/artist-info-card/index",
+    "shop-info-card": "/components/shop-info-card/index",
+    "work-quote-card": "/components/work-quote-card/index"
   }
 }

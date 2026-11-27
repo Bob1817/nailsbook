@@ -1,0 +1,15 @@
+<view class="reminders">
+  <text class="title">微信预约提醒</text>
+  <text class="description">每次授权用于一条对应提醒，最终发送以微信权限为准。你也可以随时在预约页查看进展。</text>
+  <view wx:if="{{mainSwitchOff}}" class="row"><text class="label">微信接收订阅消息已关闭</text><button class="action" bindtap="openSettings" hover-class="pressed">前往设置</button></view>
+  <view wx:if="{{error}}" class="row"><text class="label">{{error}}</text><button class="action" bindtap="loadStatus" hover-class="pressed">重试</button></view>
+  <text wx:elif="{{loading && !items.length}}" class="description">正在读取提醒状态…</text>
+  <view wx:for="{{items}}" wx:key="key" class="row">
+    <view class="copy"><text class="label">{{item.label}}</text><text class="description">{{item.text}}</text></view>
+    <button class="action" data-key="{{item.key}}" bindtap="subscribe" disabled="{{!item.configured || !!requesting || mainSwitchOff}}" loading="{{requesting === item.key}}" hover-class="pressed">补充授权</button>
+  </view>
+  <text wx:if="{{notice}}" class="description">{{notice}}</text>
+  <view class="fallback-row" bindtap="copyOfficialAccount" role="button" aria-label="关注官方服务号开启长效提醒">
+    <text class="fallback-tip">退路通道：关注官方绑定服务号「NailBook」可接收长效服务变动通知 ›</text>
+  </view>
+</view>

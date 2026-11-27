@@ -132,6 +132,8 @@ function connect() {
           invalidate(); // Also recovers missed events after reconnect/background.
         } else if (event[0] === 'booking:changed' && Number.isSafeInteger(event[1]?.orderId)) {
           invalidate();
+        } else if (event[0] === 'message:new') {
+          invalidate();
         } else if (event[0] === 'error') {
           stop(); // Authentication rejected: do not repeatedly send the same token.
         }

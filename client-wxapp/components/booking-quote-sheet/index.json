@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "service-picker-sheet": "/components/service-picker-sheet/index"
+  }
+}

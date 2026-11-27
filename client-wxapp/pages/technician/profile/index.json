@@ -1,9 +1,12 @@
 {
   "navigationStyle": "custom",
+  "navigationBarTextStyle": "white",
   "usingComponents": {
     "nav-bar": "/components/nav-bar/index",
     "tab-bar": "/components/tab-bar/index",
-    "rest-day-calendar": "/components/rest-day-calendar/index"
+    "rest-day-calendar": "/components/rest-day-calendar/index",
+    "work-share-poster": "/components/work-share-poster/index",
+    "contact-cs-modal": "/components/contact-cs-modal/index"
   },
   "navigationBarTitleText": "我的"
 }

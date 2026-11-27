@@ -35,6 +35,8 @@ Page({
     latitude: '',
     longitude: '',
     locationText: '', choosingLocation:false,
+    tencentMapUrl: '',
+    amapUrl: '',
     phone: '',
     enabled: false,
     guidanceEnabled: false,
@@ -53,6 +55,7 @@ Page({
     this._unloaded = false;
     this._fromSetup = options.from === 'setup';
     this.loadShops();
+    if (options.add === '1') this.openAdd();
   },
 
   onUnload() { this._unloaded = true; },
@@ -63,10 +66,12 @@ Page({
       const userInfo = await api.technician.auth.getUserInfo();
       const shops = (userInfo.shopAddresses || []).map(shop => ({
         ...shop,
+        hasMapLocation: !!location.coordinates(shop),
         enabled: shop.enabled !== false,
         businessHours: shop.businessHours || JSON.parse(JSON.stringify(DEFAULT_BUSINESS_HOURS))
       }));
       this._techId = userInfo.id;
+      this._technician = userInfo;
       wx.setStorageSync('technician_userInfo', userInfo);
       this.setData({ shops, loading: false, loadFailed: false });
     } catch (err) {
@@ -84,13 +89,53 @@ Page({
     });
   },
 
+  openShareSheet(e) {
+    const shop = e.currentTarget.dataset.shop;
+    const shopIndex = e.currentTarget.dataset.index;
+    if (!shop || !shop.enabled || !this._techId) return;
+    this._sharingShop = shop;
+    const fullAddress = [shop.province, shop.city, shop.district, shop.detailAddress].filter(Boolean).join('');
+    const shopSharePath = '/pages/client/shop-guidance/index?view=shop&techId=' + encodeURIComponent(this._techId) +
+      '&shopName=' + encodeURIComponent(shop.name || '') + '&address=' + encodeURIComponent(shop.detailAddress || '');
+    const hours = shop.businessHours || [];
+    const todayHours = hours.find(day => day.weekday === new Date().getDay());
+    const sameHours = hours.length === 7 && hours.every(day =>
+      day.closed === hours[0].closed && day.start === hours[0].start && day.end === hours[0].end);
+    const hoursSummary = sameHours
+      ? (hours[0].closed ? '每日休息' : '每天 ' + hours[0].start + '–' + hours[0].end)
+      : todayHours ? (todayHours.closed ? '今日休息' : '今日 ' + todayHours.start + '–' + todayHours.end) : '营业时间请咨询';
+    const technician = this._technician || {};
+    this.setData({
+      showShareSheet: true,
+      shopSharePath,
+      shareShopData: {
+        techId: this._techId,
+        shopIndex: typeof shopIndex === 'number' ? shopIndex : undefined,
+        name: shop.name || '',
+        address: fullAddress || shop.detailAddress || '',
+        hoursSummary,
+        coverUrl: (shop.photos && shop.photos[0]) || technician.avatarUrl || '',
+        technicianName: technician.name || '',
+        technicianAvatar: technician.avatarUrl || '',
+        technicianBio: technician.bio || '',
+        shopView: true
+      }
+    });
+  },
+
+  closeShareSheet() {
+    this.setData({ showShareSheet: false });
+  },
+
   onShareAppMessage(e) {
-    const shop = e && e.target && e.target.dataset.shop;
+    const shop = (e && e.target && e.target.dataset.shop) || this._sharingShop;
     if (!shop || !this._techId) return { title: 'OnlyNail', path: '/pages/client/home/index' };
+    const { buildShopChatTitle } = require('../../../utils/share-copy');
     return {
-      title: shop.name + '｜店铺地址与到店指引',
+      title: buildShopChatTitle(shop.name, '', true),
       path: '/pages/client/shop-guidance/index?view=shop&techId=' + encodeURIComponent(this._techId) +
-        '&shopName=' + encodeURIComponent(shop.name || '') + '&address=' + encodeURIComponent(shop.detailAddress || '')
+        '&shopName=' + encodeURIComponent(shop.name || '') + '&address=' + encodeURIComponent(shop.detailAddress || ''),
+      imageUrl: (shop.photos && shop.photos[0]) || ''
     };
   },
 
@@ -105,6 +150,8 @@ Page({
       latitude: '',
       longitude: '',
       locationText: '',
+      tencentMapUrl: '',
+      amapUrl: '',
       phone: '',
       enabled: false,
       guidanceEnabled: false,
@@ -129,6 +176,8 @@ Page({
       latitude: shop.latitude || '',
       longitude: shop.longitude || '',
       locationText: shop.latitude ? '已定位，点击重新选择' : '',
+      tencentMapUrl: shop.tencentMapUrl || '',
+      amapUrl: shop.amapUrl || '',
       phone: shop.phone || '',
       enabled: shop.enabled !== false,
       guidanceEnabled: !!(shop.guidance && shop.guidance.enabled),
@@ -145,6 +194,10 @@ Page({
 
   onNameInput(e) { this.setData({ name: e.detail.value }); },
   onDetailAddressInput(e) { this.setData({ detailAddress: e.detail.value, latitude:'', longitude:'', locationText:'' }); },
+  onMapLinkInput(e) {
+    this.setData({ [e.currentTarget.dataset.field]: e.detail.value });
+  },
+
   onPhoneInput(e) { this.setData({ phone: e.detail.value }); },
 
   chooseShopPhotos() {
@@ -322,6 +375,8 @@ Page({
         detailAddress: detailAddress.trim(),
         latitude,
         longitude,
+        tencentMapUrl: this.data.tencentMapUrl.trim(),
+        amapUrl: this.data.amapUrl.trim(),
         phone: phone.trim(),
         enabled,
         businessHours,

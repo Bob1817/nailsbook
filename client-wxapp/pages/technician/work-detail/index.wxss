@@ -660,7 +660,13 @@
 .confirm-ok-text {
   color: var(--text-inverse);
 }
-.preparation-card { margin:var(--space-md); padding:28rpx; border-radius:var(--radius-md); background:var(--nb-surface); color:var(--nb-ink); }
+.tech-detail-extensions {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+  margin-top: 24rpx;
+}
+.preparation-card { margin: 0 var(--space-lg); padding:28rpx; border-radius:var(--radius-md); background:var(--nb-surface); border:1rpx solid var(--nb-line); color:var(--nb-ink); }
 .preparation-head { display:flex; justify-content:space-between; gap:var(--space-sm); }
 .preparation-title { font-size:var(--font-md); font-weight:var(--weight-semibold); }
 .preparation-private {
@@ -681,7 +687,7 @@
 .preparation-history { margin-top:var(--space-sm); padding-top:var(--space-sm); border-top:1rpx solid var(--nb-line); }
 .preparation-history-title { display:block; margin-bottom:8rpx; color:var(--nb-secondary); font-size:var(--font-xs); font-weight:var(--weight-semibold); }
 .preparation-history-row { display:flex; justify-content:space-between; gap:var(--space-sm); padding:8rpx 0; color:var(--nb-muted); font-size:var(--font-xs); }
-.source-service-card { margin:var(--space-md); padding:28rpx; border-radius:var(--radius-md); background:var(--nb-surface); color:var(--nb-ink); }
+.source-service-card { margin: 0 var(--space-lg); padding:28rpx; border-radius:var(--radius-md); background:var(--nb-surface); border:1rpx solid var(--nb-line); color:var(--nb-ink); }
 .source-service-row { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:var(--space-sm); padding:18rpx 0; border-top:1rpx solid var(--nb-line); }
 .source-service-row:first-of-type { margin-top:18rpx; }
 .source-service-row:active { opacity:.72; }
@@ -691,7 +697,7 @@
 .source-service-arrow { flex-shrink:0; color:var(--nb-text-link); font-size:var(--font-md); }
 
 .marketing-card {
-  margin: var(--space-xs) var(--space-lg) var(--space-sm);
+  margin: 0 var(--space-lg);
   padding: 14rpx 20rpx;
   border-radius: var(--radius-full);
   background: var(--nb-soft-surface);

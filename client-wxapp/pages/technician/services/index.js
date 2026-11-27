@@ -9,6 +9,9 @@ const CATEGORIES = {
   surcharge_home: '上门服务费', surcharge_night: '晚间服务费', surcharge_holiday: '假日服务费'
 };
 
+const DEFAULT_SERVICE_PRICE = 168;
+const DEFAULT_SERVICE_DURATION = 60;
+
 function withDisplayFields(service) {
   const depositValue = Number(service.depositValue || 0);
   const price = Number(service.price || 0);
@@ -39,7 +42,14 @@ Page({
     submitting: false
   },
 
-  onLoad() {
+  onLoad(options) {
+    const role = wx.getStorageSync('role');
+    const token = wx.getStorageSync('token');
+    if (role !== 'technician' || !token) {
+      wx.reLaunch({ url: '/pages/login/index' });
+      return;
+    }
+    this._options = options || {};
     this.loadServices();
   },
 
@@ -49,6 +59,10 @@ Page({
       const res = await api.technician.services.list();
       const services = (Array.isArray(res) ? res : (res.data || [])).map(withDisplayFields);
       this.setData({ services, loadFailed: false });
+      if (this._options && this._options.action === 'create') {
+        this.openCreate();
+        this._options.action = null;
+      }
     } catch (err) {
       this.setData({ loadFailed: true });
     } finally {
@@ -128,13 +142,21 @@ Page({
       return;
     }
     if (submitting) return;
-    const price = Number(form.price);
-    const durationMinutes = form.category.startsWith('surcharge_') ? 0 : Number(form.durationMinutes);
-    if (!form.price || !Number.isFinite(price) || price < 0) {
+
+    const isSurcharge = form.category && form.category.startsWith('surcharge_');
+    const hasPriceInput = form.price !== null && form.price !== undefined && String(form.price).trim() !== '';
+    const price = hasPriceInput ? Number(form.price) : DEFAULT_SERVICE_PRICE;
+
+    const hasDurationInput = form.durationMinutes !== null && form.durationMinutes !== undefined && String(form.durationMinutes).trim() !== '';
+    const durationMinutes = isSurcharge
+      ? 0
+      : (hasDurationInput ? Number(form.durationMinutes) : DEFAULT_SERVICE_DURATION);
+
+    if (!Number.isFinite(price) || price < 0) {
       wx.showToast({ title: '请输入有效价格', icon: 'none' });
       return;
     }
-    if (!form.category.startsWith('surcharge_') && (!form.durationMinutes || !Number.isFinite(durationMinutes) || durationMinutes < 15)) {
+    if (!isSurcharge && (!Number.isFinite(durationMinutes) || durationMinutes < 15)) {
       wx.showToast({ title: '服务时长不能少于15分钟', icon: 'none' });
       return;
     }

@@ -68,7 +68,7 @@ page {
   flex-shrink: 0;
   line-height: normal;
   font: inherit;
-  width: auto;
+  width: auto !important;
   min-width: 124rpx;
   max-width: none;
 }

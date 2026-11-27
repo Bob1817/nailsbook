@@ -1,0 +1,15 @@
+.login-consent-mask { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.48); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+.login-consent-dialog { width: 100%; max-width: 360px; box-sizing: border-box; padding: var(--space-lg); border-radius: var(--radius-lg); background: var(--nb-surface); }
+.login-consent-title { display: block; font-size: var(--font-md); font-weight: var(--weight-semibold); color: var(--nb-ink); }
+.login-consent-description { display: block; margin-top: var(--space-md); font-size: var(--font-sm); color: var(--nb-secondary); line-height: 1.6; }
+.login-consent-links { display: flex; flex-wrap: wrap; color: var(--nb-text-link); font-size: var(--font-sm); }
+.login-consent-links text { display: flex; align-items: center; min-height: 44px; }
+.login-consent-check { display: flex; align-items: center; min-height: 44px; font-size: var(--font-xs); color: var(--nb-secondary); }
+.login-consent-actions > button { flex: 1; width: 0; min-width: 0; max-width: none; margin: 0; padding: 0 var(--space-xs); min-height: 44px; white-space: nowrap; border: 0; border-radius: 8px; font-size: var(--font-sm); line-height: 44px; }
+.login-consent-actions > .login-consent-continue { background: var(--nb-action); color: var(--nb-inverse); }
+.login-consent-actions > .login-consent-continue[disabled] { background: var(--nb-pressed); color: var(--nb-control); }
+.login-consent-actions > .login-consent-cancel { background: var(--nb-page); color: var(--nb-secondary); }
+.login-consent-actions > button::after { border: 0; }
+.login-consent-actions > button:active { opacity: .8; }
+
+.login-consent-actions { display: flex; gap: var(--space-sm); margin-top: var(--space-md); }

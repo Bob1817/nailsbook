@@ -1,0 +1,172 @@
+<view wx:if="{{order}}" class="sheet-mask" bindtap="close" catchtouchmove="noop"></view>
+<view wx:if="{{order}}" class="sheet sheet-show" catchtap="stop" catchtouchmove="noop">
+  <!-- 头部：精简间距，消除多余空白 -->
+  <view class="sheet-header">
+    <text class="sheet-title">{{isRevise ? '修改报价' : '发送报价'}}</text>
+    <view class="sheet-close" bindtap="close" hover-class="control-pressed" role="button" aria-label="关闭">
+      <image class="sheet-close-icon" src="/static/icons/close.svg" mode="aspectFit" />
+    </view>
+  </view>
+
+  <scroll-view scroll-y class="sheet-body" enhanced="{{true}}" show-scrollbar="{{false}}" catchtouchmove="stop">
+    <!-- 1. 服务组合卡片 (复用 quick-quote compose-card 结构与设计) -->
+    <view class="compose-card">
+      <view class="compose-head">
+        <text class="compose-eyebrow">服务组合</text>
+        <text wx:if="{{selectedQuoteServices.length}}" class="quote-count-badge">已选 {{selectedQuoteServices.length}} 项</text>
+      </view>
+      <text class="compose-title">组合本次美甲服务</text>
+
+      <!-- 已选服务清单（单项改价与移除） -->
+      <view wx:if="{{selectedQuoteServices.length}}" class="quote-lines">
+        <view wx:for="{{selectedQuoteServices}}" wx:key="id" class="quote-line quote-service-line">
+          <view class="quote-line-main">
+            <text class="quote-line-name">{{item.name}}</text>
+            <text class="quote-line-meta">{{item.durationMinutes}} 分钟起<text wx:if="{{item.defaultPrice}}"> · 原价 ¥{{item.defaultPrice}}</text><text wx:elif="{{item.description}}"> · {{item.description}}</text></text>
+          </view>
+          <view class="quote-line-actions">
+            <view class="quote-line-price-edit">
+              <text class="price-prefix">¥</text>
+              <input
+                class="quote-price-input"
+                type="digit"
+                value="{{item.customPrice}}"
+                data-id="{{item.id}}"
+                bindinput="onServicePriceInput"
+                placeholder="{{item.defaultPrice}}"
+                aria-label="{{item.name}}报价"
+              />
+            </view>
+            <view class="quote-service-remove" data-id="{{item.id}}" bindtap="removeService" hover-class="control-pressed" role="button" aria-label="移除{{item.name}}">
+              <view class="quote-service-remove-circle">
+                <image src="/static/icons/picker-close.svg" mode="aspectFit"/>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 未选服务时的统一入口 -->
+      <view wx:if="{{!selectedQuoteServices.length}}" class="service-entry" bindtap="openServicePicker" hover-class="control-pressed" role="button" aria-label="选择系统服务">
+        <view class="service-entry-icon"><image src="/static/icons/document.svg" mode="aspectFit"/></view>
+        <view class="service-entry-copy">
+          <text class="service-entry-title">选择系统服务</text>
+          <text class="service-entry-caption">按客户需求组合多个项目</text>
+        </view>
+        <image class="service-entry-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit"/>
+      </view>
+
+      <!-- 已选服务时的继续添加入口 -->
+      <view wx:else class="add-service-link" bindtap="openServicePicker" hover-class="control-pressed" role="button">
+        <image class="add-service-plus-icon" src="/static/icons/plus.svg" mode="aspectFit" />
+        <text>继续添加系统服务</text>
+      </view>
+
+      <!-- 组合价格与预计时长展示 (复用 quick-quote compose-summary) -->
+      <view class="compose-divider"></view>
+      <view class="compose-summary">
+        <view class="summary-copy">
+          <text>系统预计时长 <text class="summary-strong">{{selectedQuoteServices.length ? (quoteTotalDuration + ' 分钟') : '—'}}</text></text>
+          <text>共 {{selectedQuoteServices.length}} 个项目</text>
+        </view>
+        <text class="summary-total">¥{{quoteCorePrice || '0.00'}}</text>
+      </view>
+    </view>
+
+    <!-- 2. 最终报价调整卡片 (复用 quick-quote adjust-card 结构与设计) -->
+    <view class="adjust-card">
+      <view class="adjust-head">
+        <view class="adjust-copy">
+          <text class="adjust-title">最终报价调整</text>
+          <text class="adjust-caption">可根据沟通结果修改最终价格和服务时长</text>
+        </view>
+        <text class="editable-badge">可编辑</text>
+      </view>
+
+      <view class="adjust-fields">
+        <view class="adjust-field">
+          <text class="adjust-label">最终报价（元）</text>
+          <view class="adjust-value price-value">
+            <text>¥</text>
+            <input
+              type="digit"
+              value="{{quotePrice}}"
+              bindinput="onQuoteFinalPriceInput"
+              placeholder="{{quoteCorePrice || '0.00'}}"
+              placeholder-class="price-placeholder"
+              aria-label="最终报价"
+            />
+          </view>
+        </view>
+        <view class="adjust-field">
+          <text class="adjust-label">服务时长（分钟）</text>
+          <input
+            class="adjust-value"
+            type="number"
+            value="{{quoteTotalDuration}}"
+            bindinput="onQuoteDurationInput"
+            placeholder="0"
+            placeholder-class="price-placeholder"
+            aria-label="服务时长"
+          />
+        </view>
+      </view>
+
+      <!-- 定金调整 -->
+      <view class="deposit-adjust-row">
+        <text class="adjust-label">定金要求</text>
+        <view class="deposit-adjust-inputs">
+          <picker class="deposit-status-picker" range="{{depositStatusOptions}}" value="{{quoteDepositStatusIndex}}" bindchange="onQuoteDepositStatusChange">
+            <view class="picker-pill">
+              <text>{{depositStatusOptions[quoteDepositStatusIndex]}}</text>
+              <text class="picker-arrow">⌄</text>
+            </view>
+          </picker>
+          <view class="deposit-amount-box">
+            <text class="deposit-prefix">¥</text>
+            <input
+              class="deposit-input"
+              type="digit"
+              placeholder="金额（元）"
+              value="{{quoteDepositAmount}}"
+              bindinput="onQuoteDepositAmountInput"
+            />
+          </view>
+        </view>
+      </view>
+
+      <!-- 备注 -->
+      <view class="quote-remark-row">
+        <text class="adjust-label">备注（选填）</text>
+        <textarea
+          placeholder-class="form-placeholder"
+          class="form-textarea quote-remark-textarea"
+          placeholder="给客户的备注（选填，如款式偏好、到店提醒）"
+          value="{{quoteRemark}}"
+          bindinput="onQuoteRemarkInput"
+          maxlength="200"
+        />
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 底部操作按钮 -->
+  <view class="sheet-footer">
+    <view class="quote-submit {{submitting ? 'is-disabled' : ''}}" bindtap="submitQuote" role="button">
+      <text>{{submitting ? '提交中...' : (isRevise ? '确认修改报价' : '提交报价')}}</text>
+    </view>
+  </view>
+</view>
+
+<!-- 服务选择抽屉（统一系统服务库） -->
+<service-picker-sheet
+  show="{{showServicePicker}}"
+  title="选择系统服务"
+  eyebrow="已设置的服务价格"
+  services="{{quoteServices}}"
+  selected-ids="{{quoteSelectedServiceIds}}"
+  custom-prices="{{serviceCustomPrices}}"
+  show-pricing="{{true}}"
+  bind:close="closeServicePicker"
+  bind:confirm="onServicePickerConfirm"
+/>

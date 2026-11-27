@@ -3,6 +3,14 @@ const api = require('../../../services/api');
 const { normalizeWorkDetail } = require('../../../utils/normalize-work');
 const { trackConversion } = require('../../../utils/conversion-tracking');
 const { goHome } = require('../../../utils/entry-navigation');
+const shareAuth = require('../../../utils/share-auth-flow');
+const { buildClientLoginUrl } = require('../../../utils/artist-navigation');
+const { rememberShareRegistration } = require('../../../utils/work-share-registration');
+const detailContext = require('../utils/work-detail-context') || {};
+const buildTechSnapshot = typeof detailContext.buildTechSnapshot === 'function' ? detailContext.buildTechSnapshot : () => null;
+const buildShopInfo = typeof detailContext.buildShopInfo === 'function' ? detailContext.buildShopInfo : () => null;
+const buildRecommendedWorks = typeof detailContext.buildRecommendedWorks === 'function' ? detailContext.buildRecommendedWorks : () => [];
+const extractWorksList = typeof detailContext.extractWorksList === 'function' ? detailContext.extractWorksList : () => [];
 
 function canShareWork(work) {
   return work.publicationStatus === 'approved'
@@ -61,26 +69,19 @@ function formatTime(dateStr) {
   return `${m}月${day}日`;
 }
 
-function processComment(c) {
-  const userName = c.user && c.user.name;
-  return {
-    ...c,
-    createdAtText: formatTime(c.createdAt),
-    userInitial: (userName || '用').charAt(0),
-    replies: (c.replies || []).map(processComment)
-  };
-}
-
 Page({
+  onPageScroll(e) {
+    const detail = this.selectComponent('#work-detail');
+    if (detail) detail.updateScroll(e.scrollTop);
+  },
   data: {
     sharePath: '',
     shareEligible: false,
     marketingState: {},
     work: {},
     imageUrls: [],
-    comments: [],
-    visibleComments: [],
-    hiddenComments: [],
+    shopInfo: null,
+    recommendedWorks: [],
     loading: false,
     loadFailed: false,
     loadErrorText: '',
@@ -89,34 +90,47 @@ Page({
     viewerOpen: false,
     viewerIndex: 0,
     viewerCloseTop: 48,
-    showHidden: false,
-    commentText: '',
-    submittingComment: false,
-    replyingTo: null,
-    scrollTarget: '',
     socialLoading: false,
-    showShareSheet: false
+    showShareSheet: false,
+    isAuthor: true,
+    showBookSame: false
   },
 
   onLoad(options) {
-    if (options.channel === 'wechat_moments' && (options.id || options.shareToken)) {
+    const launchOptions = (typeof wx.getLaunchOptionsSync === 'function') ? wx.getLaunchOptionsSync() : {};
+    const isSinglePage = launchOptions.scene === 1154;
+    const isMoments = options.channel === 'wechat_moments' || isSinglePage;
+    this.isMomentsVisitor = isMoments;
+    this.options = options || {};
+
+    if (isMoments) {
+      this.setData({ isAuthor: false, showBookSame: true });
+    }
+
+    if (options.channel === 'wechat_moments' && (options.id || options.shareToken) && !isSinglePage) {
       const publicParams = [];
       if (options.shareToken) publicParams.push('shareToken=' + encodeURIComponent(options.shareToken));
       else publicParams.push('id=' + encodeURIComponent(options.id));
       if (options.invite) publicParams.push('invite=' + encodeURIComponent(options.invite));
       publicParams.push('source=' + encodeURIComponent(options.source || 'work_share'));
       publicParams.push('channel=wechat_moments');
-      wx.redirectTo({ url: '/pages/client/public-work/index?' + publicParams.join('&') });
-      return;
+      try {
+        wx.redirectTo({ url: '/pages/client/public-work/index?' + publicParams.join('&'), fail: () => this.setupAndLoad(options) });
+        return;
+      } catch (_) {}
     }
+    this.setupAndLoad(options);
+  },
+
+  setupAndLoad(options) {
     try {
       const rect = wx.getMenuButtonBoundingClientRect();
       this.setData({ viewerCloseTop: rect.top });
     } catch (e) {}
-    if (options.id) {
-      this.workId = parseInt(options.id);
+    if (options.id || options.shareToken) {
+      this.workId = options.id ? parseInt(options.id) : 0;
+      this.shareToken = options.shareToken || '';
       this.loadWork();
-      if (options.focus === 'comments') setTimeout(() => this.setData({ commentFocused: true }), 120);
     } else {
       this.setData({ loadFailed: true, loadErrorText: '作品参数无效', canRetryLoad: false });
     }
@@ -129,52 +143,114 @@ Page({
   },
 
   async loadWork() {
-    if (this._loadingWork || !this.workId) return;
+    if (this._loadingWork || (!this.workId && !this.shareToken)) return;
     this.setData({ sharePath: '' });
     wx.hideShareMenu();
     this._loadingWork = true;
     this.setData({ loading: true, loadFailed: false, loadErrorText: '', canRetryLoad: false });
     try {
-      const work = normalizeWorkDetail(await api.technician.works.detail(this.workId));
-      work.tags = work.tags ? (typeof work.tags === 'string' ? JSON.parse(work.tags) : work.tags) : [];
+      // 分享访客（朋友圈单页模式等）无美甲师登录态，只能走公开接口；
+      // shareToken 是限时授权令牌，必须走 shared 通道，不能当作作品 ID。
+      const loadPublicWork = () => (this.shareToken
+        ? api.public.works.shared(this.shareToken)
+        : api.public.works.detail(this.workId));
+      let rawWork = null;
+      if (this.isMomentsVisitor) {
+        // 访客态禁止打鉴权接口：401 会触发全局跳登录，分享落地页直接丢失
+        rawWork = await loadPublicWork().catch(() => null);
+        if (!rawWork) throw new Error('作品暂时无法加载');
+      } else {
+        try {
+          rawWork = await api.technician.works.detail(this.workId);
+        } catch (authErr) {
+          rawWork = await loadPublicWork();
+          this.setData({ isAuthor: false, showBookSame: true });
+        }
+      }
+      const work = normalizeWorkDetail(rawWork);
+      if (typeof work.tags === 'string') {
+        try { work.tags = JSON.parse(work.tags); } catch (_) {
+          work.tags = work.tags.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+        }
+      }
+      work.tags = Array.isArray(work.tags) ? work.tags : [];
       if (work.sourceService) {
         work.sourceService.dateText = work.sourceService.completedAt
           ? formatTime(work.sourceService.completedAt)
           : '';
       }
-      const imageUrls = work.images ? (typeof work.images === 'string' ? JSON.parse(work.images) : work.images) : [];
+      // mapWork 输出 imageUrls 数组；旧数据可能仍是 images（JSON 串）；都没有时退回封面。
+      let imageUrls = Array.isArray(work.imageUrls) && work.imageUrls.length
+        ? work.imageUrls.slice()
+        : (work.images ? (typeof work.images === 'string' ? JSON.parse(work.images) : work.images) : []);
       if (imageUrls.length === 0 && work.coverUrl) imageUrls.push(work.coverUrl);
+
+      const currentTech = wx.getStorageSync('technician_userInfo') || wx.getStorageSync('userInfo') || {};
+      const currentTechId = currentTech.id || currentTech.technicianId;
+      // 在美甲师端工作台内管理的作品，天然属于当前美甲师的资产
+      const isAuthor = !this.isMomentsVisitor && (
+        !currentTechId ||
+        !work.technicianId ||
+        Number(work.technicianId) === Number(currentTechId) ||
+        (work.technician && Number(work.technician.id) === Number(currentTechId))
+      );
+      if (isAuthor && currentTechId) {
+        work.technicianId = work.technicianId || currentTechId;
+        if (!work.technician || !work.technician.id) {
+          work.technician = { ...(work.technician || {}), id: currentTechId, name: currentTech.name || work.technicianName || '美甲师' };
+        }
+      }
 
       this.setData({
         work,
         imageUrls,
+        isAuthor,
+        showBookSame: !isAuthor,
+        shopInfo: buildShopInfo(null, null, work.shops || [], work),
         shareEligible: canShareWork(work),
         marketingState: getMarketingState(work),
         loading: false,
         loadFailed: false
       });
       this.prepareSharePath();
-      this.loadComments();
+      this.loadProductContext(work);
     } catch (err) {
       const authFailed = [401, 403].includes(Number(err.code || err.statusCode));
-      this.setData({ loading: false, loadFailed: true,
+      this.setData({
+        loading: false,
+        loadFailed: true,
         loadErrorText: authFailed ? (err.message || '请重新登录后查看作品') : '作品暂时无法加载',
-        canRetryLoad: !authFailed });
+        canRetryLoad: !authFailed
+      });
     } finally {
       this._loadingWork = false;
     }
   },
 
-  async loadComments() {
+  async loadProductContext(work) {
+    const profile = wx.getStorageSync('technician_userInfo') || wx.getStorageSync('userInfo') || {};
+    const technicianId = work.technicianId || (work.technician && work.technician.id) || profile.id || profile.technicianId;
+    if (!technicianId || !this.workId) return;
+    const requestId = this._contextReq = (this._contextReq || 0) + 1;
     try {
-      const res = await api.technician.works.getComments(this.workId);
-      const comments = (res || []).map(processComment);
-      const visibleComments = comments.filter(c => !c.isHidden);
-      const hiddenComments = comments.filter(c => c.isHidden);
-      this.setData({ comments, visibleComments, hiddenComments });
-    } catch (err) {
-      console.error('loadComments error:', err);
-    }
+      const results = await Promise.all([
+        api.public.artists.detail(String(technicianId)).catch(() => null),
+        api.public.brands && api.public.brands.profile
+          ? api.public.brands.profile(String(technicianId)).catch(() => null)
+          : Promise.resolve(null),
+        this.data.isAuthor && !this.isMomentsVisitor
+          ? api.technician.works.list({ page: 1, pageSize: 12 }).catch(() => null)
+          : (api.public.works.list({ techId: String(technicianId), limit: 12 }).catch(() => null))
+      ]);
+      if (requestId !== this._contextReq || String(this.workId) !== String(work.id)) return;
+      const artistRes = results[0];
+      const brandRes = results[1];
+      const worksRes = results[2];
+      const techSnapshot = buildTechSnapshot(artistRes, brandRes, work);
+      const shopInfo = buildShopInfo(artistRes, brandRes, work.shops || [], work);
+      const recommendedWorks = buildRecommendedWorks(extractWorksList(worksRes), work.id, techSnapshot, 6, shopInfo);
+      this.setData({ shopInfo, recommendedWorks });
+    } catch (_) {}
   },
 
   async prepareSharePath() {
@@ -217,7 +293,7 @@ Page({
 
   onShareAppMessage() {
     if (!this.data.sharePath) return { title: 'OnlyNail', path: '/pages/client/home/index' };
-    trackConversion({ eventType:'work_share_intent', workId:this.data.work.id || this.workId, technicianId:this.data.work.technicianId || (this.data.work.technician || {}).id, channel:'wechat_share', touchpoint:'work_share' });
+    trackConversion({ eventType: 'work_share_intent', workId: this.data.work.id || this.workId, technicianId: this.data.work.technicianId || (this.data.work.technician || {}).id, channel: 'wechat_share', touchpoint: 'work_share' });
     return {
       title: require('../../../utils/share-copy').buildWorkShareTitle(this.data.work),
       path: this.data.sharePath,
@@ -227,50 +303,12 @@ Page({
 
   onShareTimeline() {
     if (!this.data.sharePath) return { title: '美甲作品', query: '' };
-    trackConversion({ eventType:'work_share_intent', workId:this.data.work.id || this.workId, technicianId:this.data.work.technicianId || (this.data.work.technician || {}).id, channel:'wechat_moments', touchpoint:'work_share' });
+    trackConversion({ eventType: 'work_share_intent', workId: this.data.work.id || this.workId, technicianId: this.data.work.technicianId || (this.data.work.technician || {}).id, channel: 'wechat_moments', touchpoint: 'work_share' });
     return {
-      title: require('../../../utils/share-copy').buildWorkShareTitle(this.data.work),
+      title: require('../../../utils/share-copy').buildWorkTimelineTitle(this.data.work),
       query: this.data.sharePath.split('?')[1].replace(/channel=[^&]*/, 'channel=wechat_moments'),
       imageUrl: this.data.imageUrls[0] || ''
     };
-  },
-
-  manageComment(e) {
-    const comment = e.detail.comment;
-    if (!comment || !comment.id) return;
-    wx.showActionSheet({
-      itemList: [comment.isPinned ? '取消置顶' : '置顶评论', comment.isHidden ? '显示评论' : '隐藏评论', '删除评论'],
-      success: async (result) => {
-        if (result.tapIndex === 2) return this.confirmDeleteComment(comment);
-        try {
-          if (result.tapIndex === 0) await api.technician.works.pinComment(this.workId, comment.id);
-          if (result.tapIndex === 1) await api.technician.works.hideComment(this.workId, comment.id);
-          wx.showToast({ title: result.tapIndex === 0 ? '评论置顶状态已更新' : '评论显示状态已更新', icon: 'none' });
-          await this.loadComments();
-        } catch (err) {
-          wx.showToast({ title: err.message || '操作失败', icon: 'none' });
-        }
-      }
-    });
-  },
-
-  confirmDeleteComment(comment) {
-    wx.showModal({
-      title: '删除评论',
-      content: '删除后无法恢复，确定继续吗？',
-      confirmText: '删除',
-      confirmColor: uiColors.danger,
-      success: async (result) => {
-        if (!result.confirm) return;
-        try {
-          await api.technician.works.deleteComment(this.workId, comment.id);
-          wx.showToast({ title: '评论已删除', icon: 'success' });
-          await this.loadComments();
-        } catch (err) {
-          wx.showToast({ title: err.message || '删除失败', icon: 'none' });
-        }
-      }
-    });
   },
 
   goBack() {
@@ -286,9 +324,116 @@ Page({
     goHome();
   },
 
+  async bookSameStyle() {
+    const work = this.data.work;
+    if (!work || !work.id || this._bookingOpening) return;
+    if (this.data.isAuthor) {
+      this.editWork();
+      return;
+    }
+    this._bookingOpening = true;
+    try {
+      trackConversion({
+        eventType: 'booking_intent',
+        workId: work.id,
+        technicianId: work.technicianId || (work.technician || {}).id,
+        channel: this.isMomentsVisitor ? 'wechat_moments' : 'work_share',
+        touchpoint: 'work_share',
+        shareToken: this.shareToken
+      });
+      const techId = work.technicianId || (work.technician || {}).id;
+      if (!techId) return wx.showToast({ title: '作品美甲师信息不完整', icon: 'none' });
+      if (work.acceptingBookings === false) {
+        return wx.showToast({ title: '这位美甲师暂未接单', icon: 'none' });
+      }
+      if (shareAuth.isTechnician()) {
+        return shareAuth.explainClientOnly();
+      }
+      const launch = typeof wx.getLaunchOptionsSync === 'function' ? wx.getLaunchOptionsSync() : {};
+      if (launch && launch.scene === 1154) {
+        wx.showModal({
+          title: '进入小程序预约',
+          content: '请点击页面底部“前往小程序”，进入后即可一键授权并预约该款式。',
+          showCancel: false,
+          confirmText: '我知道了'
+        });
+        return;
+      }
+      const redirect = this.shareToken
+        ? `/pages/client/public-work/index?shareToken=${encodeURIComponent(this.shareToken)}&book=1`
+        : `/pages/client/public-work/index?id=${encodeURIComponent(work.id)}&book=1`;
+      if (!shareAuth.isClient()) {
+        rememberShareRegistration({
+          shareWorkId: Number(work.id),
+          shareToken: this.shareToken,
+          shareChannel: this.isMomentsVisitor ? 'wechat_moments' : 'work_share'
+        }, redirect);
+        const inviteCode = (work.technician && work.technician.invitationCode) || work.invitationCode || (this.options && this.options.invite) || '';
+        wx.navigateTo({
+          url: buildClientLoginUrl(redirect, {
+            source: 'work_share',
+            inviteCode,
+            quickBookingTechId: techId
+          })
+        });
+        return;
+      }
+      wx.showLoading({ title: '正在关联美甲师', mask: true });
+      await api.client.profile.bindSharedWork(Number(work.id), this.shareToken);
+      shareAuth.cacheBindings(await api.auth.getUserInfo('client'));
+      wx.hideLoading();
+      const shareQuery = this.shareToken ? '&shareToken=' + encodeURIComponent(this.shareToken) : '';
+      const inviteCode = (work.technician && work.technician.invitationCode) || work.invitationCode || (this.options && this.options.invite) || '';
+      const inviteQuery = inviteCode ? '&invite=' + encodeURIComponent(inviteCode) : '';
+      wx.navigateTo({
+        url: `/pages/client/create-order/index?workId=${work.id}&techId=${techId}${shareQuery}${inviteQuery}&source=work_share`
+      });
+    } catch (err) {
+      wx.hideLoading();
+      wx.showModal({
+        title: '预约准备未完成',
+        content: (err.message || '暂时无法关联美甲师') + '。你可以稍后再次点击预约重试。',
+        showCancel: false,
+        confirmText: '我知道了'
+      });
+    } finally {
+      this._bookingOpening = false;
+    }
+  },
+
   editWork() {
     if (!this.workId) return;
-    wx.navigateTo({ url: `/pages/technician/work-edit/index?id=${this.workId}` });
+    const url = `/pages/technician/work-edit/index?id=${this.workId}`;
+    const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+    if (pages.length >= 10) {
+      wx.redirectTo({ url });
+    } else {
+      wx.navigateTo({ url, fail: () => wx.redirectTo({ url }) });
+    }
+  },
+
+  openShopHome() {
+    const shopInfo = this.data.shopInfo || {};
+    const technicianId = shopInfo.technicianId || this.data.work.technicianId || (this.data.work.technician && this.data.work.technician.id);
+    if (!technicianId || !shopInfo.hasShopPage) return;
+    wx.navigateTo({
+      url: `/pages/client/shop-guidance/index?view=shop&techId=${encodeURIComponent(technicianId)}&shopName=${encodeURIComponent(shopInfo.shopName || '')}&address=${encodeURIComponent(shopInfo.detailAddress || shopInfo.address || '')}`
+    });
+  },
+
+  openGuidance() {
+    const shopInfo = this.data.shopInfo || {};
+    const technicianId = shopInfo.technicianId || this.data.work.technicianId || (this.data.work.technician && this.data.work.technician.id);
+    if (!technicianId) return;
+    wx.navigateTo({
+      url: `/pages/client/shop-guidance/index?techId=${encodeURIComponent(technicianId)}&shopName=${encodeURIComponent(shopInfo.shopName || '')}&address=${encodeURIComponent(shopInfo.address || '')}`
+    });
+  },
+
+  openRecommendedWork(e) {
+    const id = e && e.detail && e.detail.id;
+    if (!id) return;
+    wx.navigateTo({ url: `/pages/technician/work-detail/index?id=${encodeURIComponent(id)}` });
   },
 
   openSourceRecord() {
@@ -384,50 +529,6 @@ Page({
     }
   },
 
-  replyComment(e) {
-    const comment = e.currentTarget.dataset.comment;
-    if (comment && comment.id) {
-      this.setData({ replyingTo: { id: comment.id, name: comment.user.name } });
-    }
-  },
-
-  cancelReply() {
-    this.setData({ replyingTo: null });
-  },
-
-  onCommentInput(e) {
-    this.setData({ commentText: e.detail.value });
-  },
-
-  onSharedCommentInput(e) { this.setData({ commentText: e.detail.value }); },
-
-  onSharedCommentReply(e) {
-    const comment = e.detail.comment;
-    if (comment && comment.id) this.setData({ replyingTo: { id: comment.id, name: comment.user.name } });
-  },
-
-  async submitComment() {
-    if (this.data.submittingComment) return;
-    const { commentText, replyingTo } = this.data;
-    if (!commentText.trim()) return;
-    this.setData({ submittingComment: true });
-    try {
-      const data = { content: commentText.trim() };
-      if (replyingTo) data.parentId = replyingTo.id;
-      await api.technician.works.addComment(this.workId, data);
-      if (this.data.commentText === commentText && (this.data.replyingTo || {}).id === (replyingTo || {}).id) {
-        this.setData({ commentText: '', replyingTo: null });
-      }
-      wx.showToast({ title: replyingTo ? '回复已发布' : '评论已发布', icon: 'success' });
-      await this.loadComments();
-      this.loadWork();
-    } catch (err) {
-      wx.showToast({ title: '评论失败', icon: 'none' });
-    } finally {
-      this.setData({ submittingComment: false });
-    }
-  },
-
   async toggleLike() {
     if (this.data.socialLoading) return;
     this.setData({ socialLoading: true });
@@ -460,14 +561,6 @@ Page({
     } finally {
       this.setData({ socialLoading: false });
     }
-  },
-
-  focusComment() {
-    this.setData({ commentFocused: true });
-  },
-
-  toggleHiddenComments() {
-    this.setData({ showHidden: !this.data.showHidden });
   },
 
   openMarketingSheet() {

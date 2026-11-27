@@ -1,8 +1,8 @@
 <button class="action-button action-button-{{variant}} {{block ? 'is-block' : ''}} {{compact ? 'is-compact' : ''}} {{disabled || loading ? 'is-disabled' : ''}}"
-  disabled="{{disabled || loading}}" loading="{{loading}}" hover-class="is-pressed"
+  disabled="{{disabled || loading}}" loading="{{loading}}" hover-class="{{disabled || loading ? 'none' : 'is-pressed'}}" hover-start-time="0" hover-stay-time="80"
   open-type="{{openType}}"
-  aria-label="{{ariaLabel || label}}" catchtap="onTap" bindgetphonenumber="onGetPhoneNumber">
+  aria-label="{{loading ? loadingLabel : (ariaLabel || label)}}" catchtap="onTap" bindgetphonenumber="onGetPhoneNumber">
   <slot name="icon"></slot>
-  <text wx:if="{{label}}">{{label}}</text>
+  <text wx:if="{{loading || label}}">{{loading ? loadingLabel : label}}</text>
   <slot wx:else></slot>
 </button>

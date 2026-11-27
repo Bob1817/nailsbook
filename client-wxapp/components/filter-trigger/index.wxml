@@ -1,4 +1,4 @@
-<view class="filter-trigger {{active ? 'filter-trigger-active' : ''}}">
+<view class="filter-trigger {{active ? 'filter-trigger-active' : ''}}" hover-class="is-pressed" hover-start-time="0" hover-stay-time="80" role="button" aria-label="{{label}}">
   <text class="filter-trigger-label">{{label}}</text>
   <view class="filter-trigger-arrow"></view>
 </view>

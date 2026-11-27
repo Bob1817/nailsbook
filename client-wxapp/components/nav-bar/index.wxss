@@ -76,3 +76,5 @@
 
 /* 占位 */
 .nav-placeholder { width: 100%; }
+
+@import '../../styles/wide-component-tokens.wxss';

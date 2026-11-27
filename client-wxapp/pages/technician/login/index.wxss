@@ -1,3 +1,4 @@
+@import '../../../styles/login-consent.wxss';
 .container {
   min-height: 100vh;
   background: var(--bg-gradient-entry);
@@ -165,6 +166,13 @@
   font-size: var(--font-xs);
   color: var(--nb-ink);
   line-height: 1.35;
+}
+
+.callout-action-link {
+  font-size: var(--font-xs);
+  color: var(--nb-text-link);
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .invite-item {

@@ -1,25 +1,39 @@
-<nav-bar title="我的"/>
 <view class="page">
-  <!-- ============ Header ============ -->
-  <view class="header">
-    <view class="header-row">
-      <view class="avatar-wrap" bindtap="editProfile">
-        <image wx:if="{{userInfo.avatarUrl}}" src="{{userInfo.avatarUrl}}" mode="aspectFill" class="avatar" aria-label="{{userInfo.name || '美甲师'}}的头像" />
-        <view wx:else class="avatar-placeholder">
-          <image src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" aria-label="美甲师默认头像" />
-        </view>
+  <!-- ============ 顶部固定安全区导航栏（防止滚动内容侵入灵动岛/胶囊区） ============ -->
+  <view class="top-nav-sticky" style="padding-top: {{statusBarHeight ? (statusBarHeight + 6) + 'px' : 'calc(env(safe-area-inset-top, 44px) + 12rpx)'}};">
+    <view class="top-nav-bar">
+      <view class="top-menu-btn" bindtap="editProfile" role="button" aria-label="编辑资料">
+        <image class="top-menu-icon" src="/static/icons/menu.svg" mode="aspectFit" />
       </view>
-      <view class="user-info" bindtap="editProfile">
-        <view class="name-row">
-          <text class="name">{{userInfo.name || '美甲师'}}</text>
-          <text class="role-tag">美甲师</text>
-        </view>
-        <text class="phone">{{userInfo.phoneDisplay}}</text>
-      </view>
-      <button class="profile-share-btn booking-action" hover-class="profile-share-pressed" open-type="share" aria-label="分享名片"><image class="profile-share-icon" src="/static/icons/share.svg" mode="aspectFit" aria-hidden="true" /><text>分享名片</text></button>
     </view>
+  </view>
 
+  <!-- ============ 顶部一体化个人卡片（对齐客户端设计） ============ -->
+  <view class="profile-top">
 
+    <view class="page-hero" bindtap="editProfile">
+      <view class="hero-main">
+        <view class="hero-left">
+          <view class="avatar-wrap">
+            <image wx:if="{{userInfo.avatarUrl}}" src="{{userInfo.avatarUrl}}" mode="aspectFill" class="avatar" aria-label="{{userInfo.name || '美甲师'}}的头像" />
+            <view wx:else class="avatar-placeholder">
+              <image src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" aria-label="美甲师默认头像" />
+            </view>
+          </view>
+          <view class="user-info">
+            <view class="name-row">
+              <text class="name">{{userInfo.name || '美甲师'}}</text>
+              <text class="role-tag">美甲师</text>
+            </view>
+            <text class="phone">{{userInfo.phoneDisplay}}</text>
+          </view>
+        </view>
+        <button class="hero-share-pill booking-action" hover-class="profile-share-pressed" open-type="share" catchtap="preventBubble" aria-label="分享名片">
+          <image class="hero-share-icon" src="/static/icons/share.svg" mode="aspectFit" aria-hidden="true" />
+          <text>分享名片</text>
+        </button>
+      </view>
+    </view>
   </view>
 
   <view class="card availability-card">
@@ -150,7 +164,9 @@
         <image class="menu-icon" src="/static/icons/shield.svg" mode="aspectFit" aria-hidden="true" /><text class="menu-label">账号与安全</text><image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
       </view>
       <view class="menu-item" bindtap="navigateToHelp">
-        <image class="menu-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" aria-hidden="true" /><text class="menu-label">帮助与反馈</text><image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
+        <image class="menu-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" aria-hidden="true" /><text class="menu-label">帮助与反馈</text>
+        <text wx:if="{{feedbackUnreadCount > 0}}" style="margin-right:12rpx;min-width:34rpx;height:34rpx;line-height:34rpx;padding:0 10rpx;border-radius:999rpx;background:#B42332;color:#FFFFFF;font-size:20rpx;font-weight:600;text-align:center;">{{feedbackUnreadCount > 99 ? '99+' : feedbackUnreadCount}}</text>
+        <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
       </view>
       <view class="menu-item" bindtap="navigateToAbout">
         <image class="menu-icon" src="/static/icons/info.svg" mode="aspectFit" aria-hidden="true" /><text class="menu-label">关于我们</text><image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />

@@ -46,19 +46,23 @@ const page = {
   data: JSON.parse(JSON.stringify(definition.data)),
   setData(value) { Object.assign(this.data, value); }
 };
-page.data.services = [{ id: 'basic', name: '基础护理', price: 198, durationMinutes: 60, _priceText: '198.00' }];
+page.data.services = [{ id: 'basic', name: '基础护理', price: 198, durationMinutes: 60, _priceText: '198.00', _pickerPriceText: '198' }];
 page.openServicePicker();
-page.changeDraftServiceQuantity({ currentTarget: { dataset: { id: 'basic', delta: 1 } } });
-page.changeDraftServiceQuantity({ currentTarget: { dataset: { id: 'basic', delta: 1 } } });
-assert.equal(page.data.servicePickerCount, 2, '服务弹窗应按份数统计');
-assert.equal(page.data.servicePickerTotalText, '396.00', '服务弹窗应实时计算价格');
-assert.equal(page.data.servicePickerDurationText, '2小时', '服务弹窗应实时累计服务时长');
+page.toggleDraftService({ currentTarget: { dataset: { id: 'basic' } } });
+assert.equal(page.data.servicePickerCount, 1, '服务弹窗应按所选服务项统计');
+assert.equal(page.data.servicePickerTotalText, '198.00', '服务弹窗应实时计算价格');
+assert.equal(page.data.servicePickerDurationText, '1小时起', '服务弹窗应实时累计服务时长');
 page.confirmServicePicker();
-assert.equal(page.data.selectedServices[0].quantity, 2, '确认后应保留服务份数');
-assert.equal(page.data.duration, 120, '预计时长应按份数累加');
-assert.equal(page.data.durationText, '2小时', '整小时应使用参考图中的小时表达');
+assert.equal(page.data.selectedServices[0].quantity, 1, '确认后服务项固定为1项');
+assert.equal(page.data.duration, 60, '预计时长应按所选项累计');
+assert.equal(page.data.durationText, '1小时起', '整小时应使用参考图中的小时表达');
 assert.equal(page.data.quoteItemCount, 1, '项目数应按报价行统计');
-assert.equal(page.data.calculatedText, '396.00', '系统价格应按份数累加');
+assert.equal(page.data.calculatedText, '198.00', '系统价格初始应带出默认价');
+
+// 修改单项服务价格实时重新计算
+page.onServicePriceInput({ currentTarget: { dataset: { id: 'basic' } }, detail: { value: '396' } });
+assert.equal(page.data.calculatedText, '396.00', '修改单项服务价格后实时重新累计');
+assert.equal(page.data.selectedServices[0].customPrice, '396', '已选服务应保留自定义价格');
 
 const editFee = (field, value) => page.editTemporaryFee({ currentTarget: { dataset: { field } }, detail: { value } });
 page.data.duration = 150;
@@ -88,11 +92,9 @@ assert.equal(page.data.servicePickerTotalText, '396.00', '服务弹窗只汇总�
 page.confirmServicePicker();
 assert.equal(page.data.calculatedText, '446.00', '其他费用应计入系统合计');
 
-page.changeSelectedServiceQuantity({ currentTarget: { dataset: { id: 'basic', delta: -1 } } });
-assert.equal(page.data.selectedServices[0].quantity, 1, '已选服务应可直接减少数量');
-page.changeSelectedServiceQuantity({ currentTarget: { dataset: { id: 'basic', delta: -1 } } });
-assert.equal(page.data.selectedServices.length, 0, '数量为一时确认后应移除服务');
-page.data.serviceQuantities = { basic: 2 };
+page.removeService({ currentTarget: { dataset: { id: 'basic' } } });
+assert.equal(page.data.selectedServices.length, 0, '移除服务后列表为空');
+page.data.serviceCustomPrices = { basic: '396' };
 page.syncSelectedServices();
 page.recalculate();
 
@@ -113,7 +115,8 @@ page.recalculate();
   page.input({ currentTarget: { dataset: { field: 'requirement' } }, detail: { value: '按本次需求临时添加特殊饰品' } });
   await page.submit();
   assert.equal(submitted.requirement, '按本次需求临时添加特殊饰品', '展示的补充备注应随报价提交');
-  assert.equal(submitted.lines[0].quantity, 2, '提交报价时应携带服务份数');
+  assert.equal(submitted.lines[0].quantity, 1, '提交报价时服务项数量固定为1');
+  assert.equal(submitted.lines[0].unitPriceFen, 39600, '提交报价时应携带自定义服务单价');
   assert.equal(submitted.lines[1].lineType, 'surcharge', '其他费用应作为附加费用提交');
   assert.equal(submitted.finalPriceFen, 44600, '未手动改价时使用系统合计');
   assert.equal(submitted.totalDurationMinutes, 150, '提交时应保留编辑后的服务时长');
@@ -130,14 +133,18 @@ page.recalculate();
   page.removeFee({ currentTarget: { dataset: { index: 1 } } });
   page.removeFee({ currentTarget: { dataset: { index: 0 } } });
   assert.equal(page.data.finalPrice, '396.00', '删除已添加项目应同步恢复服务总价');
-  assert.match(template, /class="service-sheet"[\s\S]*data-delta="-1"[\s\S]*draftServiceQuantities\[item\.id\][\s\S]*data-delta="1"/, '服务应在底部弹窗中使用份数步进器');
-  assert.doesNotMatch(template, /sheet-fee-section|draftOtherFees|addDraftFee|新增其他项目/, '服务弹窗不得提供新增其他项目');
+  const sheetTemplate = fs.readFileSync(path.join(root, 'components/service-picker-sheet/index.wxml'), 'utf8');
+  assert.match(template, /service-picker-sheet/, '快捷报价应接入通用服务抽屉组件');
+  assert.match(sheetTemplate, /class="service-sheet"[\s\S]*sheet-search[\s\S]*picker-service-check/, '服务应在底部弹窗中使用搜索与复选框');
+  assert.doesNotMatch(sheetTemplate, /quantity-stepper|stepper-button/, '不得在服务弹窗中使用数量加减器');
+  assert.match(template, /quote-price-input/, '已选服务项后方应支持直接编辑单价');
+  assert.doesNotMatch(sheetTemplate, /sheet-fee-section|draftOtherFees|addDraftFee|新增其他项目/, '服务弹窗不得提供新增其他项目');
   assert.match(template, /添加临时收费项目[\s\S]*temporary-fee-form[\s\S]*bindinput="editTemporaryFee"[\s\S]*bindtap="addTemporaryFee"/, '补充信息区应提供实时填写及添加临时费用的操作');
   assert.match(template, /class="quote-fee-heading"[\s\S]*class="quote-fee-tag">临时项目<\/text>[\s\S]*quote-fee-note">\{\{requirement \|\| '按本次需求临时添加'\}\}/, '临时项目应在名称后展示标签，下方显示备注或默认说明');
   assert.doesNotMatch(template, /sheet-fee-title|<text[^>]*>其他费用<\/text>/, '未新增费用时不应显示额外标题');
   assert.doesNotMatch(template, /empty-quote-card|empty-service-action/, '初始页面不得回退到旧版独立选择服务卡片');
   assert.match(template, /<block wx:else>\s*<view class="compose-card">/, '服务加载完成后应直接显示新版报价编辑卡');
-  assert.match(template, /class="compose-card"[\s\S]*新建报价单[\s\S]*意向报价[\s\S]*组合本次美甲服务[\s\S]*selectedServices[\s\S]*继续添加系统服务[\s\S]*系统预计时长[\s\S]*calculatedText/, '已选服务后应显示参考图中的报价组合卡');
+  assert.match(template, /class="compose-card"[\s\S]*选择美甲服务[\s\S]*意向报价[\s\S]*selectedServices[\s\S]*继续添加系统服务[\s\S]*系统预计时长[\s\S]*calculatedText/, '已选服务后应显示参考图中的报价组合卡');
   assert.match(template, /class="adjust-card"[\s\S]*最终报价调整[\s\S]*可编辑[\s\S]*最终报价（元）[\s\S]*服务时长（小时）/, '应显示可编辑的最终报价调整卡且时长以小时展示');
   assert.doesNotMatch(template, /unit-switch|unit-option|setDurationUnit/, '不得再提供时长单位切换');
   assert.doesNotMatch(styles, /\.unit-option|\.unit-switch/, '切换器样式应清理干净');
@@ -152,7 +159,7 @@ page.recalculate();
   assert.doesNotMatch(styles, /\.adjust-field\s*\{[^}]*min-height/s, '标签与输入不得被最小高度拉开间距');
   assert.match(template, /class="supplement-card"[\s\S]*补充报价信息[\s\S]*showMore[\s\S]*备注/, '补充报价信息应展开临时费用和备注');
   assert.doesNotMatch(template, /chooseImages|removeImage|添加参考图片/, '补充报价信息不得再提供参考图片功能');
-  assert.match(template, /报价单会自动带上你的主页[\s\S]*预览并转发报价单[\s\S]*客户接受报价后/, '应显示主页说明和底部转发操作');
+  assert.match(template, /报价单会自动带上你的主页[\s\S]*预览报价单[\s\S]*客户接受报价后/, '应显示主页说明和底部预览操作');
   assert.doesNotMatch(template, /客户称呼|客户与需求信息/, '报价阶段不得采集客户信息');
   assert.match(template, /<nav-bar title="快捷报价" showBack backTitleLeft\/>/, '导航标题和对齐方式应匹配参考图');
   assert.match(template, /class="quote-submit \{\{!selectedServices.length \|\| submitting \? 'is-disabled' : ''\}\}"[\s\S]*aria-disabled="\{\{!selectedServices.length \|\| submitting\}\}"/, '未选服务和提交中应禁用主操作');
@@ -166,6 +173,7 @@ page.recalculate();
   page.data.showMore = true;
   page.data.finalPrice = '100';
   page.data.serviceQuantities = {};
+  page.data.serviceCustomPrices = {};
   page.syncSelectedServices();
   page.recalculate();
   assert.equal(page.data.showMore, false, '清空服务后折叠更多');

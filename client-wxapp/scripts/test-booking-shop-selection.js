@@ -17,11 +17,11 @@ function choose(shops) {
   page.data.technicians = [{ id: 7, shopService: true, shopAddresses: shops, serviceItems: [] }];
   page.selectTech({ currentTarget: { dataset: { id: 7 } } });
 }
-choose([{ name: '唯一店' }, { name: '停用店', enabled: false }]);
+choose([{ name: '唯一店', bookingSelected: true }, { bookingSelected: true, name: '停用店', enabled: false }]);
 assert.equal(page.data.selectedShopName, '唯一店');
 assert.equal(page.data.serviceType, '到店美甲');
 assert.equal(page.data.selectedServiceOptionKey, 'shop:0:唯一店');
-choose([{ name: '唯一店' }]);
+choose([{ name: '唯一店', bookingSelected: true }]);
 page.data.startTime = '10:00';
 page.selectServiceType({ currentTarget: { dataset: { value: '到店美甲' } } });
 assert.equal(page.data.startTime, '10:00', '重复点击已选类型不清空预约时间');
@@ -30,7 +30,7 @@ assert.equal(page.data.serviceType, '到店美甲', '不能选中未开放类型
 page._bookingDraft = { selectedTechId: 7, selectedShopName: '' };
 page.restoreDraft();
 assert.equal(page.data.selectedShopName, '唯一店', '空草稿不覆盖唯一门店');
-choose([{ name: '甲店' }, { name: '乙店' }]);
+choose([{ name: '甲店', bookingSelected: true }, { name: '乙店', bookingSelected: true }]);
 assert.equal(page.data.selectedShopName, '', '多店不擅自选中');
 assert.equal(page.data.serviceType, '到店美甲', '只有到店一种形式时默认展示，但多门店仍需主动选择');
 page._draftRestored = false;
@@ -41,6 +41,8 @@ page._draftRestored = false;
 page._bookingDraft.selectedShopName = '已删除店';
 page.restoreDraft();
 assert.equal(page.data.selectedShopName, '', '不恢复失效门店');
+choose([{ name:'未选店铺', bookingSelected:false }]);
+assert.equal(page.data.selectedShopName,'','已启用但未配置的店铺不可预约');
 choose([]);
 assert.equal(page.data.selectedShopName, '');
 page.data.activeServiceItems = [{ id: 1, price: 198, durationMinutes: 60 }, { id: 2, price: 498, durationMinutes: 120 }];
@@ -66,15 +68,27 @@ assert(template.includes('selectedServiceMap[item.id]'));
 assert(!template.includes('<text class=\"type-duration\">约 {{item.durationMinutes}} 分钟</text>'), '服务卡片仅展示名称与价格，时长保留在无障碍说明和排班计算中');
 assert(/\.service-list\s*\{[^}]*grid-template-columns:\s*repeat\(2/.test(css), '服务选择使用双列卡片');
 assert(/\.service-card-active\s*\{[^}]*background:\s*var\(--nb-action\);[^}]*color:\s*var\(--nb-inverse\)/.test(css), '选中服务使用黑底白字');
-assert(template.includes('<radio-group') && template.includes('bindchange="selectServiceOption"') && template.includes('<radio class="service-option-native"'), '服务形式使用原生单选组');
-assert(template.includes('service-option-check') && template.includes('service-option-check-active'), '服务形式使用清晰的勾选反馈');
+assert(
+  (template.includes('<radio-group') && template.includes('bindchange="selectServiceOption"')) ||
+  template.includes('shop-info-card'),
+  '服务形式使用原生单选组或统一店铺卡片'
+);
+assert(
+  (template.includes('service-option-check') && template.includes('service-option-check-active')) ||
+  (template.includes('shop-info-card') && fs.readFileSync(path.join(__dirname, '../components/shop-info-card/index.wxml'), 'utf8').includes('sic-check')),
+  '服务形式使用清晰的勾选反馈'
+);
 assert.match(css, /\.service-option-check\s*\{[^}]*width:\s*40rpx;[^}]*height:\s*40rpx;/s, '服务形式选择图标应保持紧凑尺寸');
 assert.match(css, /\.service-option-check\s*\{[^}]*margin-top:\s*2rpx;/s, '服务形式选择图标应与首行标题垂直对齐');
 assert.match(css, /\.service-option-check-active\s*\{[^}]*background:\s*var\(--nb-action\);[^}]*color:\s*var\(--nb-inverse\)/s, '服务形式选中图标应提供高对比反馈');
 assert.match(css, /\.addr-card-active\s*\{[^}]*background:\s*var\(--nb-active-surface\);/s, '服务形式选中状态应提供背景反馈');
 assert.doesNotMatch(css, /\.addr-card-active\s*\{[^}]*border(?:-color)?:/s, '服务形式选中状态不应显示卡片描边');
-assert(template.includes('{{item.title}}') && template.includes('{{item.detail}}'), '每个服务形式同时展示类型和对应地址');
-page.data.technicians = [{ id: 8, shopService: true, homeService: true, shopAddresses: [{ name: '门店 A' }], serviceItems: [] }];
+assert(
+  (template.includes('{{item.title}}') && template.includes('{{item.detail}}')) ||
+  template.includes('shop-info-card'),
+  '每个服务形式同时展示类型和对应地址'
+);
+page.data.technicians = [{ id: 8, shopService: true, homeService: true, shopAddresses: [{ name: '门店 A', bookingSelected:true }], serviceItems: [] }];
 page.selectTech({ currentTarget: { dataset: { id: 8 } } });
 assert.equal(page.data.serviceOptions.length, 2, '同时支持到店与上门时提供并列二选一');
 assert.equal(page.data.serviceType, '', '多种服务形式并列时需客户单选');

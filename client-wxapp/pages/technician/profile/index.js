@@ -66,6 +66,7 @@ Page({
     capacitySummary: '每日最多 2 位 · 每单预留 60 分钟',
     showCapacityModal: false,
     showSwitchAccountDialog: false,
+    feedbackUnreadCount: 0,
     savingCapacity: false,
     dailyBookingLimit: 2,
     appointmentBufferMinutes: 60,
@@ -114,6 +115,10 @@ Page({
   },
 
   onLoad(options) {
+    try {
+      const sys = wx.getSystemInfoSync();
+      this.setData({ statusBarHeight: sys.statusBarHeight || 0 });
+    } catch (_) {}
     this.applyUserInfo();
     if (options && options.editSchedule === '1') this.openScheduleModal();
   },
@@ -124,6 +129,16 @@ Page({
     this.refreshUserInfo();
     this.loadStats();
     this.loadCapacitySettings();
+    this.loadFeedbackUnreadCount();
+  },
+
+  async loadFeedbackUnreadCount() {
+    try {
+      const res = await api.technician.feedback.unreadCount();
+      const feedbackUnreadCount = Number(res && res.count) || 0;
+      this.setData({ feedbackUnreadCount });
+      wx.setStorageSync('technician_profile_unread_count', feedbackUnreadCount);
+    } catch (_) {}
   },
 
   async loadCapacitySettings() {

@@ -1,0 +1,135 @@
+<nav-bar title="活动详情" showBack/>
+<view class="activity-page">
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="skeleton-wrap">
+    <view class="skel-hero"></view>
+    <view class="skel-card">
+      <view class="skel-line skel-title"></view>
+      <view class="skel-line skel-sub"></view>
+    </view>
+    <view class="skel-card">
+      <view class="skel-avatar-row">
+        <view class="skel-avatar"></view>
+        <view class="skel-meta"></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 失败状态 -->
+  <view wx:elif="{{loadFailed}}" class="error-wrap">
+    <view class="error-mark">!</view>
+    <text class="error-title">活动加载失败</text>
+    <text class="error-desc">活动可能已下线或网络连接不稳定</text>
+    <button class="retry-btn booking-action" bindtap="loadActivity" data-id="{{id}}">重新加载</button>
+  </view>
+
+  <!-- 正常内容 -->
+  <block wx:else>
+    <scroll-view scroll-y class="scroll-content" enhanced show-scrollbar="{{false}}">
+      <!-- 头部大封面 -->
+      <view class="hero-cover-wrap">
+        <image
+          class="hero-cover-img"
+          src="{{activity.coverUrl}}"
+          mode="aspectFill"
+          bindtap="previewImage"
+          data-url="{{activity.coverUrl}}"
+          aria-label="{{activity.title}}封面图"
+        />
+        <view class="hero-status-pill {{isExpired ? 'is-expired' : 'is-active'}}">
+          <text>{{isExpired ? '活动已结束' : '进行中'}}</text>
+        </view>
+      </view>
+
+      <!-- 活动主标题与有效期卡片 -->
+      <view class="info-card">
+        <text class="activity-title">{{activity.title}}</text>
+        <view class="period-row">
+          <image class="period-icon" src="/static/icons/calendar.svg" mode="aspectFit" />
+          <text class="period-label">活动时间：</text>
+          <text class="period-val">{{validPeriodText}}</text>
+        </view>
+      </view>
+
+      <!-- 美甲师资料卡 -->
+      <view class="technician-card" bindtap="viewTechnicianHome" role="button" aria-label="查看美甲师主页">
+        <image
+          wx:if="{{technician.avatarUrl}}"
+          class="tech-avatar"
+          src="{{technician.avatarUrl}}"
+          mode="aspectFill"
+        />
+        <view wx:else class="tech-avatar-placeholder">
+          <image class="nb-default-avatar" src="/static/icons/technician.svg" mode="aspectFit"/>
+        </view>
+        <view class="tech-meta">
+          <view class="tech-name-row">
+            <text class="tech-name">{{technician.name || '美甲师'}}</text>
+            <text class="tech-tag">发起美甲师</text>
+          </view>
+          <text class="tech-sub">{{technician.city ? technician.city + ' · ' : ''}}进入主页查看全部作品与评价</text>
+        </view>
+        <view class="tech-arrow">›</view>
+      </view>
+
+      <!-- 富文本图文块展示区 -->
+      <view class="content-section">
+        <view class="section-heading">
+          <text class="section-title">活动详情</text>
+        </view>
+
+        <view wx:if="{{contentBlocks.length > 0}}" class="blocks-list">
+          <block wx:for="{{contentBlocks}}" wx:key="index">
+            <!-- 文本段落块 -->
+            <view wx:if="{{item.type === 'text'}}" class="block-text-wrap">
+              <text wx:if="{{item.title}}" class="block-subtitle">{{item.title}}</text>
+              <text class="block-paragraph" user-select>{{item.content}}</text>
+            </view>
+
+            <!-- 图片插图块 -->
+            <view wx:elif="{{item.type === 'image'}}" class="block-image-wrap">
+              <image
+                class="block-img"
+                src="{{item.url}}"
+                mode="widthFix"
+                lazy-load
+                bindtap="previewImage"
+                data-url="{{item.url}}"
+              />
+              <text wx:if="{{item.caption}}" class="block-caption">{{item.caption}}</text>
+            </view>
+          </block>
+        </view>
+
+        <!-- 无自定义详情时的兜底提示 -->
+        <view wx:else class="empty-content-box">
+          <text class="empty-hint">活动详情以美甲师沟通约定为准，欢迎点击下方按钮咨询或预约。</text>
+        </view>
+      </view>
+
+      <!-- 底部安全间距占位 -->
+      <view class="bottom-safe-space"></view>
+    </scroll-view>
+
+    <!-- 底部吸底操作栏 -->
+    <view class="action-footer">
+      <view class="footer-left-buttons">
+        <button class="footer-icon-btn booking-action" bindtap="contactTechnician" aria-label="微信咨询">
+          <image class="footer-btn-icon" src="/static/icons/wechat.svg" mode="aspectFit"/>
+          <text class="footer-btn-label">微信咨询</text>
+        </button>
+        <button class="footer-icon-btn booking-action" open-type="share" aria-label="分享活动">
+          <image class="footer-btn-icon" src="/static/icons/share.svg" mode="aspectFit"/>
+          <text class="footer-btn-label">分享</text>
+        </button>
+      </view>
+      <button
+        class="footer-primary-btn booking-action {{isExpired ? 'is-disabled' : ''}}"
+        bindtap="bookNow"
+        disabled="{{isExpired}}"
+      >
+        <text class="footer-primary-text">{{isExpired ? '活动已结束' : '立即预约'}}</text>
+      </button>
+    </view>
+  </block>
+</view>

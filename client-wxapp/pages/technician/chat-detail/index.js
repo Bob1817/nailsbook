@@ -34,6 +34,7 @@ Page({
 
   pollingTimer: null,
   _resizeHandler: null,
+  _keyboardHandler: null,
 
   onLoad(options) {
     this._pageActive = true;
@@ -64,10 +65,17 @@ Page({
       }
     };
     wx.onWindowResize(this._resizeHandler);
+    this._keyboardHandler = (e) => {
+      if (this._pageActive) this.syncKeyboardHeight(e && e.height);
+    };
+    if (typeof wx.onKeyboardHeightChange === 'function') {
+      wx.onKeyboardHeightChange(this._keyboardHandler);
+    }
   },
 
   onShow() {
     this._pageActive = true;
+    this.syncKeyboardHeight(0);
     if (!this._imageBusy) this.restoreImageOutbox();
     if (this._sendFinishedWhileHidden) {
       this.setData({ sending: false, inputText: this._failedDraft || this.data.inputText });
@@ -76,12 +84,20 @@ Page({
     }
     this.startPolling();
   },
-  onHide() { this._pageActive = false; this.stopPolling(); },
+  onHide() {
+    this._pageActive = false;
+    this.stopPolling();
+    this.syncKeyboardHeight(0);
+  },
   onUnload() {
     this._imagesUnloaded = true;
     this._pageActive = false;
     this.stopPolling();
     if (this._resizeHandler) wx.offWindowResize(this._resizeHandler);
+    if (this._keyboardHandler && typeof wx.offKeyboardHeightChange === 'function') {
+      wx.offKeyboardHeightChange(this._keyboardHandler);
+    }
+    this._keyboardHandler = null;
   },
 
   async loadReplyReminderStatus() {
@@ -239,12 +255,22 @@ Page({
   },
 
   /* ===== 键盘 ===== */
-  onKeyboardChange(e) {
-    var h = Math.max(0, Math.round(e.detail.height));
-    this.setData({ keyboardHeight: h });
+  syncKeyboardHeight(rawHeight) {
+    var h = Math.max(0, Math.round(Number(rawHeight) || 0));
+    if (this.data.keyboardHeight !== h) {
+      this.setData({ keyboardHeight: h });
+    }
     if (h > 0) {
       wx.nextTick(() => this.scrollToBottom(true));
     }
+  },
+
+  onKeyboardChange(e) {
+    this.syncKeyboardHeight(e && e.detail && e.detail.height);
+  },
+
+  onInputBlur() {
+    this.syncKeyboardHeight(0);
   },
 
   onInputFocus() {

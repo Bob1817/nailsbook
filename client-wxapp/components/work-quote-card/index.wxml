@@ -1,0 +1,152 @@
+<view class="wqc-card wqc-style-{{cardStyle}}">
+  <!-- 顶部标题与操作插槽 -->
+  <view wx:if="{{showHeader}}" class="wqc-head">
+    <view class="wqc-head-copy">
+      <text class="wqc-title">{{title}}</text>
+      <text wx:if="{{subtitle}}" class="wqc-subtitle">{{subtitle}}</text>
+    </view>
+    <view class="wqc-head-actions">
+      <slot name="header-actions"></slot>
+    </view>
+  </view>
+
+  <!-- 优惠活动提示 -->
+  <view wx:if="{{promotion && promotion.discountAmount > 0}}" class="wqc-promo">
+    <view class="wqc-promo-row">
+      <text class="wqc-promo-title">{{promotion.title}}</text>
+      <text class="wqc-promo-amount">立减 ¥{{promotion.discountAmount}}</text>
+    </view>
+    <text class="wqc-promo-note">从此作品入口预约，报价时兑现</text>
+  </view>
+
+  <!-- 精致作品摘要卡 -->
+  <work-card
+    wx:if="{{work}}"
+    variant="compact-bar"
+    work="{{work}}"
+    label="{{workLabel}}"
+    bind:cardtap="onWorkTap"
+    class="wqc-work-bar"
+  />
+
+  <!-- 无细分项目时的服务名称兜底 -->
+  <view wx:if="{{serviceName && !normalizedLines.length}}" class="wqc-receipt-row">
+    <text class="wqc-receipt-name">{{serviceName}}</text>
+  </view>
+
+  <!-- 账单式清透服务明细（无冗余灰盒子嵌套，留白分割） -->
+  <view wx:if="{{normalizedLines.length > 0}}" class="wqc-receipt-block">
+    <view class="wqc-section-label-row">
+      <text class="wqc-section-label">定制项目明细</text>
+      <text class="wqc-section-count">共 {{normalizedLines.length}} 项工序</text>
+    </view>
+    <view class="wqc-receipt-list">
+      <view wx:for="{{normalizedLines}}" wx:key="index" class="wqc-receipt-row">
+        <view class="wqc-receipt-main">
+          <text class="wqc-receipt-name">{{item.name}}{{item.quantity > 1 ? ' × ' + item.quantity : ''}}</text>
+          <text wx:if="{{item.durationText}}" class="wqc-receipt-sub">{{item.durationText}}</text>
+        </view>
+        <text wx:if="{{item.priceText}}" class="wqc-receipt-price">{{item.priceText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 仅在存在差价 / 优惠 / 附加费时展示调整明细 -->
+  <view wx:if="{{showBreakdown}}" class="wqc-adjust-block">
+    <view wx:if="{{showSubtotalRow}}" class="wqc-adjust-row">
+      <text class="wqc-adjust-label">基础服务原价</text>
+      <text class="wqc-adjust-val {{servicePriceSuperseded ? 'is-superseded' : ''}}">{{subtotalText}}</text>
+    </view>
+    <view wx:if="{{workPriceText && workPriceSuperseded}}" class="wqc-adjust-row">
+      <text class="wqc-adjust-label">作品标准价</text>
+      <text class="wqc-adjust-val is-superseded">{{workPriceText}}</text>
+    </view>
+    <view wx:if="{{!pricingDetails && diffText}}" class="wqc-adjust-row">
+      <text class="wqc-adjust-label">{{diffType === 'discount' ? '优惠减免' : '款式调整'}}</text>
+      <text class="wqc-adjust-val {{diffType === 'discount' ? 'is-discount' : ''}}">{{diffText}}</text>
+    </view>
+    <block wx:if="{{pricingDetails}}">
+      <view wx:if="{{coreText}}" class="wqc-adjust-row">
+        <text class="wqc-adjust-label">基础组合报价</text>
+        <text class="wqc-adjust-val">{{coreText}}</text>
+      </view>
+      <view wx:if="{{extrasText}}" class="wqc-adjust-row">
+        <text class="wqc-adjust-label">附加服务费</text>
+        <text class="wqc-adjust-val">{{extrasText}}</text>
+      </view>
+      <view wx:if="{{discountText}}" class="wqc-adjust-row">
+        <text class="wqc-adjust-label">本单优惠</text>
+        <text class="wqc-adjust-val is-discount">{{discountText}}</text>
+      </view>
+    </block>
+  </view>
+
+  <!-- 上门费提示（如有） -->
+  <view wx:if="{{homeFeeText}}" class="wqc-home-fee">{{homeFeeText}}</view>
+
+  <!-- 结算与尾款核算区（算术逻辑闭环） -->
+  <view class="wqc-settlement-block">
+    <!-- 当存在已支付定金时：展开结算算式（合计 - 定金 = 尾款） -->
+    <block wx:if="{{hasDepositDeduction}}">
+      <view class="wqc-settle-row">
+        <text class="wqc-settle-label">{{priceLabel || '服务项目合计'}}</text>
+        <text class="wqc-settle-subtotal">{{displayMainPrice}}</text>
+      </view>
+      <view class="wqc-settle-row">
+        <view class="wqc-deposit-label-wrap">
+          <text class="wqc-settle-label">预约已付定金</text>
+          <text class="wqc-verified-badge">已在线核销</text>
+        </view>
+        <text class="wqc-deposit-deduct-val">{{depositDeductionText}}</text>
+      </view>
+      <!-- 核心尾款视觉焦点 -->
+      <view class="wqc-due-row {{priceClickable ? 'wqc-clickable' : ''}}" bindtap="onPriceTap" role="{{priceClickable ? 'button' : ''}}">
+        <view class="wqc-due-left">
+          <text class="wqc-due-title">现场待付尾款</text>
+          <text class="wqc-due-meta">完成手艺服务后当面核验结算</text>
+        </view>
+        <view class="wqc-due-right">
+          <text class="wqc-due-currency semantic-money">¥</text>
+          <text class="wqc-due-price semantic-money">{{remainingDueYuan}}</text>
+          <text wx:if="{{priceClickable}}" class="wqc-edit-arrow" aria-hidden="true">›</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- 当无定金核销或定金未支付时：标准总价结算 -->
+    <block wx:else>
+      <view wx:if="{{displayMainPrice}}" class="wqc-summary-section {{priceClickable ? 'wqc-clickable' : ''}}" bindtap="onPriceTap" role="{{priceClickable ? 'button' : ''}}">
+        <view class="wqc-summary-left">
+          <text class="wqc-summary-label">{{priceLabel}}</text>
+          <text wx:if="{{metaLine}}" class="wqc-summary-meta">{{metaLine}}</text>
+        </view>
+        <view class="wqc-summary-right">
+          <text class="wqc-summary-price semantic-money">{{displayMainPrice}}</text>
+          <text wx:if="{{priceClickable}}" class="wqc-edit-arrow" aria-hidden="true">›</text>
+        </view>
+      </view>
+      <!-- 定金状态条（如待支付或无需定金） -->
+      <view wx:if="{{depositText}}" class="wqc-deposit-row">
+        <text class="wqc-deposit-label">定金说明</text>
+        <text class="wqc-deposit-badge {{depositPaidFlag ? 'is-paid' : ''}}">{{depositText}}</text>
+      </view>
+    </block>
+  </view>
+
+  <!-- 已完成订单实际支付金额 -->
+  <view wx:if="{{actualAmountText}}" class="wqc-actual-row {{actualClickable ? 'wqc-clickable' : ''}}" bindtap="onActualTap" role="{{actualClickable ? 'button' : ''}}">
+    <text class="wqc-actual-label">实际支付金额</text>
+    <view class="wqc-summary-right">
+      <text class="wqc-actual-val semantic-money">{{actualAmountText}}</text>
+      <text wx:if="{{actualClickable}}" class="wqc-edit-arrow" aria-hidden="true">›</text>
+    </view>
+  </view>
+
+  <text wx:if="{{pricingPendingText}}" class="wqc-note">{{pricingPendingText}}</text>
+
+  <!-- 底部手艺人独立工作台免责声明 -->
+  <view wx:if="{{offlineNote}}" class="wqc-offline-note-wrap">
+    <image class="wqc-offline-shield-icon" src="/static/icons/shield.svg" mode="aspectFit" aria-hidden="true" />
+    <text class="wqc-note">{{offlineNote}}</text>
+  </view>
+</view>

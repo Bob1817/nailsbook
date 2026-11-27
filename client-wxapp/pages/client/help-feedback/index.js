@@ -1,3 +1,5 @@
+const { openTechnicianWechatContact } = require('../../../utils/contact-helper');
+
 Page({
   data: {
     faqs: [
@@ -19,6 +21,29 @@ Page({
   },
 
   goChat() {
-    wx.navigateTo({ url: '/pages/client/chat/index' });
+    const bindings = wx.getStorageSync('client_bindings') || [];
+    const defaultBinding = bindings.find(item => item && item.isDefault) || bindings[0] || null;
+    const tech = (defaultBinding && (defaultBinding.technician || defaultBinding)) || {};
+    const wechat = tech.wechat || (tech.socialMedia && tech.socialMedia.wechat) || '';
+    const phone = tech.phone || '';
+    if (!wechat && !phone) {
+      wx.showToast({ title: '请先在“我的”中绑定美甲师', icon: 'none' });
+      return;
+    }
+    openTechnicianWechatContact({ wechat, phone, name: tech.name || '美甲师' });
+  },
+
+  copyOfficialAccount() {
+    wx.setClipboardData({
+      data: 'NailBook',
+      success: () => {
+        wx.showModal({
+          title: '官方服务号已复制',
+          content: '已复制官方绑定服务号「NailBook」。请在微信搜一搜搜索关注，即便关闭小程序也可查收长效预约提醒与在线客服回复。',
+          showCancel: false,
+          confirmText: '我知道了'
+        });
+      }
+    });
   }
 });

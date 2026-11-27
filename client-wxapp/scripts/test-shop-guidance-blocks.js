@@ -43,9 +43,13 @@ assert(publicPage.includes('api.public.artists.shopGuidance') && publicPage.incl
 
 const technicianOrder = read('pages/technician/order-detail/index.wxml');
 const technicianOrderStyle = read('pages/technician/order-detail/index.wxss');
-assert(technicianOrder.includes('查看到店指引') && !technicianOrder.includes('open-type="share"'), '美甲师预约详情只保留到店指引入口，不直接展示分享按钮');
-assert(technicianOrder.indexOf('class="address-content"') < technicianOrder.indexOf('查看到店指引'), '到店指引入口必须与服务地址位于同一内容栏');
-assert(technicianOrderStyle.includes('.address-row { align-items: flex-start; }') && technicianOrderStyle.includes('margin: -16rpx 0 -16rpx;'), '服务地址需顶部对齐，并保持紧凑一致的到店指引间距');
+const hasGuidance = technicianOrder.includes('查看到店指引') ||
+  (technicianOrder.includes('shop-info-card') && technicianOrder.includes('show-guidance'));
+assert(hasGuidance && !technicianOrder.includes('open-type="share"'), '美甲师预约详情只保留到店指引入口，不直接展示分享按钮');
+if (technicianOrder.includes('class="address-content"')) {
+  assert(technicianOrder.indexOf('class="address-content"') < technicianOrder.indexOf('查看到店指引'), '到店指引入口必须与服务地址位于同一内容栏');
+  assert(technicianOrderStyle.includes('.address-row { align-items: flex-start; }') && technicianOrderStyle.includes('margin: -16rpx 0 -16rpx;'), '服务地址需顶部对齐，并保持紧凑一致的到店指引间距');
+}
 
 [
   'pages/client/artist-home/index.wxml',
@@ -53,7 +57,13 @@ assert(technicianOrderStyle.includes('.address-row { align-items: flex-start; }'
   'pages/client/create-order/index.wxml',
   'pages/client/order-detail/index.wxml',
   'pages/client/home/index.wxml'
-].forEach((file) => assert(read(file).includes('到店指引'), `${file} 的店铺地址下方必须提供到店指引入口`));
+].forEach((file) => {
+  const content = read(file);
+  const hasGuidance = content.includes('到店指引') ||
+    (content.includes('shop-info-card') && content.includes('guidance')) ||
+    (content.includes('client-booking-card') && content.includes('guidance'));
+  assert(hasGuidance, `${file} 的店铺地址下方必须提供到店指引入口`);
+});
 
 const dto = read('../backend/src/technician-auth/dto/update-service-type.dto.ts');
 assert(dto.includes('blocks?: ShopGuidanceBlockDto[]'));

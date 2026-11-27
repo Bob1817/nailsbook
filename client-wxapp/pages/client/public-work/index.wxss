@@ -612,6 +612,8 @@
 }
 
 .nb-wechat-copy-btn {
+  width: auto !important;
+  flex-shrink: 0;
   height: 44px;
   padding: 0 32rpx;
   border-radius: var(--radius-md, 16rpx);
@@ -623,6 +625,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  white-space: nowrap;
   margin: 0;
 }
 
@@ -645,20 +648,25 @@
 
 .nb-contact-actions {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-sm, 16rpx);
+  flex-direction: row;
+  align-items: center;
+  gap: 16rpx;
 }
 
 .nb-action-btn {
+  flex: 1;
+  min-width: 0;
+  width: auto !important;
   height: 44px;
-  width: 100%;
+  padding: 0 20rpx;
   border-radius: var(--radius-md, 16rpx);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12rpx;
-  font-size: var(--font-md, 30rpx);
+  gap: 10rpx;
+  font-size: var(--font-sm, 26rpx);
   font-weight: var(--weight-medium, 500);
+  white-space: nowrap;
   margin: 0;
   box-sizing: border-box;
 }
@@ -669,17 +677,22 @@
 
 .nb-action-primary {
   background: var(--nb-action);
-  color: var(--nb-action-text);
+  color: var(--nb-inverse);
+}
+
+.nb-action-primary .nb-action-icon {
+  filter: brightness(0) invert(1);
 }
 
 .nb-action-ghost {
   background: transparent;
-  color: var(--nb-muted);
+  color: var(--nb-ink);
   border: 1rpx solid var(--nb-line);
 }
 
 .nb-action-icon {
-  width: 36rpx;
-  height: 36rpx;
+  width: 32rpx;
+  height: 32rpx;
+  flex-shrink: 0;
 }
 

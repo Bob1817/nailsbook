@@ -2,39 +2,81 @@
 <view class="page">
   <!-- 固定头部 -->
   <view class="header">
-    <!-- 搜索栏 + 新建对话 -->
+    <!-- 搜索栏 -->
     <view class="search-row">
       <view class="search-bar">
         <image class="search-icon" src="/static/icons/search.svg" mode="aspectFit" />
-        <input class="search-input" placeholder="搜索对话或提醒"
+        <input class="search-input" placeholder="搜索预约提醒或系统通知"
           value="{{searchText}}" bindinput="onSearchInput" confirm-type="search"/>
-      </view>
-      <view class="header-btn" bindtap="openNewChat">
-        <image class="header-btn-icon" src="/static/icons/plus.svg" mode="aspectFit" />
-        <text class="header-btn-text">对话</text>
       </view>
     </view>
   </view>
 
   <!-- Tab 栏（固定在搜索框下方） -->
-  <scroll-view scroll-x class="tab-scroll" enhanced show-scrollbar="{{false}}">
-    <view class="tab-bar">
-      <view
-        wx:for="{{tabs}}"
-        wx:key="value"
-        class="tab-pill {{activeTab === item.value ? 'tab-pill-active' : ''}}"
-        bindtap="onTabChange"
-        data-tab="{{item.value}}"
-      >
-        <text class="tab-label">{{item.label}}</text>
-        <text class="tab-count">{{item.count}}</text>
+  <view class="tab-bar-wrap">
+    <scroll-view scroll-x class="tab-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="tab-bar">
+        <view
+          wx:for="{{tabs}}"
+          wx:key="value"
+          class="tab-pill {{activeTab === item.value ? 'tab-pill-active' : ''}}"
+          bindtap="onTabChange"
+          data-tab="{{item.value}}"
+        >
+          <text class="tab-label">{{item.label}}</text>
+          <text wx:if="{{item.count > 0}}" class="tab-count">{{item.count > 99 ? '99+' : item.count}}</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- 双击有未读消息的标签时下拉弹窗 -->
+    <view wx:if="{{tabReadDropdown}}" class="tab-dropdown-panel" catchtap="noop">
+      <view class="tab-dropdown-info">
+        <text class="tab-dropdown-title">{{tabReadDropdown.label}}</text>
+        <text class="tab-dropdown-sub">{{tabReadDropdown.unreadCount}} 条未读消息</text>
+      </view>
+      <view class="tab-dropdown-btn" bindtap="markTabAllRead" role="button">
+        <text class="tab-dropdown-btn-text">标记为全部已读</text>
       </view>
     </view>
-  </scroll-view>
+  </view>
+  <view wx:if="{{tabReadDropdown}}" class="tab-dropdown-mask" bindtap="closeTabDropdown"></view>
 
   <!-- 可滚动内容区 -->
   <scroll-view scroll-y class="content-scroll" enhanced show-scrollbar="{{false}}">
     <view class="content-area">
+      <!-- ===== 官方活动顶部卡片（由超管后台控制是否展示；活动结束或已申请时自动隐藏） ===== -->
+      <view
+        wx:for="{{topCampaignCards}}"
+        wx:key="id"
+        class="benchmark-entry-card"
+        bindtap="openTopCampaignCard"
+        data-index="{{index}}"
+        role="button"
+        aria-label="{{item.title}}"
+      >
+        <view class="benchmark-entry-head">
+          <view class="benchmark-pill">
+            <text class="benchmark-pill-dot"></text>
+            <text>{{item.badgeText || '官方活动'}}</text>
+          </view>
+          <text class="benchmark-entry-more">查看详情 ›</text>
+        </view>
+        <view class="benchmark-entry-body">
+          <text class="benchmark-entry-title">{{item.title}}</text>
+          <text wx:if="{{item.summary}}" class="benchmark-entry-desc">{{item.summary}}</text>
+        </view>
+        <view class="benchmark-entry-footer">
+          <view class="benchmark-tags">
+            <text class="benchmark-tag">{{item.isEndedText || '官方精选'}}</text>
+          </view>
+          <view class="benchmark-action-btn">
+            <text>{{item.ctaText || '立即参与'}}</text>
+            <text class="benchmark-action-arrow">›</text>
+          </view>
+        </view>
+      </view>
+
       <!-- 加载态 -->
       <view wx:if="{{loading}}" class="skeleton-list">
         <view wx:for="{{[1,2,3,4,5]}}" wx:key="*this" class="skeleton-card">
@@ -66,11 +108,9 @@
             data-index="{{index}}"
           >
             <view class="msg-avatar-wrap">
-              <image wx:if="{{item.clientAvatar && item.type === 'chat'}}" src="{{item.clientAvatar}}" mode="aspectFill" class="msg-avatar-img" lazy-load aria-label="{{item.name}}的头像" />
-              <view wx:else class="msg-avatar-placeholder {{item._avatarBgClass}}">
+              <view class="msg-avatar-placeholder {{item._avatarBgClass}}">
                 <image wx:if="{{item.type === 'service'}}" class="msg-semantic-icon" src="/static/icons/notification-service.svg" mode="aspectFit" aria-label="服务提醒" />
                 <image wx:elif="{{item.type === 'system'}}" class="msg-semantic-icon" src="/static/icons/notification-system.svg" mode="aspectFit" aria-label="系统通知" />
-                <image wx:elif="{{item.type === 'chat'}}" src="/static/icons/client.svg" mode="aspectFit" class="nb-default-avatar" aria-label="客户默认头像" />
                 <text wx:else class="msg-avatar-char">{{item._avatarChar}}</text>
               </view>
               <view wx:if="{{item.unread}}" class="msg-unread-dot" aria-hidden="true"></view>
@@ -79,7 +119,7 @@
               <view class="msg-top-row">
                 <view class="msg-title-group">
                   <text class="msg-name">{{item.name}}</text>
-                  <text wx:if="{{item.type === 'chat' && item.unreadCount > 1}}" class="msg-unread-count">{{item.unreadCount > 99 ? '99+' : item.unreadCount}}</text>
+                  <text wx:if="{{item.relatedType === 'platform_campaign'}}" class="msg-campaign-tag">{{item.badge || '活动通知'}}</text>
                 </view>
                 <text class="msg-time">{{item._timeText}}</text>
               </view>
@@ -139,59 +179,6 @@
         <text class="modal-btn-primary-text">查看预约</text>
       </view>
     </view>
-  </view>
-</view>
-
-<!-- 新建对话弹窗 -->
-<view wx:if="{{showNewChat}}" class="modal-overlay" bindtap="closeNewChat">
-  <view class="modal-sheet" catchtap="noop">
-    <view class="modal-header">
-      <view>
-        <text class="modal-name">选择客户发起对话</text>
-        <text class="modal-subtitle">选择一个客户开始聊天</text>
-      </view>
-      <view class="modal-close" bindtap="closeNewChat" aria-label="关闭客户选择">
-        <image class="modal-close-icon" src="/static/icons/close.svg" mode="aspectFit" />
-      </view>
-    </view>
-    <view class="search-bar modal-search">
-      <image class="search-icon" src="/static/icons/search.svg" mode="aspectFit" />
-      <input class="search-input" placeholder="搜索客户姓名或手机号"
-        value="{{customerSearch}}" bindinput="onCustomerSearch" confirm-type="search"/>
-    </view>
-    <scroll-view scroll-y class="customer-list-scroll">
-      <view wx:if="{{customerLoading}}" class="customer-empty" aria-live="polite">
-        <text class="customer-empty-text">正在加载客户…</text>
-      </view>
-      <view wx:elif="{{customerLoadFailed}}" class="customer-empty" aria-live="polite">
-        <text class="customer-empty-text">客户列表加载失败</text>
-        <button class="retry-btn customer-retry booking-action" bindtap="loadCustomers">重新加载</button>
-      </view>
-      <view wx:elif="{{filteredCustomers.length === 0}}" class="customer-empty">
-        <text class="customer-empty-text">暂无客户</text>
-      </view>
-      <view wx:else>
-        <view
-          wx:for="{{filteredCustomers}}"
-          wx:key="id"
-          class="customer-item"
-          bindtap="selectCustomer"
-          data-index="{{index}}"
-        >
-          <view class="customer-avatar">
-            <image wx:if="{{item.clientAvatar}}" src="{{item.clientAvatar}}" mode="aspectFill" class="nb-default-avatar" aria-label="{{item.name || '客户'}}的头像" />
-            <image wx:else src="/static/icons/client.svg" mode="aspectFit" class="nb-default-avatar" aria-label="客户默认头像" />
-          </view>
-          <view class="customer-info">
-            <text class="customer-name">{{item.name}}</text>
-            <text class="customer-phone">{{item.phone}}</text>
-          </view>
-          <view wx:if="{{item.hasConversation}}" class="customer-badge">
-            <text class="customer-badge-text">已有对话</text>
-          </view>
-        </view>
-      </view>
-    </scroll-view>
   </view>
 </view>
 

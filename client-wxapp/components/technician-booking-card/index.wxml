@@ -14,9 +14,9 @@
 <view wx:elif="{{variant === 'hero'}}" class="booking-card-hero" bindtap="open" role="button" aria-label="查看{{order.customerName}}的预约详情">
   <view class="hero-card-content">
     <view class="hero-card-top hero-card-head">
-      <view class="hero-card-label-area">
-        <text class="hero-card-title">下一单</text>
-        <text class="hero-card-sub">最近的预约安排</text>
+      <view wx:if="{{heroTitle || heroSubtitle}}" class="hero-card-label-area">
+        <text class="hero-card-title">{{heroTitle}}</text>
+        <text class="hero-card-sub">{{heroSubtitle}}</text>
       </view>
       <view class="hero-status-stack">
         <view class="hero-status-badge {{order._heroStatusTone || order._statusTone || order._stateTone}}">{{order._heroStatusLabel || order._statusLabel}}</view>
@@ -43,32 +43,61 @@
           <image class="hero-detail-icon" src="/static/icons/shop.svg" mode="aspectFit" />
           <text class="hero-detail-text hero-detail-value">{{order._shopName || order.shopName || '未设置店铺'}}</text>
         </view>
-        <view class="hero-detail-row hero-price-row"><image class="hero-detail-icon" src="/static/icons/wallet.svg" mode="aspectFit" /><text class="hero-detail-text hero-detail-value semantic-money">{{order._priceText}}</text></view>
+        <view class="hero-detail-row hero-price-row"><image class="hero-detail-icon" src="/static/icons/wallet.svg" mode="aspectFit" /><text class="hero-detail-text hero-detail-value semantic-money">{{order._priceText || '待报价'}}</text></view>
         <view class="hero-detail-row hero-deposit-row"><image class="hero-detail-icon" src="/static/icons/status-progress.svg" mode="aspectFit" /><text class="hero-detail-text hero-detail-value">{{order._depositText}}</text></view>
       </view>
     </view>
 
+    <view wx:if="{{order._heroActionHint}}" class="hero-action-hint">{{order._heroActionHint}}</view>
+
     <view class="hero-card-actions">
-      <view class="hero-action-btn" catchtap="message" role="button" aria-label="给客户发消息">
-        <view class="hero-action-surface">
-          <image class="hero-action-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" />
-          <text>发送消息</text>
+      <block wx:if="{{order.status === 'pending_quote'}}">
+        <view class="hero-action-btn" catchtap="message" role="button" aria-label="微信沟通">
+          <view class="hero-action-surface">
+            <image class="hero-action-icon" src="/static/icons/wechat.svg" mode="aspectFit" />
+            <text>微信沟通</text>
+          </view>
         </view>
-      </view>
-      <view wx:if="{{order.customerPhone}}" class="hero-action-btn" catchtap="contact" role="button" aria-label="拨打客户电话">
-        <view class="hero-action-surface">
-          <image class="hero-action-icon" src="/static/icons/phone-active.svg" mode="aspectFit" />
-          <text>拨打电话</text>
+        <view class="hero-action-btn" catchtap="open" role="button" aria-label="查看预约详情">
+          <view class="hero-action-surface">查看详情</view>
         </view>
-      </view>
-      <view class="hero-action-btn hero-action-primary" catchtap="open" role="button" aria-label="查看预约详情">
-        <view class="hero-action-surface">查看详情</view>
-      </view>
+        <view class="hero-action-btn hero-action-primary" catchtap="quote" role="button" aria-label="立即报价">
+          <view class="hero-action-surface">立即报价</view>
+        </view>
+      </block>
+      <block wx:elif="{{order.status === 'pending_confirm'}}">
+        <view class="hero-action-btn" catchtap="refuse" role="button" aria-label="拒绝排期">
+          <view class="hero-action-surface hero-action-danger-text">拒绝排期</view>
+        </view>
+        <view class="hero-action-btn" catchtap="open" role="button" aria-label="查看预约详情">
+          <view class="hero-action-surface">查看详情</view>
+        </view>
+        <view class="hero-action-btn hero-action-primary" catchtap="confirm" role="button" aria-label="确认排期">
+          <view class="hero-action-surface">确认排期</view>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="hero-action-btn" catchtap="message" role="button" aria-label="微信沟通">
+          <view class="hero-action-surface">
+            <image class="hero-action-icon" src="/static/icons/wechat.svg" mode="aspectFit" />
+            <text>微信沟通</text>
+          </view>
+        </view>
+        <view wx:if="{{order.customerPhone}}" class="hero-action-btn" catchtap="contact" role="button" aria-label="拨打客户电话">
+          <view class="hero-action-surface">
+            <image class="hero-action-icon" src="/static/icons/phone-active.svg" mode="aspectFit" />
+            <text>拨打电话</text>
+          </view>
+        </view>
+        <view class="hero-action-btn hero-action-primary" catchtap="open" role="button" aria-label="查看预约详情">
+          <view class="hero-action-surface">查看详情</view>
+        </view>
+      </block>
     </view>
   </view>
 </view>
 
-<view wx:elif="{{variant === 'confirmation'}}" class="booking-card booking-card-compact booking-card-confirmation">
+<view wx:elif="{{variant === 'confirmation'}}" class="booking-card booking-card-compact booking-card-confirmation custom-class">
   <view class="confirmation-card-open" bindtap="open" role="button" aria-label="查看{{order.customerName}}的预约详情">
     <view class="booking-main">
       <view class="time-col">
@@ -122,6 +151,7 @@
         <image class="msg-card-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" />
         <text class="msg-card-title">最新客户消息</text>
       </view>
+      <view class="msg-action-btn" catchtap="openMessages" role="button" aria-label="查看全部消息">全部消息 ›</view>
     </view>
 
     <view wx:if="{{unreadConversations && unreadConversations.length > 0}}" class="msg-conv-list">
@@ -137,7 +167,6 @@
         <view class="msg-avatar-wrap">
           <image wx:if="{{item.clientAvatar}}" class="msg-avatar" src="{{item.clientAvatar}}" mode="aspectFill" />
           <view wx:else class="msg-avatar-fallback">{{item._avatarChar}}</view>
-          <view wx:if="{{item.unreadCount > 1}}" class="msg-conv-unread-dot">{{item.unreadCount}}</view>
         </view>
         <view class="msg-conv-body">
           <view class="msg-conv-row">
@@ -146,18 +175,15 @@
           </view>
           <text class="msg-conv-preview">{{item.preview}}</text>
         </view>
+        <view wx:if="{{item.unreadCount > 0}}" class="msg-conv-unread-dot" aria-label="{{item.unreadCount}}条未读消息">{{item.unreadCount > 99 ? '99+' : item.unreadCount}}</view>
       </view>
     </view>
     <view wx:else class="msg-conv-empty">
-      <text class="msg-empty-text">您有 {{unreadCount}} 条客户消息待回复，点击下方按钮立即处理。</text>
+      <text class="msg-empty-text">您有 {{unreadCount}} 条客户消息待回复，点击右上角全部消息处理。</text>
     </view>
   </view>
 
-  <view class="msg-card-actions">
-    <view class="msg-action-btn confirmation-button-primary" catchtap="openMessages" role="button" aria-label="查看全部消息">
-      查看全部消息 ›
-    </view>
-  </view>
+
 </view>
 
 <view wx:elif="{{variant === 'schedule'}}" class="schedule-card">
@@ -221,6 +247,7 @@
     </block>
   </view>
   <booking-confirm wx:if="{{confirming}}" order="{{confirming}}" bind:close="closeConfirmDialog" bind:saved="onConfirmDialogSaved" />
+  <booking-quote-sheet wx:if="{{quoting}}" order="{{quoting}}" bind:close="closeQuoteDialog" bind:saved="onQuoteDialogSaved" />
 </view>
 
 <view wx:else class="booking-card booking-card-compact" bindtap="open" role="button" aria-label="查看{{order.customerName}}的预约详情">
@@ -248,8 +275,8 @@
   <view wx:if="{{order._hasConflict}}" class="conflict">与当日其他预约时间重叠</view>
 
   <view class="actions">
-    <view wx:if="{{order.status === 'completed'}}" class="action" catchtap="message" role="button" aria-label="发送消息">
-      <view class="action-surface"><image class="action-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" /><text>发送消息</text></view>
+    <view wx:if="{{order.status === 'completed'}}" class="action" catchtap="message" role="button" aria-label="微信沟通">
+      <view class="action-surface"><image class="action-icon" src="/static/icons/wechat.svg" mode="aspectFit" /><text>微信沟通</text></view>
     </view>
     <view wx:else class="action" catchtap="navigate" role="button" aria-label="开始导航">
       <view class="action-surface"><image class="action-icon" src="/static/icons/navigation.svg" mode="aspectFit" /><text>导航</text></view>

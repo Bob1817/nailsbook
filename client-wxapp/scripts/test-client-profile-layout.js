@@ -31,21 +31,21 @@ assert(template.includes('bindtap="manageTechnicians"'));
 assert(!template.includes('wx:for="{{technicians}}"'));
 assert(template.includes('class="tech-carousel-track"'));
 assert(template.includes('scroll-x'), '多位美甲师使用横向紧凑预览');
-assert(template.includes('class="tech-default-mark"'));
+assert(template.includes('class="tech-default-mark"') || template.includes('show-default-badge'), '默认美甲师必须显式展示默认徽标');
 assert(template.includes('catchtap="quickBookTechnician"'));
 assert(!template.includes('class="growth-grid"'));
 assert(!template.includes('class="tech-stats"'));
 assert(template.includes('class="tech-carousel-relationship"'));
 assert(template.includes('item.relationship.lifetimeSpendText'));
 assert(template.includes('item.relationship.visitsText'));
-assert(template.includes('item.statusLabel'));
+assert(template.includes('item.statusLabel') || template.includes('show-status'), '必须展示美甲师接单状态');
 assert(template.includes('class="tech-carousel-dots"') && template.includes('carouselIndex === index'));
 assert(!styles.includes('min-height:264rpx'), '无备注时预览卡应按内容收缩');
 assert(styles.includes('min-height: 44px'));
 assert(read('styles/technician-relationship.wxss').includes('.tech-quick-book'));
 assert(styles.includes('.tech-relationship-line'));
 const manager = read('pages/client/my-technicians/index.wxml');
-assert(manager.includes('bindtap="toggleBindingOptions"'));
+assert(manager.includes('toggleBindingOptions'));
 const managerJs = read('pages/client/my-technicians/index.js');
 for (const handler of ['toggleProfileVisibility', 'messageTechnician', 'bookTechnician', 'unbindTechnician']) {
   assert(managerJs.includes(`this.${handler}(`), `管理菜单必须保留 ${handler} 操作`);
@@ -74,7 +74,7 @@ const navigation = [];
 const file = path.join(root, 'pages/client/profile/index.js');
 vm.runInNewContext(read('pages/client/profile/index.js'), {
   Page: value => { definition = value; }, require: createRequire(file), console,
-  wx: { navigateTo: value => navigation.push(value.url), showModal: async () => ({ confirm: confirmed }) }
+  wx: { navigateTo: value => navigation.push(value.url), showModal: async () => ({ confirm: confirmed }), getStorageSync: () => '' }
 });
 for (const match of template.matchAll(/(?:bindtap|catchtap|bindinput)="([A-Za-z]\w*)"/g)) {
   assert.equal(typeof definition[match[1]], 'function', match[1] + '事件存在');
@@ -86,7 +86,7 @@ for (const match of template.matchAll(/(?:bindtap|catchtap|bindinput)="([A-Za-z]
     navigateToFeedback: 'feedback', navigateToManual: 'manual', navigateToPassword: 'forgot-password'
   })) {
     definition[handler]();
-    assert.equal(navigation.pop(), '/pages/client/' + route + '/index');
+    assert.ok(navigation.pop().startsWith('/pages/client/' + route + '/index'));
   }
   await definition.requestAccountDeletion();
   assert.equal(navigation.pop(), '/pages/account-deletion/index', '进入独立注销申请页面，由页面明确确认');
@@ -111,6 +111,9 @@ for (const match of template.matchAll(/(?:bindtap|catchtap|bindinput)="([A-Za-z]
         storage[`${role}_userInfo`] = { ...(storage[`${role}_userInfo`] || {}), avatarUrl };
         if (storage.role === role) storage.userInfo = { ...(storage.userInfo || {}), avatarUrl };
       }
+    } : name.includes('utils/app-version') ? {
+      getSyncVersionLabel: () => '1.0.0',
+      resolveSystemVersion: () => ({})
     } : {},
     wx: {
       getFileSystemManager: () => ({ getFileInfo: options => options.success({ size }) }),

@@ -53,6 +53,7 @@ Page({
   onBookingCardUploadWork: technicianBookingCardHandlers.onBookingCardUploadWork,
   onBookingCardViewWork: technicianBookingCardHandlers.onBookingCardViewWork,
   data: {
+    hasAcceptingCapability: false,
     bookingDayReady: false,
     dayAccepting: true,
     daySaving: false,
@@ -81,6 +82,17 @@ Page({
     calendarScrollTarget: ''
   },
 
+  _checkAcceptingCapability(profile) {
+    if (profile && profile.status) {
+      return profile.status === 'active';
+    }
+    if (this._technicianProfile && this._technicianProfile.status) {
+      return this._technicianProfile.status === 'active';
+    }
+    const cached = wx.getStorageSync('userInfo') || wx.getStorageSync('technician_userInfo') || {};
+    return cached.status === 'active';
+  },
+
   onLoad(options) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -95,7 +107,10 @@ Page({
       ? (options.tab === 'all' ? 'all' : 'trips')
       : (saved.scheduleTab === 'all' ? 'all' : 'trips'));
 
+    const hasAcceptingCapability = this._checkAcceptingCapability();
+
     this.setData({
+      hasAcceptingCapability,
       scheduleTab,
       taskFilter,
       todayKey: dateKey(today),
@@ -109,6 +124,11 @@ Page({
   onShow() {
     bookingRealtime.start();
     if (wx.getStorageSync('role') !== 'technician') return;
+    const hasAcceptingCapability = this._checkAcceptingCapability();
+    if (hasAcceptingCapability !== this.data.hasAcceptingCapability) {
+      this.setData({ hasAcceptingCapability });
+      this._recompute();
+    }
     if (!this.data.loading) this.loadOrders();
   },
 
@@ -135,6 +155,7 @@ Page({
       this._configuredShops = Array.isArray(technicianProfile.shopAddresses)
         ? technicianProfile.shopAddresses.filter(shop => shop && shop.enabled !== false)
         : [];
+      this._technicianProfile = technicianProfile;
       this._allOrders = raw.map(item => decorateTechnicianOrder(item, this._configuredShops)).filter(Boolean);
 
       // 标记有效预约并按日期聚合预计 / 实际收入
@@ -173,7 +194,10 @@ Page({
       });
       this._markedKeys = marked;
 
+      const hasAcceptingCapability = this._checkAcceptingCapability(technicianProfile);
+
       this.setData({
+        hasAcceptingCapability,
         markedKeys: marked,
         dateStrip: this._buildDateStrip(this._today),
         todayIncome: this._incomeMeta(this.data.todayKey),
@@ -244,12 +268,15 @@ Page({
     const d = active.getDate();
     const label = `${m}月${d}日 周${WEEK[active.getDay()]}`;
 
+    const daySettingsAccepting = ((this._bookingDays || []).find(day => day.serviceDate === dateKey(active)) || {}).accepting !== false;
+    const dayAccepting = this.data.hasAcceptingCapability ? daySettingsAccepting : false;
+
     this.setData({
       listOrders,
       summary: {
         conflicts: decoratedDayOrders.filter(order => order._hasConflict).length
       },
-      dayAccepting: ((this._bookingDays || []).find(day => day.serviceDate === dateKey(active)) || {}).accepting !== false,
+      dayAccepting,
       activeKey: dateKey(active),
       activeIsToday: isSameDay(active, this._today),
       activeLabel: label,
@@ -262,16 +289,38 @@ Page({
     try {
       const settings = await api.technician.bookingDays.list();
       this._bookingDays = settings.days;
-      this.setData({ bookingDayReady: true, dayAccepting: (settings.days.find(day => day.serviceDate === this.data.activeKey) || {}).accepting !== false });
+      const daySettingsAccepting = (settings.days.find(day => day.serviceDate === this.data.activeKey) || {}).accepting !== false;
+      this.setData({
+        bookingDayReady: true,
+        dayAccepting: this.data.hasAcceptingCapability ? daySettingsAccepting : false
+      });
     } catch (_) { this.setData({ bookingDayReady: false }); }
   },
   async toggleBookingDay() {
     if (this.data.daySaving || !this.data.bookingDayReady || this.data.activeKey < this.data.todayKey) return;
+
+    if (!this.data.hasAcceptingCapability) {
+      const res = await wx.showModal({
+        title: '尚未开启接单能力',
+        content: '开启当日接单需要先完成接单前置条件配置（服务项目、服务形式与接单配置）。是否立即前往配置？',
+        confirmText: '去配置',
+        cancelText: '暂不配置'
+      });
+      if (res && res.confirm) {
+        wx.navigateTo({ url: '/pages/technician/accepting-setup/index' });
+      }
+      return;
+    }
+
     const date = this.data.activeKey;
     const day = (this._bookingDays || []).find(item => item.serviceDate === date);
     const accepting = !this.data.dayAccepting;
-    const result = await wx.showModal({ title: (accepting ? '重新开放 ' : '停止接单 ') + date,
-      content: accepting ? '重新开放后，客户可在工作时间内未占用的时段发起申请。全局暂停和休息日设置仍然生效。' : '该日期将不再接受新申请，已有预约和待处理申请不受影响。' });
+    const result = await wx.showModal({
+      title: (accepting ? '开放当日接单 ' : '停止当日接单 ') + date,
+      content: accepting
+        ? '仅开放 ' + date + ' 当日的预约申请，不影响其他日期的接单设置及全局接单状态。'
+        : '仅停止 ' + date + ' 当日的预约申请，已有预约和待处理申请不受影响，且不影响其他日期的接单设置及全局接单状态。'
+    });
     if (!result.confirm) return;
     this.setData({ daySaving: true });
     try { await api.technician.bookingDays.update(date, { accepting, version: day ? day.version : 0 }); }
@@ -282,8 +331,11 @@ Page({
   // ---------- 交互 ----------
   onTabChange(e) {
     const tab = e.currentTarget.dataset.tab;
-    if (tab === this.data.scheduleTab) return;
-    this.setData({ scheduleTab: tab });
+    if (tab === this.data.scheduleTab) {
+      if (this.data.showMoreMenu) this.setData({ showMoreMenu: false });
+      return;
+    }
+    this.setData({ scheduleTab: tab, showMoreMenu: false });
     this._recompute();
     this.saveViewState();
   },
@@ -306,12 +358,18 @@ Page({
     const key = e.currentTarget.dataset.key;
     const [y, m, d] = key.split('-').map(Number);
     this._activeDate = new Date(y, m - 1, d);
+    if (this.data.showMoreMenu) {
+      this.setData({ showMoreMenu: false });
+    }
     this._recompute();
     this.saveViewState();
   },
 
   resetToday() {
     this._activeDate = this._today;
+    if (this.data.showMoreMenu) {
+      this.setData({ showMoreMenu: false });
+    }
     this._recompute();
     this.saveViewState();
   },
@@ -329,6 +387,7 @@ Page({
     const currentMonthId = `month-${this._today.getFullYear()}-${String(this._today.getMonth() + 1).padStart(2, '0')}`;
     this.setData({
       showCalendar: true,
+      showMoreMenu: false,
       calendarYears: this._buildIncomeTimeline(),
       calendarScrollTarget: currentMonthId
     });

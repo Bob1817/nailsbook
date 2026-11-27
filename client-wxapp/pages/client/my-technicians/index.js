@@ -1,5 +1,6 @@
 const api = require('../../../services/api');
 const uiColors = require('../../../utils/colors');
+const { openTechnicianWechatContact } = require('../../../utils/contact-helper');
 const { normalizeBindings, bindingSummary } = require('../utils/client-bindings');
 Page({
   data: {
@@ -30,7 +31,7 @@ Page({
     wx.showActionSheet({
       itemList: [
         technician.showOnProfile ? '取消展示' : '设置展示',
-        '发起消息',
+        '微信咨询',
         '发起预约',
         '解除绑定'
       ],
@@ -100,7 +101,12 @@ Page({
 
   messageTechnician(e) {
     const { id, name } = e.currentTarget.dataset;
-    wx.navigateTo({ url: `/pages/client/chat-detail/index?techId=${id}&techName=${encodeURIComponent(name || '美甲师')}` });
+    const technician = (this.data.technicians || []).find(item => Number(item.id) === Number(id)) || {};
+    openTechnicianWechatContact({
+      name: technician.name || name || '美甲师',
+      phone: technician.phone,
+      wechat: technician.wechat || (technician.socialMedia && technician.socialMedia.wechat)
+    });
   },
 
   bookTechnician(e) {

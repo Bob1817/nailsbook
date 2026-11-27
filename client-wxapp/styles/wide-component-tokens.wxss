@@ -1,0 +1,44 @@
+/* 宽屏尺寸封顶，独立于颜色生成令牌。 */
+@media (min-width: 520px) {
+  .nb-theme {
+    --radius-xs: 4px;
+    --radius-sm: 7px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 22px;
+    --radius-pill: 24px;
+    --font-xs: 12px;
+    --font-sm: 13px;
+    --font-md: 14px;
+    --font-lg: 16px;
+    --font-xl: 20px;
+    --font-2xl: 24px;
+    --font-3xl: 32px;
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-xl: 20px;
+    --space-2xl: 24px;
+    --space-3xl: 32px;
+    --touch-tap: 44px;
+    --icon-xs: 11px;
+    --icon-sm: 15px;
+    --icon-md: 18px;
+    --icon-lg: 22px;
+    --icon-xl: 28px;
+    --icon-display: 44px;
+    --card-radius: 12px;
+    --card-padding: 12px;
+    --card-gap: 12px;
+    --control-visual-height: 34px;
+    --control-visual-inset: 6px;
+    --btn-radius: 24px;
+    --btn-font-size: 15px;
+    --input-height: 44px;
+    --input-radius: 8px;
+    --input-padding-h: 13px;
+    --page-padding-h: 16px;
+    --page-padding-v: 12px;
+  }
+}

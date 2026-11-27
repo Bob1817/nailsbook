@@ -26,7 +26,7 @@ assert(homeWxml.includes('goBindTech'), '首页空态必须有绑定入口');
 assert(createOrderJs.includes('/pages/client/my-technicians/index'), '无绑定预约应引导到我的美甲师');
 assert(!/无绑定美甲师 → 强制弹出绑定弹窗/.test(createOrderJs), '无绑定不再只弹绑定框拦截');
 
-assert(loginJs.includes('client_bindings') && loginJs.includes('removeStorageSync'), '登录无绑定时清理本地绑定缓存且不拦截');
+assert(loginJs.includes('cacheBindings') && read('utils/share-auth-flow.js').includes("removeStorageSync('defaultTechId')"), '登录无绑定时清理本地绑定缓存且不拦截');
 
 // 行为：无绑定登录成功进入首页，不抛「未绑定」
 (async () => {
@@ -53,7 +53,8 @@ assert(loginJs.includes('client_bindings') && loginJs.includes('removeStorageSyn
         needsClientProfile: (user) => !user.avatarUrl || !user.nickname || user.nickname === user.phone,
         completionUrl: (next) => `/pages/client/profile-completion/index?next=${encodeURIComponent(next)}`
       };
-      if (name.includes('account-navigation')) return { postLoginPath: (_role, path) => path };
+      if (name.includes('account-navigation')) return require('../utils/account-navigation');
+      if (name.includes('share-auth-flow')) return require('../utils/share-auth-flow');
       return {};
     },
     getApp: () => ({ setLogin() {}, globalData: {}, loadCapabilities: async () => ({}) }),

@@ -7,6 +7,7 @@ Page({
     avatarUrl: '',
     avatarTempPath: '',
     nickname: '',
+    wechat: '',
     saving: false,
     canSave: false
   },
@@ -19,6 +20,7 @@ Page({
     this.setData({
       avatarUrl: user.avatarUrl || '',
       nickname: isPhoneLikeNickname(user.nickname, user.phone) ? '' : user.nickname,
+      wechat: user.wechat || '',
       canSave: !!user.avatarUrl && !isPhoneLikeNickname(user.nickname, user.phone)
     });
   },
@@ -38,9 +40,19 @@ Page({
     this.setData({ nickname, canSave: !!nickname.trim() && !!this.data.avatarUrl });
   },
 
+  onWechatInput(e) {
+    const wechat = String(e.detail.value || '').slice(0, 64);
+    this.setData({ wechat });
+  },
+
   async saveProfile() {
     const nickname = String(this.data.nickname || '').trim();
+    const wechat = String(this.data.wechat || '').trim();
     if (!nickname || !this.data.avatarUrl || this.data.saving) return;
+    if (nickname.length > 20) {
+      wx.showToast({ title: '昵称最多20个字', icon: 'none' });
+      return;
+    }
     this.setData({ saving: true });
     wx.showLoading({ title: '保存中...', mask: true });
     try {
@@ -50,7 +62,7 @@ Page({
         if (!uploaded || !uploaded.url) throw new Error('头像上传未成功，请重试');
         avatarUrl = uploaded.url;
       }
-      const updated = await api.client.profile.update({ nickname, avatarUrl });
+      const updated = await api.client.profile.update({ nickname, avatarUrl, wechat: wechat || null });
       const app = getApp();
       const token = app.globalData.token || wx.getStorageSync('client_token');
       const roles = app.globalData.roles || wx.getStorageSync('roles') || ['client'];

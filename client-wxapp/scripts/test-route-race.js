@@ -11,7 +11,7 @@ async function launch({ entry = 'pages/login/index', current = entry, changeSess
   const pages = [{ route: entry }];
   vm.runInNewContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), {
     App: value => { app = value; },
-    require: () => ({ isPublicClientPath: () => false }),
+    require: name => name.includes('app-updates') ? {updater:{init(){},onShow(){},onHide(){}}} : ({ isPublicClientPath: () => false }),
     wx: { getStorageSync: key => session[key], reLaunch: options => calls.push(options) },
     getCurrentPages: () => pages,
     setTimeout: callback => timers.push(callback), console

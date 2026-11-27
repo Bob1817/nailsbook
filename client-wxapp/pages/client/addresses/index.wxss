@@ -1,2 +1,4 @@
+.address-header{--font-xl:var(--font-md)}
+.address-state{--font-lg:var(--font-md)}
 .address-page{padding:0 var(--page-padding-h) var(--space-lg);background:var(--nb-surface)}
 .address-list{display:flex;flex-direction:column;gap:var(--space-md)}

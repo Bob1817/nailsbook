@@ -1,14 +1,16 @@
 /**
- * 作品瀑布流布局
+ * 作品瀑布流自适应列布局
  *
- * 卡片宽度 = (内容区宽度 - 列间距) / 列数，在区间内浮动；超过 MAX_CARD_WIDTH_PX 时增加一列。
- * 内容区内边距与列间距沿用页面自身的 rpx 数值，保证与页面其他卡片对齐。
- * 作品按封面真实宽高估算卡片高度，逐项放入当前最矮的列，形成小红书式错落瀑布流。
+ * 计算逻辑：
+ * 1. 页面显示宽度减去左右边距（520px 以上宽屏/折叠屏保持固定 px 边距与间距，避免 rpx 过度放大）；
+ * 2. 扣除列间间距后，当剩余可用宽度达到卡片最小宽度（MIN_CARD_WIDTH_PX）的 N 倍时，按 N 列展示；
+ * 3. 若未达到下一倍数的最小宽度，则保持当前列数，并将剩余宽度平均加到每张卡片上填满空白；
+ * 4. 作品按封面真实宽高估算高度，逐项放入当前最矮的列。
  */
 var MIN_COLUMNS = 2;
 var MAX_COLUMNS = 6;
-var MIN_CARD_WIDTH_PX = 160; // 作品卡片最小推荐宽度（手机端基准：2 列）
-var MAX_CARD_WIDTH_PX = 240; // 作品卡片最大推荐宽度（超过时应考虑增加列数）
+var MIN_CARD_WIDTH_PX = 170; // 作品卡片最低宽度（px）：手机端 2 列，折叠屏内屏 3 列，平板 4~6 列
+var WIDE_BREAKPOINT_PX = 520; // 折叠屏展开态/宽屏断点，与页面及 work-card 的 @media (min-width: 520px) 对齐
 var DEFAULT_PADDING_RPX = 28;
 var DEFAULT_GAP_RPX = 20;
 var DEFAULT_COVER_RATIO = 1.15;
@@ -24,48 +26,59 @@ function windowWidth() {
   return 375;
 }
 
+function resolvePaddingPx(options, winWidth) {
+  if (Number(options.paddingPx) >= 0) return Number(options.paddingPx);
+  var paddingRpx = Number(options.paddingRpx) >= 0 ? Number(options.paddingRpx) : DEFAULT_PADDING_RPX;
+  if (winWidth >= WIDE_BREAKPOINT_PX) {
+    return Math.max(14, Math.round(paddingRpx * 0.5));
+  }
+  return paddingRpx * (winWidth / 750);
+}
+
+function resolveGapPx(options, winWidth) {
+  if (Number(options.gapPx) >= 0) return Number(options.gapPx);
+  var gapRpx = Number(options.gapRpx) >= 0 ? Number(options.gapRpx) : DEFAULT_GAP_RPX;
+  if (winWidth >= WIDE_BREAKPOINT_PX) {
+    return 10;
+  }
+  return gapRpx * (winWidth / 750);
+}
+
 /**
- * 依据窗口宽度计算列数与列宽。
- * 规则：
- * 1. 同一屏幕内所有作品卡片宽度完全相同；
- * 2. 屏幕宽度增加时，卡片宽度在合理区间内适当增加；
- * 3. 当可用宽度大于容纳下一列的最小卡片宽度时，增加一列，以此类推。
- * options: { windowWidth, paddingRpx, gapRpx, minCardWidth, maxCardWidth }
+ * 依据显示宽度、边距、间距与卡片最低宽度计算展示列数及单卡宽度。
+ * options: { windowWidth, paddingRpx, gapRpx, paddingPx, gapPx, minCardWidth, minColumns, maxColumns }
  */
 function getLayout(options) {
   options = options || {};
   var winWidth = Number(options.windowWidth) > 0 ? Number(options.windowWidth) : windowWidth();
-  var paddingRpx = Number(options.paddingRpx) > 0 ? Number(options.paddingRpx) : DEFAULT_PADDING_RPX;
-  var gapRpx = Number(options.gapRpx) > 0 ? Number(options.gapRpx) : DEFAULT_GAP_RPX;
   var minCardWidthPx = Number(options.minCardWidth) > 0 ? Number(options.minCardWidth) : MIN_CARD_WIDTH_PX;
-  var maxCardWidthPx = Number(options.maxCardWidth) > 0 ? Number(options.maxCardWidth) : MAX_CARD_WIDTH_PX;
   var minColumns = Number(options.minColumns) > 0 ? Number(options.minColumns) : MIN_COLUMNS;
-  var maxColumns = Number(options.maxColumns) > 0 ? Number(options.maxColumns) : MAX_COLUMNS;
+  var maxColumns = Math.max(minColumns, Number(options.maxColumns) > 0 ? Number(options.maxColumns) : MAX_COLUMNS);
 
-  var pxPerRpx = winWidth / 750;
-  var padding = paddingRpx * pxPerRpx;
-  var gap = gapRpx * pxPerRpx;
+  var padding = resolvePaddingPx(options, winWidth);
+  var gap = resolveGapPx(options, winWidth);
   var available = Math.max(0, winWidth - padding * 2);
 
+  // 扣除边距和 (count - 1) 个列间距后，达到卡片最小宽度的 count 倍时按 count 列展示
   var columns = minColumns;
-  var columnWidth = (available - gap * (columns - 1)) / columns;
-
-  // 当屏幕宽度增大，且可用宽度足以容纳额外一列（保证每列宽度 >= 最小卡片宽度）时，增加一列
-  while (columns < maxColumns) {
-    var nextColumns = columns + 1;
-    var nextColWidth = (available - gap * (nextColumns - 1)) / nextColumns;
-    if (nextColWidth >= minCardWidthPx && (columnWidth > maxCardWidthPx || (available + gap) / (minCardWidthPx + gap) >= nextColumns)) {
-      columns = nextColumns;
-      columnWidth = nextColWidth;
-    } else {
+  for (var count = maxColumns; count >= minColumns; count -= 1) {
+    var cardsTotalWidth = available - gap * (count - 1);
+    if (cardsTotalWidth >= count * minCardWidthPx) {
+      columns = count;
       break;
     }
   }
 
+  // 未达到下一倍数时，将剩余宽度均摊到当前各列卡片上填满空白
+  var columnWidth = Math.max(0, (available - gap * (columns - 1)) / columns);
+
   return {
+    windowWidth: winWidth,
     columns: columns,
     columnWidth: columnWidth,
+    minCardWidth: minCardWidthPx,
     availableWidth: available,
+    padding: padding,
     gap: gap
   };
 }

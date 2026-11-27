@@ -49,7 +49,7 @@
     "showES6CompileOption": false,
     "compileHotReLoad": false,
     "checkInvalidKey": true,
-    "ignoreDevUnusedFiles": true,
+    "ignoreDevUnusedFiles": false,
     "bigPackageSizeSupport": true,
     "useIsolateContext": true
   }

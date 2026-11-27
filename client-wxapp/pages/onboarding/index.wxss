@@ -404,3 +404,5 @@ page {
 .flow-input { height: var(--input-height); min-height: 44px; font-size: var(--font-sm); }
 .flow-placeholder { font-size: var(--font-sm); }
 .flow-btn.booking-action { height: var(--control-hit-height); min-height: 44px; border-radius: 8px; font-size: var(--font-sm); box-shadow: none; }
+
+@import '../../styles/wide-page-tokens.wxss';

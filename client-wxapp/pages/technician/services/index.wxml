@@ -74,63 +74,85 @@
       </view>
     </view>
 
-    <view class="form-item">
-      <text class="label">服务名称 *</text>
-      <input placeholder-class="form-placeholder" class="input form-input" placeholder="例：法式美甲" value="{{form.name}}" data-field="name" bindinput="onFormInput" confirm-type="done" />
-    </view>
+    <scroll-view scroll-y class="sheet-body-scroll">
+      <view class="form-item">
+        <text class="label">服务名称 <text class="required-star">*</text></text>
+        <input placeholder-class="form-placeholder" class="input form-input" placeholder="例：精致纯色美甲 / 法式手绘造型" value="{{form.name}}" data-field="name" bindinput="onFormInput" confirm-type="done" />
+      </view>
 
-    <view class="form-item">
-      <text class="label">分类</text>
-      <picker mode="selector" range="{{categories}}" range-key="label" value="{{categoryIndex}}" bindchange="onCategoryChange">
-        <view class="picker-view form-input">
-          <text>{{categories[categoryIndex].label}}</text>
-          <text class="picker-arrow">›</text>
+      <view class="form-item">
+        <text class="label">分类</text>
+        <picker mode="selector" range="{{categories}}" range-key="label" value="{{categoryIndex}}" bindchange="onCategoryChange">
+          <view class="picker-view form-input">
+            <text class="picker-value">{{categories[categoryIndex].label}}</text>
+            <text class="picker-arrow">›</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-pair">
+        <view class="form-item form-half">
+          <text class="label">服务价格（元）<text class="required-star">*</text></text>
+          <view class="input-wrap">
+            <text class="input-affix">¥</text>
+            <input placeholder-class="form-placeholder" class="input form-input input-with-affix" type="digit" placeholder="168" value="{{form.price}}" data-field="price" bindinput="onFormInput" confirm-type="done" />
+          </view>
         </view>
-      </picker>
-    </view>
-
-    <view class="form-pair">
-      <view class="form-item form-half"><text class="label">服务价格（元）*</text><input placeholder-class="form-placeholder" class="input form-input" type="digit" placeholder="例如 168" value="{{form.price}}" data-field="price" bindinput="onFormInput" confirm-type="done" /></view>
-      <view wx:if="{{categoryIndex < 4}}" class="form-item form-half"><text class="label">预计时长（分钟）*</text><input placeholder-class="form-placeholder" class="input form-input" type="number" placeholder="60" value="{{form.durationMinutes}}" data-field="durationMinutes" bindinput="onFormInput" confirm-type="done" /></view>
-    </view>
-
-    <text class="form-helper">客户预约时可多选服务，系统会按这里的价格自动累加。</text>
-
-    <view class="form-item">
-      <text class="label">定金设置</text>
-      <view class="deposit-options">
-        <view class="deposit-option {{form.depositMode === 'none' ? 'deposit-option-active' : ''}}" bindtap="onDepositModeSelect" data-mode="none">
-          <view class="deposit-radio {{form.depositMode === 'none' ? 'deposit-radio-active' : ''}}"></view>
-          <text>无定金</text>
-        </view>
-        <view class="deposit-option {{form.depositMode === 'fixed' ? 'deposit-option-active' : ''}}" bindtap="onDepositModeSelect" data-mode="fixed">
-          <view class="deposit-radio {{form.depositMode === 'fixed' ? 'deposit-radio-active' : ''}}"></view>
-          <text>一口价</text>
-        </view>
-        <view class="deposit-option {{form.depositMode === 'percentage' ? 'deposit-option-active' : ''}}" bindtap="onDepositModeSelect" data-mode="percentage">
-          <view class="deposit-radio {{form.depositMode === 'percentage' ? 'deposit-radio-active' : ''}}"></view>
-          <text>按比例</text>
+        <view wx:if="{{categoryIndex < 4}}" class="form-item form-half">
+          <text class="label">预计时长（分钟）<text class="required-star">*</text></text>
+          <view class="input-wrap">
+            <input placeholder-class="form-placeholder" class="input form-input input-with-suffix" type="number" placeholder="60" value="{{form.durationMinutes}}" data-field="durationMinutes" bindinput="onFormInput" confirm-type="done" />
+            <text class="input-suffix">分钟</text>
+          </view>
         </view>
       </view>
-    </view>
-    <view wx:if="{{form.depositMode === 'fixed'}}" class="form-item">
-      <text class="label">定金金额（元）</text>
-      <input placeholder-class="form-placeholder" class="input form-input" type="digit" placeholder="输入定金金额，需大于0" value="{{form.depositValue}}" data-field="depositValue" bindinput="onFormInput" confirm-type="done" />
-    </view>
-    <view wx:if="{{form.depositMode === 'percentage'}}" class="form-item">
-      <text class="label">定金比例</text>
-      <input placeholder-class="form-placeholder" class="input form-input" type="digit" placeholder="输入比例，如 0.5 表示 50%" value="{{form.depositPercent}}" data-field="depositPercent" bindinput="onDepositPercentInput" confirm-type="done" />
-      <text class="form-helper">大于 0 小于 1，1 即为 100%。例如输入 0.3 表示收取服务价格的 30% 作为定金。</text>
-    </view>
 
-    <view class="form-item">
-      <text class="label">描述（选填）</text>
-      <textarea placeholder-class="form-placeholder" class="form-textarea textarea" placeholder="服务详细说明" value="{{form.description}}" data-field="description" bindinput="onFormInput" confirm-type="done" />
-    </view>
+      <text class="form-helper">客户预约时可多选服务，系统会按这里的价格自动累加。</text>
 
-    <button class="booking-action btn-save" bindtap="handleSubmit" disabled="{{submitting}}">
-      {{submitting ? '保存中...' : '保存'}}
-    </button>
+      <view class="form-item">
+        <text class="label">定金设置</text>
+        <view class="deposit-options">
+          <view class="deposit-option {{form.depositMode === 'none' ? 'deposit-option-active' : ''}}" bindtap="onDepositModeSelect" data-mode="none">
+            <view class="deposit-radio {{form.depositMode === 'none' ? 'deposit-radio-active' : ''}}"></view>
+            <text>无定金</text>
+          </view>
+          <view class="deposit-option {{form.depositMode === 'fixed' ? 'deposit-option-active' : ''}}" bindtap="onDepositModeSelect" data-mode="fixed">
+            <view class="deposit-radio {{form.depositMode === 'fixed' ? 'deposit-radio-active' : ''}}"></view>
+            <text>一口价</text>
+          </view>
+          <view class="deposit-option {{form.depositMode === 'percentage' ? 'deposit-option-active' : ''}}" bindtap="onDepositModeSelect" data-mode="percentage">
+            <view class="deposit-radio {{form.depositMode === 'percentage' ? 'deposit-radio-active' : ''}}"></view>
+            <text>按比例</text>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{form.depositMode === 'fixed'}}" class="form-item">
+        <text class="label">定金金额（元）<text class="required-star">*</text></text>
+        <view class="input-wrap">
+          <text class="input-affix">¥</text>
+          <input placeholder-class="form-placeholder" class="input form-input input-with-affix" type="digit" placeholder="输入定金金额，需大于0" value="{{form.depositValue}}" data-field="depositValue" bindinput="onFormInput" confirm-type="done" />
+        </view>
+      </view>
+
+      <view wx:if="{{form.depositMode === 'percentage'}}" class="form-item">
+        <text class="label">定金比例<text class="required-star">*</text></text>
+        <view class="input-wrap">
+          <input placeholder-class="form-placeholder" class="input form-input input-with-suffix" type="digit" placeholder="输入比例，如 0.3 表示 30%" value="{{form.depositPercent}}" data-field="depositPercent" bindinput="onDepositPercentInput" confirm-type="done" />
+          <text class="input-suffix">占比</text>
+        </view>
+        <text class="form-helper">大于 0 小于 1。例如输入 0.3 即收取服务价格的 30% 作为定金。</text>
+      </view>
+
+      <view class="form-item">
+        <text class="label">描述（选填）</text>
+        <textarea placeholder-class="form-placeholder" class="form-textarea textarea" placeholder="补充说明服务的包含内容、工艺细节或质保说明（选填）" value="{{form.description}}" data-field="description" bindinput="onFormInput" confirm-type="done" />
+      </view>
+
+      <button class="booking-action btn-save" bindtap="handleSubmit" disabled="{{submitting}}">
+        <text class="btn-text">{{submitting ? '保存中...' : '保存'}}</text>
+      </button>
+    </scroll-view>
   </view>
 
 </view>

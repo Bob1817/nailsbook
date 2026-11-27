@@ -18,8 +18,11 @@ const cases = [
 for (const [name, wxmlFile, wxssFile, requiredControls] of cases) {
   const wxml = read(wxmlFile);
   const wxss = read(wxssFile);
-  assert(wxml.includes('booking-action'), `${name}必须接入统一按钮标准`);
-  assert((wxml.match(/booking-action/g) || []).length >= requiredControls, `${name}存在遗漏的主要操作按钮`);
+  const combinedWxml = wxml.includes('client-booking-card')
+    ? wxml + '\n' + read('components/client-booking-card/index.wxml')
+    : wxml;
+  assert(combinedWxml.includes('booking-action'), `${name}必须接入统一按钮标准`);
+  assert((combinedWxml.match(/booking-action/g) || []).length >= requiredControls, `${name}存在遗漏的主要操作按钮`);
   assert(wxss.includes("@import '../../../styles/booking-actions.wxss';"), `${name}必须引入统一按钮样式`);
   assert(wxss.includes('min-height: 44px'), `${name}操作控件必须满足最小触控高度`);
   assert(wxss.includes('font-size: var(--font-sm)'), `${name}操作文字必须使用标准字号`);

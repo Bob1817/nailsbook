@@ -33,6 +33,15 @@ function decorateWork(work, profile) {
   };
 }
 
+function safeNavigateTo(url) {
+  const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+  if (pages.length >= 10) {
+    wx.redirectTo({ url });
+  } else {
+    wx.navigateTo({ url, fail: () => wx.redirectTo({ url }) });
+  }
+}
+
 Page({
   data: {
     hasLocalDraft: false,
@@ -60,11 +69,19 @@ Page({
     sortLabel: '最近更新',
     loading: false,
     loadFailed: false,
+    hasLoaded: false,
     selectedWorkId: null
   },
 
   onLoad() {},
+  onUnload() { this._worksRequest = (this._worksRequest || 0) + 1; },
+  onPageScroll(event) { this._scrollTop = event.scrollTop; },
+  onHide() { this._returnScrollTop = this._scrollTop || 0; },
   onShow() {
+    if (this.data.hasLoaded && this._returnScrollTop != null && wx.pageScrollTo) {
+      wx.pageScrollTo({ scrollTop: this._returnScrollTop, duration: 0 });
+      this._returnScrollTop = null;
+    }
     const draft = wx.getStorageSync('technician_work_create_intent');
     this.setData({ hasLocalDraft: !!draft, localDraftTitle: draft && draft.title || '未命名作品' });
     this.loadWorks();
@@ -72,18 +89,21 @@ Page({
   onPullDownRefresh() { this.loadWorks().finally(() => wx.stopPullDownRefresh()); },
 
   async loadWorks() {
+    const requestId = this._worksRequest = (this._worksRequest || 0) + 1;
     this.setData({ loading: true, loadFailed: false });
     try {
       const res = await api.technician.works.list({});
+      if (requestId !== this._worksRequest) return;
       const profile = wx.getStorageSync('userInfo') || wx.getStorageSync('technician_userInfo') || {};
       const works = (Array.isArray(res) ? res : (res.data || [])).map((work) => decorateWork(work, profile));
       const categoryFilters = ['全部分类'].concat([...new Set(works.flatMap(work => work.tags || []))]);
-      this.setData({ works, categoryFilters });
+      this.setData({ works, categoryFilters, hasLoaded: true });
       this.applyFilters();
     } catch (err) {
+      if (requestId !== this._worksRequest) return;
       this.setData({ loadFailed: true });
     } finally {
-      this.setData({ loading: false });
+      if (requestId === this._worksRequest) this.setData({ loading: false });
     }
   },
 
@@ -198,7 +218,7 @@ Page({
           case 0: this.toggleVisible(id); break;
           case 1: this.togglePinned(id); break;
           case 2: this.toggleFeatured(id); break;
-          case 3: wx.navigateTo({ url: '/pages/technician/hero-recommendations/index?' + (heroSlot ? 'removeWorkId=' : 'workId=') + id }); break;
+          case 3: safeNavigateTo('/pages/technician/hero-recommendations/index?' + (heroSlot ? 'removeWorkId=' : 'workId=') + id); break;
           case 4: this.goEditById(id); break;
           case 5: this.confirmDelete(id); break;
         }
@@ -208,15 +228,15 @@ Page({
 
   goCreate() {
     if (guardTourist('发布作品')) return;
-    wx.navigateTo({ url: '/pages/technician/work-edit/index' });
+    safeNavigateTo('/pages/technician/work-edit/index');
   },
   goDetail(e) {
     const id = (e.detail && e.detail.id) || e.currentTarget.dataset.id;
     const work = this.data.works.find(item => String(item.id) === String(id));
     if (work && work.publicationStatus === 'draft') return this.goEditById(id);
-    wx.navigateTo({ url: '/pages/technician/work-detail/index?id=' + id });
+    safeNavigateTo('/pages/technician/work-detail/index?id=' + id);
   },
-  goEditById(id) { wx.navigateTo({ url: '/pages/technician/work-edit/index?id=' + id }); },
+  goEditById(id) { safeNavigateTo('/pages/technician/work-edit/index?id=' + id); },
 
   async toggleVisible(id) {
     try {

@@ -15,7 +15,7 @@ const getPhoneNumberPages = [
 
 for (const file of getPhoneNumberPages) {
   const markup = read(file);
-  assert(markup.includes('open-type="getPhoneNumber"'), `${file} 应保留手机号快速验证组件`);
+  assert((markup.includes('open-type="getPhoneNumber"') || markup.includes("open-type=\"{{privacyAgreed ? 'getPhoneNumber' : ''}}\"")), `${file} 应保留手机号快速验证组件`);
   assert(!markup.includes('微信'), `${file} 的手机号验证前置页面不得使用“微信”字样`);
   assert(!markup.includes('wechat.svg'), `${file} 的手机号验证前置页面不得使用微信官方图标`);
 }

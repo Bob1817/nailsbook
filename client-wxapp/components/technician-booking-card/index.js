@@ -3,9 +3,11 @@ Component({
     order: { type: Object, value: {} },
     variant: { type: String, value: 'compact' },
     unreadCount: { type: Number, value: 0 },
-    unreadConversations: { type: Array, value: [] }
+    unreadConversations: { type: Array, value: [] },
+    heroTitle: { type: String, value: '下一单' },
+    heroSubtitle: { type: String, value: '最近的预约安排' }
   },
-  data: { confirming: null },
+  data: { confirming: null, quoting: null },
   methods: {
     openMessages() { this.triggerEvent('openmessages'); },
     openConversation(e) {
@@ -15,10 +17,20 @@ Component({
     open() { this.triggerEvent('open', { id: this.data.order.id }); },
     navigate() { this.triggerEvent('navigate', { id: this.data.order.id }); },
     contact() { this.triggerEvent('contact', { phone: this.data.order.customerPhone }); },
-    message() { this.triggerEvent('message', { clientId: this.data.order.clientUserId || (this.data.order.customer && this.data.order.customer.clientUserId), id: this.data.order.id, customerId: this.data.order.customerId || (this.data.order.customer && this.data.order.customer.id) }); },
+    message() {
+      const order = this.data.order || {};
+      this.triggerEvent('message', {
+        clientId: order.clientUserId || (order.customer && order.customer.clientUserId),
+        id: order.id,
+        customerId: order.customerId || (order.customer && order.customer.id),
+        customerName: order.customerName || (order.customer && order.customer.name) || '',
+        phone: order.customerPhone || (order.customer && order.customer.phone) || (order.clientUser && order.clientUser.phone) || '',
+        wechat: order.customerWechat || (order.clientUser && order.clientUser.wechat) || (order.customer && order.customer.wechat) || ''
+      });
+    },
     refuse() { this.triggerEvent('refuse', { id: this.data.order.id }); },
     confirm() {
-      if (this.data.variant === 'confirmation') {
+      if (this.data.variant === 'confirmation' || this.data.variant === 'hero') {
         this.triggerEvent('confirm', { id: this.data.order.id });
         return;
       }
@@ -27,7 +39,18 @@ Component({
     },
     closeConfirmDialog() { this.setData({ confirming: null }); },
     onConfirmDialogSaved() { this.setData({ confirming: null }); this.triggerEvent('confirmed', { id: this.data.order.id }); },
-    quote() { this.triggerEvent('quote', { id: this.data.order.id }); },
+    quote() {
+      if (this.data.variant === 'hero') {
+        this.triggerEvent('quote', { id: this.data.order.id });
+        return;
+      }
+      this.setData({ quoting: this.data.order });
+    },
+    closeQuoteDialog() { this.setData({ quoting: null }); },
+    onQuoteDialogSaved() {
+      this.setData({ quoting: null });
+      this.triggerEvent('quoted', { id: this.data.order.id });
+    },
     withdrawQuote() { this.triggerEvent('withdrawquote', { id: this.data.order.id }); },
     editBooking() { this.triggerEvent('editbooking', { id: this.data.order.id }); },
     reject() { this.triggerEvent('reject', { id: this.data.order.id }); },

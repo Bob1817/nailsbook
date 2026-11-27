@@ -61,3 +61,5 @@ page { background: var(--bg-page); }
 }
 .submit-btn-cancel:active { opacity: 0.85; }
 .btn-disabled { opacity: 0.5; pointer-events: none; }
+
+@import '../../../styles/wide-page-tokens.wxss';

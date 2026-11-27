@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "work-card": "/components/work-card/index"
+  }
+}

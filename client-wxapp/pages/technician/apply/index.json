@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "官方指导配置标杆计划",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "nav-bar": "/components/nav-bar/index"
+  },
+  "backgroundColor": "#F5F5F7"
+}

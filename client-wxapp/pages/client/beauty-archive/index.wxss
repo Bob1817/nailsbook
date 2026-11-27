@@ -160,3 +160,5 @@ page { background: var(--bg-page); color: var(--text-primary); }
 .moment-action.booking-action,
 .note-button.booking-action,
 .primary-btn.booking-action { min-height: 44px; height: 44px; border-radius: 8px; font-size: var(--font-sm); box-shadow: none; }
+
+@import '../../../styles/wide-page-tokens.wxss';

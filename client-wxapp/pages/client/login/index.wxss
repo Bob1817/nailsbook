@@ -1,3 +1,4 @@
+@import '../../../styles/login-consent.wxss';
 .container {
   min-height: 100vh;
   background: var(--bg-page);

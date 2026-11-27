@@ -17,7 +17,7 @@ const designRequestsJs = fs.readFileSync(path.join(root, 'pages/technician/desig
 const apiJs = fs.readFileSync(path.join(root, 'services/api.js'), 'utf8');
 const app = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
 
-assert.match(previewWxml, /title="\{\{isInvalid \? '报价已失效' : \(booked \? '预约成功' : '报价单预览'\)\}\}"/);
+assert.match(previewWxml, /title="\{\{isInvalid \? '报价状态' : \(booked \? '预约成功' : '报价单预览'\)\}\}"/);
 assert.match(previewWxml, /isInvalid[\s\S]*quote-invalid-card[\s\S]*该报价已失效[\s\S]*viewArtist/);
 assert.match(previewWxml, /preview-hero[\s\S]*preview-cover[\s\S]*preview-cover-scrim[\s\S]*onlynail-logo\.jpg[\s\S]*专属美甲方案/);
 assert.match(previewJs, /artists\.detail\(quote\.technicianId\)[\s\S]*coverImage/);
@@ -50,12 +50,14 @@ assert.match(previewWxml, /我再想想[\s\S]*同意并预约/);
 assert.match(previewWxml, /showReasons[\s\S]*太贵了|reasons/);
 assert.match(previewJs, /reasons: \['太贵了', '距离太远了', '最近没空', '只是问问而已'/);
 assert.match(previewJs, /bookingQuotes\.decline\(this\.token, reason\)/);
-assert.match(previewJs, /buildClientLoginUrl\(path, \{ inviteCode: this\.inviteCode, source: 'booking_quote' \}\)/);
-assert.match(previewJs, /bookingQuotes\.accept\(this\.token\)[\s\S]*quote-booking\/index\?token=/);
+assert.match(previewWxml, /<booking-time-picker[\s\S]*tech-id="\{\{quote\.technicianId\}\}"[\s\S]*bindchange="onBookingTimeChange"/,
+  '报价确认页应直接展示美甲师最近可预约时间');
+assert.match(previewJs, /buildClientLoginUrl\(path,\s*\{[\s\S]*inviteCode:\s*this\.inviteCode,[\s\S]*source:\s*'booking_quote',[\s\S]*quickBookingTechId:/);
+assert.match(previewJs, /bookingQuotes\.accept\(this\.token\)[\s\S]*bookingQuotes\.book\(this\.token,/);
 assert.match(previewWxss, /\.preview-actions\s*\{[^}]*position:fixed/s);
 assert.match(previewWxss, /\.preview-actions button\s*\{[^}]*align-items:center;[^}]*justify-content:center/s);
 
-// 死循环修复：accepted_pending_schedule 状态提供"选择预约时间"按钮；单页栈出口由公共导航统一处理
+// 死循环修复：accepted_pending_schedule 状态提供"确认预约"按钮；单页栈出口由公共导航统一处理
 assert.match(previewWxml, /wx:elif="\{\{!booked && accepted\}\}"[\s\S]*bindtap="goBooking"/);
 assert.match(previewWxml, /class="state-exit" hover-class="link-pressed" bindtap="goHome"/);
 assert.match(previewJs, /goHome: goEntryHome[\s\S]*goHome\(\) \{\s*goEntryHome\(\)/,
@@ -66,7 +68,7 @@ assert.match(bookingJs, /goHome: goEntryHome[\s\S]*goHome\(\) \{\s*goEntryHome\(
   '报价预约的显式首页入口应复用登录态导航');
 
 // 登录链路修复：未登录点"同意并预约"必须唤起登录（navigateTo 失败时 reLaunch 兜底），过期登录态视为未登录以保留报价回跳
-assert.match(previewJs, /const loginUrl = buildClientLoginUrl\(path, \{ inviteCode: this\.inviteCode, source: 'booking_quote' \}\)/);
+assert.match(previewJs, /const loginUrl = buildClientLoginUrl\(path,\s*\{[\s\S]*inviteCode:\s*this\.inviteCode,[\s\S]*source:\s*'booking_quote'/);
 assert.match(previewJs, /navigateTo\(\{ url: loginUrl, fail: \(\) => wx\.reLaunch\(\{ url: loginUrl \}\) \}\)/);
 assert.match(previewJs, /getTokenExpiresAt\(token\)[\s\S]*?expiresAt <= Date\.now\(\)/);
 assert.match(bookingJs, /getTokenExpiresAt\(token\)[\s\S]*?expiresAt <= Date\.now\(\)/);
@@ -96,10 +98,14 @@ assert.match(recordsWxml, /nav-bar title="我的报价"/);
 assert.match(recordsWxml, /quote-card[\s\S]*quote-no[\s\S]*decline-box[\s\S]*order-box/);
 const marketingWxml = fs.readFileSync(path.join(root, 'pages/technician/marketing-materials/index.wxml'), 'utf8');
 const marketingJs = fs.readFileSync(path.join(root, 'pages/technician/marketing-materials/index.js'), 'utf8');
-assert.match(marketingWxml, /data-route="quoteRecords"[\s\S]*我的报价/);
-assert.match(marketingJs, /route === 'quoteRecords'[\s\S]*navigateTo\(\{ url: '\/pages\/technician\/quote-records\/index' \}\)/);
+assert.match(marketingWxml, /data-key="\{\{item.key\}\}"[\s\S]*bindtap="openTool"/);
+const vm = require('node:vm');
+let marketingPage, quoteTarget;
+vm.runInNewContext(marketingJs, {Page:p=>marketingPage=p,wx:{navigateTo:({url})=>quoteTarget=url}});
+marketingPage.openTool.call({data:marketingPage.data},{currentTarget:{dataset:{key:'quoteRecords'}}});
+assert.equal(quoteTarget,'/pages/technician/quote-records/index','我的报价必须进入报价记录');
 const loginJs = fs.readFileSync(path.join(root, 'pages/login/index.js'), 'utf8');
-assert.match(loginJs, /isDirectBookingFlow = nextPage\.includes\('quote-'\)[\s\S]*!isDirectBookingFlow/);
+assert.match(loginJs, /isDirectBookingFlow = require\('[^']+account-navigation'\)\.isPublicClientPath\(nextPage\)[\s\S]*!isDirectBookingFlow/);
 assert.match(apiJs, /customService:\s*\{[\s\S]*?`\$\{T\}\/custom-service-requests`[\s\S]*?\/quote/);
 
 assert.match(bookingWxml, /booking-time-picker[\s\S]*tech-id="\{\{quote\.technicianId\}\}"[\s\S]*duration-minutes="\{\{quote\.totalDurationMinutes\}\}"/);

@@ -13,9 +13,9 @@ const { filterTagTemplates } = require(path.join(root, 'utils/tag-templates'));
 
 assert(managerWxml.includes('客户标签') && managerWxml.includes('作品标签'), '标签管理必须区分客户与作品标签');
 assert(managerJs.includes("tagTemplates.list('customer')") && managerJs.includes("tagTemplates.list('work')"), '标签管理必须分别加载两类标签');
-assert(managerJs.includes("type: this.data.activeType"), '新增标签必须写入当前分类');
+assert(managerJs.includes("const type = this.data.activeType") && managerJs.includes("create({ name, type })"), '新增标签必须写入当前分类');
 assert.match(managerWxss, /\.category-tab\s*\{[^}]*min-height:88rpx/s, '分类切换必须满足触控尺寸');
-assert(workWxml.includes('选择常用标签，或直接输入新标签'), '作品编辑必须支持选择和自由输入');
+assert(workWxml.includes('toggleWorkTag') && workWxml.includes('输入新分类，用逗号分隔'), '作品编辑必须支持选择和自由输入');
 assert(workJs.includes("tagTemplates.create({ name, type: 'work' })"), '新作品标签必须自动进入作品标签库');
 assert(customerJs.includes("tagTemplates.create({ name, type: 'customer' })"), '新客户标签必须自动进入客户标签库');
 const mixedTags = [

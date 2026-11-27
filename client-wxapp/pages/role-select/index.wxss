@@ -377,3 +377,5 @@
 .btn.booking-action { height: var(--control-hit-height); min-height: 44px; border-radius: 8px; font-size: var(--font-sm); box-shadow: none; }
 .btn-primary.booking-action { background: var(--nb-action); }
 .btn-secondary.booking-action { background: var(--nb-soft-surface); color: var(--nb-ink); }
+
+@import '../../styles/wide-page-tokens.wxss';

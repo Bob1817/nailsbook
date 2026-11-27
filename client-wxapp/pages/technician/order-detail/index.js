@@ -1,4 +1,5 @@
 const api = require('../../../services/api');
+const { openClientWechatContact } = require('../../../utils/contact-helper');
 const location = require('../utils/location');
 const { resolveActionLayout } = require('../utils/action-layout-resolver');
 const { normalizeSourceWorkSummary } = require('../../../utils/normalize-work');
@@ -145,6 +146,9 @@ Page({
     quoteTime: '',
     quoteDuration: '120',
     quoteRemark: '',
+    showServicePicker: false,
+    selectedQuoteServices: [],
+    serviceCustomPrices: {},
     quoteServices: [], quoteSurcharges: [], quoteSurchargeIds: [], quoteSurchargeMap: {}, quoteExtraFen: 0, quoteCorePrice: '', quoteUseCurrent: false,
     quoteSelectedServiceIds: [],
     quoteServiceQuantities: {},
@@ -184,6 +188,22 @@ Page({
     actualAmountInput: '',
     actualAmountMode: 'complete',
 
+    // 修改店铺与服务地点
+    showShopEdit: false,
+    shopEditSubmitting: false,
+    editServiceType: 'shop',
+    availableShops: [],
+    selectedShopIndex: -1,
+    editAddress: '',
+
+    // 修改预约时间
+    showTimeEdit: false,
+    timeEditSubmitting: false,
+    todayDate: todayISO(),
+    editTimeDate: '',
+    editTimeStart: '',
+    editTimeDuration: 120,
+
     submitting: false
   },
 
@@ -203,6 +223,8 @@ Page({
   onPullDownRefresh() {
     this.loadOrder().finally(() => wx.stopPullDownRefresh());
   },
+
+  noop() {},
 
   async addBookingToCalendar() {
     const order = this.data.order;
@@ -277,7 +299,14 @@ Page({
       ]);
       const raw = result[0];
       this.setData({ quickBooking: raw.quickBooking === true });
-      const allServices = (result[1] || []).filter(item => item.isActive !== false).map(item => ({ ...item, publicId: item.publicId || item.id }));
+      const allServices = (result[1] || []).filter(item => item.isActive !== false).map(item => ({
+        ...item,
+        id: String(item.publicId || item.id),
+        publicId: item.publicId || item.id,
+        price: Number(item.price || 0),
+        durationMinutes: Number(item.durationMinutes || 0),
+        configurationValid: true
+      }));
       const quoteServices = allServices.filter(item => !String(item.category).startsWith('surcharge_'));
       const quoteSurcharges = allServices.filter(item => String(item.category).startsWith('surcharge_'));
       this._rawOrder = raw;
@@ -349,8 +378,10 @@ Page({
       }
       const customerNotes = (raw.customer && raw.customer.notes) ? String(raw.customer.notes).trim() : '';
 
+      const isShop = raw.serviceType === 'shop' || raw.serviceType === '到店美甲';
       const decorated = {
         ...o,
+        _isShop: isShop,
         homeServiceFeeFen:raw.homeServiceFeeFen || 0, homeServiceDistanceKm:raw.homeServiceDistanceKm,
         pricingDetails: pricing || null,
         review: raw.review ? { ...raw.review, photos: parseReviewPhotos(raw.review.photos) } : null,
@@ -435,8 +466,60 @@ Page({
       const sd = start ? `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}` : '';
       const st = start ? formatClock(o.startTime) : '14:00';
 
+      const quoteSelectedServiceIds = [];
+      const serviceCustomPrices = {};
+      const quoteServiceQuantities = {};
+      (raw.serviceLines || []).filter(line => line.source !== 'surcharge').forEach(line => {
+        const matched = quoteServices.find(s =>
+          (line.servicePublicIdSnapshot && (s.publicId === line.servicePublicIdSnapshot || String(s.id) === String(line.servicePublicIdSnapshot))) ||
+          (line.nameSnapshot && s.name === line.nameSnapshot) ||
+          (line.name && s.name === line.name)
+        );
+        if (matched) {
+          const key = String(matched.id);
+          if (!quoteSelectedServiceIds.includes(key)) quoteSelectedServiceIds.push(key);
+          quoteServiceQuantities[key] = Math.max(1, Number(line.quantity) || 1);
+          if (line.unitPriceFen != null) {
+            serviceCustomPrices[key] = String(line.unitPriceFen / 100);
+          }
+        }
+      });
+      if (!quoteSelectedServiceIds.length && raw.service) {
+        const matched = quoteServices.find(s =>
+          (raw.service.publicId && (s.publicId === raw.service.publicId || String(s.id) === String(raw.service.publicId))) ||
+          s.name === raw.service.name
+        );
+        if (matched) {
+          const key = String(matched.id);
+          quoteSelectedServiceIds.push(key);
+          quoteServiceQuantities[key] = 1;
+          if (raw.service.price != null) {
+            serviceCustomPrices[key] = String(raw.service.price);
+          }
+        }
+      }
+
+      const matchedShopName = decorated.shopName || (guidanceShop && guidanceShop.name) || '';
+      const shopCard = {
+        name: decorated._isShop ? (matchedShopName || '到店服务') : '上门服务',
+        address: decorated.address || '',
+        businessHours: (guidanceShop && guidanceShop.businessHours) || null,
+        phone: (guidanceShop && guidanceShop.phone) || technicianProfile.phone || '',
+        wechat: (technicianProfile.socialMedia && technicianProfile.socialMedia.wechat) || '',
+        latitude: (guidanceShop && guidanceShop.latitude) || 0,
+        longitude: (guidanceShop && guidanceShop.longitude) || 0,
+        hasGuidance: Boolean(decorated._isShop && shopGuidance),
+        guidance: shopGuidance,
+        hasShopPage: false
+      };
+      const homeFeeText = (decorated.homeServiceDistanceKm !== null && decorated.homeServiceDistanceKm !== undefined)
+        ? `上门费（直线 ${decorated.homeServiceDistanceKm}km）：¥${(decorated.homeServiceFeeFen || 0) / 100}`
+        : '';
+
       this.setData({
         order: decorated,
+        shopCard,
+        homeFeeText,
         shopGuidance,
         guidanceShop,
         loading: false,
@@ -445,22 +528,17 @@ Page({
         quoteDate: sd,
         quoteTime: st,
         quoteDuration: decorated.durationMinutes > 0 ? String(decorated.durationMinutes) : (raw.quickBooking ? '' : '120'),
-        quoteRemark: o.remark || ''
-        ,        quoteServices,
-        quoteSelectedServiceIds: (raw.serviceLines || []).map(line => {
-          const matched = quoteServices.find(s => s.publicId === line.servicePublicIdSnapshot || s.name === line.nameSnapshot);
-          return matched ? String(matched.id) : null;
-        }).filter(Boolean),
-        quoteServiceQuantities: (raw.serviceLines || []).reduce((map, line) => {
-          const matched = quoteServices.find(s => s.publicId === line.servicePublicIdSnapshot || s.name === line.nameSnapshot);
-          if (matched) map[String(matched.id)] = Math.max(1, Number(line.quantity) || 1);
-          return map;
-        }, {}),
+        quoteRemark: o.remark || '',
+        quoteServices,
+        quoteSelectedServiceIds,
+        quoteServiceQuantities,
+        serviceCustomPrices,
         quoteDiscount: raw.discountAmountFen ? String(raw.discountAmountFen / 100) : ''
         ,quoteDepositAmount: depositAmount ? String(depositAmount) : ''
         ,quoteDepositPaid: !!raw.isDepositPaid
         ,quoteDepositStatusIndex: raw.isDepositPaid ? 1 : 0
       });
+      this.syncSelectedServices();
       this.recalculateQuote();
 
       // 从列表跳来时如果带 action=quote，直接打开报价 sheet
@@ -524,6 +602,15 @@ Page({
     wx.makePhoneCall({ phoneNumber: String(phone) });
   },
 
+  contactCustomerWechat() {
+    const o = this.data.order || {};
+    openClientWechatContact({
+      wechat: o.customerWechat,
+      phone: o.customerPhone,
+      name: o.customerName
+    });
+  },
+
   async navigateToAddress() {
     const order = this.data.order || {};
     if (!order.address) return;
@@ -558,6 +645,149 @@ Page({
       title: `${shop.name || '美甲工作室'}到店指引`,
       path: `/pages/client/shop-guidance/index?techId=${techId}&shopName=${encodeURIComponent(shop.name || '')}&address=${encodeURIComponent(order.address || '')}`
     };
+  },
+
+  // ---------- 修改店铺与服务地点 ----------
+  async openShopEdit() {
+    const order = this.data.order;
+    if (!order) return;
+    const isShop = ['shop', '到店美甲'].includes(order.serviceType || '');
+    let shops = [];
+    try {
+      const userInfo = wx.getStorageSync('technician_userInfo') || await api.technician.auth.getUserInfo();
+      shops = (userInfo.shopAddresses || []).filter(s => s.enabled !== false);
+    } catch (_) {
+      shops = [];
+    }
+    const currentAddress = (order.address || '').replace(/\s+/g, '');
+    let foundIndex = -1;
+    if (isShop && shops.length > 0) {
+      foundIndex = shops.findIndex(s => {
+        const full = `${s.province || ''}${s.city || ''}${s.district || ''}${s.detailAddress || ''}`.replace(/\s+/g, '');
+        return full.includes(currentAddress) || currentAddress.includes(full) || s.name === order.shopName;
+      });
+      if (foundIndex < 0) foundIndex = 0;
+    }
+    this.setData({
+      showShopEdit: true,
+      editServiceType: isShop ? 'shop' : 'home',
+      availableShops: shops,
+      selectedShopIndex: foundIndex,
+      editAddress: order.address || ''
+    });
+  },
+
+  closeShopEdit() {
+    this.setData({ showShopEdit: false });
+  },
+
+  onSelectServiceType(e) {
+    const type = e.currentTarget.dataset.type;
+    this.setData({ editServiceType: type });
+  },
+
+  onSelectShop(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const shop = this.data.availableShops[index];
+    this.setData({
+      selectedShopIndex: index,
+      editAddress: shop ? `${shop.province || ''}${shop.city || ''}${shop.district || ''}${shop.detailAddress || ''}` : this.data.editAddress
+    });
+  },
+
+  onAddressInput(e) {
+    this.setData({ editAddress: e.detail.value });
+  },
+
+  async saveShopEdit() {
+    if (this.data.shopEditSubmitting) return;
+    const isShop = this.data.editServiceType === 'shop' || this.data.editServiceType === '到店美甲';
+    let address = this.data.editAddress;
+    if (isShop) {
+      const shop = this.data.availableShops[this.data.selectedShopIndex];
+      if (shop) {
+        address = `${shop.province || ''}${shop.city || ''}${shop.district || ''}${shop.detailAddress || ''}`;
+      } else if (!address) {
+        return wx.showToast({ title: '请选择有效店铺', icon: 'none' });
+      }
+    } else if (!address || !address.trim()) {
+      return wx.showToast({ title: '请输入上门服务地址', icon: 'none' });
+    }
+
+    this.setData({ shopEditSubmitting: true });
+    try {
+      await api.technician.orders.update(this.orderId, {
+        serviceType: isShop ? '到店美甲' : '上门美甲',
+        address: address.trim()
+      });
+      this.setData({ showShopEdit: false });
+      wx.showToast({ title: '店铺与地点已更新', icon: 'success' });
+      await this.loadOrder();
+    } catch (err) {
+      wx.showToast({ title: err.message || '更新失败', icon: 'none' });
+    } finally {
+      this.setData({ shopEditSubmitting: false });
+    }
+  },
+
+  // ---------- 修改预约时间 ----------
+  openTimeEdit() {
+    const order = this.data.order;
+    if (!order) return;
+    const start = parseDate(order.startTime);
+    const pad = n => (n < 10 ? '0' + n : '' + n);
+    const dateStr = start ? `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}` : todayISO();
+    const timeStr = start ? `${pad(start.getHours())}:${pad(start.getMinutes())}` : '10:00';
+    this.setData({
+      showTimeEdit: true,
+      editTimeDate: dateStr,
+      editTimeStart: timeStr,
+      editTimeDuration: order.durationMinutes || 120
+    });
+  },
+
+  closeTimeEdit() {
+    this.setData({ showTimeEdit: false });
+  },
+
+  onTimeEditDateChange(e) {
+    this.setData({ editTimeDate: e.detail.value });
+  },
+
+  onTimeEditTimeChange(e) {
+    this.setData({ editTimeStart: e.detail.value });
+  },
+
+  onTimeEditDurationInput(e) {
+    this.setData({ editTimeDuration: Math.max(1, parseInt(e.detail.value) || 120) });
+  },
+
+  async saveTimeEdit() {
+    if (this.data.timeEditSubmitting) return;
+    if (!this.data.editTimeDate || !this.data.editTimeStart) {
+      return wx.showToast({ title: '请选择日期与时间', icon: 'none' });
+    }
+    const start = new Date(`${this.data.editTimeDate}T${this.data.editTimeStart}:00`);
+    if (!Number.isFinite(start.getTime())) {
+      return wx.showToast({ title: '预约时间格式无效', icon: 'none' });
+    }
+    const duration = Number(this.data.editTimeDuration) || 120;
+    const end = new Date(start.getTime() + duration * 60000);
+
+    this.setData({ timeEditSubmitting: true });
+    try {
+      await api.technician.orders.update(this.orderId, {
+        startTime: start.toISOString(),
+        endTime: end.toISOString()
+      });
+      this.setData({ showTimeEdit: false });
+      wx.showToast({ title: '预约时间已更新', icon: 'success' });
+      await this.loadOrder();
+    } catch (err) {
+      wx.showToast({ title: err.message || '更新失败', icon: 'none' });
+    } finally {
+      this.setData({ timeEditSubmitting: false });
+    }
   },
 
   // ---------- 报价 ----------
@@ -600,6 +830,7 @@ Page({
     quantities[id] = quantities[id] > 0 ? 0 : 1;
     const ids = Object.keys(quantities).filter(key => quantities[key] > 0);
     this.setData({ quoteSelectedServiceIds: ids, quoteServiceQuantities: quantities });
+    this.syncSelectedServices();
     this.recalculateQuote();
   },
   changeQuoteServiceQuantity(e) {
@@ -610,7 +841,84 @@ Page({
     quantities[id] = Math.max(0, Math.min(20, Number(quantities[id] || 0) + delta));
     const ids = Object.keys(quantities).filter(key => quantities[key] > 0);
     this.setData({ quoteSelectedServiceIds: ids, quoteServiceQuantities: quantities });
+    this.syncSelectedServices();
     this.recalculateQuote();
+  },
+  openServicePicker() {
+    this.setData({ showServicePicker: true });
+  },
+  closeServicePicker() {
+    this.setData({ showServicePicker: false });
+  },
+  onServicePickerConfirm(e) {
+    const selectedIds = (e.detail && e.detail.selectedIds) || [];
+    const serviceCustomPrices = { ...this.data.serviceCustomPrices };
+    selectedIds.forEach(id => {
+      const strId = String(id);
+      if (serviceCustomPrices[strId] === undefined) {
+        const s = (this.data.quoteServices || []).find(item => String(item.id) === strId || String(item.publicId) === strId);
+        if (s) serviceCustomPrices[strId] = String(Number(s.price || 0));
+      }
+    });
+    Object.keys(serviceCustomPrices).forEach(strId => {
+      if (!selectedIds.includes(strId)) delete serviceCustomPrices[strId];
+    });
+    this._quoteBaseTouched = true;
+    this._quoteCoreTouched = false;
+    this.setData({
+      quoteSelectedServiceIds: selectedIds,
+      serviceCustomPrices,
+      showServicePicker: false
+    });
+    this.syncSelectedServices();
+    this.recalculateQuote();
+  },
+  onServicePriceChange(e) {
+    const id = String((e.detail && e.detail.id) || '');
+    if (!id) return;
+    const value = e.detail && e.detail.value;
+    const serviceCustomPrices = { ...this.data.serviceCustomPrices, [id]: value };
+    this._quoteBaseTouched = true;
+    this._quoteCoreTouched = false;
+    this.setData({ serviceCustomPrices });
+    this.syncSelectedServices();
+    this.recalculateQuote();
+  },
+  onRemoveSelectedService(e) {
+    const id = String((e.detail && e.detail.id) || '');
+    if (!id) return;
+    const quoteSelectedServiceIds = (this.data.quoteSelectedServiceIds || []).filter(item => String(item) !== id);
+    const serviceCustomPrices = { ...this.data.serviceCustomPrices };
+    delete serviceCustomPrices[id];
+    this._quoteBaseTouched = true;
+    this._quoteCoreTouched = false;
+    this.setData({ quoteSelectedServiceIds, serviceCustomPrices });
+    this.syncSelectedServices();
+    this.recalculateQuote();
+  },
+  syncSelectedServices() {
+    const selectedIds = this.data.quoteSelectedServiceIds || [];
+    const customPrices = this.data.serviceCustomPrices || {};
+    const selectedQuoteServices = selectedIds.map(id => {
+      const s = (this.data.quoteServices || []).find(item =>
+        String(item.id) === String(id) || String(item.publicId) === String(id)
+      );
+      if (!s) return null;
+      const key = String(s.id);
+      const customPrice = customPrices[key] !== undefined && customPrices[key] !== ''
+        ? customPrices[key]
+        : (customPrices[String(s.publicId)] !== undefined && customPrices[String(s.publicId)] !== ''
+            ? customPrices[String(s.publicId)]
+            : String(Number(s.price || 0)));
+      return {
+        ...s,
+        id: key,
+        customPrice,
+        defaultPrice: String(Number(s.price || 0)),
+        durationMinutes: s.durationMinutes || 30
+      };
+    }).filter(Boolean);
+    this.setData({ selectedQuoteServices });
   },
   onQuoteDiscountInput(e) { this.setData({ quoteDiscount: e.detail.value }); this.recalculateQuote(); },
   onQuoteCoreInput(e) { this._quoteCoreTouched = true; this.setData({ quoteCorePrice: e.detail.value }); this.recalculateQuote(); },
@@ -624,19 +932,38 @@ Page({
   recalculateQuote() {
     const raw = this._rawOrder || {};
     const useCurrent = !this._quoteBaseTouched && (raw.serviceLines || []).some(line => line.source !== 'surcharge');
-    const selected = this.data.quoteServices.filter(item => Number(this.data.quoteServiceQuantities[String(item.id)] || 0) > 0);
-    const lines = useCurrent ? raw.serviceLines.filter(line => line.source !== 'surcharge') : selected.map(item => ({ unitPriceFen: Math.round(Number(item.price) * 100), quantity: this.data.quoteServiceQuantities[String(item.id)], durationMinutes: item.durationMinutes }));
-    const subtotal = lines.reduce((sum, line) => sum + line.unitPriceFen * line.quantity, 0);
-    const duration = lines.reduce((sum, line) => sum + line.durationMinutes * line.quantity, 0);
+    const selected = (this.data.selectedQuoteServices && this.data.selectedQuoteServices.length > 0)
+      ? this.data.selectedQuoteServices
+      : (this.data.quoteServices || []).filter(item => (this.data.quoteSelectedServiceIds || []).includes(String(item.id)));
+    const lines = useCurrent ? raw.serviceLines.filter(line => line.source !== 'surcharge') : selected.map(item => ({
+      unitPriceFen: Math.round(Number(item.defaultPrice || item.price || 0) * 100),
+      customPriceFen: Math.round((Number.isFinite(Number(item.customPrice)) && Number(item.customPrice) >= 0 ? Number(item.customPrice) : Number(item.defaultPrice || item.price || 0)) * 100),
+      durationMinutes: Number(item.durationMinutes || 0)
+    }));
+    const subtotal = lines.reduce((sum, line) => sum + line.unitPriceFen, 0);
+    const customCombo = lines.reduce((sum, line) => sum + (line.customPriceFen !== undefined ? line.customPriceFen : line.unitPriceFen), 0);
+    const duration = lines.reduce((sum, line) => sum + line.durationMinutes, 0);
     const extras = (raw.homeServiceFeeFen || 0) + this.data.quoteSurcharges.filter(item => this.data.quoteSurchargeIds.includes(String(item.id))).reduce((sum, item) => sum + Math.round(Number(item.price) * 100), 0);
-    const core = this._quoteCoreTouched || useCurrent ? Math.round(Number(this.data.quoteCorePrice || 0) * 100) : subtotal;
+    const core = this._quoteCoreTouched ? Math.round(Number(this.data.quoteCorePrice || 0) * 100) : (useCurrent ? Math.round(Number(this.data.quoteCorePrice || 0) * 100) : customCombo);
     const oldPricing = typeof raw.pricingDetails === 'string' ? JSON.parse(raw.pricingDetails) : raw.pricingDetails;
     const final = this._quoteFinalTouched ? Math.round(Number(this.data.quotePrice || 0) * 100) : Math.max(0, core + extras - (oldPricing ? oldPricing.finalDiscountFen || 0 : 0));
-    const patch = { quoteUseCurrent: useCurrent, quoteSubtotalFen: subtotal, quoteExtraFen: extras, quoteFinalFen: final, quoteTotalDuration: duration, quoteCorePrice: String(core / 100), quotePrice: this._quoteFinalTouched ? this.data.quotePrice : String(final / 100) };
+    const patch = {
+      quoteUseCurrent: useCurrent,
+      quoteSubtotalFen: subtotal,
+      quoteExtraFen: extras,
+      quoteFinalFen: final,
+      quoteTotalDuration: duration,
+      quoteCorePrice: String(core / 100),
+      quotePrice: this._quoteFinalTouched ? this.data.quotePrice : String(final / 100)
+    };
+    if (duration > 0 && (!this.data.quoteDuration || this.data.quoteDuration === '120')) {
+      patch.quoteDuration = String(duration);
+    }
     if (!this._quoteDepositTouched) {
       patch.quoteDepositAmount = String((raw.depositModeSnapshot === 'percentage' ? Math.round(final * (raw.depositValueSnapshot || 0) / 10000) : raw.depositModeSnapshot === 'fixed' ? raw.depositValueSnapshot : Math.round((raw.depositAmount || 0) * 100)) / 100);
     }
     this.setData(patch);
+    this.updateQuoteEnd();
   },
   onQuoteRemarkInput(e)   { this.setData({ quoteRemark: e.detail.value }); },
   onQuoteDepositAmountInput(e) { this._quoteDepositTouched = true; this.setData({ quoteDepositAmount: e.detail.value }); },
@@ -659,7 +986,18 @@ Page({
       const payload = {
         useCurrentServices: d.quoteUseCurrent,
         quoteVersion: (this._rawOrder || {}).quoteVersion || 0,
-        services: d.quoteUseCurrent ? [] : d.quoteSelectedServiceIds.map(id => ({ servicePublicId: id, quantity: d.quoteServiceQuantities[id] || 1 })),
+        services: d.quoteUseCurrent ? [] : d.quoteSelectedServiceIds.map(id => {
+          const s = (d.quoteServices || []).find(item => String(item.id) === String(id) || String(item.publicId) === String(id));
+          const customP = d.serviceCustomPrices && d.serviceCustomPrices[String(id)];
+          const unitPriceFen = customP !== undefined && customP !== '' && Number.isFinite(Number(customP)) && Number(customP) >= 0
+            ? Math.round(Number(customP) * 100)
+            : undefined;
+          return {
+            servicePublicId: (s && (s.publicId || s.id)) || id,
+            quantity: (d.quoteServiceQuantities && d.quoteServiceQuantities[id]) || 1,
+            ...(unitPriceFen !== undefined ? { unitPriceFen } : {})
+          };
+        }),
         surchargeIds: d.quoteSurchargeIds,
         corePriceFen: Math.round(Number(d.quoteCorePrice) * 100), finalPriceFen: finalFen,
         serviceDate: d.quoteDate, startTime: d.quoteTime, remark: d.quoteRemark,

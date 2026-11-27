@@ -6,6 +6,10 @@
   "usingComponents": {
     "nav-bar": "/components/nav-bar/index",
     "booking-confirm": "/components/booking-confirm/index",
-    "work-card": "/components/work-card/index"
+    "work-card": "/components/work-card/index",
+    "selected-service-list": "/components/selected-service-list/index",
+    "service-picker-sheet": "/components/service-picker-sheet/index",
+    "shop-info-card": "/components/shop-info-card/index",
+    "work-quote-card": "/components/work-quote-card/index"
   }
 }

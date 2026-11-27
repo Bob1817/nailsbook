@@ -1,5 +1,6 @@
 const uiColors = require('../../../utils/colors');
 const api = require('../../../services/api');
+const { openTechnicianWechatContact } = require('../../../utils/contact-helper');
 const location = require('../utils/location');
 const { normalizeSourceWorkSummary } = require('../../../utils/normalize-work');
 const { parseDate, formatClock, formatBookingDate, formatMoney } = require('../../../utils/format');
@@ -106,10 +107,12 @@ Page({
         serviceName: raw.customTitle || raw.customServiceRequest?.title || raw.designRequest?.title || '预约服务',
         remark: raw.remark || raw.note || '', durationMinutes, price, depositAmount, depositPaid,
         techName: raw.technician?.name || '美甲师', techAvatar: raw.technician?.avatarUrl || '',
-        techPhone: raw.technician?.phone || '', techId: raw.technician?.id || raw.technicianId,
+        techPhone: raw.technician?.phone || '',
+        techWechat: raw.technician?.socialMedia?.wechat || raw.technician?.wechat || '',
+        techId: raw.technician?.id || raw.technicianId,
         startTime: raw.startTime, endTime: raw.endTime, durationPending: raw.durationPending === true,
         shopName: raw.shopAddress?.name || '',
-        _isShop: isShop, _statusLabel: getStatusLabel(raw.status), _statusTone: getStatusTone(raw.status),
+        _isShop: isShop, _statusLabel: getStatusLabel(raw.status, 'client'), _statusTone: getStatusTone(raw.status),
         _statusDesc: STATUS_DESC[raw.status] || '', _typeLabel: pres.typeLabel,
         _dateLabel: formatBookingDate(raw.startTime),
         _timeRange: start && end ? `${formatClock(raw.startTime)} - ${formatClock(raw.endTime)}` : formatClock(raw.startTime),
@@ -131,7 +134,8 @@ Page({
         hasTechnicianQuote,
         priceLabel: hasTechnicianQuote ? '最终报价' : (raw.bookingType === 'work' ? '作品报价' : raw.bookingType === 'standard' ? '组合价格' : '待报价'),
         servicePriceSuperseded: finalPriceFen > 0 && finalPriceFen !== serviceSubtotalFen,
-        workPriceSuperseded: hasTechnicianQuote && workPriceFen > 0 && finalPriceFen !== workPriceFen
+        workPriceSuperseded: hasTechnicianQuote && workPriceFen > 0 && finalPriceFen !== workPriceFen,
+        _depositText: depositPaid && depositAmount > 0 ? `已支付定金 ¥${depositAmount}` : (depositAmount > 0 ? `待收定金 ¥${depositAmount}` : '无需定金')
       };
       const rawActions = actionsForStatus(order);
       const actionLayout = resolveActionLayout(rawActions);
@@ -140,14 +144,16 @@ Page({
       order._overflowActions = actionLayout.overflowActions;
       order._hasMoreActions = actionLayout.hasMore;
 
-      // 店铺订单：拉取美甲师公开信息，获取坐标与指引
+      // 店铺订单：拉取美甲师公开信息，获取坐标、营业时间、电话与指引
       let shopLocation = null;
       let shopGuidance = null;
-      if (order.techId && ['到店美甲', 'shop'].includes(order.serviceType)) {
+      let matchedShopInfo = null;
+      if (order.techId && isShop) {
         try {
           const publicGuidance = await api.public.artists.shopGuidance(order.techId, { address: order.address || '' });
-          const matchedShop = location.matchingShop([publicGuidance.shop || {}], order.address) || {};
-          order.shopName = matchedShop.name || '';
+          const matchedShop = location.matchingShop([publicGuidance.shop || {}], order.address) || publicGuidance.shop || {};
+          matchedShopInfo = matchedShop;
+          order.shopName = matchedShop.name || order.shopName || '';
           if (matchedShop.latitude && matchedShop.longitude) {
               shopLocation = {
                 latitude: parseFloat(matchedShop.latitude),
@@ -160,16 +166,42 @@ Page({
         } catch(e) { /* non-critical */ }
       }
 
-      if (!shopLocation && order.techId && ['到店美甲', 'shop'].includes(order.serviceType)) {
+      if ((!shopLocation || !matchedShopInfo || !matchedShopInfo.businessHours) && order.techId && isShop) {
         try {
           const result = await api.public.artists.detail(order.techId);
-          const matched = location.matchingShop((result.artist || result).shopAddresses, order.address);
-          if (matched && location.coordinates(matched)) shopLocation = { ...location.coordinates(matched), name:matched.name, address:order.address };
+          const artistDetail = result.artist || result || {};
+          const matched = location.matchingShop(artistDetail.shopAddresses, order.address);
+          if (matched) {
+            matchedShopInfo = { ...(matchedShopInfo || {}), ...matched };
+            if (!order.shopName && matched.name) order.shopName = matched.name;
+            if (!shopLocation && location.coordinates(matched)) shopLocation = { ...location.coordinates(matched), name:matched.name, address:order.address };
+          }
+          if (!order.techWechat && artistDetail.socialMedia && artistDetail.socialMedia.wechat) {
+            order.techWechat = artistDetail.socialMedia.wechat;
+          }
         } catch (_) { /* 缺少地图坐标时保留地址复制入口 */ }
       }
 
+      const artistCard = {
+        id: order.techId,
+        name: order.techName,
+        avatarUrl: order.techAvatar,
+        phone: order.techPhone,
+        wechat: order.techWechat
+      };
+      const shopCard = {
+        name: order._isShop ? (order.shopName || '预约门店') : '上门服务',
+        address: order.address,
+        businessHours: (matchedShopInfo && matchedShopInfo.businessHours) || null,
+        phone: (matchedShopInfo && matchedShopInfo.phone) || order.techPhone || '',
+        wechat: order.techWechat || '',
+        hasGuidance: Boolean(order._isShop && shopGuidance && shopGuidance.enabled),
+        guidance: shopGuidance,
+        hasShopPage: Boolean(order._isShop && order.shopName && order.techId)
+      };
+
       this.setData({
-        order, loading: false, loadFailed: false,
+        order, artistCard, shopCard, loading: false, loadFailed: false,
         shopLocation, shopGuidance,
         reviewRating: raw.review ? raw.review.rating : 5,
         reviewContent: raw.review ? raw.review.content : '',
@@ -221,19 +253,18 @@ Page({
       wx.showToast({ title: '美甲师信息不完整', icon: 'none' });
       return;
     }
-    const hasPhone = Boolean(o.techPhone);
     wx.showModal({
       title: '协商改期',
-      content: '当前排期已确认。如需调整时间，请直接与美甲师沟通，美甲师可直接在端内为你修改预约时间。',
-      confirmText: '去沟通',
-      cancelText: hasPhone ? '打电话' : '返回',
+      content: '当前排期已确认。如需调整时间，请微信联系美甲师沟通，美甲师可直接在端内为你修改预约时间。',
+      confirmText: '微信沟通',
+      cancelText: '返回',
       success: (res) => {
         if (res.confirm) {
-          wx.navigateTo({
-            url: `/pages/client/chat-detail/index?techId=${o.techId}&techName=${encodeURIComponent(o.techName || '美甲师')}&orderId=${this.orderId}&intent=reschedule`
+          openTechnicianWechatContact({
+            name: o.techName || '美甲师',
+            phone: o.techPhone,
+            wechat: o.techWechat
           });
-        } else if (res.cancel && hasPhone) {
-          wx.makePhoneCall({ phoneNumber: String(o.techPhone) });
         }
       }
     });
@@ -262,7 +293,11 @@ Page({
   goChat() {
     const o = this.data.order;
     if (!o?.techId) return;
-    wx.navigateTo({ url: `/pages/client/chat-detail/index?techId=${o.techId}&techName=${encodeURIComponent(o.techName)}` });
+    openTechnicianWechatContact({
+      name: o.techName || '美甲师',
+      phone: o.techPhone,
+      wechat: o.techWechat
+    });
   },
 
   copyAddress() {
@@ -272,6 +307,14 @@ Page({
 
   navigateToShop() {
     location.openLocation(this.data.shopLocation || { address:this.data.order && this.data.order.address, name:'服务地点' });
+  },
+
+  openShopHome() {
+    const o = this.data.order;
+    if (!o?.techId || !o.shopName) return;
+    wx.navigateTo({
+      url: `/pages/client/shop-guidance/index?view=shop&techId=${encodeURIComponent(o.techId)}&shopName=${encodeURIComponent(o.shopName)}&address=${encodeURIComponent(o.address || '')}`
+    });
   },
 
   openShopGuidance() {
@@ -334,8 +377,9 @@ Page({
   async agreeQuote() {
     const r = await wx.showModal({ title: '同意报价', content: `确认接受报价 ${this.data.order._priceText}？实际付款由你与门店线下完成。`, confirmText: '同意' });
     if (!r.confirm) return;
-    await requestBookingReminder('client');
+    if (this.data.actionSubmitting) return;
     this.setData({ actionSubmitting: 'agree' });
+    await requestBookingReminder('client', {}, ['bookingEvent']);
     try {
       wx.showLoading({ title: '处理中...' });
       await api.client.orders.acceptQuote(this.orderId, 0, this.data.order.quoteVersion);

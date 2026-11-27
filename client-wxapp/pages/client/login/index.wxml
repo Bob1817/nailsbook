@@ -1,3 +1,4 @@
+<import src="../../../utils/login-consent.wxml"/>
 <nav-bar title="登录" showBack customBack bind:back="handleBack" transparent/>
 <view class="container">
 
@@ -16,7 +17,7 @@
     <button wx:if="{{wechatLinked}}" class="btn-primary booking-action" bindtap="handleWechatLogin" disabled="{{loading || wechatChecking}}">
       {{loading ? '登录中...' : '手机号快捷登录'}}
     </button>
-    <button wx:elif="{{wechatReady}}" class="btn-primary booking-action" open-type="getPhoneNumber" bindgetphonenumber="handleWechatPhone" disabled="{{loading}}">
+    <button wx:elif="{{wechatReady}}" class="btn-primary booking-action" open-type="{{privacyAgreed ? 'getPhoneNumber' : ''}}" bindtap="onQuickLoginTap" bindgetphonenumber="handleWechatPhone" disabled="{{loading}}">
       手机号快捷登录
     </button>
     <button wx:else class="btn-primary booking-action" bindtap="handleWechatLogin" disabled="{{wechatChecking}}">
@@ -69,3 +70,5 @@
   </checkbox-group>
 
 </view>
+
+<template is="login-consent" data="{{showConsentDialog, privacyAgreed, busy: loading, phoneHandler: 'handleWechatPhone'}}"/>

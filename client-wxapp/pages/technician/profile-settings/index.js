@@ -59,7 +59,7 @@ Page({
     if (this._navTimer) clearTimeout(this._navTimer);
   },
 
-  onNameInput(e) { this.setData({ name: e.detail.value }); },
+  onNameInput(e) { this.setData({ name: String(e.detail.value || '').slice(0, 20) }); },
   onBioInput(e)  { this.setData({ bio: e.detail.value }); },
   onWechatInput(e) { this.setData({ wechat: e.detail.value }); },
   onProtectWechatChange(e) { this.setData({ protectWechat: e.detail.value }); },
@@ -138,8 +138,13 @@ Page({
   async saveProfile() {
     if (this.data.saving) return;
     const { name, avatarUrl, cityDisplay, cityRegion, serviceAreaDisplay, serviceAreaRegion, bio, wechat, wechatQrCodeUrl, protectWechat, socialMedia } = this.data;
-    if (!name.trim()) {
+    const trimmedName = String(name || '').trim();
+    if (!trimmedName) {
       wx.showToast({ title: '请输入姓名', icon: 'none' });
+      return;
+    }
+    if (trimmedName.length > 20) {
+      wx.showToast({ title: '姓名最多20个字', icon: 'none' });
       return;
     }
 

@@ -15,7 +15,7 @@ assert.match(js, /'invitation\.heroImage': cover/,
   '邀请卡主视觉必须使用美甲师默认店铺的环境主图');
 assert.match(js, /bookingQuotes\.invitation\(this\.token\)/,
   '下载邀请卡必须走公开邀请卡出图接口');
-assert.match(wxml, /wx:if="\{\{booked\}\}" class="invitation-card"/,
+assert.match(wxml, /wx:elif="\{\{booked\}\}" class="invitation-card"/,
   '预约成功状态必须展示独立邀请卡');
 assert.match(wxml, /class="invitation-status"[\s\S]*预约成功[\s\S]*class="invitation-words"/,
   '邀请卡必须同时展示成功结果和鼓励语');

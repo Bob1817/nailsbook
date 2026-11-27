@@ -33,10 +33,10 @@ const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '�
 
 const STATUS_MAP = {
   pending_quote: { text: '待报价', class: 'status-red' },
-  quoted: { text: '已报价', class: 'status-red' },
-  pending_agree: { text: '待确认', class: 'status-red' },
-  pending_confirm: { text: '待确认', class: 'status-red' },
-  pending_client_confirm: { text: '待客户确认', class: 'status-red' },
+  quoted: { text: '待我确认', class: 'status-red' },
+  pending_agree: { text: '待我确认', class: 'status-red' },
+  pending_confirm: { text: '待美甲师确认', class: 'status-red' },
+  pending_client_confirm: { text: '待我确认', class: 'status-red' },
   confirmed: { text: '已确认', class: 'status-blue' },
   pending_shop: { text: '待到店', class: 'status-blue' },
   in_progress: { text: '进行中', class: 'status-blue' },

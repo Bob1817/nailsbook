@@ -1,11 +1,13 @@
-// 模块级缓存：wx.getSystemInfoSync 和 getMenuButtonBoundingClientRect
-// 在同一设备上结果不变，只需计算一次
+// 按当前窗口宽度与状态栏高度缓存导航栏尺寸，支持折叠屏展开/折起切换时刷新
 let _navBarInfoCache = null;
+let _navBarCacheKey = '';
 const { goHome } = require('../../utils/entry-navigation');
 function getNavBarInfo() {
-  if (!_navBarInfoCache) {
-    const si = wx.getSystemInfoSync();
+  const si = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+  const key = `${si.windowWidth || 0}x${si.statusBarHeight || 0}`;
+  if (!_navBarInfoCache || _navBarCacheKey !== key) {
     const mb = wx.getMenuButtonBoundingClientRect();
+    _navBarCacheKey = key;
     _navBarInfoCache = {
       statusBarHeight: si.statusBarHeight,
       menuButtonHeight: mb.height,
@@ -47,6 +49,10 @@ Component({
       type: Boolean,
       value: false
     },
+    noPlaceholder: {
+      type: Boolean,
+      value: false
+    },
     light: {
       type: Boolean,
       value: false
@@ -81,6 +87,10 @@ Component({
     show() {
       const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
       this.setData({ hasHistory: pages.length > 1 });
+    },
+    resize() {
+      _navBarInfoCache = null;
+      this.setData(getNavBarInfo());
     }
   },
 

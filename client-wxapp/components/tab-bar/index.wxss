@@ -95,3 +95,35 @@
 }
 
 .tab-bar-placeholder { height: calc(128rpx + env(safe-area-inset-bottom)); }
+
+@media (min-width: 520px) {
+  .tab-bar {
+    box-sizing: border-box;
+    height: calc(56px + env(safe-area-inset-bottom));
+    min-height: 56px;
+    padding: 0 16px env(safe-area-inset-bottom);
+    justify-content: center;
+  }
+  .tab-item {
+    min-height: 50px;
+    max-width: 140px;
+    padding: 6px 0;
+    border-radius: 10px;
+    margin: 0 4px;
+    gap: 3px;
+  }
+  .tab-icon-wrap, .tab-icon { width: 22px; height: 22px; }
+  .tab-unread-badge {
+    top: -6px;
+    left: 15px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-width: 1px;
+    font-size: 10px;
+  }
+  .tab-label { font-size: 11px; }
+  .tab-bar-placeholder { height: calc(56px + env(safe-area-inset-bottom)); }
+}
+
+@import '../../styles/wide-component-tokens.wxss';

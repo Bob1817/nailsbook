@@ -21,16 +21,31 @@
 
   <view class="section">
     <text class="section-title">需要帮助？</text>
-    <view class="contact-card" bindtap="goChat">
+    <view class="contact-card" bindtap="goChat" role="button" aria-label="微信咨询美甲师">
       <view class="contact-icon-wrap">
-        <view class="menu-icon icon-chat"></view>
+        <image class="oa-card-icon" src="/static/icons/wechat.svg" mode="aspectFit" />
       </view>
       <view class="contact-info">
-        <text class="contact-title">联系我的美甲师</text>
-        <text class="contact-desc">预约、款式等问题可直接沟通</text>
+        <text class="contact-title">微信咨询我的美甲师</text>
+        <text class="contact-desc">复制微信号或手机号，在微信中直接沟通</text>
       </view>
       <text class="arrow">›</text>
     </view>
-    <text class="contact-tip">更多问题可在与美甲师的聊天中咨询，我们会持续完善帮助内容。</text>
+
+    <!-- 官方绑定服务号退路保障卡片 -->
+    <view class="contact-card oa-card" bindtap="copyOfficialAccount" role="button" aria-label="关注官方绑定服务号">
+      <view class="contact-icon-wrap">
+        <image class="oa-card-icon" src="/static/icons/wechat.svg" mode="aspectFit" />
+      </view>
+      <view class="contact-info">
+        <view class="oa-card-title-row">
+          <text class="oa-card-tag">退路保障</text>
+          <text class="contact-title">官方服务号「NailBook」</text>
+        </view>
+        <text class="contact-desc">长效预约提醒与专属在线客服</text>
+      </view>
+      <view class="copy-pill"><text>复制关注</text></view>
+    </view>
+    <text class="contact-tip">更多预约或款式问题可通过微信直接联系美甲师咨询，我们会持续完善帮助内容。</text>
   </view>
 </view>

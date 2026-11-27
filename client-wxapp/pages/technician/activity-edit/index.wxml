@@ -1,0 +1,205 @@
+<nav-bar title="{{isEdit ? '编辑活动' : '发布活动'}}" showBack/>
+<view class="page-container">
+  <!-- 历史活动快捷入口横幅 -->
+  <view class="history-banner" bindtap="navigateToHistory" role="button" aria-label="查看历史活动">
+    <view class="history-info">
+      <image class="history-icon" src="/static/icons/share.svg" mode="aspectFit"/>
+      <text class="history-text">查看已发起或已结束的历史活动列表</text>
+    </view>
+    <view class="history-link">
+      <text>历史活动</text>
+      <text class="history-arrow">›</text>
+    </view>
+  </view>
+
+  <scroll-view scroll-y class="form-scroll" enhanced show-scrollbar="{{false}}">
+    <!-- 模块一：基本信息卡片 -->
+    <view class="form-card">
+      <view class="section-title-row">
+        <text class="section-title">基本信息</text>
+      </view>
+
+      <!-- 活动标题 -->
+      <view class="form-group">
+        <view class="group-label-row">
+          <text class="group-label">活动标题</text>
+          <text class="char-count">{{title.length}}/40</text>
+        </view>
+        <input
+          class="form-input"
+          placeholder="例如：冬日新品美甲特惠周"
+          placeholder-class="form-placeholder"
+          maxlength="40"
+          value="{{title}}"
+          bindinput="onTitleInput"
+        />
+      </view>
+
+      <!-- 活动主图/封面（用于 Hero 与活动头图） -->
+      <view class="form-group">
+        <view class="group-label-row">
+          <text class="group-label">活动展示主图</text>
+          <text class="label-hint">用于首页顶部 Hero 图与活动头图展示</text>
+        </view>
+        <view class="cover-uploader" bindtap="chooseCoverImage">
+          <image wx:if="{{coverUrl}}" class="cover-preview" src="{{coverUrl}}" mode="aspectFill" />
+          <view wx:else class="upload-placeholder">
+            <image class="upload-icon" src="/static/icons/image.svg" mode="aspectFit" />
+            <text class="upload-hint">点击上传活动大图 (建议 16:9)</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 活动有效期 -->
+      <view class="form-group">
+        <view class="group-label-row">
+          <text class="group-label">活动有效期</text>
+          <text class="label-hint">过期后自动从首页 Hero 轮播中撤下</text>
+        </view>
+        <view class="period-pickers">
+          <picker mode="date" value="{{startDate}}" bindchange="onStartDateChange">
+            <view class="picker-box">
+              <text class="picker-val">{{startDate}}</text>
+            </view>
+          </picker>
+          <text class="period-divider">至</text>
+          <picker mode="date" value="{{endDate}}" start="{{startDate}}" bindchange="onEndDateChange">
+            <view class="picker-box">
+              <text class="picker-val">{{endDate}}</text>
+            </view>
+          </picker>
+        </view>
+      </view>
+
+      <!-- 推荐到首页 Hero 开关 -->
+      <view class="switch-row">
+        <view class="switch-info">
+          <text class="switch-title">推荐到客户端首页 Hero 图</text>
+          <text class="switch-desc">开启后将在绑定客户的首页顶部大图中轮播展示；活动过期后自动撤下</text>
+        </view>
+        <switch checked="{{recommendToHero}}" bindchange="onToggleHero" color="#111111"/>
+      </view>
+    </view>
+
+    <!-- 模块二：富文本图文详情（模块化） -->
+    <view class="form-card">
+      <view class="section-title-row">
+        <text class="section-title">活动富文本内容</text>
+        <text class="label-hint">自由拼接段落与图片，支持拖拽调序</text>
+      </view>
+
+      <!-- 已添加的内容块列表 -->
+      <view wx:if="{{contentBlocks.length > 0}}" class="blocks-container">
+        <view wx:for="{{contentBlocks}}" wx:key="index" class="block-editor-item">
+          <view class="block-header">
+            <text class="block-type-badge">{{item.type === 'text' ? '文本段落' : '细节插图'}} #{{index + 1}}</text>
+            <view class="block-controls">
+              <view wx:if="{{index > 0}}" class="ctrl-btn booking-action" bindtap="moveBlockUp" data-index="{{index}}">
+                <text>↑</text>
+              </view>
+              <view wx:if="{{index < contentBlocks.length - 1}}" class="ctrl-btn booking-action" bindtap="moveBlockDown" data-index="{{index}}">
+                <text>↓</text>
+              </view>
+              <view class="ctrl-btn ctrl-del booking-action" bindtap="removeBlock" data-index="{{index}}">
+                <text>删除</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 文本块内容 -->
+          <view wx:if="{{item.type === 'text'}}" class="block-inputs">
+            <input
+              class="block-sub-input"
+              placeholder="小标题（选填，如：活动福利细则）"
+              placeholder-class="form-placeholder"
+              value="{{item.title}}"
+              bindinput="onBlockTitleInput"
+              data-index="{{index}}"
+            />
+            <textarea
+              class="block-textarea"
+              placeholder="请输入正文段落说明..."
+              placeholder-class="form-placeholder"
+              maxlength="1000"
+              value="{{item.content}}"
+              bindinput="onBlockContentInput"
+              data-index="{{index}}"
+              auto-height
+            />
+          </view>
+
+          <!-- 图片块内容 -->
+          <view wx:elif="{{item.type === 'image'}}" class="block-inputs">
+            <image class="block-img-preview" src="{{item.url}}" mode="widthFix" />
+            <input
+              class="block-sub-input"
+              placeholder="图片说明/备注（选填）"
+              placeholder-class="form-placeholder"
+              value="{{item.caption}}"
+              bindinput="onBlockCaptionInput"
+              data-index="{{index}}"
+            />
+          </view>
+        </view>
+      </view>
+
+      <view wx:else class="blocks-empty-tip">
+        <text>点击下方按钮添加文字段落或活动插图，完善活动详情</text>
+      </view>
+
+      <!-- 添加图文块操作条 -->
+      <view class="add-buttons-row">
+        <button class="add-btn booking-action" bindtap="addTextBlock">
+          <text>+ 添加文本段落</text>
+        </button>
+        <button class="add-btn booking-action" bindtap="addImageBlock">
+          <text>+ 添加图片插图</text>
+        </button>
+      </view>
+    </view>
+
+    <!-- 模块三：定时发布设置 -->
+    <view class="form-card schedule-card">
+      <view class="switch-row">
+        <view class="switch-info">
+          <text class="switch-title">定时发布</text>
+          <text class="switch-desc">设置指定时间自动上线并推送消息</text>
+        </view>
+        <switch checked="{{isScheduled}}" bindchange="onToggleScheduled" color="#111111"/>
+      </view>
+
+      <view wx:if="{{isScheduled}}" class="picker-group">
+        <view class="picker-row">
+          <text class="picker-label">发布日期</text>
+          <picker mode="date" value="{{scheduledDate}}" start="{{startDate}}" bindchange="onScheduledDateChange">
+            <view class="picker-val">
+              <text>{{scheduledDate}}</text>
+              <text class="picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+        <view class="picker-row">
+          <text class="picker-label">发布时刻</text>
+          <picker mode="time" value="{{scheduledTime}}" bindchange="onScheduledTimeChange">
+            <view class="picker-val">
+              <text>{{scheduledTime}}</text>
+              <text class="picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+      </view>
+    </view>
+
+    <view class="bottom-safe-space"></view>
+  </scroll-view>
+
+  <!-- 底部操作按钮 -->
+  <view class="action-footer">
+    <button class="draft-btn booking-action" bindtap="saveAsDraft" disabled="{{submitting}}">
+      <text class="draft-btn-text">存为草稿</text>
+    </button>
+    <button class="publish-btn booking-action" bindtap="publishNow" disabled="{{submitting}}">
+      <text class="publish-btn-text">{{isScheduled ? '确认定时发布' : '立即发布活动'}}</text>
+    </button>
+  </view>
+</view>

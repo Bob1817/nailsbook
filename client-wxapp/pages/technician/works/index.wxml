@@ -1,8 +1,12 @@
 <nav-bar title="作品管理" showBack></nav-bar>
 <view class="container">
   <button wx:if="{{hasLocalDraft}}" class="btn-add-first booking-action" bindtap="goCreate">本机草稿 · {{localDraftTitle}} · 继续编辑</button>
+  <view wx:if="{{hasLoaded && (loading || loadFailed)}}" class="refresh-status" aria-live="polite">
+    <text wx:if="{{loading}}">正在更新作品…</text>
+    <button wx:elif="{{loadFailed}}" class="refresh-retry booking-action" bindtap="loadWorks">更新失败，已保留上次内容 · 重试</button>
+  </view>
   <!-- 加载中骨架屏 -->
-  <view wx:if="{{loading}}" class="waterfall skel-mode">
+  <view wx:if="{{loading && !hasLoaded}}" class="waterfall skel-mode">
     <view class="col">
       <view wx:for="{{[1,2,3]}}" wx:key="*this" class="skel-card skel-tall"></view>
     </view>
@@ -10,7 +14,7 @@
       <view wx:for="{{[1,2]}}" wx:key="*this" class="skel-card skel-mid"></view>
     </view>
   </view>
-  <view wx:elif="{{loadFailed}}" class="empty"><text class="empty-title">作品列表加载失败</text><text class="empty-sub">请检查网络后重试</text><button class="btn-add-first booking-action" bindtap="loadWorks">重新加载</button></view>
+  <view wx:elif="{{loadFailed && !hasLoaded}}" class="empty"><text class="empty-title">作品列表加载失败</text><text class="empty-sub">请检查网络后重试</text><button class="btn-add-first booking-action" bindtap="loadWorks">重新加载</button></view>
   <view wx:elif="{{works.length === 0}}" class="empty"><image class="empty-work-icon" src="/static/icons/image.svg" mode="aspectFit"/><text class="empty-title">还没有作品</text><text class="empty-sub">从照片开始，几步就能完成发布</text><button class="btn-add-first booking-action" bindtap="goCreate">上传第一个作品</button></view>
   <block wx:else>
     <view class="manage-tools">
@@ -32,7 +36,7 @@
     <view wx:else class="waterfall">
       <view class="col" wx:for="{{waterfallCols}}" wx:for-item="col" wx:key="id">
         <view wx:for="{{col.items}}" wx:key="id" class="work-item">
-          <work-card work="{{item}}" management-minimal manageable bind:cardtap="goDetail" bind:actiontap="showActions"/>
+          <work-card work="{{item}}" manageable bind:cardtap="goDetail" bind:actiontap="showActions"/>
         </view>
       </view>
     </view>

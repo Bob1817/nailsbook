@@ -12,62 +12,40 @@
 
     <!-- 店铺列表 -->
     <view wx:else class="list">
-      <view wx:for="{{shops}}" wx:key="name" class="shop-card {{item.enabled ? 'shop-card-active' : 'shop-card-disabled'}}">
+      <view wx:for="{{shops}}" wx:key="name" class="shop-card {{item.photos && item.photos.length ? 'has-photos' : 'no-photos'}} {{item.enabled ? 'shop-card-active' : 'shop-card-disabled'}}">
+          <button class="shop-delete" bindtap="deleteShop" data-name="{{item.name}}" data-address="{{item.detailAddress}}" aria-label="删除{{item.name}}">删除</button>
+        <swiper wx:if="{{item.photos && item.photos.length}}" class="shop-hero" autoplay="{{item.photos.length > 1 && !showAddModal}}" circular indicator-dots="{{item.photos.length > 1}}" interval="4500">
+          <swiper-item wx:for="{{item.photos}}" wx:for-item="photoUrl" wx:for-index="photoIdx" wx:key="*this">
+            <image class="shop-hero-image" src="{{photoUrl}}" mode="aspectFill" bindtap="previewShopPhoto" data-name="{{item.name}}" data-address="{{item.detailAddress}}" data-idx="{{photoIdx}}" role="button" aria-label="预览第{{photoIdx + 1}}张环境照片"/>
+          </swiper-item>
+        </swiper>
         <view class="card-header">
-          <view class="shop-icon-wrap"><image class="shop-icon" src="/static/icons/shop.svg" mode="aspectFit" /></view>
           <view class="card-title-area">
             <text class="shop-name">{{item.name}}</text>
             <view class="shop-status {{item.enabled ? 'status-on' : 'status-off'}}">
-              <view class="status-dot"></view><text>{{item.enabled ? '营业中' : '已停用'}}</text>
+              <view class="status-dot"></view><text>{{item.enabled ? '接受预约' : '已停用'}}</text>
             </view>
           </view>
         </view>
-        <scroll-view wx:if="{{item.photos && item.photos.length}}" scroll-x class="shop-card-photos" enhanced show-scrollbar="{{false}}">
-          <view class="shop-card-photo-row">
-            <image
-              wx:for="{{item.photos}}"
-              wx:for-item="photoUrl"
-              wx:for-index="photoIdx"
-              wx:key="*this"
-              class="shop-card-photo"
-              src="{{photoUrl}}"
-              mode="aspectFill"
-              bindtap="previewShopPhoto"
-              data-name="{{item.name}}"
-              data-address="{{item.detailAddress}}"
-              data-idx="{{photoIdx}}"
-              role="button"
-              aria-label="预览第{{photoIdx + 1}}张环境照片"
-            />
-          </view>
-        </scroll-view>
         <view class="shop-meta">
-          <view class="shop-location-row shop-map-link" bindtap="viewShopLocation" data-shop="{{item}}" role="button" aria-label="在地图查看{{item.name}}">
-            <image class="shop-location-icon" src="/static/icons/pin.svg" mode="aspectFit" />
-            <text class="shop-address">{{item.province}}{{item.city}}{{item.district}}{{item.detailAddress}}</text>
-            <text class="shop-map-hint">地图 ›</text>
-          </view>
-          <button wx:if="{{item.enabled}}" class="card-edit booking-action" bindtap="openShopPage" data-shop="{{item}}" hover-class="is-pressed">查看店铺 ›</button>
-          <view wx:if="{{item.enabled && item.guidance && item.guidance.enabled}}" class="shop-guidance-link" catchtap="openShopPage" data-shop="{{item}}" data-view="guidance" role="button" aria-label="查看{{item.name}}的到店指引">
-            <text>到店指引</text><text class="shop-guidance-arrow">›</text>
+          <view class="shop-address-flow">
+            <image class="shop-location-icon" src="/static/icons/pin.svg" mode="aspectFit"/>
+            <text>{{item.province}}{{item.city}}{{item.district}}{{item.detailAddress}}<text class="shop-inline-link" bindtap="viewShopLocation" data-shop="{{item}}" role="button"> 地图 ›</text><text wx:if="{{item.enabled && item.guidance && item.guidance.enabled}}" class="shop-inline-link" catchtap="openShopPage" data-shop="{{item}}" data-view="guidance" role="button"> 到店指引 ›</text></text>
           </view>
           <view wx:if="{{item.phone}}" class="shop-phone-row">
             <image class="shop-phone-icon" src="/static/icons/phone-active.svg" mode="aspectFit" />
             <text class="shop-phone">{{item.phone}}</text>
           </view>
         </view>
+        <view wx:if="{{!item.hasMapLocation}}" class="shop-map-notice" bindtap="openEdit" data-shop="{{item}}" role="button">尚未标注地图位置，客户暂无法查看地图<text>去标注 ›</text></view>
         <view class="card-settings">
           <view class="shop-enabled-copy"><text class="shop-enabled-title">接受到店预约</text><text class="shop-enabled-sub">{{item.enabled ? '客户可选择此店铺作为服务地点' : '此店铺暂不会出现在预约选项中'}}</text></view>
-          <nb-switch checked="{{item.enabled}}" bindchange="toggleShopEnabled" data-name="{{item.name}}" data-address="{{item.detailAddress}}" label="启用{{item.name}}"/>
+          <view class="shop-card-switch"><nb-switch checked="{{item.enabled}}" bindchange="toggleShopEnabled" data-name="{{item.name}}" data-address="{{item.detailAddress}}" label="启用{{item.name}}"/></view>
         </view>
         <view class="card-actions">
-          <button wx:if="{{item.enabled}}" class="card-edit booking-action" open-type="share" data-shop="{{item}}" hover-class="is-pressed">发送店铺信息</button>
-          <view class="card-edit booking-action" bindtap="openEdit" data-shop="{{item}}" role="button" aria-label="编辑{{item.name}}" hover-class="is-pressed">
-            <text>编辑店铺</text>
-          </view>
-          <view class="delete-card-action booking-action semantic-danger" bindtap="deleteShop" data-name="{{item.name}}" data-address="{{item.detailAddress}}" role="button" aria-label="删除{{item.name}}" hover-class="is-pressed">
-            <text>删除店铺</text>
-          </view>
+          <button class="card-edit booking-action" bindtap="openEdit" data-shop="{{item}}" hover-class="is-pressed">编辑店铺</button>
+          <button class="card-edit card-share booking-action" bindtap="openShareSheet" data-shop="{{item}}" data-index="{{index}}" disabled="{{!item.enabled}}" hover-class="is-pressed">分享店铺</button>
+          <button class="card-edit booking-action" bindtap="openShopPage" data-shop="{{item}}" disabled="{{!item.enabled}}" hover-class="is-pressed">预览店铺</button>
         </view>
       </view>
     </view>
@@ -83,6 +61,7 @@
   <view class="form-sheet {{showAddModal ? 'show' : ''}}">
     <view class="sheet-header">
       <text class="sheet-title">{{editShop ? '编辑店铺' : '添加店铺'}}</text>
+      <button class="sheet-close" bindtap="closeModal" disabled="{{saving || choosingLocation || photoUploading}}" aria-label="关闭">关闭</button>
     </view>
 
     <scroll-view scroll-y class="form-scroll">
@@ -121,6 +100,12 @@
           <nb-switch checked="{{enabled}}" bindchange="toggleEnabled" label="启用店铺"/>
         </view>
 
+        <view class="form-item">
+          <text class="switch-title">地图门店链接</text>
+          <text class="label-sub">选填，粘贴已入驻门店的分享链接，客户可复制查看</text>
+          <form-field outlined label="腾讯地图" value="{{tencentMapUrl}}" data-field="tencentMapUrl" bindinput="onMapLinkInput" maxlength="2000" disabled="{{saving}}" placeholder="腾讯地图门店分享链接"/>
+          <form-field outlined label="高德地图" value="{{amapUrl}}" data-field="amapUrl" bindinput="onMapLinkInput" maxlength="2000" disabled="{{saving}}" placeholder="高德地图门店分享链接"/>
+        </view>
         <view class="form-item disclosure-item">
         <view class="label-row" bindtap="toggleBusinessHours" role="button" aria-label="展开或收起营业时间设置">
           <view><text class="switch-title">营业时间</text><text class="label-sub">不同日期可单独设置</text></view>
@@ -170,3 +155,13 @@
 
   </view>
 </view>
+
+<work-share-poster
+  show="{{showShareSheet}}"
+  shareType="shop"
+  showXhs="{{false}}"
+  cleanExport
+  shop="{{shareShopData}}"
+  sharePath="{{shopSharePath}}"
+  bind:close="closeShareSheet"
+/>

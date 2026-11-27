@@ -31,7 +31,8 @@ Component({
 
   data: {
     tabs: [],
-    messageBadge: ''
+    messageBadge: '',
+    profileBadge: ''
   },
 
   lifetimes: {
@@ -39,8 +40,10 @@ Component({
       const role = wx.getStorageSync('role') || 'client';
       const tabs = role === 'technician' ? TECHNICIAN_TABS : CLIENT_TABS;
       const cachedUnreadCount = this.getCachedUnreadCount(role);
+      const cachedProfileUnread = Number(wx.getStorageSync(`${role}_profile_unread_count`)) || 0;
       this.setData({ tabs });
       if (cachedUnreadCount > 0) this.setMessageBadge(cachedUnreadCount, role);
+      if (cachedProfileUnread > 0) this.setProfileBadge(cachedProfileUnread, role);
       if (this.data.unreadCount < 0) this.refreshUnreadCount();
     }
   },
@@ -69,6 +72,15 @@ Component({
       this.setData({ messageBadge: normalized > 99 ? '99+' : (normalized ? String(normalized) : '') });
     },
 
+    setProfileBadge(count, role) {
+      const app = getApp();
+      const normalized = Math.max(0, Number(count) || 0);
+      const currentRole = role || app.globalData.role || wx.getStorageSync('role') || 'client';
+      app.globalData.profileUnreadCounts = Object.assign({}, app.globalData.profileUnreadCounts, { [currentRole]: normalized });
+      wx.setStorageSync(`${currentRole}_profile_unread_count`, normalized);
+      this.setData({ profileBadge: normalized > 99 ? '99+' : (normalized ? String(normalized) : '') });
+    },
+
     refreshUnreadCount() {
       if (this._loadingUnread) return this._loadingUnread;
 
@@ -77,6 +89,7 @@ Component({
       const token = app.globalData.token || wx.getStorageSync(`${role}_token`) || wx.getStorageSync('token');
       if (!token) {
         this.setMessageBadge(0);
+        this.setProfileBadge(0);
         return Promise.resolve();
       }
 
@@ -84,12 +97,19 @@ Component({
         ? api.chat.technician.conversations({ timeout: 10000, silent: true })
         : api.chat.conversations('client', { timeout: 10000, silent: true });
 
-      this._loadingUnread = request.then((response) => {
+      const feedbackReq = role === 'technician'
+        ? api.technician.feedback.unreadCount().catch(() => null)
+        : api.client.feedback.unreadCount().catch(() => null);
+
+      this._loadingUnread = Promise.all([request, feedbackReq]).then(([response, feedbackRes]) => {
         const conversations = Array.isArray(response)
           ? response
           : ((response && (response.list || response.data)) || []);
         const count = conversations.reduce((total, item) => total + (Number(item.unreadCount) || 0), 0);
         this.setMessageBadge(Math.max(count, this.getCachedUnreadCount(role)), role);
+        if (feedbackRes && typeof feedbackRes.count === 'number') {
+          this.setProfileBadge(feedbackRes.count, role);
+        }
       }).catch(() => {}).then(() => {
         this._loadingUnread = null;
       });

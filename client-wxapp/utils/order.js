@@ -3,14 +3,33 @@
 const { parseDate, isSameDay, formatBookingDate, formatClock } = require('./format');
 
 // ========== 状态映射 ==========
+// 美甲师视角状态文案
 const ORDER_STATUS_LABELS = {
   pending_quote:   '待报价',
-  pending_agree:   '待用户确认',
+  pending_agree:   '待客户确认',
   pending_confirm: '待我确认',
   pending_client_confirm: '待客户确认',
-  quoted:         '已报价',
+  quoted:         '待客户确认',
   confirmed:      '已确认',
   pending_shop:    '待到店',
+  pending_home:    '待上门',
+  in_progress:     '进行中',
+  completed:       '已完成',
+  cancelled:       '已取消',
+  rejected:        '已拒绝',
+  expired:         '已过期'
+};
+
+// 客户端视角状态文案：严格区分 待我确认 / 待美甲师确认
+const CLIENT_ORDER_STATUS_LABELS = {
+  pending_quote:   '待报价',
+  pending_agree:   '待我确认',
+  pending_confirm: '待美甲师确认',
+  pending_client_confirm: '待我确认',
+  quoted:          '待我确认',
+  confirmed:       '已确认',
+  pending_shop:    '待到店',
+  pending_home:    '待上门',
   in_progress:     '进行中',
   completed:       '已完成',
   cancelled:       '已取消',
@@ -27,6 +46,7 @@ const ORDER_STATUS_TONES = {
   quoted:          'tone-red',
   confirmed:       'tone-sky',
   pending_shop:    'tone-sky',
+  pending_home:    'tone-sky',
   in_progress:     'tone-sky',
   completed:       'tone-emerald',
   cancelled:       'tone-gray',
@@ -38,7 +58,7 @@ const ORDER_STATUS_TONES = {
 const ORDER_TABS = [
   { value: '',                label: '全部' },
   { value: 'pending_quote',   label: '待报价' },
-  { value: 'pending_agree',   label: '待用户确认' },
+  { value: 'pending_agree',   label: '待客户确认' },
   { value: 'pending_confirm', label: '待我确认' },
   { value: 'pending_shop',    label: '待到店' },
   { value: 'in_progress',     label: '进行中' },
@@ -46,8 +66,12 @@ const ORDER_TABS = [
   { value: 'cancelled',       label: '已取消' }
 ];
 
-function getStatusLabel(status) {
-  return ORDER_STATUS_LABELS[status] || '状态待确认';
+function getStatusLabel(status, role = 'technician') {
+  const map = role === 'client' ? CLIENT_ORDER_STATUS_LABELS : ORDER_STATUS_LABELS;
+  return map[status] || '状态待确认';
+}
+function getClientStatusLabel(status) {
+  return getStatusLabel(status, 'client');
 }
 function getStatusTone(status) {
   return ORDER_STATUS_TONES[status] || 'tone-gray';
@@ -94,7 +118,8 @@ function normalizeOrder(raw) {
     customerId: raw.customer?.id,
     clientUserId: raw.clientUserId || raw.customer?.clientUserId || null,
     customerName: raw.customer?.name || '客户',
-    customerPhone: raw.customer?.phone || '',
+    customerPhone: raw.customer?.phone || raw.clientUser?.phone || '',
+    customerWechat: raw.clientUser?.wechat || raw.customer?.clientUser?.wechat || raw.customer?.wechat || '',
     customerAvatar: raw.customer?.avatarUrl || '',
     serviceName: (raw.isRepeatBooking && raw.customTitle) || raw.sourceWork?.title || raw.customTitle || raw.customServiceRequest?.title || raw.designRequest?.title || serviceNames.join('、') || raw.service?.name || raw.serviceName || (raw.quickBooking ? '快捷预约 · 款式待沟通' : '预约服务'),
     latitude: raw.clientAddress?.latitude,
@@ -225,7 +250,7 @@ function estimateRouteDistance(order) {
 
 // 是否「待出发/待到店/服务中」之一（用于行程列表）
 function isActiveOrderStatus(status) {
-  return status === 'pending_shop' || status === 'in_progress';
+  return status === 'pending_shop' || status === 'pending_home' || status === 'in_progress';
 }
 
 // 是否未确认地址
@@ -249,27 +274,20 @@ function buildDashboardSummary(orders, now = new Date()) {
   // 待确认：状态为 pending_quote 等（即 trips 里看不到的，但从 list 里能看到）
   // 我们这里以 trips 为输入，pendingCount 计为：trips 中 pending_home/pending_shop 总数
   const pendingCount = orders.filter(
-    (o) => o.status === 'pending_shop'
+    (o) => o.status === 'pending_shop' || o.status === 'pending_home'
   ).length;
 
   const sortedActive = orders
     .filter((o) => isActiveOrderStatus(o.status))
     .sort((a, b) => {
+      if (a.status === 'in_progress' && b.status !== 'in_progress') return -1;
+      if (b.status === 'in_progress' && a.status !== 'in_progress') return 1;
       const ta = parseDate(a.startTime)?.getTime() ?? 0;
       const tb = parseDate(b.startTime)?.getTime() ?? 0;
       return ta - tb;
     });
 
-  const nextOrder = (() => {
-    if (!sortedActive.length) return null;
-    const nowMs = now.getTime();
-    return (
-      sortedActive.find((o) => {
-        const e = parseDate(o.endTime)?.getTime();
-        return !e || e >= nowMs;
-      }) || sortedActive[0]
-    );
-  })();
+  const nextOrder = sortedActive[0] || null;
 
   return {
     todayOrders: today.sort((a, b) => {
@@ -296,9 +314,11 @@ module.exports = {
   hasAddressIssue,
   buildDashboardSummary,
   ORDER_STATUS_LABELS,
+  CLIENT_ORDER_STATUS_LABELS,
   ORDER_STATUS_TONES,
   ORDER_TABS,
   getStatusLabel,
+  getClientStatusLabel,
   getStatusTone,
   normalizeDepositAmount
 };

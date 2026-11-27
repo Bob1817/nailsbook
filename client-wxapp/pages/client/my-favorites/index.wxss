@@ -107,3 +107,8 @@ page { background: var(--bg-page-alt); }
 
 @import '../../../styles/booking-actions.wxss';
 .go-btn.booking-action { min-height: 44px; height: var(--control-hit-height); border-radius: 8px; padding: 0 var(--space-md); font-size: var(--font-sm); box-shadow: none; }
+
+@media (min-width: 520px) {
+  .waterfall-wrap { padding: 12px 14px 0; }
+  .waterfall, .col { gap: 10px; }
+}

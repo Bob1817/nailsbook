@@ -1,9 +1,11 @@
+const shareAuth = require('../../../utils/share-auth-flow');
 const api = require('../../../services/api');
 const location = require('../utils/location');
 const { normalizeWork } = require('../../../utils/normalize-work');
 const { getLayout, buildColumns } = require('../utils/waterfall');
 const bookingEngine = require('../../../utils/booking-time-engine');
-const { buildArtistShareTitle } = require('../../../utils/share-copy');
+const { buildArtistShareTitle, buildArtistTimelineTitle } = require('../../../utils/share-copy');
+const { parseArtistScene } = require('../../../utils/work-share-scene') || {};
 const { buildClientLoginUrl } = require('../../../utils/artist-navigation');
 const { trackConversion } = require('../../../utils/conversion-tracking');
 
@@ -97,6 +99,10 @@ Page({
     availabilitySummary: '',
     hasAvailableSchedule: false,
     detailModal: '',
+    showShareSheet: false,
+    shareReady: false,
+    artistSharePath: '',
+    isSinglePageMode: false,
     showCommentComposer: false,
     commentDraft: '',
     commentSubmitting: false,
@@ -111,10 +117,22 @@ Page({
 
   onResize() {
     this.updateLayout();
+    this.syncNavBarHeight();
     const featuredWorks = (this.data.works || []).slice(0, 6);
     this.setData({
       workCols: buildColumns(featuredWorks, this._layout || getLayout({ paddingRpx: 40, gapRpx: 20 }))
     });
+  },
+
+  syncNavBarHeight() {
+    try {
+      const systemInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+      const menuButton = wx.getMenuButtonBoundingClientRect();
+      const navBarHeight = menuButton.top + menuButton.height + (menuButton.top - systemInfo.statusBarHeight);
+      this.setData({ navBarHeight });
+    } catch (err) {
+      // 保留默认导航栏高度。
+    }
   },
 
   updateLayout() {
@@ -123,18 +141,17 @@ Page({
 
   onLoad(options) {
     this.updateLayout();
-    try {
-      const systemInfo = wx.getSystemInfoSync();
-      const menuButton = wx.getMenuButtonBoundingClientRect();
-      const navBarHeight = menuButton.top + menuButton.height + (menuButton.top - systemInfo.statusBarHeight);
-      this.setData({ navBarHeight });
-    } catch (err) {
-      // 保留默认导航栏高度。
+    this.syncNavBarHeight();
+    if (options.scene && typeof parseArtistScene === 'function') {
+      const parsed = parseArtistScene(options.scene);
+      if (parsed && parsed.id) options = { ...options, id: parsed.id };
     }
+    const launch = typeof wx.getLaunchOptionsSync === 'function' ? wx.getLaunchOptionsSync() : {};
+    const isSinglePageMode = !!(launch && launch.scene === 1154);
     const artistId = options.id || options.techId || '';
     const role = wx.getStorageSync('role') || (getApp().globalData && getApp().globalData.role);
     const user = wx.getStorageSync('technician_userInfo') || {};
-    const isOwner = options.owner === '1' || (role === 'technician' && user.id && String(user.id) === String(artistId));
+    const isOwner = options.owner === '1' || (shareAuth.isTechnician() && user.id && String(user.id) === String(artistId));
     const entrySource = options.source || '';
     this.inviteCode = options.invite ? decodeURIComponent(options.invite) : '';
     this.resumeBooking = options.book === '1';
@@ -143,9 +160,11 @@ Page({
       artistId,
       previewMode: options.preview === '1' || isOwner,
       isOwner,
-      entrySource
+      entrySource,
+      isSinglePageMode
     });
-    this.loadHome().then(() => {
+    this.loadHome().then(async () => {
+      await this.restoreLoginAction();
       if (!this.resumeBooking) return;
       this.resumeBooking = false;
       this.bookArtist();
@@ -167,6 +186,10 @@ Page({
     const action = event.currentTarget.dataset.action;
     this.closeOwnerMenu();
     if (action === 'edit') wx.navigateTo({ url: '/pages/technician/homepage-settings/index' });
+    if (action === 'export') {
+      const poster = this.selectComponent('#artist-clean-poster');
+      if (poster) poster.openCleanExport();
+    }
     if (action === 'interactions') wx.navigateTo({ url: '/pages/technician/artist-interactions/index?type=like' });
   },
 
@@ -191,9 +214,21 @@ Page({
       const wechatDisplay = (artist.protectWechat && !isClientLoggedIn)
         ? '******已开启隐私保护'
         : (artist.wechat || '');
+      const socialMediaList = (artist.socialMediaList || []).map((item) => {
+        if (item.platform === 'wechat') {
+          return {
+            ...item,
+            account: wechatDisplay,
+            copyText: (artist.protectWechat && !isClientLoggedIn) ? '' : (artist.wechat || ''),
+            isMasked: Boolean(artist.protectWechat && !isClientLoggedIn)
+          };
+        }
+        return item;
+      });
       this.setData({
         isClientLoggedIn,
-        'artist.wechatDisplay': wechatDisplay
+        'artist.wechatDisplay': wechatDisplay,
+        'artist.socialMediaList': socialMediaList
       });
     } else {
       this.setData({ isClientLoggedIn });
@@ -245,8 +280,9 @@ Page({
       this.inviteCode = artist.invitationCode || '';
       const brand = (brandRes && (brandRes.brand || brandRes)) || {};
       // 基础信息
-      artist.initial = (artist.name || '美').charAt(0);
-      artist.name = brand.name || artist.name || '';
+      // 个人昵称以美甲师公开资料为准，品牌名称不能覆盖个人身份。
+      artist.name = String(artist.name || '').trim() || '美甲师';
+      artist.initial = artist.name.charAt(0);
       artist.experienceYears = Number(brand.experienceYears) || 0;
       artist.isVerified = artist.isVerified || false;
       artist.isOnline = artist.status === 'active';
@@ -296,6 +332,8 @@ Page({
       }
       if (!shop) shop = {};
       artist.shopName = shop.name || brand.name || '';
+      artist._shopDetailAddress = shop.detailAddress || shop.address || '';
+      artist.hasShopPage = !!shop.name;
       artist.shopAddress = formatAddress(shop) || '';
       artist.businessHours = formatBusinessHours(shop.businessHours) || '';
       artist.phone = shop.phone || '';
@@ -313,6 +351,62 @@ Page({
       artist.wechatDisplay = (artist.protectWechat && !isClientLoggedIn)
         ? '******已开启隐私保护'
         : (artist.wechat || '');
+
+      const rawSocial = (artist.socialMedia && typeof artist.socialMedia === 'object')
+        ? artist.socialMedia
+        : ((res.artist && res.artist.socialMedia && typeof res.artist.socialMedia === 'object')
+          ? res.artist.socialMedia
+          : ((brand && brand.socialMedia && typeof brand.socialMedia === 'object') ? brand.socialMedia : {}));
+      const socialMediaList = [];
+      const wechatAccount = artist.wechatDisplay || rawSocial.wechat || artist.wechat || '';
+      if (wechatAccount) {
+        socialMediaList.push({
+          platform: 'wechat',
+          name: '微信',
+          tag: '私域直约 · 来图核价',
+          account: wechatAccount,
+          copyText: (artist.protectWechat && !isClientLoggedIn) ? '' : (artist.wechat || rawSocial.wechat || ''),
+          isMasked: Boolean(artist.protectWechat && !isClientLoggedIn),
+          icon: '/static/icons/wechat.svg'
+        });
+      }
+      const pushPairedSocial = (platform, name, tag, icon, rawVal) => {
+        if (rawVal && typeof rawVal === 'object') {
+          const title = String(rawVal.name || '').trim();
+          const account = String(rawVal.account || '').trim();
+          if (title && account) {
+            socialMediaList.push({
+              platform,
+              name,
+              tag,
+              displayTitle: title,
+              account,
+              copyText: account,
+              isMasked: false,
+              icon
+            });
+          }
+          return;
+        }
+        if (typeof rawVal === 'string' && rawVal.trim()) {
+          const val = rawVal.trim();
+          socialMediaList.push({
+            platform,
+            name,
+            tag,
+            displayTitle: '',
+            account: val,
+            copyText: val,
+            isMasked: false,
+            icon
+          });
+        }
+      };
+      pushPairedSocial('xiaohongshu', '小红书', '作品矩阵 · 种草灵感', '/static/icons/xiaohongshu.svg', rawSocial.xiaohongshu);
+      pushPairedSocial('douyin', '抖音', '手绘过程 · 动态实拍', '/static/icons/douyin.svg', rawSocial.douyin);
+      pushPairedSocial('weibo', '微博', '日常动态 · 档期播报', '/static/icons/weibo.svg', rawSocial.weibo);
+      artist.socialMediaList = socialMediaList;
+
       artist._shopLatitude = parseFloat(shop.latitude) || 0;
       artist._shopLongitude = parseFloat(shop.longitude) || 0;
       artist._guidance = (shop.guidance && shop.guidance.enabled) ? shop.guidance : null;
@@ -322,10 +416,10 @@ Page({
         id: q.id,
         type: q.type,
         typeLabel: QUALIFICATION_TYPE_LABEL[q.type] || '专业资质',
-        title: q.title || '',
-        detail: q.detail || '',
-        organization: q.organization || '',
-        year: q.year || '',
+        title: String(q.title || '').trim(),
+        detail: String(q.detail || '').trim(),
+        organization: String(q.organization || '').trim(),
+        year: String(q.year || '').trim(),
         isVerified: !!q.isVerified,
         imageUrl: q.imageUrl || ''
       }));
@@ -333,8 +427,8 @@ Page({
       // 成长时间线：仅真实数据（优先品牌配置）
       const timelineSource = (brand.timeline && brand.timeline.length) ? brand.timeline : (artist.timeline || []);
       const timeline = (timelineSource || []).map(item => ({
-        year: item.year || '',
-        desc: item.description || item.desc || ''
+        year: String(item.year || '').trim(),
+        desc: String(item.description || item.desc || '').trim()
       })).filter((item) => item.year || item.desc);
 
       // 品牌：环境、保障、规则、FAQ、一对一与流程
@@ -423,8 +517,19 @@ Page({
       const availability = buildAvailabilitySummary(artist, bookingSettings);
 
       const featuredWorks = works.slice(0, 6);
+      const shopCard = {
+        shopName: artist.shopName || '',
+        address: artist.shopAddress || '',
+        businessHours: artist.businessHours || '',
+        phone: artist.phone || '',
+        wechat: artist.wechat || '',
+        environmentPhotos,
+        hasGuidance: Boolean(artist._guidance),
+        hasShopPage: Boolean(artist.hasShopPage)
+      };
       this.setData({
         artist,
+        shopCard,
         isClientLoggedIn,
         works,
         workCols: buildColumns(featuredWorks, this._layout || getLayout({ paddingRpx: 40, gapRpx: 20 })),
@@ -454,6 +559,7 @@ Page({
         homepageComments,
         loading: false
       });
+      this.setData({ shareReady: !!this.inviteCode });
       if (this.inviteCode) wx.showShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] });
       else wx.hideShareMenu();
       if (!this.data.isOwner && !this._viewTracked) {
@@ -502,7 +608,7 @@ Page({
 
   async toggleLike() {
     if (this.openOwnInteractions('like')) return;
-    if (!this.requireClientLogin()) return;
+    if (!this.requireClientLogin('like')) return;
     try {
       const result = await api.client.artists.toggleHomepageLike(this.data.artistId);
       this.setData({ isLiked: result.liked, likeCount: Number(result.count || 0) });
@@ -512,7 +618,7 @@ Page({
 
   async toggleFavorite() {
     if (this.openOwnInteractions('favorite')) return;
-    if (!this.requireClientLogin()) return;
+    if (!this.requireClientLogin('favorite')) return;
     try {
       const result = await api.client.artists.toggleHomepageFavorite(this.data.artistId);
       this.setData({ isFavorited: result.favorited, favoriteCount: Number(result.count || 0) });
@@ -522,7 +628,7 @@ Page({
 
   openComments() {
     if (this.openOwnInteractions('comment')) return;
-    if (!this.requireClientLogin()) return;
+    if (!this.requireClientLogin('comment')) return;
     this.setData({ showCommentComposer: true });
   },
   openAboutDetail() { this.setData({ detailModal: 'about' }); },
@@ -554,15 +660,28 @@ Page({
     finally { this.setData({ commentSubmitting: false }); }
   },
 
-  requireClientLogin() {
-    const app = getApp();
-    const role = app.globalData.role || wx.getStorageSync('role');
-    if (app.globalData.token && role === 'client') return true;
+  async restoreLoginAction() {
+    const action = shareAuth.consumeAction('/pages/client/artist-home/index?id=' + this.data.artistId);
+    if (!action || this.data.loadFailed) return;
+    if (['like', 'favorite'].includes(action)) {
+      try {
+        const state = await api.client.artists.homepageInteractions(this.data.artistId);
+        this.setData({ isLiked: !!state.isLiked, isFavorited: !!state.isFavorited });
+        if (action === 'like' && !state.isLiked) await this.toggleLike();
+        if (action === 'favorite' && !state.isFavorited) await this.toggleFavorite();
+      } catch (_) { wx.showToast({ title: '状态读取失败，请再次点击操作', icon: 'none' }); }
+    } else if (action === 'comment') this.openComments();
+    else if (action === 'view_wechat' || action === 'chat') this.contactArtist();
+  },
+
+  requireClientLogin(action) {
+    if (shareAuth.isTechnician()) { shareAuth.explainClientOnly(); return false; }
+    if (shareAuth.isClient()) return true;
     const target = '/pages/client/artist-home/index?id=' + this.data.artistId;
     wx.navigateTo({
       url: buildClientLoginUrl(target, {
         source: this.data.entrySource || 'artist_home',
-        inviteCode: this.inviteCode
+        inviteCode: this.inviteCode, action
       })
     });
     return false;
@@ -578,15 +697,17 @@ Page({
       wx.showToast({ title: '这位美甲师暂未接单', icon: 'none' });
       return;
     }
-    const app = getApp();
-    const token = app.globalData.token || wx.getStorageSync('token');
-    const role = app.globalData.role || wx.getStorageSync('role');
-    if (role === 'technician') {
-      wx.showToast({ title: '美甲师账号不能以客户身份预约', icon: 'none' });
+    if (shareAuth.isTechnician()) {
+      shareAuth.explainClientOnly();
+      return;
+    }
+    const launch = typeof wx.getLaunchOptionsSync === 'function' ? wx.getLaunchOptionsSync() : {};
+    if (launch && launch.scene === 1154) {
+      wx.showModal({ title: '进入小程序预约', content: '请点击页面底部“前往小程序”，进入后点击预约即可完成授权与绑定。', showCancel: false });
       return;
     }
     const source = this.data.entrySource || 'artist_home';
-    if (!token || role !== 'client') {
+    if (!shareAuth.isClient()) {
       const target = this.artistSharePath(true, source);
       wx.navigateTo({
         url: buildClientLoginUrl(target, {
@@ -608,6 +729,8 @@ Page({
         const pendingMap = wx.getStorageSync('client_binding_pending') || {};
         delete pendingMap[String(this.data.artistId)];
         wx.setStorageSync('client_binding_pending', pendingMap);
+        const profile = await api.auth.getUserInfo('client');
+        shareAuth.cacheBindings(profile);
         this.setData({ isBound: true });
       }
       let quickMode = false;
@@ -626,7 +749,7 @@ Page({
       });
     } catch (err) {
       wx.hideLoading();
-      wx.showToast({ title: err.message || '暂时无法发起预约', icon: 'none' });
+      wx.showModal({ title: '预约准备未完成', content: (err.message || '暂时无法发起预约') + '。你仍可继续浏览，稍后再次点击预约重试。', showCancel: false, confirmText: '继续浏览' });
     } finally {
       this._bookingOpening = false;
     }
@@ -679,6 +802,7 @@ Page({
   },
 
   loginToViewWechat() {
+    if (shareAuth.isTechnician()) return shareAuth.explainClientOnly();
     const artist = this.data.artist || {};
     const techId = artist.id || this.data.artistId;
     if (!techId) return wx.showToast({ title: '美甲师信息不完整', icon: 'none' });
@@ -688,8 +812,25 @@ Page({
     wx.navigateTo({
       url: buildClientLoginUrl(returnPath, {
         source: this.data.entrySource || 'artist_home',
-        inviteCode: this.inviteCode
-      }) + '&techId=' + techId + '&action=view_wechat'
+        inviteCode: this.inviteCode, action: 'view_wechat'
+      })
+    });
+  },
+
+  copySocialItem(e) {
+    const { platform, text, name, masked } = e.currentTarget.dataset;
+    if (masked) {
+      this.loginToViewWechat();
+      return;
+    }
+    if (!text) {
+      return wx.showToast({ title: '暂未填写该账号', icon: 'none' });
+    }
+    wx.setClipboardData({
+      data: text,
+      success: () => {
+        wx.showToast({ title: `已复制${name || ''}账号`, icon: 'success' });
+      }
     });
   },
 
@@ -701,7 +842,7 @@ Page({
     }
     const wechat = artist.wechat || (artist.socialMedia && artist.socialMedia.wechat) || '';
     if (!wechat) {
-      return wx.showToast({ title: '美甲师暂未填写微信号，可直接登录在线咨询', icon: 'none' });
+      return wx.showToast({ title: '美甲师暂未填写微信号，可直接电话或发起预约', icon: 'none' });
     }
     wx.setClipboardData({
       data: wechat,
@@ -711,29 +852,14 @@ Page({
     });
   },
 
-  goOnlineChat() {
-    const artist = this.data.artist || {};
-    const techId = artist.id || this.data.artistId;
-    if (!techId) return wx.showToast({ title: '美甲师信息不完整', icon: 'none' });
+  callPhoneFromContactModal() {
     this.closeContactModal();
-    wx.navigateTo({
-      url: `/pages/client/chat-detail/index?techId=${techId}&techName=${encodeURIComponent(artist.name || '美甲师')}`
-    });
+    this.callPhone();
   },
 
-  goOnlineChatAfterLogin() {
-    const artist = this.data.artist || {};
-    const techId = artist.id || this.data.artistId;
-    if (!techId) return wx.showToast({ title: '美甲师信息不完整', icon: 'none' });
+  bookFromContactModal() {
     this.closeContactModal();
-    const returnPath = `/pages/client/chat-detail/index?techId=${techId}&techName=${encodeURIComponent(artist.name || '美甲师')}`;
-    const { buildClientLoginUrl } = require('../../../utils/artist-navigation');
-    wx.navigateTo({
-      url: buildClientLoginUrl(returnPath, {
-        source: this.data.entrySource || 'artist_home',
-        inviteCode: this.inviteCode
-      }) + '&techId=' + techId + '&action=chat'
-    });
+    this.bookArtist();
   },
 
   previewEnvPhoto(e) {
@@ -747,6 +873,15 @@ Page({
 
   onEnvironmentHeroChange(e) {
     this.setData({ environmentHeroIndex: Number(e.detail.current) || 0 });
+  },
+
+  openShopHome() {
+    const artist = this.data.artist;
+    if (!this.data.artistId || !artist.hasShopPage) return;
+    wx.navigateTo({
+      url: '/pages/client/shop-guidance/index?view=shop&techId=' + encodeURIComponent(this.data.artistId) +
+        '&shopName=' + encodeURIComponent(artist.shopName || '') + '&address=' + encodeURIComponent(artist._shopDetailAddress || '')
+    });
   },
 
   openGuidance() {
@@ -779,12 +914,27 @@ Page({
     };
   },
 
+  openShareSheet() {
+    if (!this.data.shareReady) return;
+    this.setData({
+      showShareSheet: true,
+      artistSharePath: this.artistSharePath(false, 'artist_share')
+    });
+  },
+
+  closeShareSheet() {
+    this.setData({ showShareSheet: false });
+  },
+
   onShareTimeline() {
     const artist = this.data.artist || {};
     const share = this.data.brandShare || {};
+    const timelineTitle = typeof buildArtistTimelineTitle === 'function'
+      ? buildArtistTimelineTitle(artist, share.title)
+      : buildArtistShareTitle(artist, share.title);
     trackConversion({ eventType:'artist_share_intent', technicianId:Number(artist.id || this.data.artistId), channel:'wechat_moments', touchpoint:'artist_home' });
     return {
-      title: buildArtistShareTitle(artist, share.title),
+      title: timelineTitle,
       query: this.artistSharePath(false, 'artist_share').split('?')[1] + '&channel=wechat_moments',
       imageUrl: share.coverUrl || artist.avatarUrl || (this.data.bannerImages && this.data.bannerImages[0]) || ''
     };

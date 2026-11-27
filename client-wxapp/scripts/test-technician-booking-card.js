@@ -50,7 +50,7 @@ assert(component.includes('hero-action-surface') && /\.hero-action-surface\s*\{[
 assert(/\.hero-action-icon\s*\{[^}]*width:\s*14px;\s*height:\s*14px/.test(componentStyle), '首页下一单操作图标必须与通用预约卡片对齐');
 assert(!component.includes('hero-action-surface semantic-link'), '查看详情主按钮不能被全局链接样式覆盖背景');
 assert(/\.hero-action-primary \.hero-action-surface\s*\{[^}]*background:\s*var\(--nb-action\)[^}]*color:\s*var\(--nb-inverse\)/.test(componentStyle), '查看详情必须显示黑底白字主按钮');
-assert(component.includes('<text>发送消息</text>') && component.includes('<text>拨打电话</text>') && component.includes('<view class="hero-action-surface">查看详情</view>'), '首页下一单三个操作按钮必须统一使用四字文案');
+assert(component.includes('/static/icons/wechat.svg') && component.includes('<text>微信沟通</text>') && component.includes('<text>拨打电话</text>') && component.includes('<view class="hero-action-surface">查看详情</view>'), '首页下一单三个操作按钮必须统一使用四字文案');
 assert(componentStyle.includes('.hero-card-content { padding: var(--space-lg); }') && /\.hero-card-body\s*\{[^}]*margin-bottom:\s*0/.test(componentStyle) && /\.hero-card-actions\s*\{[^}]*margin-top:\s*var\(--space-lg\)/.test(componentStyle), '首页下一单上下留白及正文与操作区间距必须统一');
 assert(!componentStyle.includes('flex:0 0 auto'), '行程卡片操作按钮必须等宽对齐，不能挤在卡片右侧');
 assert(componentStyle.includes('.booking-card-compact .address-row'), '行程卡片地址必须使用独立信息区域');
@@ -68,7 +68,7 @@ assert.equal(normalizeOrder({ ...base, service: { name: '基础服务' } }).serv
 assert.equal(normalizeOrder({ ...base, quickBooking: true }).serviceName, '快捷预约 · 款式待沟通');
 assert.equal(normalizeOrder({ ...base, isRepeatBooking: true, customTitle: '重新编辑的项目', sourceWork: { title: '原作品名' } }).serviceName, '重新编辑的项目');
 assert(!component.includes('{{order._typeLabel}} · {{order.serviceName}}'));
-assert(component.includes("order.status === 'completed'") && component.includes('发送消息') && component.includes('拨打电话') && component.includes('查看详情'));
+assert(component.includes("order.status === 'completed'") && component.includes('微信沟通') && component.includes('拨打电话') && component.includes('查看详情'));
 for (const page of ['all-bookings', 'all-itineraries', 'schedule']) {
   const pageWxml = read(`pages/technician/${page}/index.wxml`);
   assert(pageWxml.includes('variant="schedule"'), `${page} 必须使用统一的行程预约卡片`);

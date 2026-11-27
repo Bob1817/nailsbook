@@ -1,0 +1,61 @@
+<view
+  class="sic-card sic-style-{{cardStyle}} {{selected || readonly ? 'sic-selected' : ''}}"
+  bindtap="onCardTap"
+  role="{{selectable ? 'radio' : ''}}"
+  aria-checked="{{selectable ? selected : ''}}"
+>
+  <!-- 带图组件：顶部店铺环境实景轮播（作品详情、美甲师主页） -->
+  <view wx:if="{{showImages && photos.length > 0}}" class="sic-env-wrap">
+    <swiper class="sic-env-swiper" current="{{envIndex}}" circular="{{photos.length > 1}}" bindchange="onEnvChange">
+      <swiper-item wx:for="{{photos}}" wx:key="*this" catchtap="onPreviewPhoto" data-url="{{item}}">
+        <image class="sic-env-img" src="{{item}}" mode="aspectFill" lazy-load aria-label="店铺环境第{{index + 1}}张照片" />
+      </swiper-item>
+    </swiper>
+    <view class="sic-env-badge">店铺环境 · {{envIndex + 1}}/{{photos.length}}</view>
+  </view>
+
+  <!-- 带图 / 不带图共用完全一致的完整店铺信息主体 -->
+  <view class="sic-body">
+    <view class="sic-main">
+      <view wx:if="{{shopName || selectable || readonly}}" class="sic-title-row">
+        <view class="sic-title-left" catchtap="{{hasShopPage ? 'onShopEntryTap' : ''}}" role="{{hasShopPage ? 'button' : ''}}">
+          <text wx:if="{{shopName}}" class="sic-name">{{shopName}}</text>
+          <text wx:if="{{hasShopPage}}" class="sic-entry-arrow" aria-hidden="true">›</text>
+        </view>
+        <view wx:if="{{selectable || readonly}}" class="sic-check {{selected || readonly ? 'sic-check-active' : ''}}" aria-hidden="true">
+          <image wx:if="{{selected || readonly}}" class="sic-check-icon" src="/static/icons/check-white.svg" mode="aspectFit" />
+        </view>
+      </view>
+
+      <view wx:if="{{addressText}}" class="sic-row">
+        <image src="/static/icons/pin.svg" mode="aspectFit" class="sic-row-icon sic-row-icon-top" aria-hidden="true" />
+        <view class="sic-row-content">
+          <text class="sic-address">{{addressText}}<text wx:if="{{hasGuidance}}" class="sic-guidance-inline" catchtap="onGuidanceTap" role="button" aria-label="查看到店指引"> 到店指引 ›</text></text>
+        </view>
+      </view>
+
+      <view wx:if="{{businessHours}}" class="sic-row">
+        <image src="/static/icons/clock.svg" mode="aspectFit" class="sic-row-icon sic-row-icon-top" aria-hidden="true" />
+        <text class="sic-hours">{{businessHours}}</text>
+      </view>
+
+      <!-- 统一底部三按钮栏（导航到店 / 电话咨询 / 微信咨询） -->
+      <view wx:if="{{showNavigation || (showPhone && phoneText) || (showWechat && wechatText)}}" class="sic-actions">
+        <view wx:if="{{showNavigation}}" class="sic-action-btn" catchtap="onNavigateTap" hover-class="sic-pressed" role="button" aria-label="导航到店">
+          <image class="sic-action-icon" src="/static/icons/navigation.svg" mode="aspectFit" />
+          <text>导航到店</text>
+        </view>
+        <view wx:if="{{showPhone && phoneText}}" class="sic-action-btn" catchtap="onCallTap" hover-class="sic-pressed" role="button" aria-label="拨打门店电话">
+          <image class="sic-action-icon" src="/static/icons/phone.svg" mode="aspectFit" />
+          <text>电话咨询</text>
+        </view>
+        <view wx:if="{{showWechat && (wechatText || phoneText)}}" class="sic-action-btn" catchtap="onWechatTap" hover-class="sic-pressed" role="button" aria-label="微信咨询">
+          <image class="sic-action-icon" src="/static/icons/wechat.svg" mode="aspectFit" />
+          <text>微信咨询</text>
+        </view>
+      </view>
+
+      <slot name="footer"></slot>
+    </view>
+  </view>
+</view>

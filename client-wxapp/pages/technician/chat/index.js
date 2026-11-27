@@ -26,14 +26,12 @@ function getNotificationName(type) {
 }
 
 function getBadgeClass(type) {
-  if (type === 'chat') return 'badge-chat';
   if (type === 'pending') return 'badge-pending';
   if (type === 'service') return 'badge-service';
   return 'badge-system';
 }
 
 function getAvatarBgClass(type) {
-  if (type === 'chat') return 'avatar-chat';
   if (type === 'pending') return 'avatar-pending';
   if (type === 'service') return 'avatar-service';
   return 'avatar-system';
@@ -42,7 +40,6 @@ function getAvatarBgClass(type) {
 var TAB_LIST = [
   { value: 'unread', label: '未读' },
   { value: 'all', label: '全部' },
-  { value: 'chat', label: '聊天' },
   { value: 'pending', label: '待确认预约' },
   { value: 'service', label: '服务提醒' },
   { value: 'system', label: '系统通知' }
@@ -60,30 +57,131 @@ Page({
     loadFailed: false,
     searchText: '',
     selectedNotification: null,
-    showNewChat: false,
-    customers: [],
-    filteredCustomers: [],
-    customerSearch: '',
-    customerLoading: true,
-    customerLoadFailed: false
+    topCampaignCards: [],
+    tabReadDropdown: null
   },
 
   onLoad: function() {
     this.loadInbox();
-    this.loadCustomers();
+    this.loadTopCampaignCards();
   },
 
   onShow: function() {
     bookingRealtime.start();
     if (this._loaded) this.loadInbox();
+    this.loadTopCampaignCards();
   },
 
   onPullDownRefresh: function() {
-    var self = this;
+    this.loadTopCampaignCards();
     this.loadInbox().then(function() {
       wx.stopPullDownRefresh();
     }).catch(function() {
       wx.stopPullDownRefresh();
+    });
+  },
+
+  _resolveTechnicianPhone: function() {
+    var phone = '';
+    if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+      var techInfo = wx.getStorageSync('technician_userInfo') || wx.getStorageSync('userInfo') || null;
+      if (techInfo && techInfo.phone) phone = String(techInfo.phone).trim();
+    }
+    if (!phone && typeof getApp === 'function') {
+      try {
+        var app = getApp();
+        var appUser = app && app.globalData && app.globalData.userInfo;
+        if (appUser && appUser.phone) phone = String(appUser.phone).trim();
+      } catch (e) {}
+    }
+    if (/^1[3-9]\d{9}$/.test(phone)) {
+      return Promise.resolve(phone);
+    }
+    if (api && api.technician && api.technician.auth && typeof api.technician.auth.getUserInfo === 'function') {
+      return api.technician.auth.getUserInfo().then(function(info) {
+        var p = info && info.phone ? String(info.phone).trim() : '';
+        return /^1[3-9]\d{9}$/.test(p) ? p : '';
+      }).catch(function() {
+        return '';
+      });
+    }
+    return Promise.resolve('');
+  },
+
+  _isApplyCampaign: function(campaign) {
+    var url = String((campaign && campaign.actionUrl) || '');
+    var title = String((campaign && campaign.title) || '');
+    return url.indexOf('/pages/technician/apply') >= 0
+      || url.indexOf('/pages/technician/campaign-model-artist') >= 0
+      || title.indexOf('标杆') >= 0;
+  },
+
+  loadTopCampaignCards: function() {
+    var self = this;
+    if (!api || !api.public || !api.public.platformCampaigns || typeof api.public.platformCampaigns.active !== 'function') {
+      return Promise.resolve();
+    }
+    var activeReq = api.public.platformCampaigns.active({
+      location: 'technician_chat_top_card',
+      audience: 'technician'
+    }).catch(function() { return []; });
+
+    var quotaReq = (api.auth && typeof api.auth.getCampaignQuota === 'function')
+      ? api.auth.getCampaignQuota().catch(function() { return null; })
+      : Promise.resolve(null);
+
+    var progressReq = self._resolveTechnicianPhone().then(function(phone) {
+      if (!phone || !api.auth || typeof api.auth.getArtistApplicationProgress !== 'function') return null;
+      return api.auth.getArtistApplicationProgress(phone, 'model_artist', { silent: true }).catch(function() { return null; });
+    });
+
+    return Promise.all([activeReq, quotaReq, progressReq]).then(function(results) {
+      var list = Array.isArray(results[0]) ? results[0] : [];
+      var quota = results[1];
+      var progress = results[2];
+      var quotaEnded = !!(quota && (quota.isEnded || (typeof quota.remainingQuota === 'number' && quota.remainingQuota <= 0)));
+      var hasApplied = !!(progress && progress.status && progress.status !== 'none');
+      var now = Date.now();
+
+      var cards = [];
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (!c || !c.id) continue;
+        if (c.endTime && new Date(c.endTime).getTime() <= now) continue;
+        if (c.startTime && new Date(c.startTime).getTime() > now) continue;
+        var isApply = self._isApplyCampaign(c);
+        if (isApply && (quotaEnded || hasApplied)) continue;
+        cards.push({
+          id: c.id,
+          title: c.title || '官方活动',
+          summary: c.summary || '',
+          badgeText: c.badgeText || '官方活动',
+          actionType: c.actionType || 'page',
+          actionUrl: c.actionUrl || '',
+          ctaText: isApply ? '立即申请' : '立即参与',
+          isEndedText: isApply && quota && typeof quota.remainingQuota === 'number'
+            ? ('仅剩 ' + quota.remainingQuota + ' 席')
+            : '限时进行中'
+        });
+      }
+      self.setData({ topCampaignCards: cards });
+    }).catch(function() {});
+  },
+
+  openTopCampaignCard: function(e) {
+    var index = Number(e.currentTarget.dataset.index);
+    var card = (this.data.topCampaignCards || [])[index];
+    if (!card) return;
+    if (api && api.public && api.public.platformCampaigns && typeof api.public.platformCampaigns.recordClick === 'function') {
+      api.public.platformCampaigns.recordClick(card.id).catch(function() {});
+    }
+    var actionUrl = String(card.actionUrl || '').trim();
+    var targetUrl = (card.actionType === 'internal_link' && actionUrl.indexOf('/pages/') === 0)
+      ? actionUrl
+      : ('/pages/platform-campaign/index?id=' + card.id);
+    wx.navigateTo({
+      url: targetUrl,
+      fail: function() { wx.reLaunch({ url: targetUrl }); }
     });
   },
 
@@ -98,37 +196,6 @@ Page({
       else if (conversations && conversations.list) convList = conversations.list;
       else if (conversations && conversations.data) convList = conversations.data;
 
-      // Build chat items
-      var chatItems = [];
-      for (var i = 0; i < convList.length; i++) {
-        var c = convList[i];
-        var client = c.client || {};
-        var last = c.lastMessage || {};
-        var preview = '';
-        if (last.messageType === 'image') preview = '[图片]';
-        else if (last.content) preview = last.content;
-        else preview = '点击进入会话，开始沟通';
-
-        var clientName = client.nickname || client.phone || '客户';
-        chatItems.push({
-          id: 'chat-' + c.id,
-          type: 'chat',
-          name: clientName,
-          preview: preview,
-          time: last.createdAt || new Date().toISOString(),
-          unread: (c.unreadCount || 0) > 0,
-          unreadCount: c.unreadCount || 0,
-          conversationId: c.id,
-          clientId: client.id,
-          clientName: clientName,
-          clientAvatar: client.avatarUrl || '',
-          badge: '聊天',
-          _avatarChar: clientName[0] || '客',
-          _avatarBgClass: 'avatar-chat',
-          _actionLabel: '',
-          _actionClass: ''
-        });
-      }
 
       // Fetch messages to extract notifications
       var notifItems = [];
@@ -143,7 +210,39 @@ Page({
         })(j);
       }
 
-      return Promise.all(fetchPromises).then(function() {
+      var sysNotifPromise = (api && api.chat && api.chat.technician && typeof api.chat.technician.systemNotifications === 'function')
+        ? api.chat.technician.systemNotifications({ timeout: 10000, silent: true }).catch(function() { return []; })
+        : Promise.resolve([]);
+
+      return Promise.all([Promise.all(fetchPromises), sysNotifPromise]).then(function(results) {
+        var sysNotifsRaw = Array.isArray(results[1]) ? results[1] : [];
+        for (var s = 0; s < sysNotifsRaw.length; s++) {
+          var sn = sysNotifsRaw[s];
+          notifItems.push({
+            id: 'sys-campaign-' + sn.id,
+            systemNotificationId: sn.id,
+            type: 'system',
+            name: sn.title || '官方活动通知',
+            preview: sn.summary || '点击查看官方活动详情',
+            time: sn.createdAt || new Date().toISOString(),
+            unread: !sn.isRead,
+            unreadCount: sn.isRead ? 0 : 1,
+            conversationId: null,
+            clientId: null,
+            clientName: '官方通知',
+            clientAvatar: '',
+            relatedType: 'platform_campaign',
+            relatedId: sn.campaignId,
+            actionType: sn.actionType || 'page',
+            actionUrl: sn.actionUrl || '',
+            badge: sn.categoryLabel || '活动通知',
+            _avatarChar: '活',
+            _avatarBgClass: getAvatarBgClass('system'),
+            _actionLabel: '查看活动',
+            _actionClass: 'action-system'
+          });
+        }
+
         for (var k = 0; k < msgResults.length; k++) {
           var conv = msgResults[k].conv;
           var msgData = msgResults[k].res;
@@ -187,8 +286,8 @@ Page({
           }
         }
 
-        // Merge and sort
-        var allItems = chatItems.concat(notifItems);
+        // Sort notifications by latest time
+        var allItems = notifItems;
         allItems.sort(function(a, b) {
           return new Date(b.time).getTime() - new Date(a.time).getTime();
         });
@@ -225,11 +324,10 @@ Page({
           if (tabDef.value === 'system' && !hasSystem) show = false;
           if (show) {
             var count = 0;
-            if (tabDef.value === 'unread') count = unreadCount;
-            else if (tabDef.value === 'all') count = allItems.length;
+            if (tabDef.value === 'unread' || tabDef.value === 'all') count = unreadCount;
             else {
               for (var c2 = 0; c2 < allItems.length; c2++) {
-                if (allItems[c2].type === tabDef.value) count++;
+                if (allItems[c2].type === tabDef.value && allItems[c2].unread) count++;
               }
             }
             tabs.push({ value: tabDef.value, label: tabDef.label, count: count });
@@ -268,11 +366,126 @@ Page({
     this.setData({ filteredItems: filtered });
   },
 
+  _isItemInTab: function(item, tab) {
+    if (tab === 'unread') return !!item.unread;
+    if (tab === 'all') return true;
+    return item.type === tab;
+  },
+
+  _getTabLabel: function(tab) {
+    var tabs = this.data.tabs || [];
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].value === tab) return tabs[i].label;
+    }
+    for (var j = 0; j < TAB_LIST.length; j++) {
+      if (TAB_LIST[j].value === tab) return TAB_LIST[j].label;
+    }
+    return '消息';
+  },
+
   onTabChange: function(e) {
     var tab = e.currentTarget.dataset.tab;
+    var now = Date.now();
+    var last = this._lastTabTap;
+    var isDoubleTap = !!(last && last.tab === tab && (now - last.time) <= 350);
+
+    if (isDoubleTap) {
+      this._lastTabTap = null;
+      var unreadInTab = 0;
+      var allItems = this.data.allItems || [];
+      for (var i = 0; i < allItems.length; i++) {
+        if (allItems[i].unread && this._isItemInTab(allItems[i], tab)) {
+          unreadInTab++;
+        }
+      }
+      if (unreadInTab > 0) {
+        var patch = {
+          tabReadDropdown: {
+            tab: tab,
+            label: this._getTabLabel(tab),
+            unreadCount: unreadInTab
+          }
+        };
+        if (tab !== this.data.activeTab) patch.activeTab = tab;
+        this.setData(patch);
+        if (patch.activeTab) this._applyFilter();
+      } else if (this.data.tabReadDropdown) {
+        this.setData({ tabReadDropdown: null });
+      }
+      return;
+    }
+
+    this._lastTabTap = { tab: tab, time: now };
+    if (this.data.tabReadDropdown) {
+      this.setData({ tabReadDropdown: null });
+    }
     if (tab === this.data.activeTab) return;
     this.setData({ activeTab: tab });
     this._applyFilter();
+  },
+
+  closeTabDropdown: function() {
+    if (this.data.tabReadDropdown) {
+      this.setData({ tabReadDropdown: null });
+    }
+  },
+
+  markTabAllRead: function() {
+    var dropdown = this.data.tabReadDropdown;
+    if (!dropdown) return;
+    var tab = dropdown.tab;
+    var allItems = this.data.allItems || [];
+    var convIds = [];
+    var sysIds = [];
+    var seen = {};
+    var updated = [];
+    var unreadCount = 0;
+
+    for (var i = 0; i < allItems.length; i++) {
+      var item = allItems[i];
+      if (item.unread && this._isItemInTab(item, tab)) {
+        if (item.systemNotificationId) {
+          sysIds.push(item.systemNotificationId);
+        } else if (item.conversationId && !seen[item.conversationId]) {
+          seen[item.conversationId] = true;
+          convIds.push(item.conversationId);
+        }
+        updated.push(Object.assign({}, item, { unread: false, unreadCount: 0 }));
+      } else {
+        updated.push(item);
+        if (item.unread) unreadCount++;
+      }
+    }
+
+    var nextActiveTab = this.data.activeTab;
+    if (nextActiveTab === 'unread' && unreadCount <= 0) {
+      nextActiveTab = 'all';
+    }
+
+    this.setData({
+      allItems: updated,
+      unreadCount: unreadCount,
+      activeTab: nextActiveTab,
+      tabReadDropdown: null
+    });
+    this._applyFilter();
+    this._rebuildTabs();
+
+    if (api && api.chat && api.chat.technician && typeof api.chat.technician.markRead === 'function') {
+      Promise.all(convIds.map(function(cid) {
+        return api.chat.technician.markRead(cid).catch(function() {});
+      }));
+    }
+    if (sysIds.length > 0 && api && api.chat && api.chat.technician && typeof api.chat.technician.markSystemNotificationsRead === 'function') {
+      api.chat.technician.markSystemNotificationsRead({ ids: sysIds }).catch(function() {});
+    }
+    if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+      wx.showToast({ title: '已全部标记为已读', icon: 'success' });
+    }
+  },
+
+  goToModelArtistCampaign: function() {
+    wx.navigateTo({ url: '/pages/technician/apply/index' });
   },
 
   onSearchInput: function(e) {
@@ -285,18 +498,44 @@ Page({
     var item = this.data.filteredItems[index];
     if (!item) return;
 
+    if (item.relatedType === 'platform_campaign') {
+      if (item.unread) {
+        if (item.systemNotificationId && api && api.chat && api.chat.technician && typeof api.chat.technician.markSystemNotificationsRead === 'function') {
+          api.chat.technician.markSystemNotificationsRead({ ids: [item.systemNotificationId] }).catch(function() {});
+        }
+        var curItems = this.data.allItems || [];
+        var nextItems = [];
+        var nextUnread = 0;
+        for (var p = 0; p < curItems.length; p++) {
+          if (curItems[p].id === item.id) {
+            nextItems.push(Object.assign({}, curItems[p], { unread: false, unreadCount: 0 }));
+          } else {
+            nextItems.push(curItems[p]);
+            if (curItems[p].unread) nextUnread++;
+          }
+        }
+        var nextTab = (this.data.activeTab === 'unread' && nextUnread <= 0) ? 'all' : this.data.activeTab;
+        this.setData({ allItems: nextItems, unreadCount: nextUnread, activeTab: nextTab });
+        this._applyFilter();
+        this._rebuildTabs();
+      }
+      var actionUrl = String(item.actionUrl || '').trim();
+      var targetUrl = (item.actionType === 'internal_link' && actionUrl.indexOf('/pages/') === 0)
+        ? actionUrl
+        : ('/pages/platform-campaign/index?id=' + item.relatedId);
+      wx.navigateTo({
+        url: targetUrl,
+        fail: function() { wx.reLaunch({ url: targetUrl }); }
+      });
+      return;
+    }
+
     if (item.relatedType === 'binding') {
       api.chat.technician.markRead(item.conversationId).catch(function() {});
       wx.navigateTo({ url: '/pages/technician/binding-applications/index' });
     } else if (item.relatedType === 'service_review') {
       api.chat.technician.markRead(item.conversationId).catch(function() {});
       wx.navigateTo({ url: '/pages/technician/order-detail/index?id=' + item.relatedId });
-    } else if (item.type === 'chat') {
-      wx.navigateTo({
-        url: '/pages/technician/chat-detail/index?conversationId=' + item.conversationId
-          + '&clientName=' + encodeURIComponent(item.clientName || item.name || '')
-          + '&clientAvatar=' + encodeURIComponent(item.clientAvatar || '')
-      });
     } else {
       // Mark as read
       if (item.unread) {
@@ -346,11 +585,10 @@ Page({
       if (tabDef.value === 'system' && !hasSystem) show = false;
       if (show) {
         var count = 0;
-        if (tabDef.value === 'unread') count = unreadCount;
-        else if (tabDef.value === 'all') count = allItems.length;
+        if (tabDef.value === 'unread' || tabDef.value === 'all') count = unreadCount;
         else {
           for (var c = 0; c < allItems.length; c++) {
-            if (allItems[c].type === tabDef.value) count++;
+            if (allItems[c].type === tabDef.value && allItems[c].unread) count++;
           }
         }
         tabs.push({ value: tabDef.value, label: tabDef.label, count: count });
@@ -370,87 +608,6 @@ Page({
   viewBindingApplications: function() {
     this.setData({ selectedNotification: null });
     wx.navigateTo({ url: '/pages/technician/binding-applications/index' });
-  },
-
-  // ---- 新建对话 ----
-  loadCustomers: function() {
-    var self = this;
-    self.setData({ customerLoading: true, customerLoadFailed: false });
-    api.technician.customers.list().then(function(res) {
-      var list = [];
-      if (Array.isArray(res)) list = res;
-      else if (res && res.list) list = res.list;
-      else if (res && res.data) list = res.data;
-
-      var customers = [];
-      for (var i = 0; i < list.length; i++) {
-        var c = list[i];
-        var name = c.nickname || c.name || c.phone || '客户';
-        customers.push({
-          id: c.id,
-          name: name,
-          phone: c.phone || '',
-          _avatarChar: name[0] || '客',
-          hasConversation: false
-        });
-      }
-      self.setData({ customers: customers, filteredCustomers: customers, customerLoading: false, customerLoadFailed: false });
-    }).catch(function() {
-      self.setData({ customerLoading: false, customerLoadFailed: true });
-    });
-  },
-
-  openNewChat: function() {
-    // Mark customers with existing conversations
-    var customers = this.data.customers.slice();
-    var allItems = this.data.allItems;
-    for (var i = 0; i < customers.length; i++) {
-      var hasConv = false;
-      for (var j = 0; j < allItems.length; j++) {
-        if (allItems[j].type === 'chat' && allItems[j].clientId === customers[i].id) {
-          hasConv = true;
-          break;
-        }
-      }
-      customers[i].hasConversation = hasConv;
-    }
-    this.setData({ showNewChat: true, customers: customers, filteredCustomers: customers, customerSearch: '' });
-  },
-
-  closeNewChat: function() {
-    this.setData({ showNewChat: false });
-  },
-
-  onCustomerSearch: function(e) {
-    var keyword = e.detail.value.toLowerCase();
-    var customers = this.data.customers;
-    if (!keyword) {
-      this.setData({ filteredCustomers: customers, customerSearch: '' });
-      return;
-    }
-    var filtered = [];
-    for (var i = 0; i < customers.length; i++) {
-      if (customers[i].name.toLowerCase().indexOf(keyword) >= 0 || customers[i].phone.indexOf(keyword) >= 0) {
-        filtered.push(customers[i]);
-      }
-    }
-    this.setData({ filteredCustomers: filtered, customerSearch: e.detail.value });
-  },
-
-  selectCustomer: function(e) {
-    var index = e.currentTarget.dataset.index;
-    var customer = this.data.filteredCustomers[index];
-    if (!customer) return;
-    this.setData({ showNewChat: false });
-    // Find existing conversation or create new one
-    var allItems = this.data.allItems;
-    for (var i = 0; i < allItems.length; i++) {
-      if (allItems[i].type === 'chat' && allItems[i].clientId === customer.id) {
-        wx.navigateTo({ url: '/pages/technician/chat-detail/index?conversationId=' + allItems[i].conversationId });
-        return;
-      }
-    }
-    wx.navigateTo({ url: '/pages/technician/chat-detail/index?clientId=' + customer.id + '&clientName=' + encodeURIComponent(customer.name) });
   },
 
   noop: function() {}

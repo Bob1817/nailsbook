@@ -23,7 +23,7 @@ assert(home.includes("o.status === 'pending_confirm'"), '待我确认必须由�
 assert(home.includes('confirmationTodos'), '首页必须展示待我确认预约的核心信息');
 assert(home.includes('openOrderDetail'), '待我确认预约必须可直接进入预约详情');
 assert(!homeWxml.includes('今日行程'), '首页必须移除无用途的今日行程卡片');
-assert(homeWxml.includes('variant="confirmation"'), '待确认事项必须复用预约卡片组件');
+assert(/order="\{\{confirmationTodos\[0\]\}\}"[^>]*variant="hero"/.test(homeWxml), '待确认事项必须复用「下一单」hero 卡片设计');
 assert(bookingCard.includes('{{order._clock}}') && bookingCard.includes('{{order._priceText}}'), '待确认预约卡片必须突出时间和价格');
 assert(home.includes('confirmationSummary(order)'), '二次确认弹窗必须提供明确预约摘要');
 assert(homeWxml.includes('<booking-confirm') && home.includes('confirmationOrder: order'), '确认排期必须使用独立表单展示完整内容');

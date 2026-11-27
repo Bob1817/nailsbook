@@ -18,4 +18,8 @@
 @import '../../../styles/booking-actions.wxss';
 .editor-input,.editor-placeholder,.editor-phone,.editor-label { font-size:var(--font-sm); }
 .editor-input { min-height:44px; }
+
+@media (min-width: 700px) {
+  .profile-editor { max-width: 640px; margin: 0 auto; }
+}
 .profile-editor .editor-save { padding:0 var(--space-md); }

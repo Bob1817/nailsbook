@@ -1,28 +1,43 @@
-<nav-bar title="我的" />
 <view class="page">
-
-  <!-- ===== 顶部个人信息区 ===== -->
-  <view class="profile-top">
-    <view class="page-hero" bindtap="editProfile">
-      <view class="hero-left">
-        <button class="hero-avatar-wrap" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" catchtap="preventBubble" aria-label="更换头像，支持 JPG、PNG、WebP，最大5MB">
-          <image wx:if="{{avatar}}" src="{{avatar}}" mode="aspectFill" class="hero-avatar" aria-label="我的头像"/>
-          <view wx:else class="hero-avatar-ph">
-            <image class="hero-default-icon" src="/static/icons/tab-profile.svg" mode="aspectFit" />
-            <image class="hero-camera-icon" src="/static/icons/camera.svg" mode="aspectFit" />
-          </view>
-          <view wx:if="{{avatarUploading}}" class="hero-uploading">上传中</view>
-        </button>
-        <view class="hero-info">
-          <view class="hero-name-row">
-            <text class="hero-name">{{nickname}}</text>
-          </view>
-          <text class="hero-phone">{{phone}}</text>
-        </view>
+  <!-- ===== 顶部固定安全区导航栏（防止滚动内容侵入灵动岛/胶囊区） ===== -->
+  <view class="top-nav-sticky" style="padding-top: {{statusBarHeight ? (statusBarHeight + 6) + 'px' : 'calc(env(safe-area-inset-top, 44px) + 12rpx)'}};">
+    <view class="top-nav-bar">
+      <view class="top-menu-btn" bindtap="editProfile" role="button" aria-label="编辑资料">
+        <image class="top-menu-icon" src="/static/icons/menu.svg" mode="aspectFit" />
       </view>
-      <view class="hero-edit">
-        <text class="hero-edit-text">编辑资料</text>
-        <text class="hero-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- ===== 顶部一体化个人卡片（无独立导航栏，标题'我的'带编辑icon） ===== -->
+  <view class="profile-top">
+
+    <!-- 个人基本信息卡片主体 (头像 + 昵称 + 手机号，下方无冗余文案) -->
+    <view class="page-hero" bindtap="editProfile">
+      <view class="hero-main">
+        <view class="hero-left">
+          <button class="hero-avatar-wrap" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" catchtap="preventBubble" aria-label="更换头像，支持 JPG、PNG、WebP，最大5MB">
+            <image wx:if="{{avatar}}" src="{{avatar}}" mode="aspectFill" class="hero-avatar" aria-label="我的头像"/>
+            <view wx:else class="hero-avatar-ph">
+              <image class="hero-default-icon" src="/static/icons/tab-profile.svg" mode="aspectFit" />
+            </view>
+            <view class="hero-camera-badge" aria-hidden="true">
+              <image class="hero-camera-icon" src="/static/icons/camera.svg" mode="aspectFit" />
+            </view>
+            <view wx:if="{{avatarUploading}}" class="hero-uploading">上传中</view>
+          </button>
+          <view class="hero-info">
+            <view class="hero-name-row">
+              <text class="hero-name">{{nickname}}</text>
+            </view>
+            <text class="hero-phone">{{phone}}</text>
+          </view>
+        </view>
+        <view class="hero-edit" catchtap="editProfile" role="button" aria-label="编辑资料">
+          <view class="hero-edit-pill">
+            <image class="pill-edit-icon" src="/static/icons/edit.svg" mode="aspectFit" />
+            <text class="hero-edit-text">编辑资料</text>
+          </view>
+        </view>
       </view>
     </view>
   </view>
@@ -39,24 +54,16 @@
         <scroll-view class="tech-carousel" scroll-x enhanced show-scrollbar="{{false}}" bindscroll="onCarouselScroll" scroll-into-view="{{carouselScrollTarget}}">
           <view class="tech-carousel-track">
             <view wx:for="{{previewTechnicians}}" wx:key="id" id="carousel-{{item.id}}" class="tech-carousel-card {{visibleCount === 1 ? 'tech-carousel-card-single' : ''}}">
-              <view class="tech-carousel-head">
-                <view class="tech-carousel-head-left" bindtap="viewTechnicianHome" data-id="{{item.id}}" role="button" aria-label="进入{{item.name}}主页">
-                  <image class="tech-carousel-avatar" src="{{item.avatar || '/static/icons/technician.svg'}}" mode="aspectFill"/>
-                  <view class="tech-carousel-info">
-                    <view class="tech-carousel-name-row">
-                      <text class="tech-carousel-name">{{item.name}}</text>
-                      <text wx:if="{{item.isDefault}}" class="tech-default-mark">默认</text>
-                      <view class="tech-carousel-home-link"><text class="tech-carousel-home-text">进入主页</text><text class="tech-carousel-home-arrow">›</text></view>
-                    </view>
-                    <text wx:if="{{item.shopName}}" class="tech-carousel-shop">{{item.shopName}}</text>
-                    <view class="tech-carousel-status-row">
-                      <view class="tech-carousel-dot tech-dot-{{item.statusTone}}"></view>
-                      <text class="tech-carousel-status tech-status-{{item.statusTone}}">{{item.statusLabel}}</text>
-                    </view>
-                  </view>
-                </view>
-                <button size="mini" class="tech-carousel-book booking-action" catchtap="quickBookTechnician" data-id="{{item.id}}" data-can-book="{{item.canBook}}" disabled="{{!item.canBook}}" aria-label="向{{item.name}}发起预约">发起预约</button>
-              </view>
+              <artist-info-card
+                artist="{{item}}"
+                card-style="flat"
+                show-default-badge="{{true}}"
+                show-status="{{true}}"
+                show-service-types="{{true}}"
+                show-home-link="{{true}}"
+                data-id="{{item.id}}"
+                bind:cardtap="viewTechnicianHome"
+              />
               <view class="tech-carousel-relationship">
                 <view class="tech-carousel-rel-item"><text class="tech-carousel-rel-value">{{item.relationship.visitsText}}</text><text class="tech-carousel-rel-label">次消费</text></view>
                 <view class="tech-carousel-rel-divider"></view>
@@ -67,6 +74,9 @@
               <view wx:if="{{privateNotes[item.id]}}" class="tech-carousel-note">
                 <text class="tech-carousel-note-label">备注</text>
                 <text class="tech-carousel-note-text">{{privateNotes[item.id]}}</text>
+              </view>
+              <view class="tech-carousel-actions">
+                <button class="tech-carousel-book booking-action" catchtap="quickBookTechnician" data-id="{{item.id}}" data-can-book="{{item.canBook}}" disabled="{{!item.canBook}}" aria-label="向{{item.name}}发起预约">发起预约</button>
               </view>
             </view>
           </view>
@@ -81,67 +91,62 @@
         </view>
       </view>
 
-      <!-- 我的服务 -->
+      <!-- ===== 我的服务 ===== -->
       <view class="section-card">
         <view class="section-head">
-          <view class="section-head-copy">
-            <text class="section-title">我的服务</text>
-            <text class="section-sub">管理预约、设计与服务沟通</text>
-          </view>
+          <text class="section-title">我的服务</text>
         </view>
         <view class="menu-list">
-          <view class="menu-item" bindtap="manageTechnicians">
-            <view class="menu-icon-wrap menu-icon-pink"><image class="m-icon" src="/static/icons/role-technician.svg" mode="aspectFit" /></view>
-            <text class="menu-label">我的美甲师</text>
-            <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
-          </view>
-          <view class="menu-item" bindtap="navigateToOrders">
-            <view class="menu-icon-wrap menu-icon-pink"><image class="m-icon" src="/static/icons/document.svg" mode="aspectFit" /></view>
+          <view class="menu-item" bindtap="navigateToOrders" role="button" aria-label="我的订单">
+            <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/document.svg" mode="aspectFit" /></view>
             <text class="menu-label">我的订单</text>
             <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
           </view>
-          <view class="menu-item" bindtap="navigateToArchive">
-            <view class="menu-icon-wrap menu-icon-pink"><image class="m-icon" src="/static/icons/image.svg" mode="aspectFit" /></view>
-            <text class="menu-label">我的美甲记录</text>
+          <view class="menu-item" bindtap="navigateToArchive" role="button" aria-label="美甲记录">
+            <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/image.svg" mode="aspectFit" /></view>
+            <text class="menu-label">美甲记录</text>
             <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
           </view>
-          <view class="menu-item" bindtap="navigateToDesigns">
-            <view class="menu-icon-wrap menu-icon-pink"><image class="m-icon" src="/static/icons/edit.svg" mode="aspectFit" /></view>
-            <text class="menu-label">设计记录</text>
-            <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
-          </view>
-          <view class="menu-item" bindtap="navigateToFavorites">
-            <view class="menu-icon-wrap menu-icon-pink"><image class="m-icon" src="/static/icons/bookmark.svg" mode="aspectFit" /></view>
+          <view class="menu-item" bindtap="navigateToFavorites" role="button" aria-label="我的收藏">
+            <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/bookmark.svg" mode="aspectFit" /></view>
             <text class="menu-label">我的收藏</text>
             <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
           </view>
-          <view class="menu-item" bindtap="navigateToLikes">
-            <view class="menu-icon-wrap menu-icon-pink"><image class="m-icon" src="/static/icons/social-heart.svg" mode="aspectFit" /></view>
+          <view class="menu-item" bindtap="navigateToDesigns" role="button" aria-label="定制记录">
+            <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/edit.svg" mode="aspectFit" /></view>
+            <text class="menu-label">定制记录</text>
+            <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
+          </view>
+          <view class="menu-item" bindtap="navigateToAddresses" role="button" aria-label="上门地址管理">
+            <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/pin.svg" mode="aspectFit" /></view>
+            <text class="menu-label">上门地址管理</text>
+            <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
+          </view>
+          <view class="menu-item" bindtap="manageTechnicians" role="button" aria-label="我的美甲师">
+            <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/role-technician.svg" mode="aspectFit" /></view>
+            <text class="menu-label">我的美甲师</text>
+            <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
+          </view>
+          <view class="menu-item" bindtap="navigateToLikes" role="button" aria-label="我的点赞">
+            <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/social-heart.svg" mode="aspectFit" /></view>
             <text class="menu-label">我的点赞</text>
             <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
           </view>
-          <view class="menu-item" bindtap="navigateToFeedback">
-            <view class="menu-icon-wrap menu-icon-pink"><image class="m-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" /></view>
+          <view class="menu-item" bindtap="navigateToFeedback" role="button" aria-label="问题反馈">
+            <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" /></view>
             <text class="menu-label">问题反馈</text>
+            <text wx:if="{{feedbackUnreadCount > 0}}" style="margin-right:12rpx;min-width:34rpx;height:34rpx;line-height:34rpx;padding:0 10rpx;border-radius:999rpx;background:#B42332;color:#FFFFFF;font-size:20rpx;font-weight:600;text-align:center;">{{feedbackUnreadCount > 99 ? '99+' : feedbackUnreadCount}}</text>
             <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
           </view>
         </view>
       </view>
 
-      <!-- 账户信息 -->
+      <!-- ===== 账户信息 ===== -->
       <view class="section-card">
         <view class="section-head">
-          <view class="section-head-copy">
-            <text class="section-title">账户信息</text>
-            <text class="section-sub">管理上门地址、登录身份与账户安全</text>
-          </view>
+          <text class="section-title">账户信息</text>
         </view>
         <view class="menu-list">
-          <view class="menu-item" bindtap="navigateToAddresses" role="button" aria-label="管理上门地址">
-            <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/pin.svg" mode="aspectFit" /></view>
-            <text class="menu-label">上门地址管理</text>
-            <image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
-          </view>
           <view class="menu-item" bindtap="navigateToPassword">
             <view class="menu-icon-wrap menu-icon-purple"><image class="m-icon" src="/static/icons/lock.svg" mode="aspectFit" /></view>
             <text class="menu-label">修改密码</text>

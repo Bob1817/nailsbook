@@ -122,6 +122,11 @@ const day = () => picker.data.calendarDays.find(d => d.dateStr === '2099-01-05')
       navigateTo: value => { navigation = value.url; }
     }
   });
+  global.wx = {
+    getStorageSync: key => key === 'role' ? 'client' : key === 'client_token' ? 'test-token' : undefined,
+    showToast: value => toasts.push(value.title),
+    navigateTo: value => { navigation = value.url; }
+  };
   const page = { ...pageDefinition, data: { ...pageDefinition.data, selectedTech: { id: 7, name: '测试' }, selectedTechId: 7 },
     setData(value) { Object.assign(this.data, value); } };
   page.onBookingAvailability({ detail: { ready: true, paused: true } });
@@ -130,7 +135,7 @@ const day = () => picker.data.calendarDays.find(d => d.dateStr === '2099-01-05')
   assert.equal(toasts.length, 2, '暂停接单阻止核对和实际提交');
   assert.equal(page.data.submitting, false);
   page.contactSelectedTech();
-  assert(navigation.includes('techId=7'));
+  assert(navigation.includes('id=7') || navigation.includes('techId=7'));
   page.onBookingAvailability({ detail: { ready: false, paused: false } });
   assert.equal(page.checkBookingAvailability(), false);
   page.onBookingAvailability({ detail: { ready: true, paused: false } });

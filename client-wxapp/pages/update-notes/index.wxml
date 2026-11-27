@@ -1,0 +1,19 @@
+<nav-bar title="版本与更新" showBack/>
+<view class="updates-page">
+  <view class="updates-status"><text class="updates-title">OnlyNail</text><text class="updates-meta">当前版本 {{version || '开发版 / 体验版'}}</text><text class="updates-copy">{{ready ? '新版已下载完成，重启后即可使用。' : '微信会自动下载可用的新版本，准备完成后会提醒你。'}}</text><action-button wx:if="{{ready}}" compact label="重启使用新版" bindtap="update"/><text wx:if="{{!supported}}" class="updates-meta">当前微信不支持应用内更新，请升级微信后重新进入。</text></view>
+  <view wx:if="{{supported}}" class="updates-card">
+    <text class="updates-title">预约更新提醒</text>
+    <text class="updates-copy">到点后在前台安全页面提醒，由你确认重启。后台不执行安装或重启；未下载完成时会说明情况。微信仍可能在再次打开时自动使用新版，预约时间仅控制提醒。</text>
+    <text class="updates-meta">按当前设备时间预约</text>
+    <text wx:if="{{reminderAt}}" class="updates-meta">已预约：{{reminderText}}</text>
+    <view class="updates-schedule-fields"><picker bindtap="beginScheduleEdit" mode="date" start="{{today}}" value="{{scheduleDate}}" bindchange="changeDate"><view class="updates-picker">{{scheduleDate}} ›</view></picker><picker bindtap="beginScheduleEdit" mode="time" value="{{scheduleTime}}" bindchange="changeTime"><view class="updates-picker">{{scheduleTime}} ›</view></picker></view>
+    <view class="updates-schedule-actions"><action-button compact label="{{reminderAt ? '修改预约提醒' : '预约提醒'}}" bindtap="schedule"/>
+    <action-button wx:if="{{editingUpdateSchedule}}" compact variant="secondary" label="取消时间修改" bindtap="discardScheduleEdit"/>
+    <action-button wx:if="{{reminderAt}}" compact variant="secondary" label="取消预约提醒" bindtap="cancelSchedule"/></view>
+  </view>
+  <text class="updates-heading">更新记录</text>
+  <text wx:if="{{loading}}" class="updates-meta">正在加载…</text>
+  <view wx:elif="{{failed}}"><text class="updates-copy">更新记录暂时无法加载</text><action-button compact variant="secondary" label="重新加载" bindtap="load"/></view>
+  <text wx:elif="{{!notices.length}}" class="updates-meta">暂无适用于当前版本的更新记录</text>
+  <view wx:for="{{notices}}" wx:key="id" class="updates-card"><view class="updates-row"><text class="updates-title">{{item.title}}</text><text class="updates-meta">{{item.version}}</text></view><text class="updates-meta">{{item.date}}</text><text class="updates-content">{{item.content}}</text></view>
+</view>

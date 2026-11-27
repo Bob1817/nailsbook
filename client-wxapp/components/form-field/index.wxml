@@ -3,6 +3,10 @@
   <view class="form-field-control {{outlined ? 'is-outlined' : ''}} {{focused ? 'is-focused' : ''}} {{error ? 'has-error' : ''}} {{disabled ? 'is-disabled' : ''}}">
     <image wx:if="{{icon}}" class="form-field-icon" src="{{icon}}" mode="aspectFit" aria-hidden="true" />
     <view wx:if="{{customControl}}" class="form-field-custom"><slot name="control"></slot></view>
+    <textarea wx:elif="{{multiline}}" class="form-field-textarea"
+      value="{{value}}" maxlength="{{maxlength}}" placeholder="{{placeholder}}"
+      placeholder-class="form-field-placeholder" disabled="{{disabled}}"
+      cursor-spacing="{{cursorSpacing}}" bindinput="onInput" bindfocus="onFocus" bindblur="onBlur" />
     <input wx:else
       class="form-field-input"
       value="{{value}}"

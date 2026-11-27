@@ -1,17 +1,18 @@
-<nav-bar title="{{isInvalid ? '报价已失效' : (booked ? '预约成功' : '报价单预览')}}" showBack>
+<nav-bar title="{{isInvalid ? '报价状态' : (booked ? '预约成功' : '报价单预览')}}" showBack>
   <button wx:if="{{owner && !booked && !isInvalid}}" slot="right" class="nav-share" bindtap="openShareConfirm" aria-label="确认并分享报价单"><image src="/static/icons/share.svg" mode="aspectFit"/></button>
 </nav-bar>
+
 <view class="page">
   <view wx:if="{{loading}}" class="state">正在打开专属报价…</view>
   <view wx:elif="{{error}}" class="state error"><text>{{error}}</text><button bindtap="load">重新加载</button><text class="state-exit" hover-class="link-pressed" bindtap="goHome">进入小程序首页 ›</text></view>
+
   <block wx:else>
     <view wx:if="{{isInvalid}}" class="quote-invalid-card">
-      <view class="invalid-icon-wrap">
-        <image class="invalid-icon" src="/static/icons/info.svg" mode="aspectFit"/>
-      </view>
-      <text class="invalid-title">该报价已失效</text>
+      <view class="invalid-icon-wrap"><image class="invalid-icon" src="/static/icons/info.svg" mode="aspectFit"/></view>
+      <text class="invalid-title">{{needsOwnerLogin ? '登录查看本人预约' : '当前报价不可操作'}}</text>
       <text class="invalid-desc">{{invalidReason || '该报价已失效，请点击前往美甲师主页'}}</text>
       <view class="invalid-actions">
+        <button wx:if="{{needsOwnerLogin}}" class="primary quote-to-artist-btn" bindtap="loginForQuote">登录查看预约</button>
         <button class="primary quote-to-artist-btn" bindtap="viewArtist">前往美甲师主页</button>
         <button class="secondary quote-to-home-btn" bindtap="goHome">返回首页</button>
       </view>
@@ -20,10 +21,7 @@
     <view wx:elif="{{booked}}" class="invitation-card">
       <view class="invitation-visual {{invitation.heroImage ? 'has-image' : 'no-image'}}">
         <image wx:if="{{invitation.heroImage}}" class="invitation-hero" src="{{invitation.heroImage}}" mode="aspectFill"/>
-        <view wx:else class="invitation-brand-art">
-          <view class="brand-orbit orbit-one"></view><view class="brand-orbit orbit-two"></view>
-          <text class="art-caption">ONLYNAIL · PRIVATE APPOINTMENT</text>
-        </view>
+        <view wx:else class="invitation-brand-art"><text class="art-caption">ONLYNAIL · PRIVATE APPOINTMENT</text></view>
         <view wx:if="{{invitation.heroImage}}" class="invitation-scrim"></view>
         <view class="invitation-logo"><image src="/static/onlynail-logo.jpg" mode="aspectFit"/></view>
         <view class="invitation-message">
@@ -34,14 +32,15 @@
       </view>
 
       <view class="invitation-sheet">
-        <view class="invitation-heading"><view><text class="eyebrow">APPOINTMENT INVITATION</text><text class="invitation-title">专属预约邀请卡</text></view><text class="invitation-number">NO. {{quote.order.orderNo}}</text></view>
+        <view class="invitation-heading">
+          <view><text class="eyebrow">APPOINTMENT INVITATION</text><text class="invitation-title">专属预约邀请卡</text></view>
+          <text class="invitation-number">NO. {{quote.order.orderNo}}</text>
+        </view>
         <text class="invitation-greeting">致 {{client && client.displayName ? client.displayName : '亲爱的客人'}}，期待与你相见。</text>
-
         <view class="invitation-time">
           <view class="invitation-date"><text>{{invitation.date}}</text><text>{{invitation.weekday}}</text></view>
           <view class="invitation-time-main"><text>{{invitation.time}}</text><text>{{quote.serviceType === '上门美甲' ? '已确认上门时间' : '已确认到店时间'}}</text></view>
         </view>
-
         <view class="invitation-facts">
           <view class="fact-artist" bindtap="viewArtist" hover-class="fact-pressed" role="button" aria-label="查看美甲师主页"><text>美甲师</text><text>{{quote.technicianName}}</text></view>
           <view><text>预计时长</text><text>{{quote.totalDurationMinutes}} 分钟</text></view>
@@ -65,73 +64,112 @@
         <text class="detail-label">服务形式</text><text class="detail-primary">上门美甲</text><text class="detail-secondary">美甲师按约定时间提供上门服务</text>
       </view>
       <view wx:if="{{quote.bookingRules}}" class="detail-section rule"><text class="detail-label">温馨提示</text><text class="detail-secondary">{{quote.bookingRules}}</text></view>
+      <view class="booked-home-exit"><text class="state-exit" hover-class="link-pressed" bindtap="goHome">进入小程序首页 ›</text></view>
     </view>
 
-    <block wx:else>
+    <block wx:if="{{!booked && !isInvalid}}">
       <view class="quote-hero-card">
         <view class="preview-hero {{coverImage ? 'has-cover' : 'no-cover'}}">
           <image wx:if="{{coverImage}}" class="preview-cover" src="{{coverImage}}" mode="aspectFill"/>
-          <view wx:else class="preview-brand-art">
-            <view class="preview-orbit orbit-one"></view>
-            <view class="preview-orbit orbit-two"></view>
-            <text class="preview-art-caption">ONLYNAIL · EXCLUSIVE DESIGN</text>
-          </view>
+          <view wx:else class="preview-brand-art"><text class="preview-art-caption">ONLYNAIL · EXCLUSIVE DESIGN</text></view>
           <view wx:if="{{coverImage}}" class="preview-cover-scrim"></view>
+          <text class="preview-status">1 对 1 专属报价</text>
           <view class="preview-brand"><image src="/static/onlynail-logo.jpg" mode="aspectFit"/><text>专属美甲方案</text></view>
         </view>
       </view>
-      <view class="quote-tile" bindtap="viewArtist" role="button" aria-label="查看美甲师主页">
+
+      <view class="quote-tile" bindtap="viewArtist" hover-class="tile-pressed" role="button" aria-label="查看美甲师主页">
         <image wx:if="{{quote.technicianAvatarUrl}}" class="tile-avatar" src="{{quote.technicianAvatarUrl}}" mode="aspectFill"/>
         <view wx:else class="tile-avatar tile-fallback">{{quote.avatarInitial}}</view>
-        <view class="tile-copy"><text class="tile-title">{{quote.technicianName}}</text><text class="tile-sub tile-link">点击查看美甲师主页</text></view><text class="preview-chevron">›</text>
+        <view class="tile-copy"><text class="tile-title">{{quote.technicianName}}</text><text class="tile-sub tile-link">查看美甲师主页与原创作品</text></view>
+        <text class="preview-chevron">›</text>
       </view>
-      <view wx:if="{{quote.serviceType !== '上门美甲'}}" class="quote-tile" bindtap="viewShop" role="button" aria-label="查看店铺信息">
+
+      <view wx:if="{{quote.serviceType !== '上门美甲'}}" class="quote-tile" bindtap="viewShop" hover-class="tile-pressed" role="button" aria-label="查看店铺信息">
         <image class="tile-icon" src="/static/icons/pin.svg" mode="aspectFit"/>
-        <view class="tile-copy"><text class="tile-title">{{quote.shopName || '美甲工作室'}}</text><text class="tile-sub">{{quote.shopAddress || '点击查看店铺信息'}}</text></view><text class="preview-chevron">›</text>
+        <view class="tile-copy"><text class="tile-title">{{quote.shopName || '美甲工作室'}}</text><text class="tile-sub">{{quote.shopAddress || '点击查看店铺信息'}}</text></view>
+        <text class="preview-chevron">›</text>
       </view>
-      <view wx:else class="quote-tile quote-tile-plain">
+      <view wx:else class="quote-tile quote-tile-plain service-mode-tile">
         <image class="tile-icon" src="/static/icons/tab-home.svg" mode="aspectFit"/>
         <view class="tile-copy"><text class="tile-title">上门美甲服务</text><text class="tile-sub">美甲师将按约定时间提供上门服务</text></view>
       </view>
-      <view class="quote-tile quote-tile-plain">
+
+      <view class="quote-tile quote-tile-plain quote-document">
         <view class="preview-price">
-          <text class="price-caption">根据你的需求，为你准备了</text>
-          <view wx:if="{{quote.discountFen > 0}}" class="price-origin-row"><text class="price-original">¥{{quote.linesTotalText}}</text><text class="price-save">已优惠 ¥{{quote.discountText}}</text></view>
-          <text class="price-final">¥{{quote.priceText}}</text>
+          <text class="price-caption">本次专属报价</text>
+          <view wx:if="{{quote.discountFen > 0}}" class="price-origin-row"><text class="price-original">项目合计 ¥{{quote.linesTotalText}}</text><text class="price-save">已优惠 ¥{{quote.discountText}}</text></view>
+          <text class="price-final"><text class="price-currency">¥</text>{{quote.priceText}}</text>
         </view>
-        <view class="preview-lines"><view wx:for="{{quote.lines}}" wx:key="id" class="preview-line"><text>{{item.nameSnapshot}} × {{item.quantity}}</text><text>¥{{item.priceText}}</text></view></view>
-        <view wx:if="{{quote.requirement}}" class="preview-note"><text>备注</text><text>{{quote.requirement}}</text></view>
+        <view class="preview-section-heading"><text>服务明细</text><text>{{quote.durationText}}</text></view>
+        <view class="preview-lines">
+          <view wx:for="{{quote.lines}}" wx:key="id" class="preview-line"><text>{{item.nameSnapshot}} × {{item.quantity}}</text><text>¥{{item.priceText}}</text></view>
+        </view>
+        <view wx:if="{{quote.requirement}}" class="preview-note"><text>服务备注</text><text>{{quote.requirement}}</text></view>
         <view class="duration-row"><view><image src="/static/icons/clock.svg" mode="aspectFit"/><text>预计服务时长</text></view><text>{{quote.durationText}}</text></view>
         <text class="preview-validity">报价有效期以双方沟通为准 · 仅作为意向参考</text>
       </view>
     </block>
-    <view wx:if="{{owner && !booked && !isInvalid}}" class="owner-preview-guide"><view><text>这是客户将看到的最终报价</text><text>请确认服务项目、价格、时长和门店信息；需要调整时使用下方“修改报价”。</text></view></view>
-    <view wx:if="{{!booked && !accepted && !isInvalid}}" class="preview-explain">同意后授权登录，系统将为你自动绑定美甲师并带入本报价内容，只需选择预约日期即可提交。</view>
-    <view wx:if="{{quote && !isInvalid}}" class="preview-actions">
-      <block wx:if="{{owner && !booked}}"><button class="secondary" bindtap="returnToEdit">修改报价</button><button class="secondary" bindtap="downloadQuote" loading="{{downloading}}" disabled="{{downloading}}">下载报价单</button><button class="primary" bindtap="openShareConfirm">确认并分享</button></block>
+
+    <booking-reminder-settings wx:if="{{booked && !owner && !isInvalid}}"/>
+
+    <block wx:if="{{!owner && !booked && !isInvalid && !isOtherTechnician && quote && (quote.status === 'issued' || quote.status === 'viewed' || accepted)}}">
+      <view wx:if="{{quote.serviceType === '上门美甲' && isClientLoggedIn}}" id="quote-address-card" class="quote-tile quote-tile-plain quote-schedule-card">
+        <view class="schedule-head">
+          <view><text class="schedule-title">上门服务地址</text><text class="schedule-sub">用于确认服务范围与上门费用</text></view>
+          <text class="schedule-link" bindtap="chooseAddress" hover-class="link-pressed">{{selectedAddress ? '更换地址' : '选择地址'}}</text>
+        </view>
+        <address-card wx:if="{{selectedAddress}}" address="{{selectedAddress}}" edit-action bindselect="chooseAddress" bindedit="editSelectedAddress"/>
+        <view wx:else class="quote-address-empty" bindtap="chooseAddress" hover-class="control-pressed">
+          <image class="quote-address-icon" src="/static/icons/pin.svg" mode="aspectFit" />
+          <text class="quote-address-empty-text">点击添加或选择上门服务地址</text>
+          <image class="quote-address-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
+        </view>
+        <view wx:if="{{homeQuoteLoading || homeQuote || homeQuoteError}}" class="home-city-hint-bar"><text class="home-city-hint-text">{{homeQuoteLoading ? '正在计算上门费…' : (homeQuote ? '直线 ' + homeQuote.distanceKm + 'km，上门费 ¥' + homeQuote.feeText + '，含上门费合计 ¥' + homeQuote.totalText : homeQuoteError)}}</text></view>
+        <button wx:if="{{homeQuoteError}}" class="quote-retry-fee" bindtap="refreshHomeQuote">重新计算上门费</button>
+        <view wx:if="{{homeCityHint && homeCityHint.hintText && !homeQuote}}" class="home-city-hint-bar {{homeCityHint.isCrossCity ? 'is-cross' : (homeCityHint.isSameCity ? 'is-same' : '')}}"><image class="home-city-hint-icon" src="/static/icons/pin.svg" mode="aspectFit" /><text class="home-city-hint-text">{{homeCityHint.hintText}}</text></view>
+      </view>
+
+      <view id="quote-time-card" class="quote-tile quote-tile-plain quote-schedule-card {{timeAttention ? 'is-attention' : ''}}">
+        <view class="schedule-head">
+          <view><text class="schedule-title">选择预约时间</text><text class="schedule-sub">{{quote.serviceType === '上门美甲' ? '选好时间后，继续确认地址并完成预约' : '选择最近可约时间，确认后直接提交'}}</text></view>
+          <text wx:if="{{startTime}}" class="schedule-picked">{{serviceDate}} {{startTime}}</text>
+        </view>
+        <booking-time-picker id="quote-time-picker" horizontal tech-id="{{quote.technicianId}}" service-date="{{serviceDate}}" start-time="{{startTime}}" service-type="{{quote.serviceType === '上门美甲' ? 'home' : 'shop'}}" shop-name="{{quote.serviceType === '上门美甲' ? '' : quote.shopName}}" duration-minutes="{{quote.totalDurationMinutes}}" bindchange="onBookingTimeChange"/>
+      </view>
+    </block>
+
+    <view wx:if="{{owner && !booked && !isInvalid}}" class="owner-preview-guide"><view><text>客户视角预览</text><text>这是客户将看到的最终报价。确认项目、价格与时长后，即可一对一分享。</text></view></view>
+    <view wx:if="{{!booked && !accepted && !isInvalid && !isOtherTechnician && !owner}}" class="preview-explain">选择满意时间后点击「同意并预约」。未登录或未绑定时，将自动完成账号验证与美甲师绑定。</view>
+    <view wx:if="{{isOtherTechnician}}" class="preview-explain">当前为美甲师账号，可以浏览报价，不能认领他人的客户报价。</view>
+
+    <view wx:if="{{quote && !isInvalid && !isOtherTechnician}}" class="preview-actions">
+      <block wx:if="{{owner && !booked}}"><button class="secondary" bindtap="returnToEdit">修改报价</button><button class="secondary" bindtap="downloadQuote" loading="{{downloading}}" disabled="{{downloading}}">下载报价单</button><button class="secondary" bindtap="openCleanPoster">导出海报</button><button class="primary" bindtap="openShareConfirm">确认并分享</button></block>
       <block wx:elif="{{!booked && (quote.status === 'issued' || quote.status === 'viewed')}}">
         <button class="secondary" bindtap="thinkLater" disabled="{{feedbackSent}}">{{feedbackSent ? '已记录想法' : '我再想想'}}</button>
         <button class="primary" bindtap="accept" loading="{{submitting}}" disabled="{{submitting}}">同意并预约</button>
         <view wx:if="{{feedbackSent}}" class="home-exit"><text class="state-exit" hover-class="link-pressed" bindtap="goHome">进入小程序首页 ›</text></view>
       </block>
-      <block wx:elif="{{!booked && accepted}}"><button class="primary" bindtap="goBooking">选择预约时间，完成预约</button></block>
+      <block wx:elif="{{!booked && accepted}}"><button wx:if="{{quote.canSchedule}}" class="secondary" bindtap="abandonQuote" disabled="{{submitting}}">放弃本次报价</button><button class="primary" bindtap="goBooking" loading="{{submitting}}" disabled="{{submitting}}">确认预约</button></block>
       <block wx:elif="{{booked}}"><button class="secondary" bindtap="downloadInvitation" loading="{{downloading}}" disabled="{{downloading}}">下载邀请卡</button><button class="primary" open-type="share">转发邀请卡</button></block>
-      <block wx:else>
-        <text class="status-note">该报价当前状态为 {{quote.status}}，如需调整请联系美甲师。</text>
-        <view class="home-exit"><text class="state-exit" hover-class="link-pressed" bindtap="goHome">进入小程序首页 ›</text></view>
-      </block>
+      <block wx:else><text class="status-note">该报价当前状态为 {{quote.status}}，如需调整请联系美甲师。</text><view class="home-exit"><text class="state-exit" hover-class="link-pressed" bindtap="goHome">进入小程序首页 ›</text></view></block>
     </view>
   </block>
 </view>
+
+<work-share-poster wx:if="{{owner && quote && !booked && !isInvalid}}" id="quote-clean-poster" shareType="quote" cleanExport quote="{{quote}}" coverUrl="{{coverImage}}" />
 
 <block wx:if="{{showShareConfirm}}">
   <view class="share-mask" bindtap="closeShareConfirm" catchtouchmove="noop"></view>
   <view class="share-sheet" role="dialog" aria-label="确认分享报价单">
     <view class="share-sheet-head"><text>确认分享这份报价？</text><view class="share-sheet-close" bindtap="closeShareConfirm" role="button" aria-label="关闭"><image class="share-sheet-close-icon" src="/static/icons/close.svg" mode="aspectFit" /></view></view>
-    <text class="share-sheet-copy">分享后客户将看到当前预览内容，并可直接确认和预约。</text>
-    <view class="share-check-list"><view class="share-check-item"><image class="share-check-icon" src="/static/icons/check.svg" mode="aspectFit" /><text>服务项目、价格和时长已确认</text></view><view class="share-check-item"><image class="share-check-icon" src="/static/icons/check.svg" mode="aspectFit" /><text>门店和美甲师信息已确认</text></view></view>
-    <button class="share-sheet-edit" bindtap="returnToEdit">返回修改</button>
-    <button class="share-sheet-primary" open-type="share" bindtap="markShareStarted">确认并选择微信好友</button>
+    <text class="share-sheet-copy">分享后，客户将看到当前预览内容，并可直接确认和预约。</text>
+    <view class="share-check-list">
+      <view class="share-check-item"><image class="share-check-icon" src="/static/icons/check.svg" mode="aspectFit" /><text>服务项目、价格和时长已确认</text></view>
+      <view class="share-check-item"><image class="share-check-icon" src="/static/icons/check.svg" mode="aspectFit" /><text>门店和美甲师信息已确认</text></view>
+      <view class="share-check-item"><image class="share-check-icon" src="/static/icons/check.svg" mode="aspectFit" /><text>仅 1 对 1 发送微信好友，保护报价隐私</text></view>
+    </view>
+    <view class="share-sheet-actions"><button class="share-sheet-edit" bindtap="returnToEdit">返回修改</button><button class="share-sheet-primary" open-type="share" bindtap="markShareStarted">选择微信好友</button></view>
   </view>
 </block>
 
@@ -140,9 +178,15 @@
   <view class="share-sheet" role="dialog" aria-label="确认分享结果">
     <view class="share-sheet-head"><text>是否已完成分享？</text><view class="share-sheet-close" bindtap="closeShareCompletion" role="button" aria-label="关闭"><image class="share-sheet-close-icon" src="/static/icons/close.svg" mode="aspectFit" /></view></view>
     <text class="share-sheet-copy">部分微信版本不会返回分享结果。确认已发送后，将返回报价列表。</text>
-    <button class="share-sheet-edit" bindtap="closeShareCompletion">继续查看报价</button>
-    <button class="share-sheet-primary" bindtap="completeQuoteShare">已完成分享，返回列表</button>
+    <view class="share-sheet-actions"><button class="share-sheet-edit" bindtap="closeShareCompletion">继续查看报价</button><button class="share-sheet-primary" bindtap="completeQuoteShare">已完成分享，返回列表</button></view>
   </view>
 </block>
 
-<block wx:if="{{showReasons}}"><view class="reason-mask" bindtap="closeReasons" catchtouchmove="noop"></view><view class="reason-sheet"><view class="reason-head"><view><text>这次先不预约</text><text>选择一个原因，方便美甲师了解你的考虑</text></view><view class="reason-head-close" bindtap="closeReasons" role="button" aria-label="关闭"><image class="reason-head-close-icon" src="/static/icons/close.svg" mode="aspectFit" /></view></view><view class="reason-list"><button wx:for="{{reasons}}" wx:key="*this" data-reason="{{item}}" bindtap="selectReason" loading="{{submitting}}">{{item}}<text class="reason-chevron">›</text></button></view><view wx:if="{{customReason}}" class="reason-custom"><textarea class="reason-input" placeholder="写下你的考虑（最多 120 字）" maxlength="120" value="{{reasonText}}" bindinput="onReasonInput" auto-height/><button class="reason-submit" bindtap="submitCustomReason" loading="{{submitting}}" disabled="{{submitting || !reasonText}}">提交原因</button></view></view></block>
+<block wx:if="{{showReasons}}">
+  <view class="reason-mask" bindtap="closeReasons" catchtouchmove="noop"></view>
+  <view class="reason-sheet">
+    <view class="reason-head"><view><text>这次先不预约</text><text>选择一个原因，方便美甲师了解你的考虑</text></view><view class="reason-head-close" bindtap="closeReasons" role="button" aria-label="关闭"><image class="reason-head-close-icon" src="/static/icons/close.svg" mode="aspectFit" /></view></view>
+    <view class="reason-list"><button wx:for="{{reasons}}" wx:key="*this" data-reason="{{item}}" bindtap="selectReason" loading="{{submitting}}">{{item}}<text class="reason-chevron">›</text></button></view>
+    <view wx:if="{{customReason}}" class="reason-custom"><textarea class="reason-input" placeholder="写下你的考虑（最多 120 字）" maxlength="120" value="{{reasonText}}" bindinput="onReasonInput" auto-height/><button class="reason-submit" bindtap="submitCustomReason" loading="{{submitting}}" disabled="{{submitting || !reasonText}}">提交原因</button></view>
+  </view>
+</block>

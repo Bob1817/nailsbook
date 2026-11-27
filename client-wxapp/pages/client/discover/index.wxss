@@ -210,3 +210,10 @@ page {
   display: flex; justify-content: center; padding: var(--space-lg) 0;
 }
 .bottom-end-text { font-size: var(--font-sm); color: var(--text-muted); }
+
+@media (min-width: 520px) {
+  .waterfall-wrap { padding: 12px 14px 0; }
+  .waterfall, .col, .skel-mode { gap: 10px; }
+}
+
+@import '../../../styles/wide-page-tokens.wxss';

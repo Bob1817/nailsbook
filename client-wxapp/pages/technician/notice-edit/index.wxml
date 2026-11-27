@@ -1,0 +1,91 @@
+<nav-bar title="{{isEdit ? (isPublished ? '通知详情' : '编辑通知') : '撰写通知'}}" showBack/>
+<view class="page-container">
+  <!-- 顶部覆盖提示 -->
+  <view class="tip-banner">
+    <image class="tip-icon" src="/static/icons/notification-system.svg" mode="aspectFit"/>
+    <text class="tip-text">发布后将直接通知您绑定的全部 {{coverageCount}} 位客户</text>
+  </view>
+
+  <scroll-view scroll-y class="form-scroll" enhanced show-scrollbar="{{false}}">
+    <view class="form-card">
+      <!-- 通知标题 -->
+      <view class="form-group">
+        <view class="group-label-row">
+          <text class="group-label">通知标题</text>
+          <text class="char-count">{{title.length}}/30</text>
+        </view>
+        <input
+          class="title-input {{isPublished ? 'is-disabled' : ''}}"
+          placeholder="例如：元旦假期店铺营业时间调整"
+          placeholder-class="form-placeholder"
+          maxlength="30"
+          value="{{title}}"
+          bindinput="onTitleInput"
+          disabled="{{isPublished}}"
+        />
+      </view>
+
+      <!-- 通知正文 -->
+      <view class="form-group">
+        <view class="group-label-row">
+          <text class="group-label">通知正文</text>
+          <text class="char-count">{{content.length}}/1000</text>
+        </view>
+        <textarea
+          class="content-textarea {{isPublished ? 'is-disabled' : ''}}"
+          placeholder="请写下要通知客户的具体事项、调休日期或温馨提醒..."
+          placeholder-class="form-placeholder"
+          maxlength="1000"
+          value="{{content}}"
+          bindinput="onContentInput"
+          disabled="{{isPublished}}"
+          auto-height
+        />
+      </view>
+    </view>
+
+    <!-- 定时发布设置卡片 -->
+    <view wx:if="{{!isPublished}}" class="form-card schedule-card">
+      <view class="switch-row">
+        <view class="switch-info">
+          <text class="switch-title">定时发送</text>
+          <text class="switch-desc">设置指定时间自动下发通知</text>
+        </view>
+        <switch checked="{{isScheduled}}" bindchange="onToggleScheduled" color="#111111"/>
+      </view>
+
+      <view wx:if="{{isScheduled}}" class="picker-group">
+        <view class="picker-row">
+          <text class="picker-label">发送日期</text>
+          <picker mode="date" value="{{scheduledDate}}" start="{{startDateMin}}" bindchange="onDateChange">
+            <view class="picker-val">
+              <text>{{scheduledDate}}</text>
+              <text class="picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+        <view class="picker-row">
+          <text class="picker-label">发送时刻</text>
+          <picker mode="time" value="{{scheduledTime}}" bindchange="onTimeChange">
+            <view class="picker-val">
+              <text>{{scheduledTime}}</text>
+              <text class="picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+      </view>
+    </view>
+
+    <view class="bottom-safe-space"></view>
+  </scroll-view>
+
+  <!-- 底部操作按钮 -->
+  <view wx:if="{{!isPublished}}" class="action-footer">
+    <button class="draft-btn booking-action" bindtap="saveAsDraft" disabled="{{submitting}}">
+      <text class="draft-btn-text">存为草稿</text>
+    </button>
+    <button class="publish-btn booking-action" bindtap="publishNow" disabled="{{submitting}}">
+      <text class="publish-btn-text">{{isScheduled ? '确认定时发送' : '立即发布通知'}}</text>
+    </button>
+  </view>
+</view>

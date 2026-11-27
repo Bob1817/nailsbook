@@ -1,6 +1,7 @@
 const bookingRealtime = require('../../../utils/booking-realtime');
 const uiColors = require('../../../utils/colors');
 const api = require('../../../services/api');
+const { openClientWechatContact } = require('../../../utils/contact-helper');
 const {
   claimFirstSubscriptionPrompt,
   getBookingReminderResultState,
@@ -27,6 +28,65 @@ const {
 } = require('../../../utils/order');
 const { buildThumbnail } = require('../../../utils/cdn-image');
 
+const ONBOARDING_FEATURE_TASKS = [
+  {
+    key: 'work',
+    title: '上传第一个作品',
+    desc: '发布精选手艺款式，打造个人展示橱窗',
+    tag: '作品',
+    actionText: '去上传',
+    url: '/pages/technician/work-edit/index'
+  },
+  {
+    key: 'service',
+    title: '创建第一个服务',
+    desc: '设置常规项目与定价，供客户直接选购',
+    tag: '服务',
+    actionText: '去创建',
+    url: '/pages/technician/services/index'
+  },
+  {
+    key: 'shop',
+    title: '创建第一个店铺',
+    desc: '完善工作室或门店地址，方便客户导航',
+    tag: '店铺',
+    actionText: '去创建',
+    url: '/pages/technician/shop-management/index'
+  },
+  {
+    key: 'customer',
+    title: '邀请第一个客户',
+    desc: '建立客户档案，支持微信发送预约邀请',
+    tag: '客户',
+    actionText: '去邀请',
+    url: '/pages/technician/customers/index'
+  },
+  {
+    key: 'quote',
+    title: '生成第一个报价单',
+    desc: '输入款式诉求，一键生成方案费用明细',
+    tag: '报价',
+    actionText: '去报价',
+    url: '/pages/technician/quick-quote/index'
+  },
+  {
+    key: 'tag',
+    title: '创建第一个标签',
+    desc: '添加款式与客情标签，精细化分类管理',
+    tag: '标签',
+    actionText: '去创建',
+    url: '/pages/technician/tag-management/index'
+  },
+  {
+    key: 'profile',
+    title: '开启我的主页',
+    desc: '完善个人主页与风采资料，支持公开展现',
+    tag: '主页',
+    actionText: '去开启',
+    url: '/pages/technician/homepage-settings/index'
+  }
+];
+
 Page({
   onBookingChanged() { return this.loadDashboard({ silent: true }); },
   data: {
@@ -37,6 +97,9 @@ Page({
     todoItems: [],
     todoSummaryItems: [],
     confirmationTodos: [],
+    pendingFeatureTodos: [],
+    displayFeatureTodos: [],
+    showAllFeatureTodos: false,
     todoTotal: 0,
     pendingTotal: 0,
     todoSummaryText: '',
@@ -53,7 +116,8 @@ Page({
     showSubscriptionOnboarding: false,
     reminderRequesting: false,
     shareProfile: null,
-    shareIdentityReady: false
+    shareIdentityReady: false,
+    needsAcceptingSetup: false
   },
 
   // ---------- 生命周期 ----------
@@ -68,19 +132,57 @@ Page({
   onShow() {
     bookingRealtime.start();
     if (wx.getStorageSync('role') !== 'technician') return;
-    const tourist = isTouristTechnician();
     const shareProfile = wx.getStorageSync('technician_userInfo') || wx.getStorageSync('userInfo') || {};
+    const isDemoMode = Boolean(shareProfile.isDemo || shareProfile.phone === '19900000012');
+    if (!isDemoMode) wx.removeStorageSync('is_demo_mode');
+    const isInactive = !isDemoMode && shareProfile.status !== 'active';
     this.setData({
-      isTourist: tourist,
+      isTourist: false,
+      isDemoMode,
       shareProfile,
-      shareIdentityReady: !tourist && !!shareProfile.id && !!shareProfile.invitationCode
+      shareIdentityReady: !!shareProfile.id && !!shareProfile.invitationCode,
+      needsAcceptingSetup: isInactive
     });
-    if (!tourist && (!shareProfile.id || !shareProfile.invitationCode)) this.prepareShortcutShares();
+    if (!shareProfile.id || !shareProfile.invitationCode) this.prepareShortcutShares();
     this.loadDashboard();
   },
 
   onPullDownRefresh() {
     this.loadDashboard().finally(() => wx.stopPullDownRefresh());
+  },
+
+  goToAcceptingSetup() {
+    wx.navigateTo({ url: '/pages/technician/accepting-setup/index' });
+  },
+
+  goToAcceptingSetupStep(e) {
+    const step = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.step) ? e.currentTarget.dataset.step : 1;
+    wx.navigateTo({ url: `/pages/technician/accepting-setup/index?step=${step}` });
+  },
+
+  navigateToFeatureTodo(e) {
+    const url = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.url;
+    if (url) wx.navigateTo({ url });
+  },
+
+  toggleAllFeatureTodos() {
+    this.setData({ showAllFeatureTodos: !this.data.showAllFeatureTodos });
+  },
+
+  exitDemoMode() {
+    wx.removeStorageSync('is_demo_mode');
+    wx.removeStorageSync('technician_token');
+    wx.removeStorageSync('technician_userInfo');
+    wx.removeStorageSync('token');
+    wx.removeStorageSync('userInfo');
+    wx.removeStorageSync('role');
+    const app = getApp();
+    if (app && app.globalData) {
+      app.globalData.token = '';
+      app.globalData.role = '';
+      app.globalData.userInfo = null;
+    }
+    wx.reLaunch({ url: '/pages/login/index' });
   },
 
   goActivate() {
@@ -94,7 +196,20 @@ Page({
     if (!options.silent) this.setData({ loading: true });
 
     try {
-      const [tripsResult, ordersResult, convResult, worksResult, insights, incomeCalendar, reminderResult, actionTasksResult] = await Promise.all([
+      const [
+        tripsResult,
+        ordersResult,
+        convResult,
+        worksResult,
+        insights,
+        incomeCalendar,
+        reminderResult,
+        actionTasksResult,
+        servicesResult,
+        customersResult,
+        quotesResult,
+        tagsResult
+      ] = await Promise.all([
         api.technician.orders.trips().catch(error => { if (options.silent) throw error; return []; }),
         api.technician.orders.list().catch(error => { if (options.silent) throw error; return []; }),
         api.chat.technician.conversations().catch(() => []),
@@ -104,7 +219,19 @@ Page({
         isTouristTechnician()
           ? Promise.resolve(null)
           : api.technician.wechatSubscriptions.status().catch(() => null),
-        isTouristTechnician() ? Promise.resolve([]) : api.technician.actionTasks.today().catch(() => [])
+        isTouristTechnician() ? Promise.resolve([]) : api.technician.actionTasks.today().catch(() => []),
+        (api.technician.services && api.technician.services.list)
+          ? api.technician.services.list().catch(() => [])
+          : Promise.resolve([]),
+        (api.technician.customers && api.technician.customers.list)
+          ? api.technician.customers.list({ pageSize: 1 }).catch(() => [])
+          : Promise.resolve([]),
+        (api.technician.bookingQuotes && api.technician.bookingQuotes.list)
+          ? api.technician.bookingQuotes.list().catch(() => [])
+          : Promise.resolve([]),
+        (api.technician.tagTemplates && api.technician.tagTemplates.list)
+          ? api.technician.tagTemplates.list('customer').catch(() => [])
+          : Promise.resolve([])
       ]);
       const actionTasks = (Array.isArray(actionTasksResult) ? actionTasksResult : (actionTasksResult.data || []))
         .filter(item => ['complete_service_record', 'booking_preparation', 'allergy_risk'].includes(item.type))
@@ -124,46 +251,8 @@ Page({
           )
         : null;
 
-      const unread = convs.reduce((s, c) => s + (c.unreadCount || 0), 0);
-      const unreadConversations = convs
-        .filter((c) => (c.unreadCount || 0) > 0)
-        .sort((a, b) => {
-          const ta = new Date(a.lastMessage?.createdAt || a.updatedAt || 0).getTime();
-          const tb = new Date(b.lastMessage?.createdAt || b.updatedAt || 0).getTime();
-          return tb - ta;
-        })
-        .slice(0, 2)
-        .map((c) => {
-          const client = c.client || {};
-          const clientName = client.nickname || client.phone || '客户';
-          const last = c.lastMessage || {};
-          let preview = '点击查看消息';
-          if (last.messageType === 'image') {
-            preview = '[图片]';
-          } else if (last.content) {
-            preview = last.content;
-          }
-          let timeStr = '';
-          const timeVal = last.createdAt || c.updatedAt;
-          if (timeVal) {
-            const d = new Date(timeVal);
-            if (!isNaN(d.getTime())) {
-              const hours = String(d.getHours()).padStart(2, '0');
-              const mins = String(d.getMinutes()).padStart(2, '0');
-              timeStr = `${hours}:${mins}`;
-            }
-          }
-          return {
-            conversationId: c.id,
-            clientId: client.id || c.clientId || '',
-            clientName,
-            clientAvatar: client.avatarUrl || '',
-            _avatarChar: clientName.charAt(0) || '客',
-            preview,
-            time: timeStr,
-            unreadCount: c.unreadCount || 1
-          };
-        });
+      const unread = 0;
+      const unreadConversations = [];
       const technicianProfile = wx.getStorageSync('userInfo') || wx.getStorageSync('technician_userInfo') || {};
       const configuredShops = Array.isArray(technicianProfile.shopAddresses) ? technicianProfile.shopAddresses : [];
       const configuredShop = configuredShops.find((shop) => shop && shop.enabled !== false);
@@ -262,12 +351,40 @@ Page({
       const unpaidDepositCount = unpaidDepositOrders.length;
       const addressPendingCount = allOrders.filter((o) => hasAddressIssue(o) && !['completed', 'cancelled', 'expired'].includes(o.status)).length;
 
+      // 评估各项功能待办：仅在对应配置为空时提醒；配置不为空时消失不再提醒；若删除为空则再次显示
+      const isWorkConfigured = Array.isArray(worksRaw) && worksRaw.length > 0;
+      const isServiceConfigured = Array.isArray(servicesResult) ? servicesResult.length > 0 : Boolean(servicesResult && servicesResult.data && servicesResult.data.length > 0);
+      const isShopConfigured = Boolean(
+        (Array.isArray(technicianProfile.shopAddresses) && technicianProfile.shopAddresses.length > 0) ||
+        (technicianProfile.shopName && technicianProfile.shopName.trim()) ||
+        (technicianProfile.shopAddress && technicianProfile.shopAddress.trim()) ||
+        technicianProfile.shopId
+      );
+      const isCustomerConfigured = Array.isArray(customersResult) ? customersResult.length > 0 : Boolean(customersResult && customersResult.data && customersResult.data.length > 0);
+      const isQuoteConfigured = Array.isArray(quotesResult) ? quotesResult.length > 0 : Boolean(quotesResult && quotesResult.data && quotesResult.data.length > 0);
+      const isTagConfigured = Array.isArray(tagsResult) ? tagsResult.length > 0 : Boolean(tagsResult && tagsResult.data && tagsResult.data.length > 0);
+      const isProfileConfigured = technicianProfile.status === 'active' || technicianProfile.isPublished === true || technicianProfile.publicationStatus === 'published';
+
+      const statusMap = {
+        work: isWorkConfigured,
+        service: isServiceConfigured,
+        shop: isShopConfigured,
+        customer: isCustomerConfigured,
+        quote: isQuoteConfigured,
+        tag: isTagConfigured,
+        profile: isProfileConfigured
+      };
+
+      const pendingFeatureTodos = ONBOARDING_FEATURE_TASKS.filter(task => !statusMap[task.key]);
+      const displayFeatureTodos = pendingFeatureTodos.slice(0, 3);
+
       const todoItemsRaw = [
         { key: 'deposit',  count: unpaidDepositCount,      label: '个预约待支付定金', tone: 'tone-amber', targetId: unpaidDepositCount === 1 ? unpaidDepositOrders[0].id : '' },
         { key: 'address',  count: addressPendingCount,     label: '个客户未确认地址', tone: 'tone-orange' }
       ];
       const todoItems = todoItemsRaw.filter((t) => t.count > 0);
-      const todoTotal = confirmationTodos.length + todoItems.reduce((s, t) => s + t.count, 0);
+      const normalTodoCount = confirmationTodos.length + todoItems.reduce((s, t) => s + t.count, 0);
+      const todoTotal = normalTodoCount + pendingFeatureTodos.length;
       const pendingTotal = todoTotal + unread;
       const todoSummaryItems = [
         { key: 'pending', count: confirmationTodos.length, label: '待处理预约' },
@@ -275,12 +392,20 @@ Page({
         { key: 'address', count: addressPendingCount, label: '待确认地址' },
         { key: 'messages', count: unread, label: '未读消息' }
       ];
-      const summaryParts = [];
-      if (confirmationTodos.length > 0) summaryParts.push(`${confirmationTodos.length} 个预约待处理`);
-      if (unread > 0) summaryParts.push(`${unread} 条客户消息`);
-      const todoSummaryText = summaryParts.length > 0
-        ? summaryParts.join(' · ')
-        : (todoTotal > 0 ? '还有事项需要处理' : '今天没有待处理事项');
+      let todoSummaryText = '';
+      if (confirmationTodos.length > 0 && pendingFeatureTodos.length > 0) {
+        todoSummaryText = `${confirmationTodos.length} 个预约待处理 · ${pendingFeatureTodos.length} 项功能待办`;
+      } else if (confirmationTodos.length > 0) {
+        todoSummaryText = `${confirmationTodos.length} 个预约待处理`;
+      } else if (pendingFeatureTodos.length > 0) {
+        todoSummaryText = `功能引导待办（${pendingFeatureTodos.length} 项待完成）`;
+      } else if (unread > 0) {
+        todoSummaryText = `${unread} 条客户消息`;
+      } else if (todoTotal > 0) {
+        todoSummaryText = '还有事项需要处理';
+      } else {
+        todoSummaryText = '今天没有待处理事项';
+      }
 
       // 热门作品 top 6（照片墙，按热度排序）
       const featuredWorks = [...worksRaw]
@@ -357,6 +482,8 @@ Page({
         todoItems,
         todoSummaryItems,
         confirmationTodos,
+        pendingFeatureTodos,
+        displayFeatureTodos,
         todoTotal,
         pendingTotal,
         todoSummaryText,
@@ -408,11 +535,7 @@ Page({
       cancelText: '稍后',
       success: (result) => {
         if (!result.confirm) return;
-        if (pendingActionCount > 0) {
-          wx.navigateTo({ url: '/pages/technician/all-bookings/index' });
-        } else {
-          wx.reLaunch({ url: '/pages/technician/chat/index' });
-        }
+        wx.navigateTo({ url: '/pages/technician/all-bookings/index' });
       }
     });
   },
@@ -575,6 +698,15 @@ Page({
     if (id) wx.navigateTo({ url: `/pages/technician/order-detail/index?id=${id}&action=quote` });
   },
 
+  closeQuoteSheet() {
+    this.setData({ quotingOrder: null });
+  },
+
+  onQuoteSheetSaved() {
+    this.setData({ quotingOrder: null });
+    this.loadDashboard();
+  },
+
   onBookingCardNavigate(e) {
     this.navigateToAddress({ currentTarget: { dataset: { orderId: e.detail && e.detail.id } } });
   },
@@ -584,11 +716,12 @@ Page({
   },
 
   onBookingCardMessage(e) {
-    const customerId = e.detail && e.detail.customerId;
-    const url = customerId
-      ? `/pages/technician/chat-detail/index?clientId=${customerId}`
-      : '/pages/technician/chat/index';
-    wx.navigateTo({ url });
+    const detail = (e && e.detail) || {};
+    openClientWechatContact({
+      wechat: detail.wechat,
+      phone: detail.phone,
+      name: detail.customerName
+    });
   },
 
   navigateToMessages() {
@@ -599,7 +732,7 @@ Page({
     const item = (e && e.detail) || {};
     const clientId = item.clientId;
     if (clientId) {
-      wx.navigateTo({ url: `/pages/technician/chat-detail/index?clientId=${clientId}` });
+      wx.navigateTo({ url: `/pages/technician/customer-detail/index?id=${clientId}` });
     } else {
       this.navigateToMessages();
     }

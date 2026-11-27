@@ -77,13 +77,12 @@ page { background: var(--bg-page); }
 .list-area { padding: var(--space-md) var(--space-xl) 0; }
 
 .booking-reminder-card {
-  min-height: 112rpx;
   margin-bottom: var(--space-md);
-  padding: var(--space-md);
+  padding: 24rpx 28rpx;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: 20rpx;
   border-radius: 24rpx;
   background: var(--bg-card);
 }
@@ -92,7 +91,8 @@ page { background: var(--bg-page); }
   display: block;
   color: var(--text-primary);
   font-size: var(--font-md);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
 }
 .booking-reminder-desc {
   display: block;
@@ -103,20 +103,33 @@ page { background: var(--bg-page); }
 }
 .booking-reminder-action {
   flex-shrink: 0;
-  min-width: 152rpx;
-  min-height: var(--touch-min);
+  width: auto !important;
+  min-width: 148rpx;
+  height: 44px;
+  min-height: 44px;
   margin: 0;
-  padding: 0 var(--space-md);
+  padding: 0 28rpx;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: var(--radius-md);
-  background: var(--nb-ink);
-  color: var(--text-inverse);
+  border-radius: 8px;
+  background: var(--nb-action);
+  color: var(--nb-inverse);
   font-size: var(--font-sm);
   font-weight: var(--weight-semibold);
   line-height: 1;
+  white-space: nowrap;
+}
+button.booking-reminder-action,
+.booking-reminder-card button.booking-reminder-action {
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  width: auto !important;
+  min-width: 148rpx !important;
+  max-width: 220rpx !important;
+  margin: 0 !important;
 }
 .booking-reminder-action::after { border: 0; }
 .booking-reminder-action:active { opacity: .82; }

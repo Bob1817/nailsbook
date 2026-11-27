@@ -1,0 +1,88 @@
+<view class="cbc-card" bindtap="onCardTap" hover-class="cbc-card-pressed">
+  <view class="cbc-body">
+    <view class="cbc-date-box">
+      <text class="cbc-date-sub">{{monthText}}</text>
+      <text class="cbc-date-day">{{dayText}}</text>
+      <text class="cbc-date-sub">{{weekdayText}}</text>
+    </view>
+
+    <view class="cbc-details">
+      <view class="cbc-title-row">
+        <view class="cbc-time-row">
+          <image class="cbc-icon" src="/static/icons/clock.svg" mode="aspectFit" aria-hidden="true" />
+          <text class="cbc-time-text">{{timeText}}</text>
+        </view>
+        <view wx:if="{{statusText}}" class="cbc-status-badge {{statusClass}}">{{statusText}}</view>
+      </view>
+
+      <view wx:if="{{serviceType || countdownText}}" class="cbc-meta-row">
+        <text wx:if="{{serviceType}}" class="cbc-service-pill">{{isShopService ? '到店美甲' : (serviceType === '上门美甲' ? '上门美甲' : serviceType)}}</text>
+        <text wx:if="{{countdownText}}" class="cbc-countdown">{{countdownText}}</text>
+      </view>
+
+      <block wx:if="{{isShopService}}">
+        <view wx:if="{{shopName}}" class="cbc-info-row">
+          <image class="cbc-icon" src="/static/icons/shop.svg" mode="aspectFit" aria-hidden="true" />
+          <text class="cbc-info-text cbc-info-strong cbc-ellipsis">{{shopName}}</text>
+        </view>
+        <view wx:if="{{technicianName}}" class="cbc-info-row">
+          <image class="cbc-icon" src="/static/icons/role-client.svg" mode="aspectFit" aria-hidden="true" />
+          <text class="cbc-info-text">美甲师 {{technicianName}}</text>
+        </view>
+        <view wx:if="{{addressText}}" class="cbc-info-row cbc-info-row-top">
+          <image class="cbc-icon cbc-icon-top" src="/static/icons/pin.svg" mode="aspectFit" aria-hidden="true" />
+          <view class="cbc-address-wrap">
+            <text class="cbc-address-text">{{addressText}}</text>
+            <text wx:if="{{showNavigation}}" class="cbc-inline-link" catchtap="onNavigateTap" role="button" aria-label="导航到店"><text class="cbc-sep"> · </text><text class="cbc-link-text">导航 ›</text></text>
+            <text wx:if="{{showGuidance}}" class="cbc-inline-link" catchtap="onGuidanceTap" role="button" aria-label="查看到店指引"><text class="cbc-sep"> · </text><text class="cbc-link-text">查看到店指引 ›</text></text>
+          </view>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view wx:if="{{addressText}}" class="cbc-info-row cbc-info-row-top">
+          <image class="cbc-icon cbc-icon-top" src="/static/icons/pin.svg" mode="aspectFit" aria-hidden="true" />
+          <text class="cbc-info-text cbc-info-strong">上门地址：{{addressText}}</text>
+        </view>
+        <view wx:if="{{technicianName}}" class="cbc-info-row">
+          <image class="cbc-icon" src="/static/icons/role-client.svg" mode="aspectFit" aria-hidden="true" />
+          <text class="cbc-info-text">美甲师 {{technicianName}}</text>
+        </view>
+      </block>
+
+      <view wx:if="{{paymentSummary}}" class="cbc-info-row">
+        <image class="cbc-icon" src="/static/icons/wallet.svg" mode="aspectFit" aria-hidden="true" />
+        <text class="cbc-info-text cbc-payment-text">{{paymentSummary}}</text>
+      </view>
+    </view>
+  </view>
+
+  <block wx:if="{{mode === 'home'}}">
+    <view wx:if="{{hintText}}" class="cbc-hint {{hintHighlight ? 'is-highlight' : ''}}">{{hintText}}</view>
+    <view class="cbc-actions" catchtap="noop">
+      <block wx:if="{{status === 'pending_agree'}}">
+        <view class="cbc-btn booking-action" hover-class="cbc-btn-pressed" catchtap="onRejectTap" role="button" aria-label="我再想想">我再想想</view>
+        <view class="cbc-btn cbc-btn-primary booking-action" hover-class="cbc-btn-primary-pressed" catchtap="onAgreeTap" role="button" aria-label="同意报价">同意报价</view>
+      </block>
+      <block wx:else>
+        <view class="cbc-btn booking-action" hover-class="cbc-btn-pressed" catchtap="onWechatTap" role="button" aria-label="微信沟通">
+          <image class="cbc-btn-icon" src="/static/icons/wechat.svg" mode="aspectFit" aria-hidden="true" />
+          <text>微信沟通</text>
+        </view>
+        <view wx:if="{{hasPhone}}" class="cbc-btn booking-action" hover-class="cbc-btn-pressed" catchtap="onCallTap" role="button" aria-label="拨打电话">
+          <image class="cbc-btn-icon cbc-btn-icon-phone" src="/static/icons/phone-white.svg" mode="aspectFit" aria-hidden="true" />
+          <text>打电话</text>
+        </view>
+        <view class="cbc-btn cbc-btn-primary booking-action" hover-class="cbc-btn-primary-pressed" catchtap="onCardTap" role="button" aria-label="查看预约详情">查看详情</view>
+      </block>
+    </view>
+  </block>
+
+  <view wx:else class="cbc-footer" catchtap="onCardTap" role="button" aria-label="查看预约详情">
+    <text class="cbc-footer-hint">{{hintText || '点击查看预约详情'}}</text>
+    <view class="cbc-footer-action">
+      <text class="cbc-footer-link">查看详情</text>
+      <text class="cbc-footer-arrow" aria-hidden="true">›</text>
+    </view>
+  </view>
+</view>

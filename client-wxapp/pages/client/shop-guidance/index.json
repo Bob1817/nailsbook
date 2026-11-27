@@ -3,6 +3,8 @@
   "navigationStyle": "custom",
   "usingComponents": {
     "nav-bar": "/components/nav-bar/index",
-    "state-card": "/components/state-card/index"
+    "state-card": "/components/state-card/index",
+    "work-share-poster": "/components/work-share-poster/index",
+    "artist-info-card": "/components/artist-info-card/index"
   }
 }

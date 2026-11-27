@@ -1,0 +1,99 @@
+<view wx:if="{{show}}" class="cs-mask" bindtap="onClose" aria-modal="true" role="dialog">
+  <view class="cs-sheet" catchtap="preventBubble">
+    <view class="cs-header">
+      <view class="cs-header-copy">
+        <text class="cs-title">联系在线客服</text>
+        <text class="cs-subtitle">提交后将同步至平台超管后台并实时通知管理员，回复可在反馈记录中查看</text>
+      </view>
+      <view class="cs-close" bindtap="onClose" role="button" aria-label="关闭">
+        <image class="cs-close-icon" src="/static/icons/close.svg" mode="aspectFit" />
+      </view>
+    </view>
+
+    <scroll-view scroll-y class="cs-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="cs-body">
+        <view class="cs-field">
+          <text class="cs-label">联系电话 / 微信（选填）</text>
+          <input
+            class="cs-input"
+            placeholder="方便客服与您电话或微信沟通"
+            placeholder-class="cs-placeholder"
+            value="{{phone}}"
+            bindinput="onPhoneInput"
+            maxlength="30"
+            confirm-type="next"
+          />
+        </view>
+
+        <view class="cs-field">
+          <view class="cs-label-row">
+            <text class="cs-label">咨询或问题描述 <text class="cs-required">*</text></text>
+            <text class="cs-count">{{content.length}}/500</text>
+          </view>
+          <textarea
+            class="cs-textarea"
+            placeholder="请详细描述您遇到的问题或咨询事项..."
+            placeholder-class="cs-placeholder"
+            value="{{content}}"
+            bindinput="onContentInput"
+            maxlength="500"
+            cursor-spacing="40"
+          />
+        </view>
+
+        <view wx:if="{{canUploadImage}}" class="cs-field">
+          <view class="cs-label-row">
+            <text class="cs-label">附带问题截图（选填）</text>
+            <text class="cs-count">{{attachments.length}}/4</text>
+          </view>
+          <view class="cs-upload-grid">
+            <view wx:for="{{attachments}}" wx:key="*this" class="cs-upload-item">
+              <image class="cs-upload-img" src="{{item}}" mode="aspectFill" bindtap="previewAttachment" data-url="{{item}}" />
+              <view class="cs-upload-remove" catchtap="removeAttachment" data-index="{{index}}" role="button" aria-label="删除截图">
+                <image class="cs-upload-remove-icon" src="/static/icons/close-white.svg" mode="aspectFit" />
+              </view>
+            </view>
+            <view wx:if="{{attachments.length < 4}}" class="cs-upload-add" bindtap="chooseAttachments" role="button" aria-label="上传问题截图">
+              <image class="cs-upload-plus" src="/static/icons/plus.svg" mode="aspectFit" />
+              <text class="cs-upload-add-text">{{uploading ? '上传中…' : '添加截图'}}</text>
+            </view>
+          </view>
+        </view>
+
+        <button
+          class="cs-submit-btn booking-action"
+          disabled="{{submitting || uploading || !contentTrimmed}}"
+          loading="{{submitting}}"
+          bindtap="onSubmit"
+          aria-label="发送咨询"
+        >
+          发送咨询
+        </button>
+
+        <!-- 官方绑定服务号退路卡片 -->
+        <view class="cs-oa-card" bindtap="copyOfficialAccount" role="button" aria-label="关注官方绑定服务号接收回复">
+          <view class="cs-oa-main">
+            <image class="cs-oa-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" />
+            <view class="cs-oa-text">
+              <view class="cs-oa-title">
+                <text class="cs-oa-tag">退路保障</text>
+                <text>官方绑定服务号 </text>
+                <text class="cs-oa-name">「NailBook」</text>
+              </view>
+              <text class="cs-oa-sub">专属顾问回复将同步推送；也可在服务号内随时沟通</text>
+            </view>
+          </view>
+          <view class="cs-oa-btn">
+            <text>复制关注</text>
+          </view>
+        </view>
+
+        <view class="cs-direct-wrapper">
+          <button class="cs-direct-btn" open-type="contact" aria-label="微信直连在线客服">
+            <text>或进入微信客服会话 ›</text>
+          </button>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

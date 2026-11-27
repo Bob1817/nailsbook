@@ -92,3 +92,8 @@
 .btp-time-row { display: inline-flex; gap: 12rpx; padding-right: 4rpx; }
 .btp-time-item-horizontal { width: 128rpx; min-height: 44px; box-sizing: border-box; flex: 0 0 128rpx; padding: var(--space-xs) 0; border-radius: var(--radius-full); background: var(--nb-page); }
 .btp-time-item-horizontal.btp-time-active { background: var(--nb-action); color: var(--nb-inverse); box-shadow: none; }
+
+.btp-empty-hint { display:block; margin-top:var(--space-md); color:var(--nb-secondary); font-size:var(--font-sm); line-height:1.5; }
+.btp-time-item { transition: opacity 120ms ease-out; }
+.btp-time-pressed { opacity:.82; }
+@media (prefers-reduced-motion: reduce) { .btp-time-item { transition:none; } }

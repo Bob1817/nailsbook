@@ -1,13 +1,42 @@
 const api = require('../../../services/api');
+const sceneUtils = require('../../../utils/work-scenes') || {};
+const BUILTIN_SCENES = Array.isArray(sceneUtils.BUILTIN_SCENES)
+  ? sceneUtils.BUILTIN_SCENES
+  : ['日常通勤', '约会', '婚礼/宴会', '聚会/上镜', '度假/出游', '节日/氛围感'];
+const parseScenes = typeof sceneUtils.parseScenes === 'function'
+  ? sceneUtils.parseScenes
+  : (value) => [...new Set(String(value || '').split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean))];
 const CREATE_INTENT_STORAGE_KEY = 'technician_work_create_intent';
 
 function createRequestId() {
   return `work-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
+function cleanSingleTag(item) {
+  let str = String(item || '').trim();
+  str = str.replace(/^[\["'\s\\]+|[\]"'\s\\]+$/g, '').trim();
+  str = str.replace(/\\"/g, '').replace(/["']/g, '').trim();
+  return str;
+}
+
 function parseTagNames(value) {
-  const source = Array.isArray(value) ? value : String(value || '').split(/[,，]/);
-  return [...new Set(source.map((item) => String(item).trim()).filter(Boolean))];
+  if (!value) return [];
+  let source = [];
+  if (Array.isArray(value)) {
+    source = value;
+  } else if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) source = parsed;
+      } catch (_) {}
+    }
+    if (!source.length) {
+      source = trimmed.split(/[,，]/);
+    }
+  }
+  return [...new Set(source.map(cleanSingleTag).filter(Boolean))];
 }
 
 Page({
@@ -18,6 +47,9 @@ Page({
     description: '',
     designIdea: '',
     suitableScene: '',
+    outfitSuggestion: '',
+    sceneOptions: BUILTIN_SCENES,
+    selectedSceneMap: {},
     recommendationScore: 5,
     recommendationOptions: ['1 · 小众灵感', '2 · 值得尝试', '3 · 人气推荐', '4 · 高度推荐', '5 · 本季精选'],
     tags: '',
@@ -30,8 +62,15 @@ Page({
     promotionDiscount: '',
     promotionEndsAt: '',
     availableServices: [],
+    filteredServices: [],
     hasInvalidServiceConfig: false,
     selectedServiceIds: [],
+    selectedServices: [],
+    serviceCustomPrices: {},
+    showServicePicker: false,
+    serviceSearchKeyword: '',
+    draftSelectedMap: {},
+    servicePickerCount: 0,
     serviceSubtotalFen: 0,
     totalDurationMinutes: 0,
     priceDifferenceType: '',
@@ -39,6 +78,12 @@ Page({
     coverUrl: '',
     coverWidth: 0,
     coverHeight: 0,
+    quotaSheetShow: false,
+    quotaSheetResource: 'works',
+    quotaSheetLimit: 0,
+    quotaSheetUsed: 0,
+    quotaSheetPlanName: '免费版',
+    quotaSheetMessage: '',
     images: [],
     photoCount: 0,
     isVisible: true,
@@ -68,9 +113,9 @@ Page({
     }
     if (options.id) {
       this.setData({ isEdit: true, workId: options.id });
-      this.loadWork(options.id);
+      await this.loadWork(options.id);
     } else if (options.orderId) {
-      this.prefillFromOrder(options.orderId);
+      await this.prefillFromOrder(options.orderId);
     }
     wx.setNavigationBarTitle({ title: options.id ? '编辑作品' : '上传作品' });
   },
@@ -119,6 +164,7 @@ Page({
       description: intent.description || '',
       designIdea: intent.designIdea || '',
       suitableScene: intent.suitableScene || '',
+      outfitSuggestion: intent.outfitSuggestion || '',
       recommendationScore: intent.recommendationScore || 5,
       tags: intent.tags || '',
       price: intent.price || '',
@@ -134,6 +180,7 @@ Page({
       accessGrants: intent.accessGrants || [],
       displayLevel: intent.displayLevel || 'public'
     });
+    this.syncSelectedScenes();
     this.syncSelectedWorkTags();
     this.recalculatePricing();
   },
@@ -147,6 +194,7 @@ Page({
       description: this.data.description,
       designIdea: this.data.designIdea,
       suitableScene: this.data.suitableScene,
+      outfitSuggestion: this.data.outfitSuggestion,
       recommendationScore: this.data.recommendationScore,
       tags: this.data.tags,
       price: this.data.price,
@@ -216,8 +264,10 @@ Page({
         }));
       this.setData({
         availableServices,
+        filteredServices: availableServices,
         hasInvalidServiceConfig: availableServices.some(item => !item.configurationValid)
       });
+      this.syncSelectedServices();
       this.recalculatePricing();
     } catch (err) {
       console.error('load services error:', err);
@@ -227,13 +277,30 @@ Page({
   async loadWorkTags() {
     try {
       const result = await api.technician.tagTemplates.list('work');
-      this.setData({ workTagTemplates: result.list || result.data || result || [] });
+      const rawList = result.list || result.data || result || [];
+      const seen = new Set();
+      const cleaned = [];
+      (Array.isArray(rawList) ? rawList : []).forEach(item => {
+        const name = cleanSingleTag(item && item.name || item);
+        if (name && !seen.has(name)) {
+          seen.add(name);
+          cleaned.push({
+            id: item.id || `tpl-${name}`,
+            name,
+            type: 'work'
+          });
+        }
+      });
+      this.setData({ workTagTemplates: cleaned });
     } catch (e) { this.setData({ workTagTemplates: [] }); }
   },
 
   async loadWork(id) {
     wx.showLoading({ title: '加载中...' });
     try {
+      if (!this.data.availableServices || !this.data.availableServices.length) {
+        await this.loadServices();
+      }
       const work = await api.technician.works.detail(id);
       wx.hideLoading();
       if (!this._pageActive) return;
@@ -243,20 +310,65 @@ Page({
       } else {
         try { images = JSON.parse(work.images || '[]'); } catch (e) {}
       }
+      const serviceCustomPrices = {};
+      const selectedServiceIds = [];
+      const draftSelectedMap = {};
+      const availableServices = (this.data.availableServices || []).slice();
+
+      (work.serviceLines || []).forEach(line => {
+        let found = availableServices.find(s =>
+          (line.servicePublicIdSnapshot && String(s.publicId) === String(line.servicePublicIdSnapshot)) ||
+          (line.serviceId && (String(s.id) === String(line.serviceId) || String(s.publicId) === String(line.serviceId))) ||
+          (line.name && s.name === line.name) ||
+          (line.nameSnapshot && s.name === line.nameSnapshot)
+        );
+        if (!found) {
+          const fakeId = String(line.servicePublicIdSnapshot || line.serviceId || `custom-${line.name || line.nameSnapshot || Date.now()}`);
+          found = {
+            id: fakeId,
+            publicId: fakeId,
+            name: line.name || line.nameSnapshot || '已选服务',
+            price: line.unitPriceFen != null ? (Number(line.unitPriceFen) / 100).toFixed(2) : '0.00',
+            durationMinutes: Number(line.durationMinutes) || 30,
+            configurationValid: true
+          };
+          availableServices.push(found);
+        }
+        const resolvedId = String(found.publicId || found.id);
+        if (!selectedServiceIds.includes(resolvedId)) {
+          selectedServiceIds.push(resolvedId);
+          draftSelectedMap[resolvedId] = true;
+        }
+        if (line.unitPriceFen != null) {
+          serviceCustomPrices[resolvedId] = (Number(line.unitPriceFen) / 100).toFixed(2);
+        }
+      });
+      const parsedTags = parseTagNames(work.tags);
+      const standardPriceNum = Number(work.standardPrice);
+      const standardPrice = Number.isFinite(standardPriceNum) && standardPriceNum > 0
+        ? standardPriceNum.toFixed(2)
+        : '';
+      this._hasManualPrice = standardPrice !== '';
       this.setData({
+        availableServices,
+        filteredServices: availableServices,
         title: work.title || '',
         description: work.description || '',
         designIdea: work.designIdea || '',
         suitableScene: work.suitableScene || '',
+        outfitSuggestion: work.outfitSuggestion || '',
         recommendationScore: work.recommendationScore || 5,
-        tags: Array.isArray(work.tags) ? work.tags.join(',') : (work.tags || ''),
+        tags: parsedTags.join(','),
         price: work.price != null ? String(work.price) : '',
-        standardPrice: work.standardPrice != null ? String(work.standardPrice) : '',
+        standardPrice,
         promotionEnabled: !!(work.promotion && work.promotion.enabled),
         promotionTitle: (work.promotion && work.promotion.title) || '作品分享优惠',
         promotionDiscount: work.promotion && work.promotion.discountAmount != null ? String(work.promotion.discountAmount) : '',
         promotionEndsAt: work.promotion && work.promotion.endsAt ? String(work.promotion.endsAt).slice(0, 10) : '',
-        selectedServiceIds: expandServiceIds(work.serviceLines || []),
+        selectedServiceIds,
+        serviceCustomPrices,
+        draftSelectedMap,
+        servicePickerCount: selectedServiceIds.length,
         coverUrl: work.coverUrl || '',
         coverWidth: work.coverWidth || 0,
         coverHeight: work.coverHeight || 0,
@@ -265,11 +377,13 @@ Page({
         isVisible: work.isVisible !== false,
         visibilityScope: work.visibilityScope || 'public',
         displayLevel: work.heroSlot ? 'hero' : (work.isFeatured ? 'featured' : 'public'),
-        moreExpanded: !!(work.description || work.designIdea || work.suitableScene || work.visibilityScope === 'authorized_clients')
+        moreExpanded: !!(work.description || work.designIdea || work.visibilityScope === 'authorized_clients')
       });
       this._originalFeatured = !!work.isFeatured;
       this._originalHero = !!work.heroSlot;
+      this.syncSelectedScenes();
       this.syncSelectedWorkTags();
+      this.syncSelectedServices();
       this.recalculatePricing();
       if (work.clientAccesses && work.clientAccesses.length) this.applyExistingGrants(work.clientAccesses);
     } catch (err) {
@@ -300,6 +414,26 @@ Page({
     this.setData({ promotionEndsAt: e.detail.value });
   },
 
+  syncSelectedScenes() {
+    const selected = parseScenes(this.data.suitableScene);
+    const selectedSceneMap = {};
+    selected.forEach((name) => { selectedSceneMap[name] = true; });
+    const sceneOptions = BUILTIN_SCENES.concat(
+      selected.filter((name) => BUILTIN_SCENES.indexOf(name) < 0)
+    );
+    this.setData({ sceneOptions, selectedSceneMap });
+  },
+
+  toggleScene(e) {
+    const name = e.currentTarget.dataset.scene;
+    if (!name) return;
+    const scenes = parseScenes(this.data.suitableScene);
+    const index = scenes.indexOf(name);
+    if (index >= 0) scenes.splice(index, 1); else scenes.push(name);
+    this.setData({ suitableScene: scenes.join(',') });
+    this.syncSelectedScenes();
+  },
+
   syncSelectedWorkTags() {
     const selectedWorkTagMap = {};
     parseTagNames(this.data.tags).forEach((name) => { selectedWorkTagMap[name] = true; });
@@ -315,50 +449,270 @@ Page({
     this.syncSelectedWorkTags();
   },
 
-  incrementService(e) {
+  onServiceSearchInput(e) {
+    const keyword = String(e.detail.value || '').trim().toLowerCase();
+    const filteredServices = keyword
+      ? (this.data.availableServices || []).filter(s =>
+          (s.name && s.name.toLowerCase().includes(keyword)) ||
+          (s.category && s.category.toLowerCase().includes(keyword)) ||
+          (s.description && s.description.toLowerCase().includes(keyword))
+        )
+      : this.data.availableServices;
+    this.setData({ serviceSearchKeyword: e.detail.value, filteredServices });
+  },
+
+  clearServiceSearch() {
+    this.setData({ serviceSearchKeyword: '', filteredServices: this.data.availableServices });
+  },
+
+  openServicePicker() {
+    const draftSelectedMap = {};
+    (this.data.selectedServices || []).forEach(s => {
+      draftSelectedMap[String(s.id)] = true;
+    });
+    this.setData({
+      showServicePicker: true,
+      serviceSearchKeyword: '',
+      filteredServices: this.data.availableServices,
+      draftSelectedMap,
+      servicePickerCount: Object.keys(draftSelectedMap).length
+    });
+  },
+
+  closeServicePicker() {
+    this.setData({ showServicePicker: false });
+  },
+
+  toggleDraftService(e) {
     const id = String(e.currentTarget.dataset.id);
-    const service = this.data.availableServices.find(item => String(item.id) === id);
+    const service = (this.data.availableServices || []).find(item => String(item.id) === id);
     if (!service || !service.configurationValid) {
       wx.showToast({ title: '请先完善该服务的价格和时长', icon: 'none' });
       return;
     }
-    const quantity = this.data.selectedServiceIds.filter(item => item === id).length;
-    if (quantity >= 20) {
-      wx.showToast({ title: '单项服务最多添加20份', icon: 'none' });
-      return;
-    }
-    this.setData({ selectedServiceIds: this.data.selectedServiceIds.concat(id) });
-    this.recalculatePricing();
-  },
-
-  decrementService(e) {
-    const id = String(e.currentTarget.dataset.id);
-    const index = this.data.selectedServiceIds.lastIndexOf(id);
-    if (index < 0) return;
-    const selectedServiceIds = this.data.selectedServiceIds.slice();
-    selectedServiceIds.splice(index, 1);
-    this.setData({ selectedServiceIds });
-    this.recalculatePricing();
-  },
-
-  recalculatePricing() {
-    const availableServices = this.data.availableServices.map(item => ({
-      ...item,
-      quantity: this.data.selectedServiceIds.filter(id => id === String(item.id)).length
-    }));
-    const selected = availableServices.filter(item => item.quantity > 0);
-    const serviceSubtotalFen = selected.reduce((sum, item) =>
-      sum + Math.round(Number(item.price || 0) * 100) * item.quantity, 0);
-    const standardPriceFen = Math.round(Number(this.data.standardPrice || 0) * 100);
-    const differenceFen = standardPriceFen > 0 ? standardPriceFen - serviceSubtotalFen : 0;
+    const draft = { ...this.data.draftSelectedMap };
+    if (draft[id]) delete draft[id];
+    else draft[id] = true;
     this.setData({
-      availableServices,
+      draftSelectedMap: draft,
+      servicePickerCount: Object.keys(draft).length
+    });
+  },
+
+  onServicePickerConfirm(e) {
+    const selectedIds = (e && e.detail && e.detail.selectedIds) || [];
+    const draftSelectedMap = {};
+    selectedIds.forEach(id => { draftSelectedMap[id] = true; });
+    this.setData({ draftSelectedMap });
+    this.confirmServicePicker();
+  },
+
+  confirmServicePicker() {
+    const draftMap = this.data.draftSelectedMap;
+    const selectedServiceIds = Object.keys(draftMap);
+    const serviceCustomPrices = { ...this.data.serviceCustomPrices };
+    // Set default price for newly selected services
+    selectedServiceIds.forEach(id => {
+      if (serviceCustomPrices[id] === undefined) {
+        const s = (this.data.availableServices || []).find(item =>
+          String(item.id) === String(id) || (item.publicId && String(item.publicId) === String(id))
+        );
+        if (s) serviceCustomPrices[id] = String(Number(s.price || 0));
+      }
+    });
+    // Clean up unselected
+    Object.keys(serviceCustomPrices).forEach(id => {
+      if (!draftMap[id]) delete serviceCustomPrices[id];
+    });
+    this.setData({
+      selectedServiceIds,
+      serviceCustomPrices,
+      showServicePicker: false
+    });
+    this.syncSelectedServices();
+    this.recalculatePricing(true);
+  },
+
+  onServicePriceChange(e) {
+    this.onServicePriceInput(e);
+  },
+
+  onRemoveSelectedService(e) {
+    this.removeSelectedService(e);
+  },
+
+  onServicePriceInput(e) {
+    const id = String((e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || (e.detail && e.detail.id) || '');
+    if (!id) return;
+    const raw = (e.detail && typeof e.detail.value !== 'undefined') ? e.detail.value : e.detail;
+    const serviceCustomPrices = { ...this.data.serviceCustomPrices, [id]: raw };
+    this.setData({ serviceCustomPrices });
+    this.syncSelectedServices();
+    this.recalculatePricing(true);
+  },
+
+  removeSelectedService(e) {
+    const id = String((e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || (e.detail && e.detail.id) || '');
+    if (!id) return;
+    const selectedServiceIds = (this.data.selectedServiceIds || []).filter(item => item !== id);
+    const serviceCustomPrices = { ...this.data.serviceCustomPrices };
+    delete serviceCustomPrices[id];
+    const draftSelectedMap = { ...this.data.draftSelectedMap };
+    delete draftSelectedMap[id];
+    this.setData({
+      selectedServiceIds,
+      serviceCustomPrices,
+      draftSelectedMap
+    });
+    this.syncSelectedServices();
+    this.recalculatePricing(true);
+  },
+
+  syncSelectedServices() {
+    const selectedServiceIds = this.data.selectedServiceIds || [];
+    const selectedServices = selectedServiceIds.map(id => {
+      const s = (this.data.availableServices || []).find(item =>
+        String(item.id) === String(id) || (item.publicId && String(item.publicId) === String(id))
+      );
+      if (!s) return null;
+      const customPrice = this.data.serviceCustomPrices[id] !== undefined
+        ? this.data.serviceCustomPrices[id]
+        : String(Number(s.price || 0));
+      return {
+        ...s,
+        customPrice,
+        defaultPrice: String(Number(s.price || 0))
+      };
+    }).filter(Boolean);
+    this.setData({ selectedServices });
+  },
+
+  recalculatePricing(forceSyncPrice = false, keepInputRaw = false) {
+    const selected = this.data.selectedServices || [];
+    const serviceSubtotalFen = selected.reduce((sum, item) => {
+      const price = item.customPrice !== undefined && item.customPrice !== '' ? Number(item.customPrice) : Number(item.price || 0);
+      return sum + Math.round((Number.isFinite(price) && price >= 0 ? price : 0) * 100);
+    }, 0);
+    const totalDurationMinutes = (this.data.durationHoursInput !== undefined && this.data.durationHoursInput !== '')
+      ? Math.round(Number(this.data.durationHoursInput) * 60)
+      : selected.reduce((sum, item) => sum + Number(item.durationMinutes || 0), 0);
+    const durationHoursPlaceholder = selected.length
+      ? String(Number((selected.reduce((sum, item) => sum + Number(item.durationMinutes || 0), 0) / 60).toFixed(2)))
+      : '0';
+    const totalDurationText = totalDurationMinutes > 0
+      ? (totalDurationMinutes % 60 === 0
+          ? `${totalDurationMinutes / 60}小时起`
+          : (totalDurationMinutes >= 60
+              ? `${Math.floor(totalDurationMinutes / 60)}小时${totalDurationMinutes % 60}分钟起`
+              : `${totalDurationMinutes}分钟起`))
+      : '—';
+    const serviceSubtotalText = (serviceSubtotalFen / 100).toFixed(2);
+    let standardPrice = String(this.data.standardPrice !== undefined && this.data.standardPrice !== null ? this.data.standardPrice : '').trim();
+
+    // 最终报价联动：
+    // forceSyncPrice: 服务变动/点击快捷应用/失焦兜底时强制同步为系统计价
+    // keepInputRaw: 用户正在输入/删除过程中，严格保留当前输入，不强行覆盖光标和内容
+    if (forceSyncPrice) {
+      if (serviceSubtotalFen > 0) {
+        standardPrice = serviceSubtotalText;
+      }
+    } else if (!keepInputRaw) {
+      if (standardPrice === '') {
+        if (serviceSubtotalFen > 0) {
+          standardPrice = serviceSubtotalText;
+        }
+      } else {
+        const num = Number(standardPrice);
+        if (Number.isFinite(num) && num > 0 && standardPrice.indexOf('.') < 0) {
+          standardPrice = num.toFixed(2);
+        }
+      }
+    }
+
+    const numPrice = Number(standardPrice);
+    const hasValidPrice = standardPrice !== '' && Number.isFinite(numPrice) && numPrice > 0;
+    const standardPriceFen = hasValidPrice ? Math.round(numPrice * 100) : 0;
+    const differenceFen = (serviceSubtotalFen > 0 && standardPriceFen > 0) ? standardPriceFen - serviceSubtotalFen : 0;
+    let differenceText = '';
+    if (serviceSubtotalFen > 0 && standardPriceFen > 0) {
+      if (differenceFen < 0) {
+        differenceText = `优惠 ¥${(Math.abs(differenceFen) / 100).toFixed(2)}`;
+      } else if (differenceFen > 0) {
+        differenceText = `其他 ¥${(differenceFen / 100).toFixed(2)}`;
+      }
+    }
+    const canQuickApply = serviceSubtotalFen > 0 && standardPrice !== serviceSubtotalText;
+    this.setData({
       serviceSubtotalFen,
-      totalDurationMinutes: selected.reduce((sum, item) =>
-        sum + Number(item.durationMinutes || 0) * item.quantity, 0),
+      serviceSubtotalText,
+      standardPrice,
+      canQuickApply,
+      totalDurationMinutes,
+      totalDurationText,
+      durationHoursPlaceholder,
+      differenceText,
       priceDifferenceType: differenceFen < 0 ? 'discount' : (differenceFen > 0 ? 'surcharge' : ''),
       priceDifferenceFen: Math.abs(differenceFen)
     });
+  },
+
+  onPriceAdjustInput(e) {
+    const value = e.detail && typeof e.detail.value !== 'undefined' ? e.detail.value : e.detail;
+    const str = String(value || '').trim();
+    if (!str) {
+      this._hasManualPrice = false;
+      this.setData({ standardPrice: '' });
+      this.recalculatePricing(false, true);
+      return;
+    }
+    this._hasManualPrice = true;
+    this.setData({ standardPrice: value });
+    this.recalculatePricing(false, true);
+  },
+
+  onPriceAdjustBlur(e) {
+    const value = e.detail && typeof e.detail.value !== 'undefined' ? e.detail.value : e.detail;
+    const str = String(value || '').trim();
+    const num = Number(str);
+    // 为空或无效价格：失焦后恢复填充系统累计原价
+    if (!str || !Number.isFinite(num) || num <= 0) {
+      this._hasManualPrice = false;
+      this.recalculatePricing(true);
+      return;
+    }
+    // 有效价格：失焦后固定规整为两位小数
+    this._hasManualPrice = true;
+    this.setData({ standardPrice: num.toFixed(2) });
+    this.recalculatePricing(false);
+  },
+
+  onDurationAdjustInput(e) {
+    const value = e.detail && typeof e.detail.value !== 'undefined' ? e.detail.value : e.detail;
+    const num = Number(value);
+    const totalDurationMinutes = (value !== '' && Number.isFinite(num) && num > 0) ? Math.round(num * 60) : 0;
+    this.setData({
+      durationHoursInput: value,
+      totalDurationMinutes
+    });
+    this.recalculatePricing(false, true);
+  },
+
+  onDurationAdjustBlur(e) {
+    const value = e.detail && typeof e.detail.value !== 'undefined' ? e.detail.value : e.detail;
+    const str = String(value || '').trim();
+    const num = Number(str);
+    if (!str || !Number.isFinite(num) || num <= 0) {
+      this.setData({ durationHoursInput: '' });
+      this.recalculatePricing();
+      return;
+    }
+    this.setData({ durationHoursInput: String(Number(num.toFixed(2))) });
+    this.recalculatePricing();
+  },
+
+  applyServiceSubtotalAsPrice() {
+    this._hasManualPrice = false;
+    this.recalculatePricing(true);
   },
 
   onVisibleChange(e) {
@@ -441,7 +795,7 @@ Page({
         canShare: grant.canShare,
         canFavorite: grant.canFavorite,
         canLike: grant.canLike,
-        canComment: grant.canComment
+        canComment: false
       };
     }).filter(Boolean);
     this.setData({ accessGrants });
@@ -587,10 +941,16 @@ Page({
       wx.showToast({ title: '请先完善所选服务的价格和时长', icon: 'none' });
       return false;
     }
-    const standardPrice = Number(this.data.standardPrice);
+    let standardPrice = Number(this.data.standardPrice);
     if (!Number.isFinite(standardPrice) || standardPrice <= 0) {
-      wx.showToast({ title: '请填写作品综合报价', icon: 'none' });
-      return false;
+      if (this.data.serviceSubtotalFen > 0) {
+        const fallback = (this.data.serviceSubtotalFen / 100).toFixed(2);
+        this.setData({ standardPrice: fallback });
+        standardPrice = Number(fallback);
+      } else {
+        wx.showToast({ title: '请填写作品综合报价', icon: 'none' });
+        return false;
+      }
     }
     if (this.data.visibilityScope === 'authorized_clients' && !this.data.accessGrants.length) {
       wx.showToast({ title: '请选择授权客户', icon: 'none' });
@@ -613,7 +973,7 @@ Page({
       return {
         customerId: grant.customerId, orderId: order ? order.id : undefined, canView: true,
         canShare: grant.canShare, canFavorite: grant.canFavorite,
-        canLike: grant.canLike, canComment: grant.canComment
+        canLike: grant.canLike, canComment: false
       };
     });
   },
@@ -644,7 +1004,13 @@ Page({
   async handleSubmit() {
     if (this.data.submitting || this.data.uploading || !this.validate()) return;
 
-    const { title, description, designIdea, suitableScene, recommendationScore, tags, price, standardPrice, selectedServiceIds, coverUrl, coverWidth, coverHeight, images, isVisible, isEdit, workId } = this.data;
+    const { title, description, designIdea, suitableScene, outfitSuggestion, recommendationScore, tags, price, standardPrice, selectedServiceIds, coverUrl, coverWidth, coverHeight, images, isVisible, isEdit, workId } = this.data;
+    let finalStandardPrice = Number(this.data.standardPrice);
+    if ((!Number.isFinite(finalStandardPrice) || finalStandardPrice <= 0) && this.data.serviceSubtotalFen > 0) {
+      finalStandardPrice = Number((this.data.serviceSubtotalFen / 100).toFixed(2));
+      this.setData({ standardPrice: finalStandardPrice.toFixed(2) });
+    }
+    const cleanTagNames = parseTagNames(tags);
     const desiredVisible = isVisible;
     this._createRequestId = this._createRequestId || createRequestId();
     const payload = {
@@ -653,11 +1019,13 @@ Page({
       description: description.trim() || undefined,
       designIdea: designIdea.trim() || undefined,
       suitableScene: suitableScene.trim() || undefined,
+      outfitSuggestion: outfitSuggestion.trim() || undefined,
       recommendationScore,
-      tags: tags.trim() || undefined,
+      tags: cleanTagNames.length ? cleanTagNames.join(',') : undefined,
       price: price ? Number(price) : undefined,
-      standardPrice: Number(standardPrice),
-      selectedServiceIds,
+      standardPrice: Number(finalStandardPrice.toFixed(2)),
+      selectedServiceIds: (this.data.selectedServices || []).map(s => String(s.publicId || s.id)),
+      serviceCustomPrices: this.data.serviceCustomPrices,
       coverUrl,
       coverWidth: coverWidth || undefined,
       coverHeight: coverHeight || undefined,
@@ -670,12 +1038,12 @@ Page({
     wx.showLoading({ title: '保存中...' });
 
     try {
-      const tagNames = parseTagNames(tags);
-      const templateNames = this.data.workTagTemplates.map((item) => item.name);
+      const tagNames = cleanTagNames;
+      const templateNames = (this.data.workTagTemplates || []).map((item) => item.name);
       await Promise.all(tagNames.filter((name) => templateNames.indexOf(name) < 0).map((name) =>
         api.technician.tagTemplates.create({ name, type: 'work' }).catch((err) => {
-          if (String(err && err.message || '').includes('已存在')) return;
-          throw err;
+          // 标签模板（如超过30个限制或已存在）绝不阻断作品保存
+          console.warn('create tag template skipped:', err && err.message);
         })
       ));
       let saved;
@@ -733,8 +1101,23 @@ Page({
       if (!this._pageActive) { this._asyncFinishedWhileHidden = true; return; }
       this.setData({ submitting: false });
       if (!isEdit) this.persistCreateIntent(payload, this._createdWorkId);
+      if (err && (err.code === 'QUOTA_EXCEEDED' || (err.message && err.message.includes('额度已用完')))) {
+        this.setData({
+          quotaSheetShow: true,
+          quotaSheetResource: err.resource || 'works',
+          quotaSheetLimit: err.limit || 0,
+          quotaSheetUsed: err.used || 0,
+          quotaSheetPlanName: err.planName || '免费版',
+          quotaSheetMessage: err.message || ''
+        });
+        return;
+      }
       wx.showToast({ title: err.message || '保存失败，可重试', icon: 'none' });
     }
+  },
+
+  closeQuotaSheet() {
+    this.setData({ quotaSheetShow: false });
   }
 });
 
@@ -775,6 +1158,6 @@ function makeGrant(customer, orders) {
     canShare: true,
     canFavorite: true,
     canLike: true,
-    canComment: true
+    canComment: false
   };
 }

@@ -11,6 +11,7 @@
     <view class="tab-icon-wrap">
       <image class="tab-icon" src="/static/icons/tab-{{item.icon}}{{item.key === selected ? '-active' : ''}}.svg" mode="aspectFit" aria-hidden="true" />
       <text wx:if="{{item.key === 'chat' && messageBadge}}" class="tab-unread-badge" aria-label="{{messageBadge}}条未读消息">{{messageBadge}}</text>
+      <text wx:if="{{item.key === 'profile' && profileBadge}}" class="tab-unread-badge" aria-label="{{profileBadge}}条客服未读回复">{{profileBadge}}</text>
     </view>
     <text class="tab-label">{{item.label}}</text>
   </view>

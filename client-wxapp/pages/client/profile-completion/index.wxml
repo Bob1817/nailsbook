@@ -17,6 +17,12 @@
       <input class="nickname-input" type="nickname" maxlength="20" value="{{nickname}}" bindinput="onNicknameInput" placeholder="请输入或选择微信昵称" placeholder-class="input-placeholder" confirm-type="done" cursor-spacing="24"/>
     </view>
 
+    <view class="nickname-field wechat-field">
+      <text class="field-label">微信号（选填）</text>
+      <input class="nickname-input" maxlength="64" value="{{wechat}}" bindinput="onWechatInput" placeholder="选填，便于美甲师优先通过微信号联系您" placeholder-class="input-placeholder" confirm-type="done" cursor-spacing="24"/>
+      <text class="field-hint">微信授权登录暂不支持自动获取微信号；填写后美甲师将优先通过微信号搜索联系您，未填写时默认使用登录手机号。</text>
+    </view>
+
     <button class="save-button booking-action" disabled="{{!canSave || saving}}" loading="{{saving}}" bindtap="saveProfile">保存并继续</button>
     <button class="skip-button" bindtap="skipProfile" disabled="{{saving}}">稍后设置</button>
   </view>

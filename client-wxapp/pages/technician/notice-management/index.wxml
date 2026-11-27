@@ -1,0 +1,83 @@
+<nav-bar title="通知管理" showBack/>
+<view class="page-container">
+  <!-- 顶部客户覆盖指标栏 -->
+  <view class="coverage-bar">
+    <view class="coverage-info">
+      <text class="coverage-title">通知广播范围</text>
+      <text class="coverage-desc">发布后将通过服务通知直接触达已绑定客户</text>
+    </view>
+    <view class="coverage-badge">
+      <text class="coverage-num">{{coverageCount}}</text>
+      <text class="coverage-unit">位客户</text>
+    </view>
+  </view>
+
+  <!-- 筛选 Tab 栏 -->
+  <view class="tab-bar">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tab-item {{currentTab === item.key ? 'tab-item-active' : ''}}"
+      bindtap="onTabChange"
+      data-tab="{{item.key}}"
+    >
+      <text class="tab-label">{{item.label}}</text>
+    </view>
+  </view>
+
+  <!-- 内容区 -->
+  <scroll-view scroll-y class="notice-scroll" enhanced show-scrollbar="{{false}}">
+    <!-- 加载中 -->
+    <view wx:if="{{loading}}" class="skeleton-list">
+      <view wx:for="{{[1,2,3]}}" wx:key="*this" class="skeleton-card"></view>
+    </view>
+
+    <!-- 加载失败 -->
+    <view wx:elif="{{loadFailed}}" class="state-empty">
+      <text class="empty-title">通知列表加载失败</text>
+      <button class="retry-btn booking-action" bindtap="loadData">重试</button>
+    </view>
+
+    <!-- 列表数据 -->
+    <block wx:elif="{{list.length > 0}}">
+      <view class="notice-list">
+        <view wx:for="{{list}}" wx:key="id" class="notice-card" bindtap="editNotice" data-id="{{item.id}}">
+          <view class="card-head">
+            <text class="notice-title">{{item.title}}</text>
+            <view class="status-tag {{item.statusClass}}">
+              <text class="status-tag-text">{{item.statusLabel}}</text>
+            </view>
+          </view>
+          <text class="notice-preview">{{item.content}}</text>
+          <view class="card-foot">
+            <text class="foot-time">{{item.displayTime}}</text>
+            <view class="foot-actions" catchtap="noop">
+              <view wx:if="{{item.status !== 'published'}}" class="action-btn-del booking-action" catchtap="deleteNotice" data-id="{{item.id}}">
+                <text>删除</text>
+              </view>
+              <view class="action-btn-edit booking-action" catchtap="editNotice" data-id="{{item.id}}">
+                <text>{{item.status === 'published' ? '查看' : '编辑'}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 空状态 -->
+    <view wx:else class="state-empty">
+      <image class="empty-icon" src="/static/icons/notification-system.svg" mode="aspectFit"/>
+      <text class="empty-title">暂无通知记录</text>
+      <text class="empty-desc">向绑定客户发布放假、调休或重要服务调整通知</text>
+    </view>
+
+    <view class="bottom-safe-space"></view>
+  </scroll-view>
+
+  <!-- 底部吸底操作栏 -->
+  <view class="bottom-bar">
+    <button class="create-btn booking-action" bindtap="createNotice">
+      <text class="create-btn-text">+ 新建通知</text>
+    </button>
+  </view>
+</view>

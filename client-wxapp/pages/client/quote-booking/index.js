@@ -1,5 +1,5 @@
+const { requestBookingReminder } = require('../../../utils/wechat-subscription');
 const api = require('../../../services/api');
-const { buildClientLoginUrl } = require('../../../utils/artist-navigation');
 const { goHome: goEntryHome } = require('../../../utils/entry-navigation');
 
 function normalizeCity(name) {
@@ -76,8 +76,7 @@ Page({
   onLoad(options) {
     this.token = String(options.token || '');
     if (!this.loggedIn()) {
-      const path = `/pages/client/quote-booking/index?token=${this.token}`;
-      return wx.redirectTo({ url: buildClientLoginUrl(path, { source: 'booking_quote' }) });
+      return wx.redirectTo({ url: `/pages/client/quote-confirm/index?token=${this.token}` });
     }
     this.load();
   },
@@ -145,9 +144,9 @@ Page({
   editSelectedAddress() { wx.navigateTo({ url:'/pages/client/address-edit/index?id='+this.data.selectedAddressId+'&requireLocation=1&select=1' }); },
   async load() {
     try {
-      const quote = await api.public.bookingQuotes.detail(this.token);
+      const quote = await api.client.bookingQuotes.detail(this.token);
       if (quote.status === 'booked') return wx.redirectTo({ url: `/pages/client/quote-confirm/index?token=${this.token}` });
-      if (quote.status !== 'accepted_pending_schedule') throw new Error('请先确认报价后再预约');
+      if (!quote.canSchedule || quote.status !== 'accepted_pending_schedule') throw new Error('该报价不可预约，请返回报价页核对账号与报价状态');
       this.setData({ quote, loading: false, error: '' });
       this.updateHomeCityHint();
       this.loadClient();
@@ -159,6 +158,7 @@ Page({
   async loadClient() {
     try {
       const result = await api.auth.getUserInfo('client');
+      require('../../../utils/share-auth-flow').cacheBindings(result);
       const client = result.client || result;
       const phone = String(client.phone || '');
       this.setData({ client: { displayName: client.nickname || client.phone || '客户', phoneText: phone.length === 11 ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone } });
@@ -173,6 +173,7 @@ Page({
     if (this.data.quote.serviceType === '上门美甲' && (!this.data.homeQuote || this.data.homeQuoteLoading || this.data.homeQuoteError)) return wx.showToast({ title:this.data.homeQuoteError || '请确认上门费用后预约', icon:'none' });
     this.setData({ submitting: true });
     try {
+      await requestBookingReminder('client', {}, ['bookingEvent']);
       await api.client.bookingQuotes.book(this.token, {
         expectedHomeServiceFeeFen:this.data.homeQuote ? this.data.homeQuote.feeFen : undefined,
         version: this.data.quote.version,

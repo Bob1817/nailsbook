@@ -1,11 +1,11 @@
 <view class="page">
   <nav-bar title="客户首页推荐" showBack />
   <view class="content">
-    <view class="heading"><text class="title">首页推荐 {{selected.length}}/3</text><text class="hint">客户首页会结合其绑定的美甲师分配展示，推荐不代表每次全部展示。顺序靠前的作品优先展示。</text></view>
+    <view class="heading"><text class="title">首页推荐 {{selected.length}}/3</text><text class="hint">未手动设置时，默认推荐最近发布的合格作品；客户首页会结合其绑定的美甲师分配展示，推荐不代表每次全部展示。顺序靠前的作品优先展示。</text></view>
     <view wx:if="{{loading}}" class="state">加载中…</view>
     <view wx:elif="{{loadFailed}}" class="state"><text>推荐作品加载失败</text><button class="booking-action" bindtap="load">重新加载</button></view>
     <block wx:else>
-      <view wx:if="{{!selected.length}}" class="state">尚未设置首页推荐</view>
+      <view wx:if="{{!selected.length}}" class="state">默认自动推荐最近发布的最多 3 个公开作品</view>
       <view wx:for="{{selected}}" wx:key="id" class="work-row">
         <view class="work-main"><image class="cover" src="{{item.coverUrl}}" mode="aspectFill"/><view class="work-info"><text class="work-title">{{index + 1}} · {{item.title || '未命名作品'}}</text><text class="hint">客户首页推荐</text></view></view>
         <view class="actions"><button class="booking-action" disabled="{{saving}}" data-index="{{index}}" bindtap="choose">替换</button><button class="booking-action" disabled="{{saving}}" data-id="{{item.id}}" bindtap="remove">取消推荐</button><button class="booking-action" disabled="{{saving || index === 0}}" data-index="{{index}}" data-direction="-1" bindtap="move">上移</button><button class="booking-action" disabled="{{saving || index === selected.length - 1}}" data-index="{{index}}" data-direction="1" bindtap="move">下移</button></view>

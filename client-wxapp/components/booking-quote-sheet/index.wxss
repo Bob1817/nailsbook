@@ -1,0 +1,589 @@
+@import '../../styles/component-tokens.generated.wxss';
+
+:host {
+  display: block;
+}
+
+.sheet-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.44);
+  z-index: 1000;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1001;
+  background: var(--nb-page);
+  border-top-left-radius: 32rpx;
+  border-top-right-radius: 32rpx;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -16rpx 48rpx rgba(0, 0, 0, 0.12);
+}
+
+/* 头部紧凑规范高度与无障碍触控关闭按钮 */
+.sheet-header {
+  padding: 0 32rpx;
+  min-height: 100rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--nb-surface);
+  border-bottom: 1rpx solid var(--nb-line);
+  flex-shrink: 0;
+}
+
+.sheet-title {
+  font-size: 32rpx;
+  font-weight: var(--weight-bold);
+  color: var(--nb-ink);
+}
+
+.sheet-close {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  background: var(--nb-page);
+  border: 1rpx solid var(--nb-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheet-close-icon {
+  width: 24rpx;
+  height: 24rpx;
+}
+
+/* 滚动容器：去除原生滚动条与溢出问题 */
+.sheet-body {
+  flex: 1;
+  max-height: 68vh;
+  padding: 20rpx 28rpx 24rpx;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  background: var(--nb-page);
+}
+
+.sheet-body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+  color: transparent;
+}
+
+/* ===== 复用 quick-quote 核心卡片 ===== */
+.compose-card, .adjust-card {
+  margin-bottom: 20rpx;
+  border-radius: var(--radius-lg);
+  background: var(--nb-surface);
+  border: 1rpx solid var(--nb-line);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.02);
+  padding: 26rpx;
+  box-sizing: border-box;
+}
+
+.compose-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.compose-eyebrow {
+  color: var(--nb-muted);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+}
+
+.quote-count-badge {
+  flex-shrink: 0;
+  padding: 6rpx 18rpx;
+  border-radius: var(--radius-full);
+  background: var(--nb-soft-surface);
+  color: var(--nb-text-link);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.compose-title {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 32rpx;
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+  color: var(--nb-ink);
+}
+
+/* 服务列表 */
+.quote-lines {
+  margin-top: 18rpx;
+}
+
+.quote-line {
+  min-height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.quote-service-line {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid var(--nb-line);
+  min-height: auto;
+}
+
+.quote-line-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.quote-line-name {
+  font-size: 28rpx;
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+  color: var(--nb-ink);
+  display: block;
+}
+
+.quote-line-meta {
+  margin-top: 6rpx;
+  color: var(--nb-muted);
+  font-size: 22rpx;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
+.quote-line-actions {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  flex-shrink: 0;
+}
+
+.quote-line-price-edit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 52rpx;
+  min-height: 52rpx;
+  box-sizing: border-box;
+  padding: 0 14rpx;
+  border-radius: var(--radius-sm);
+  background: var(--nb-page);
+  border: 1rpx solid var(--nb-line);
+  flex-shrink: 0;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+
+.quote-line-price-edit .price-prefix {
+  color: var(--nb-muted);
+  font-size: 20rpx;
+  font-weight: var(--weight-medium);
+  margin-right: 4rpx;
+  line-height: 1;
+}
+
+.quote-price-input {
+  width: 90rpx;
+  height: 52rpx;
+  min-height: 52rpx;
+  border: 0;
+  background: transparent;
+  text-align: right;
+  padding: 0;
+  font-size: 26rpx;
+  font-weight: var(--weight-semibold);
+  color: var(--nb-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 52rpx;
+}
+
+.quote-service-remove {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  margin-right: -12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.quote-service-remove::after {
+  border: none;
+}
+
+.quote-service-remove-circle {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: var(--nb-soft-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color .15s ease;
+}
+
+.quote-service-remove:active .quote-service-remove-circle {
+  background: var(--nb-pressed);
+}
+
+.quote-service-remove-circle image {
+  width: 18rpx;
+  height: 18rpx;
+  opacity: .6;
+  display: block;
+}
+
+/* 统一添加服务入口 */
+.service-entry {
+  min-height: 112rpx;
+  box-sizing: border-box;
+  margin: 24rpx 0 20rpx;
+  padding: 20rpx 24rpx;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  border-radius: var(--radius-lg);
+  background: var(--nb-soft-surface);
+  border: 1rpx solid var(--nb-line);
+}
+
+.service-entry-icon {
+  width: 64rpx;
+  height: 64rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20rpx;
+  background: var(--nb-surface);
+  border: 1rpx solid var(--nb-line);
+}
+
+.service-entry-icon image {
+  width: 32rpx;
+  height: 32rpx;
+}
+
+.service-entry-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.service-entry-title {
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  color: var(--nb-ink);
+  display: block;
+}
+
+.service-entry-caption {
+  margin-top: 6rpx;
+  color: var(--nb-muted);
+  font-size: var(--font-xs);
+  display: block;
+}
+
+.service-entry-arrow {
+  width: 24rpx;
+  height: 24rpx;
+  flex-shrink: 0;
+}
+
+.add-service-link {
+  min-height: 72rpx;
+  margin: 18rpx 0 0;
+  padding: 0 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  border-radius: var(--radius-md);
+  background: var(--nb-soft-surface);
+  color: var(--nb-text-link);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.add-service-plus-icon {
+  width: 24rpx;
+  height: 24rpx;
+}
+
+/* 组合价格与时长汇总 */
+.compose-divider {
+  height: 1rpx;
+  margin: 20rpx 0 20rpx;
+  background: var(--nb-line);
+}
+
+.compose-summary {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.summary-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.summary-copy text {
+  display: block;
+  color: var(--nb-muted);
+  font-size: var(--font-sm);
+  line-height: 1.55;
+}
+
+.summary-copy .summary-strong {
+  display: inline;
+  color: var(--nb-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.summary-total {
+  flex-shrink: 0;
+  color: var(--nb-money);
+  font-size: var(--font-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  letter-spacing: -1rpx;
+}
+
+/* ===== 最终报价调整卡片 ===== */
+.adjust-card {
+  padding: 28rpx;
+}
+
+.adjust-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.adjust-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.adjust-title {
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  color: var(--nb-ink);
+  display: block;
+}
+
+.adjust-caption {
+  margin-top: 6rpx;
+  color: var(--nb-muted);
+  font-size: var(--font-xs);
+  line-height: 1.45;
+  display: block;
+}
+
+.editable-badge {
+  flex-shrink: 0;
+  padding: 8rpx 18rpx;
+  border-radius: var(--radius-full);
+  background: var(--nb-danger-surface);
+  color: var(--nb-money);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+}
+
+.adjust-fields {
+  margin-top: 22rpx;
+  display: flex;
+  gap: 16rpx;
+}
+
+.adjust-field {
+  min-width: 0;
+  flex: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding: 18rpx 20rpx;
+  border-radius: var(--radius-lg);
+  background: var(--nb-soft-surface);
+  border: 1rpx solid var(--nb-line);
+}
+
+.adjust-label {
+  display: block;
+  color: var(--nb-muted);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+}
+
+.adjust-value {
+  width: 100%;
+  height: 56rpx;
+  box-sizing: border-box;
+  color: var(--nb-ink);
+  font-size: var(--font-xl);
+  font-weight: var(--weight-semibold);
+  line-height: 56rpx;
+}
+
+.price-value {
+  display: flex;
+  align-items: center;
+  color: var(--nb-money);
+}
+
+.price-value text {
+  font-size: var(--font-md);
+  font-weight: var(--weight-bold);
+  margin-right: 4rpx;
+}
+
+.price-value input {
+  min-width: 0;
+  flex: 1;
+  height: 56rpx;
+  color: var(--nb-money);
+  font-size: var(--font-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.price-placeholder {
+  color: var(--nb-money);
+  opacity: 0.6;
+}
+
+/* 定金调整 */
+.deposit-adjust-row {
+  margin-top: 20rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid var(--nb-line);
+}
+
+.deposit-adjust-inputs {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 10rpx;
+}
+
+.picker-pill {
+  height: 72rpx;
+  padding: 0 20rpx;
+  border-radius: var(--radius-md);
+  background: var(--nb-soft-surface);
+  border: 1rpx solid var(--nb-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-sm);
+  color: var(--nb-ink);
+  min-width: 160rpx;
+  box-sizing: border-box;
+}
+
+.picker-arrow {
+  color: var(--nb-muted);
+  font-size: var(--font-xs);
+  margin-left: 8rpx;
+}
+
+.deposit-amount-box {
+  flex: 1;
+  height: 72rpx;
+  padding: 0 20rpx;
+  border-radius: var(--radius-md);
+  background: var(--nb-soft-surface);
+  border: 1rpx solid var(--nb-line);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.deposit-prefix {
+  color: var(--nb-muted);
+  font-size: var(--font-sm);
+  margin-right: 8rpx;
+}
+
+.deposit-input {
+  flex: 1;
+  font-size: var(--font-sm);
+  color: var(--nb-ink);
+  font-weight: var(--weight-semibold);
+}
+
+/* 备注 */
+.quote-remark-row {
+  margin-top: 18rpx;
+}
+
+.quote-remark-textarea {
+  width: 100%;
+  height: 104rpx;
+  margin-top: 10rpx;
+  box-sizing: border-box;
+  padding: 16rpx 20rpx;
+  border-radius: var(--radius-md);
+  background: var(--nb-soft-surface);
+  border: 1rpx solid var(--nb-line);
+  font-size: var(--font-sm);
+  color: var(--nb-ink);
+}
+
+/* ===== 底部操作按钮 ===== */
+.sheet-footer {
+  padding: 18rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: var(--nb-surface);
+  border-top: 1rpx solid var(--nb-line);
+  box-shadow: 0 -8rpx 24rpx rgba(0, 0, 0, 0.04);
+  flex-shrink: 0;
+}
+
+.quote-submit {
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--nb-ink);
+  color: var(--nb-inverse);
+  font-size: 28rpx;
+  font-weight: var(--weight-semibold);
+  transition: opacity .15s ease;
+}
+
+.quote-submit:active {
+  opacity: 0.85;
+}
+
+.quote-submit.is-disabled {
+  background: var(--nb-pressed);
+  color: var(--nb-muted);
+  pointer-events: none;
+}
+
+.control-pressed {
+  background: var(--nb-pressed);
+}

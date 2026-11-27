@@ -5,6 +5,9 @@
     "nav-bar": "/components/nav-bar/index",
     "booking-time-picker": "/components/booking-time-picker/index",
     "work-card": "/components/work-card/index",
-    "address-card": "/components/address-card/index"
+    "address-card": "/components/address-card/index",
+    "artist-info-card": "/components/artist-info-card/index",
+    "shop-info-card": "/components/shop-info-card/index",
+    "work-quote-card": "/components/work-quote-card/index"
   }
 }

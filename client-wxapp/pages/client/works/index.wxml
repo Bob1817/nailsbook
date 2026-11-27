@@ -3,8 +3,12 @@
 <view class="page">
   <!-- 内容区 -->
   <view class="content">
-    <!-- 加载中骨架屏 -->
-    <view wx:if="{{loading}}" class="waterfall skel-mode">
+    <view wx:if="{{hasLoaded}}" class="refresh-status" aria-live="polite">
+    <text wx:if="{{loading}}">正在更新作品…</text>
+    <button wx:elif="{{loadFailed}}" class="refresh-retry booking-action" bindtap="retryLoad">更新失败，已保留上次内容 · 重试</button>
+  </view>
+  <!-- 加载中骨架屏 -->
+    <view wx:if="{{loading && !hasLoaded}}" class="waterfall skel-mode">
       <view class="col">
         <view wx:for="{{[1,2,3]}}" wx:key="*this" class="skel-card skel-tall"></view>
       </view>
@@ -13,7 +17,7 @@
       </view>
     </view>
 
-    <view wx:elif="{{loadFailed}}" class="load-error" aria-live="polite">
+    <view wx:elif="{{loadFailed && !hasLoaded}}" class="load-error" aria-live="polite">
       <view class="load-error-mark">!</view>
       <text class="empty-title">作品加载失败</text>
       <text class="empty-sub">请检查网络后重试</text>
@@ -87,7 +91,7 @@
           <text class="section-title">{{galleryOnly ? '全部作品' : (businessPage ? '作品画册' : (keyword ? keyword + '灵感' : '全部作品'))}}</text>
         </view>
         <view wx:if="{{totalCount > 0}}" class="count-badge">
-          <text class="count-text">{{totalCount}} 条动态</text>
+          <text class="count-text">{{totalCount}} 款作品</text>
         </view>
       </view>
 
@@ -128,9 +132,13 @@
         </view>
       </scroll-view>
 
+      <view class="filter-summary" aria-live="polite">
+        <text>{{filteredWorks.length}} 个作品{{keyword ? ' · 搜索：' + keyword : ''}}</text>
+        <button wx:if="{{keyword || selectedCategory !== '全部场景' || selectedTech !== '全部'}}" class="clear-filters booking-action" bindtap="clearFilters">清除筛选</button>
+      </view>
       <!-- 筛选为空 -->
       <view wx:if="{{filteredWorks.length === 0}}" class="filter-empty">
-        <text class="filter-empty-text">当前筛选下暂无作品动态</text>
+        <text class="filter-empty-text">没有匹配的作品，可切换分类或清除筛选</text>
       </view>
 
       <!-- 瀑布流 -->

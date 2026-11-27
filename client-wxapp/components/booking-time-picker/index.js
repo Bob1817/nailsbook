@@ -272,7 +272,7 @@ Component({
 
     onSelectDate: function (e) {
       var ds = e.currentTarget.dataset.date;
-      if (!ds) return;
+      if (!ds || ds === this.data.serviceDate || !this.data._ready || this.data.paused) return;
       this._userPickedDate = true;
       var day = this.data.calendarDays.find(function (d) { return d.dateStr === ds; });
       if (!day || (day.disabled && !this.data.horizontal)) return;

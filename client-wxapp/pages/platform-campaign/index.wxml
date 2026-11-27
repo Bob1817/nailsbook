@@ -1,0 +1,37 @@
+<nav-bar title="{{campaign ? campaign.title : '官方活动'}}" showBack titleCenter />
+<view class="campaign-page">
+  <view wx:if="{{loading}}" class="state-box">
+    <text class="state-text">活动加载中...</text>
+  </view>
+
+  <view wx:elif="{{error}}" class="state-box">
+    <text class="state-title">活动暂不可查看</text>
+    <text class="state-text">{{error}}</text>
+    <button class="retry-btn booking-action" bindtap="loadCampaign">重新加载</button>
+  </view>
+
+  <block wx:elif="{{campaign}}">
+    <view wx:if="{{campaign.coverUrl}}" class="cover-wrap">
+      <image class="cover-img" src="{{campaign.coverUrl}}" mode="aspectFill" />
+      <view wx:if="{{campaign.badgeText}}" class="cover-badge">{{campaign.badgeText}}</view>
+    </view>
+
+    <view class="content-card">
+      <view wx:if="{{campaign.badgeText && !campaign.coverUrl}}" class="inline-badge">{{campaign.badgeText}}</view>
+      <text class="campaign-title">{{campaign.title}}</text>
+      <text wx:if="{{campaign.summary}}" class="campaign-summary">{{campaign.summary}}</text>
+      <view class="campaign-period">
+        <text class="period-label">活动时间</text>
+        <text class="period-value">{{periodText}}</text>
+      </view>
+      <view class="campaign-divider"></view>
+      <rich-text class="campaign-rich" nodes="{{campaign.content}}" />
+    </view>
+
+    <view wx:if="{{hasAction}}" class="bottom-bar">
+      <button class="action-btn booking-action" bindtap="handleAction">
+        {{actionLabel}}
+      </button>
+    </view>
+  </block>
+</view>

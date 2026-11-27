@@ -1,0 +1,43 @@
+<view wx:if="{{show}}" class="quota-mask" bindtap="onClose" aria-modal="true" role="dialog">
+  <view class="quota-sheet" catchtap="preventBubble">
+    <view class="quota-header">
+      <view class="quota-header-main">
+        <view class="quota-icon-wrap">
+          <text class="quota-icon-text">{{meta.iconText}}</text>
+        </view>
+        <view class="quota-title-wrap">
+          <text class="quota-title">{{title || meta.title}}</text>
+          <text class="quota-subtitle">当前版本：{{currentPlanName}}</text>
+        </view>
+      </view>
+      <view class="quota-close" bindtap="onClose" role="button" aria-label="关闭">
+        <text class="quota-close-text">×</text>
+      </view>
+    </view>
+
+    <view class="quota-body">
+      <view class="quota-status-card">
+        <view class="quota-status-head">
+          <text class="quota-status-label">使用情况</text>
+          <text class="quota-status-tag">已达上限</text>
+        </view>
+        <view class="quota-status-stat">
+          <text class="quota-stat-used">{{used > 0 ? used : (limit > 0 ? limit : '上限')}}</text>
+          <text wx:if="{{limit > 0}}" class="quota-stat-limit"> / {{limit}}</text>
+        </view>
+      </view>
+
+      <text class="quota-desc">{{message || meta.desc}}</text>
+
+      <view class="quota-benefit-card">
+        <view class="quota-benefit-tag">更高版本权益</view>
+        <text class="quota-benefit-val">{{meta.upgradeBenefit}}</text>
+      </view>
+    </view>
+
+    <view class="quota-footer">
+      <button class="quota-btn quota-btn-secondary" bindtap="onClose">我知道了</button>
+      <button class="quota-btn quota-btn-primary" bindtap="onUpgrade">了解升级方案</button>
+    </view>
+  </view>
+</view>

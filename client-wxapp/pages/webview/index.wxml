@@ -1,0 +1,6 @@
+<web-view wx:if="{{!loadError && url}}" src="{{url}}" binderror="onWebviewError" />
+<view wx:else class="webview-fallback">
+  <text class="webview-fallback-title">暂无法直接打开官网</text>
+  <text class="webview-fallback-sub">可复制官网地址在浏览器中访问：https://lunails.cn</text>
+  <button class="webview-btn booking-action" bindtap="copyUrl">复制官网地址</button>
+</view>

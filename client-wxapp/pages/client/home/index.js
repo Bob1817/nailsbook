@@ -1,4 +1,5 @@
 const api = require('../../../services/api');
+const { openTechnicianWechatContact } = require('../../../utils/contact-helper');
 const { normalizeWork } = require('../../../utils/normalize-work');
 const { getLayout, buildColumns } = require('../utils/waterfall');
 const {
@@ -11,24 +12,27 @@ const {
 
 const STATUS_LABELS = {
   pending_quote: '待报价',
-  pending_agree: '待同意',
-  pending_confirm: '待确认',
+  pending_agree: '待我确认',
+  pending_confirm: '待美甲师确认',
+  pending_client_confirm: '待我确认',
   pending_shop: '待到店',
+  pending_home: '待上门',
   in_progress: '服务中'
 };
 
 const STATUS_MAP = {
   pending_quote: { text: '待报价', class: 'status-red' },
-  quoted: { text: '已报价', class: 'status-red' },
-  pending_agree: { text: '待同意', class: 'status-red' },
-  pending_confirm: { text: '待确认', class: 'status-red' },
-  pending_client_confirm: { text: '待客户确认', class: 'status-red' },
+  quoted: { text: '待我确认', class: 'status-red' },
+  pending_agree: { text: '待我确认', class: 'status-red' },
+  pending_confirm: { text: '待美甲师确认', class: 'status-red' },
+  pending_client_confirm: { text: '待我确认', class: 'status-red' },
   confirmed: { text: '已确认', class: 'status-blue' },
   pending_shop: { text: '待到店', class: 'status-blue' },
+  pending_home: { text: '待上门', class: 'status-blue' },
   in_progress: { text: '服务中', class: 'status-blue' }
 };
 
-const UPCOMING_STATUSES = new Set(['pending_quote', 'pending_agree', 'pending_confirm', 'pending_shop', 'in_progress']);
+const UPCOMING_STATUSES = new Set(['pending_quote', 'pending_agree', 'pending_confirm', 'pending_client_confirm', 'pending_shop', 'pending_home', 'in_progress']);
 
 const MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
 const WEEKDAYS = ['周日','周一','周二','周三','周四','周五','周六'];
@@ -121,6 +125,7 @@ Page({
               id: String(boundTech.id || boundTech.technicianId || workTechId),
               name: boundTech.name || w.technicianName || '',
               avatarUrl: boundTech.avatarUrl || w.technicianAvatarUrl || '',
+              invitationCode: boundTech.invitationCode || w.invitationCode || '',
               city: boundTech.city || '',
               experienceYears: Number(boundTech.experienceYears || 0) || 0,
               specialtiesText: boundTech.specialtiesText || '',
@@ -130,10 +135,14 @@ Page({
           }
           var normalized = normalizeWork(w, techLite, { index: index });
           normalized.isLiked = !!w.isLiked || !!likedIds[normalized.id];
+          if (w.isActivity) {
+            normalized.isActivity = true;
+            normalized.itemType = 'activity';
+          }
           return normalized;
         });
 
-        this.setData({ recentWorks: works, technicianCount: homeData.technicianCount || 0 });
+        this.setData({ recentWorks: works, technicianCount: Number(homeData.technicianCount) || (techFromHome ? 1 : 0) });
       }
 
       if (ordersData) {
@@ -152,6 +161,21 @@ Page({
           };
           var cd = calcCountdown(upcoming.startTime);
           var cdText = cd ? (cd === '已开始' ? '已开始' : '还有 ' + cd) : '';
+          var rawPrice = Number(upcoming.quotePrice || upcoming.price || (upcoming.finalPriceFen ? upcoming.finalPriceFen / 100 : 0) || 0);
+          var priceText = rawPrice > 0
+            ? '¥' + (Number.isInteger(rawPrice) ? rawPrice : rawPrice.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''))
+            : '';
+          var actionHint = upcoming.status === 'pending_agree' || upcoming.status === 'quoted'
+            ? ('美甲师已发送报价' + (priceText ? '（' + priceText + '）' : '') + '，请确认是否接受方案')
+            : upcoming.status === 'pending_client_confirm'
+              ? '美甲师已发送预约方案，请确认本次预约安排'
+              : upcoming.status === 'pending_quote'
+                ? '已提交预约需求，等待美甲师为您报价'
+                : upcoming.status === 'pending_confirm'
+                  ? '你已确认方案，等待美甲师最终确认排期'
+                  : upcoming.status === 'in_progress'
+                    ? '当前服务正在进行中'
+                    : '';
 
           this.setData({
             upcomingOrder: {
@@ -164,7 +188,11 @@ Page({
               countdown: cd,
               countdownText: cdText,
               technician: upcoming.technician || null,
-              address: upcoming.address || ''
+              address: upcoming.address || '',
+              quoteVersion: Number(upcoming.quoteVersion || 0),
+              price: rawPrice,
+              priceText: priceText,
+              actionHint: actionHint
             },
             orderMonth: MONTHS[startDate.getMonth()],
             orderDay: String(startDate.getDate()),
@@ -201,6 +229,10 @@ Page({
                   orderShopName: matched.name || self.data.orderShopName,
                   orderShopGuidance: !!(matched.guidance && matched.guidance.enabled)
                 });
+              }
+              var artistWechat = (artist.socialMedia && artist.socialMedia.wechat) || artist.wechat || '';
+              if (artistWechat && self.data.upcomingOrder) {
+                self.setData({ 'upcomingOrder.technicianWechat': artistWechat });
               }
             }).catch(function () {});
           }
@@ -332,9 +364,26 @@ Page({
     this.setData({ swiperIndex: e.detail.current });
   },
 
+  onHeroItemTap(e) {
+    const item = (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.item) || null;
+    const id = (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || (item && item.id);
+    if (!id) return;
+    if (item && (item.isActivity || item.itemType === 'activity')) {
+      wx.navigateTo({ url: '/pages/client/activity-detail/index?id=' + id });
+    } else {
+      wx.navigateTo({ url: '/pages/client/work-detail/index?id=' + id });
+    }
+  },
+
   viewWork(e) {
-    const id = e.currentTarget.dataset.id;
-    if (id) wx.navigateTo({ url: '/pages/client/work-detail/index?id=' + id });
+    const item = (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.item) || null;
+    const id = (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || (item && item.id);
+    if (!id) return;
+    if (item && (item.isActivity || item.itemType === 'activity')) {
+      wx.navigateTo({ url: '/pages/client/activity-detail/index?id=' + id });
+    } else {
+      wx.navigateTo({ url: '/pages/client/work-detail/index?id=' + id });
+    }
   },
 
   onDotTap(e) {
@@ -353,7 +402,14 @@ Page({
     }
   },
   navigateToOrders() { wx.navigateTo({ url: '/pages/client/orders/index' }); },
-  navigateToChat() { wx.navigateTo({ url: '/pages/client/chat/index' }); },
+  contactTechWechat() {
+    var order = this.data.upcomingOrder || {};
+    var tech = order.technician || this.data.technician || {};
+    var wechat = order.technicianWechat || tech.wechat || (tech.socialMedia && tech.socialMedia.wechat) || '';
+    var phone = tech.phone || (this.data.technician && this.data.technician.phone) || '';
+    openTechnicianWechatContact({ wechat: wechat, phone: phone, name: tech.name || '美甲师' });
+  },
+  navigateToChat() { this.contactTechWechat(); },
 
   navigateToShop() {
     var lat = this.data.orderLatitude;
@@ -443,9 +499,68 @@ Page({
     });
   },
 
+  noop() {},
+
   viewUpcomingOrder() {
     if (this.data.upcomingOrder) {
       wx.navigateTo({ url: '/pages/client/order-detail/index?id=' + this.data.upcomingOrder.id });
+    }
+  },
+
+  async agreeUpcomingQuote() {
+    var order = this.data.upcomingOrder;
+    if (!order || order.status !== 'pending_agree' || this._orderActionSubmitting) return;
+    var modalRes = await new Promise(function (resolve) {
+      wx.showModal({
+        title: '同意报价',
+        content: order.priceText ? ('确认接受报价 ' + order.priceText + '？实际付款由你与门店线下完成。') : '确认同意美甲师报价方案？',
+        confirmText: '同意报价',
+        success: resolve,
+        fail: function () { resolve({ confirm: false }); }
+      });
+    });
+    if (!modalRes || !modalRes.confirm) return;
+    this._orderActionSubmitting = true;
+    try {
+      await requestBookingReminder('client', {}, ['bookingEvent']).catch(function () {});
+      wx.showLoading({ title: '处理中...', mask: true });
+      await api.client.orders.acceptQuote(order.id, 0, order.quoteVersion);
+      wx.hideLoading();
+      wx.showToast({ title: '已同意报价', icon: 'success' });
+      await this.loadData();
+    } catch (err) {
+      wx.hideLoading();
+      wx.showToast({ title: (err && err.message) || '操作失败，请重试', icon: 'none' });
+    } finally {
+      this._orderActionSubmitting = false;
+    }
+  },
+
+  async rejectUpcomingQuote() {
+    var order = this.data.upcomingOrder;
+    if (!order || order.status !== 'pending_agree' || this._orderActionSubmitting) return;
+    var reasons = ['时间还想再调整', '款式/预算想再沟通', '先考虑一下'];
+    var sheetRes = await new Promise(function (resolve) {
+      wx.showActionSheet({
+        itemList: reasons,
+        success: resolve,
+        fail: function () { resolve(null); }
+      });
+    });
+    if (!sheetRes || typeof sheetRes.tapIndex !== 'number') return;
+    var reason = reasons[sheetRes.tapIndex] || '用户暂不接受当前报价';
+    this._orderActionSubmitting = true;
+    try {
+      wx.showLoading({ title: '处理中...', mask: true });
+      await api.client.orders.rejectQuote(order.id, reason, order.quoteVersion);
+      wx.hideLoading();
+      wx.showToast({ title: '已告知美甲师', icon: 'none' });
+      await this.loadData();
+    } catch (err) {
+      wx.hideLoading();
+      wx.showToast({ title: (err && err.message) || '操作失败，请重试', icon: 'none' });
+    } finally {
+      this._orderActionSubmitting = false;
     }
   },
 

@@ -16,7 +16,7 @@
             <text class="record-state {{recordStatus === 'complete' ? 'record-state-complete' : 'record-state-draft'}}">{{recordStatus === 'complete' ? '已完善' : '草稿'}}</text>
           </view>
           <button class="record-edit-btn booking-action airbnb-edit-pill" bindtap="editRecord">
-            <text class="edit-btn-icon">✎</text>
+            <image class="edit-btn-icon-svg" src="/static/icons/edit.svg" mode="aspectFit" />
             <text>编辑记录</text>
           </button>
         </view>
@@ -57,8 +57,10 @@
         <text class="record-subsection-title">服务照片</text>
         <view wx:for="{{recordPhotoStages}}" wx:key="key" class="record-photo-section">
           <view class="photo-head">
-            <text class="record-photo-stage">{{item.label}}</text>
-            <text class="record-photo-count">{{item.photos.length}} 张</text>
+            <view class="photo-head-left">
+              <text class="record-photo-stage">{{item.label}}</text>
+              <text class="record-photo-count">{{item.photos.length}} 张</text>
+            </view>
           </view>
           <scroll-view wx:if="{{item.photos.length}}" scroll-x class="photo-strip" enable-flex>
             <view class="photo-list">
@@ -68,7 +70,8 @@
             </view>
           </scroll-view>
           <view wx:else class="record-photo-empty-box">
-            <text class="record-photo-empty">暂无照片</text>
+            <image class="photo-empty-icon-svg" src="/static/icons/image.svg" mode="aspectFit" />
+            <text class="record-photo-empty">暂无{{item.label}}照片</text>
           </view>
         </view>
       </view>
@@ -190,8 +193,8 @@
           <view class="status-pulse-dot {{saveState === 'saving' ? 'dot-saving' : (saveState === 'failed' ? 'dot-failed' : 'dot-saved')}}"></view>
           <text wx:if="{{saveState === 'saving'}}">正在自动保存…</text>
           <text wx:elif="{{saveState === 'failed'}}" class="status-error-click" bindtap="retrySave" role="button" aria-label="重试自动保存">{{saveErrorText}} · 重试</text>
-          <text wx:elif="{{saveState === 'saved'}}">已保存 {{lastSavedText}}</text>
-          <text wx:else>填写内容自动保存</text>
+          <text wx:elif="{{saveState === 'saved'}}">已自动保存 {{lastSavedText}}</text>
+          <text wx:else>填写内容实时自动保存</text>
         </view>
         <text class="status-mode-pill {{recordStatus === 'complete' ? 'pill-complete' : 'pill-draft'}}">{{recordStatus === 'complete' ? '记录已完善' : '记录草稿'}}</text>
       </view>
@@ -204,34 +207,50 @@
 
       <!-- 客户提醒 -->
       <view class="card summary-card airbnb-card">
-        <text class="title">这个客户需要注意什么</text>
+        <view class="section-title-row">
+          <view class="head-title-wrap">
+            <text class="title">这个客户需要注意什么</text>
+            <text class="section-hint">服务前必读 · 过敏禁忌与历史特殊习惯</text>
+          </view>
+          <image class="head-icon-alert" src="/static/icons/alert.svg" mode="aspectFit" />
+        </view>
         <view wx:if="{{customerAlerts.length}}" class="alert-list">
           <view wx:for="{{customerAlerts}}" wx:key="*this" class="alert-row">
             <text class="alert-mark">!</text>
             <text class="alert-text">{{item}}</text>
           </view>
         </view>
-        <text wx:else class="section-hint">暂无已记录的过敏或禁忌</text>
+        <text wx:else class="section-hint empty-alert-hint">暂无已记录的过敏或禁忌</text>
         <view class="confirm-row airbnb-confirm-row" bindtap="confirmSafety" role="button" aria-label="确认已知悉客户过敏与禁忌">
           <view class="airbnb-check {{safetyConfirmed ? 'is-checked' : ''}}">
-            <text class="confirm-check">{{safetyConfirmed ? '✓' : '○'}}</text>
+            <image wx:if="{{safetyConfirmed}}" class="check-icon-svg" src="/static/icons/check-white.svg" mode="aspectFit" />
           </view>
           <text class="confirm-label">{{safetyConfirmed ? '过敏与禁忌已确认 ' + safetyConfirmedText : '确认已知悉过敏与禁忌'}}</text>
+        </view>
+        <view class="step-save-row">
+          <button class="step-save-btn booking-action" data-step="safety" bindtap="saveStep" loading="{{savingStep === 'safety'}}" disabled="{{savingStep !== '' || uploading}}">保存本步</button>
         </view>
       </view>
 
       <!-- 款式准备 -->
       <view class="card summary-card airbnb-card">
-        <text class="title">这个款式需要准备什么</text>
+        <view class="section-title-row">
+          <view class="head-title-wrap">
+            <text class="title">这个款式需要准备什么</text>
+            <text class="section-hint">关联作品制作方案 · 工具、材料与制作准备</text>
+          </view>
+        </view>
         <block wx:if="{{preparations.length}}">
           <view wx:for="{{preparations}}" wx:key="workId" class="preparation-item airbnb-prep-item">
-            <text class="context-work-title">{{item.title}}</text>
+            <view class="prep-head">
+              <text class="context-work-title">{{item.title}}</text>
+              <text wx:if="{{item.estimatedMinutes}}" class="prep-duration-badge">制作参考约 {{item.estimatedMinutes}} 分钟</text>
+            </view>
             <view wx:if="{{item.tools}}" class="context-block"><text class="context-label">工具</text><text class="context-val">{{item.tools}}</text></view>
             <view wx:if="{{item.materials}}" class="context-block"><text class="context-label">材料</text><text class="context-val">{{item.materials}}</text></view>
             <view wx:if="{{item.preparation}}" class="context-block"><text class="context-label">前置准备</text><text class="context-val">{{item.preparation}}</text></view>
             <view wx:if="{{item.steps}}" class="context-block"><text class="context-label">关键步骤</text><text class="context-val">{{item.steps}}</text></view>
             <view wx:if="{{item.riskNotes}}" class="context-block"><text class="context-label">注意事项</text><text class="context-val">{{item.riskNotes}}</text></view>
-            <text wx:if="{{item.estimatedMinutes}}" class="context-meta">历史制作约 {{item.estimatedMinutes}} 分钟</text>
           </view>
         </block>
         <text wx:else class="section-hint">本次预约没有关联作品的制作方案</text>
@@ -240,13 +259,19 @@
       <!-- 一、服务前 -->
       <view class="card airbnb-card">
         <view class="section-header-block">
-          <text class="title">一、服务前</text>
+          <view class="section-title-row">
+            <text class="title">一、服务前</text>
+            <text class="stage-step-tag">01 / 检查留影</text>
+          </view>
           <text class="section-hint">开始服务时先拍服务前照片，再确认甲面情况。</text>
         </view>
         <view class="photo-section">
           <view class="photo-head">
-            <text class="photo-stage-title">服务前照片</text>
-            <button class="photo-add booking-action airbnb-add-photo-btn" data-stage="before" bindtap="choosePhotos" disabled="{{uploading}}">＋ 添加</button>
+            <view class="photo-head-left">
+              <text class="photo-stage-title">服务前照片</text>
+              <text wx:if="{{beforePhotos.length}}" class="photo-count-badge">{{beforePhotos.length}} 张</text>
+            </view>
+            <button wx:if="{{beforePhotos.length}}" class="photo-add booking-action airbnb-add-photo-btn" data-stage="before" bindtap="choosePhotos" disabled="{{uploading}}">＋ 添加</button>
           </view>
           <scroll-view scroll-x class="photo-strip" enable-flex>
             <view class="photo-list">
@@ -254,16 +279,16 @@
                 <image class="record-photo airbnb-photo" src="{{item}}" mode="aspectFill" data-stage="before" data-url="{{item}}" bindtap="previewPhoto"/>
                 <view class="photo-remove airbnb-photo-remove" data-stage="before" data-index="{{index}}" catchtap="removePhoto" role="button" aria-label="删除服务前照片"><image class="photo-remove-icon" src="/static/icons/close-white.svg" mode="aspectFit" /></view>
               </view>
-              <view wx:if="{{!beforePhotos.length}}" class="photo-empty-tile" data-stage="before" bindtap="choosePhotos">
-                <image class="photo-empty-svg" src="/static/icons/plus.svg" mode="aspectFit" />
-                <text class="photo-empty">尚未添加</text>
+              <view class="photo-empty-tile {{beforePhotos.length ? 'photo-empty-tile-compact' : ''}}" data-stage="before" bindtap="choosePhotos">
+                <image class="photo-empty-svg" src="/static/icons/camera.svg" mode="aspectFit" />
+                <text class="photo-empty">{{beforePhotos.length ? '继续添加' : '尚未添加'}}</text>
               </view>
             </view>
           </scroll-view>
         </view>
         <view class="confirm-row airbnb-confirm-row" bindtap="confirmNailCondition" role="button" aria-label="确认已记录当前甲面情况">
           <view class="airbnb-check {{nailConditionConfirmed ? 'is-checked' : ''}}">
-            <text class="confirm-check">{{nailConditionConfirmed ? '✓' : '○'}}</text>
+            <image wx:if="{{nailConditionConfirmed}}" class="check-icon-svg" src="/static/icons/check-white.svg" mode="aspectFit" />
           </view>
           <text class="confirm-label">{{nailConditionConfirmed ? '甲面情况已确认 ' + nailConditionConfirmedText : '确认已记录当前甲面情况'}}</text>
         </view>
@@ -278,13 +303,19 @@
         
         <label class="form-field-label">客户临时需求</label>
         <textarea class="form-textarea airbnb-textarea" value="{{clientRequests}}" data-field="clientRequests" bindinput="input" placeholder="客户本次临时提出或调整的需求"/>
+        <view class="step-save-row">
+          <button class="step-save-btn booking-action" data-step="before" bindtap="saveStep" loading="{{savingStep === 'before'}}" disabled="{{savingStep !== '' || uploading}}">保存服务前记录</button>
+        </view>
       </view>
 
       <!-- 二、过程细节 -->
       <view class="card airbnb-card">
         <view class="section-toggle airbnb-section-toggle" bindtap="toggleProcessDetails" role="button" aria-label="{{showProcessDetails ? '收起过程细节' : '补充过程细节'}}">
-          <view>
-            <text class="title">二、过程细节</text>
+          <view class="section-toggle-left">
+            <view class="section-title-row">
+              <text class="title">二、过程细节</text>
+              <text class="optional-badge">选填</text>
+            </view>
             <text class="section-hint">可选，只记录对下次服务有用的差异。</text>
           </view>
           <view class="toggle-pill">
@@ -294,8 +325,11 @@
         <block wx:if="{{showProcessDetails}}">
           <view class="photo-section">
             <view class="photo-head">
-              <text class="photo-stage-title">过程照片</text>
-              <button class="photo-add booking-action airbnb-add-photo-btn" data-stage="during" bindtap="choosePhotos" disabled="{{uploading}}">＋ 添加</button>
+              <view class="photo-head-left">
+                <text class="photo-stage-title">过程照片</text>
+                <text wx:if="{{duringPhotos.length}}" class="photo-count-badge">{{duringPhotos.length}} 张</text>
+              </view>
+              <button wx:if="{{duringPhotos.length}}" class="photo-add booking-action airbnb-add-photo-btn" data-stage="during" bindtap="choosePhotos" disabled="{{uploading}}">＋ 添加</button>
             </view>
             <scroll-view scroll-x class="photo-strip" enable-flex>
               <view class="photo-list">
@@ -303,9 +337,9 @@
                   <image class="record-photo airbnb-photo" src="{{item}}" mode="aspectFill" data-stage="during" data-url="{{item}}" bindtap="previewPhoto"/>
                   <view class="photo-remove airbnb-photo-remove" data-stage="during" data-index="{{index}}" catchtap="removePhoto" role="button" aria-label="删除过程照片"><image class="photo-remove-icon" src="/static/icons/close-white.svg" mode="aspectFit" /></view>
                 </view>
-                <view wx:if="{{!duringPhotos.length}}" class="photo-empty-tile" data-stage="during" bindtap="choosePhotos">
-                  <image class="photo-empty-svg" src="/static/icons/plus.svg" mode="aspectFit" />
-                  <text class="photo-empty">尚未添加</text>
+                <view class="photo-empty-tile {{duringPhotos.length ? 'photo-empty-tile-compact' : ''}}" data-stage="during" bindtap="choosePhotos">
+                  <image class="photo-empty-svg" src="/static/icons/camera.svg" mode="aspectFit" />
+                  <text class="photo-empty">{{duringPhotos.length ? '继续添加' : '尚未添加'}}</text>
                 </view>
               </view>
             </scroll-view>
@@ -331,16 +365,28 @@
           
           <label class="form-field-label">不适或异常</label>
           <textarea class="form-textarea airbnb-textarea" value="{{discomfortNotes}}" data-field="discomfortNotes" bindinput="input"/>
+          <view class="step-save-row">
+            <button class="step-save-btn booking-action" data-step="during" bindtap="saveStep" loading="{{savingStep === 'during'}}" disabled="{{savingStep !== '' || uploading}}">保存过程细节</button>
+          </view>
         </block>
       </view>
 
       <!-- 三、完成后 -->
       <view class="card airbnb-card">
         <view class="section-header-block">
-          <text class="title">三、完成后</text>
+          <view class="section-title-row">
+            <text class="title">三、完成后</text>
+            <text class="stage-step-tag">03 / 结算反馈</text>
+          </view>
           <text class="section-hint">完成服务事实记录与客户偏好观察。</text>
         </view>
         <view wx:if="{{orderStatus !== 'completed'}}" class="completion-fields airbnb-completion-box">
+          <view class="settle-subhead">
+            <image class="settle-subhead-icon" src="/static/icons/clock.svg" mode="aspectFit" />
+            <text class="settle-subhead-title">服务时间与耗时</text>
+            <text wx:if="{{computedDurationText}}" class="settle-duration-tag">{{computedDurationText}}</text>
+          </view>
+
           <label class="form-field-label">开始时间 <text class="required-star">*</text></label>
           <view class="time-fields airbnb-picker-row">
             <picker class="date-picker" mode="date" value="{{startDate}}" data-field="startDate" bindchange="changeTime">
@@ -359,10 +405,19 @@
               <view class="form-input picker-value airbnb-picker"><text>{{endTime || '选择时间'}}</text><text class="picker-arrow">›</text></view>
             </picker>
           </view>
+
+          <view class="settle-subhead settle-money-head">
+            <image class="settle-subhead-icon" src="/static/icons/wallet.svg" mode="aspectFit" />
+            <text class="settle-subhead-title">实收结算与成本核算</text>
+          </view>
+
           <view class="amount-fields-row">
             <view class="amount-field-col">
               <label class="form-field-label">实际支付金额 <text class="required-star">*</text></label>
-              <input class="form-input airbnb-input" type="digit" data-field="actualAmount" value="{{actualAmount}}" bindinput="input"/>
+              <view class="amount-input-wrap">
+                <text class="amount-currency-symbol">¥</text>
+                <input class="form-input airbnb-input amount-digit-input" type="digit" data-field="actualAmount" value="{{actualAmount}}" bindinput="input" placeholder="0.00"/>
+              </view>
               <view wx:if="{{depositAmount > 0}}" class="deposit-settle-hint">
                 <text wx:if="{{isDepositPaid}}">已付定金 ¥{{depositAmount}} · 现场收尾款：¥{{balanceAmount}}</text>
                 <text wx:else>待付定金 ¥{{depositAmount}}（未付） · 现场收全款：¥{{actualAmount || '0'}}</text>
@@ -370,15 +425,22 @@
             </view>
             <view class="amount-field-col">
               <label class="form-field-label">材料成本 <text class="required-star">*</text></label>
-              <input class="form-input airbnb-input" type="digit" data-field="materialCost" value="{{materialCost}}" bindinput="input"/>
+              <view class="amount-input-wrap">
+                <text class="amount-currency-symbol">¥</text>
+                <input class="form-input airbnb-input amount-digit-input" type="digit" data-field="materialCost" value="{{materialCost}}" bindinput="input" placeholder="0.00"/>
+              </view>
+              <text class="amount-field-tip">仅美甲师个人记账</text>
             </view>
           </view>
         </view>
         
         <view class="photo-section">
           <view class="photo-head">
-            <text class="photo-stage-title">完成后照片</text>
-            <button class="photo-add booking-action airbnb-add-photo-btn" data-stage="after" bindtap="choosePhotos" disabled="{{uploading}}">＋ 添加</button>
+            <view class="photo-head-left">
+              <text class="photo-stage-title">完成后照片</text>
+              <text wx:if="{{afterPhotos.length}}" class="photo-count-badge">{{afterPhotos.length}} 张</text>
+            </view>
+            <button wx:if="{{afterPhotos.length}}" class="photo-add booking-action airbnb-add-photo-btn" data-stage="after" bindtap="choosePhotos" disabled="{{uploading}}">＋ 添加</button>
           </view>
           <scroll-view scroll-x class="photo-strip" enable-flex>
             <view class="photo-list">
@@ -386,9 +448,9 @@
                 <image class="record-photo airbnb-photo" src="{{item}}" mode="aspectFill" data-stage="after" data-url="{{item}}" bindtap="previewPhoto"/>
                 <view class="photo-remove airbnb-photo-remove" data-stage="after" data-index="{{index}}" catchtap="removePhoto" role="button" aria-label="删除完成后照片"><image class="photo-remove-icon" src="/static/icons/close-white.svg" mode="aspectFit" /></view>
               </view>
-              <view wx:if="{{!afterPhotos.length}}" class="photo-empty-tile" data-stage="after" bindtap="choosePhotos">
-                <image class="photo-empty-svg" src="/static/icons/plus.svg" mode="aspectFit" />
-                <text class="photo-empty">尚未添加</text>
+              <view class="photo-empty-tile {{afterPhotos.length ? 'photo-empty-tile-compact' : ''}}" data-stage="after" bindtap="choosePhotos">
+                <image class="photo-empty-svg" src="/static/icons/camera.svg" mode="aspectFit" />
+                <text class="photo-empty">{{afterPhotos.length ? '继续添加' : '尚未添加'}}</text>
               </view>
             </view>
           </scroll-view>
@@ -400,7 +462,7 @@
         </view>
         
         <label class="form-field-label">客户反馈</label>
-        <textarea class="form-textarea airbnb-textarea" value="{{customerFeedback}}" data-field="customerFeedback" bindinput="input"/>
+        <textarea class="form-textarea airbnb-textarea" value="{{customerFeedback}}" data-field="customerFeedback" bindinput="input" placeholder="记录客户现场满意度或口头建议"/>
         
         <label class="form-field-label">本次偏好观察</label>
         <view class="chip-row">
@@ -409,10 +471,13 @@
         <textarea class="form-textarea airbnb-textarea" value="{{preferenceNotes}}" data-field="preferenceNotes" bindinput="input" placeholder="仅补充本次新发现"/>
         
         <label class="form-field-label">护理建议</label>
-        <textarea class="form-textarea airbnb-textarea" value="{{careAdvice}}" data-field="careAdvice" bindinput="input"/>
+        <textarea class="form-textarea airbnb-textarea" value="{{careAdvice}}" data-field="careAdvice" bindinput="input" placeholder="日常保养、避水或防刮提示"/>
         
         <label class="form-field-label">下次服务准备</label>
         <textarea class="form-textarea airbnb-textarea" value="{{nextServiceNotes}}" data-field="nextServiceNotes" bindinput="input" placeholder="前置工作、替代材料和注意事项"/>
+        <view class="step-save-row">
+          <button class="step-save-btn booking-action" data-step="after" bindtap="saveStep" loading="{{savingStep === 'after'}}" disabled="{{savingStep !== '' || uploading}}">保存完成后记录</button>
+        </view>
       </view>
 
       <!-- 同步客户档案 -->
@@ -427,7 +492,7 @@
         <view wx:if="{{customerFactCandidates.length}}" class="sync-candidate-list">
           <view wx:for="{{customerFactCandidates}}" wx:key="key" class="sync-candidate airbnb-candidate-card {{item.synced ? 'sync-candidate-disabled' : ''}}" data-key="{{item.key}}" bindtap="toggleCustomerFact" role="checkbox" aria-checked="{{item.selected || item.synced}}">
             <view class="airbnb-check {{item.synced || item.selected ? 'is-checked' : ''}}">
-              <text class="confirm-check">{{item.synced ? '✓' : (item.selected ? '✓' : '○')}}</text>
+              <image wx:if="{{item.synced || item.selected}}" class="check-icon-svg" src="/static/icons/check-white.svg" mode="aspectFit" />
             </view>
             <view class="sync-candidate-copy">
               <view class="archive-item-head">
@@ -460,7 +525,7 @@
         </view>
         <view class="confirm-row airbnb-confirm-row" bindtap="toggleWorkSync" role="button" aria-label="{{workAssociation.label}}">
           <view class="airbnb-check {{syncWorkResult ? 'is-checked' : ''}}">
-            <text class="confirm-check">{{syncWorkResult ? '✓' : '○'}}</text>
+            <image wx:if="{{syncWorkResult}}" class="check-icon-svg" src="/static/icons/check-white.svg" mode="aspectFit" />
           </view>
           <text class="confirm-label">{{workAssociation.label}}</text>
         </view>

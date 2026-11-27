@@ -16,6 +16,7 @@ Page({
     technicians: [],
     previewTechnicians: [], activeCount: 0, visibleCount: 0, pendingCount: 0, hiddenActiveCount: 0, previewSummary: '',
     carouselIndex: 0, carouselScrollTarget: '',
+    feedbackUnreadCount: 0,
 
     privateNotes: {}
   },
@@ -64,6 +65,12 @@ Page({
         const notes = await api.client.profile.technicianNotes();
         this.setData({ privateNotes: Object.fromEntries(notes.map(note => [note.techId, note.content])) });
       } catch (_) { this.setData({ privateNotes: {} }); }
+      try {
+        const unreadRes = await api.client.feedback.unreadCount();
+        const feedbackUnreadCount = Number(unreadRes && unreadRes.count) || 0;
+        this.setData({ feedbackUnreadCount });
+        wx.setStorageSync('client_profile_unread_count', feedbackUnreadCount);
+      } catch (_) {}
     } catch (err) {
       console.error('loadProfile error:', err);
     }

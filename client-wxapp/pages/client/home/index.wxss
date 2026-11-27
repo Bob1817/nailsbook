@@ -92,6 +92,19 @@ page {
   display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-sm);
 }
 .hero-info { flex: 1; min-width: 0; }
+.hero-badge-activity {
+  display: inline-flex; align-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius-full);
+  padding: 4rpx 16rpx;
+  margin-bottom: 10rpx;
+}
+.hero-badge-text {
+  font-size: var(--font-xs);
+  color: var(--text-inverse);
+  font-weight: var(--weight-medium);
+}
 .hero-info-title {
   font-size: var(--font-lg); font-weight: var(--weight-bold);
   color: var(--text-inverse);
@@ -307,6 +320,19 @@ page {
 }
 .order-guidance-link:active { opacity: 0.68; }
 
+.order-action-hint {
+  margin-top: 16rpx;
+  padding: 14rpx 20rpx;
+  border-radius: 14rpx;
+  background: var(--nb-soft-surface);
+  color: var(--nb-secondary);
+  font-size: var(--font-xs);
+  line-height: 1.45;
+}
+.order-action-hint.is-highlight {
+  color: var(--nb-ink);
+  font-weight: var(--weight-medium);
+}
 .order-card-actions {
   display: flex; gap: 12rpx;
   margin-top: 16rpx; padding-top: 16rpx;
@@ -435,3 +461,37 @@ page {
 .works-empty-cta.booking-action { min-height: 44px; height: var(--control-hit-height); border-radius: 8px; font-size: var(--font-sm); box-shadow: none; }
 
 .hero-empty-action { margin-top:20rpx; min-height:44px; color:var(--nb-text-link); }
+
+@media (min-width: 520px) {
+  .section { margin-left: 20px; margin-right: 20px; }
+  .home-works-grid, .home-works-col { gap: 10px; }
+  .hero-section { margin: 16px 20px 0; border-radius: 12px; }
+  .hero-swiper, .hero-placeholder, .hero-item { height: 340px; }
+  .asset-grid { gap: 10px; margin-top: 12px; }
+  .asset-card { min-height: 136px; padding: 16px; border-radius: 14px; }
+  .no-order-content { min-height: 68px; gap: 12px; }
+}
+
+/* iPhone Duo / iPad mini 级宽内屏（>= 700px）：推荐大图与我的预约并排，首屏直出多列作品 */
+@media (min-width: 700px) {
+  .home-top-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 16px;
+    padding: 16px 20px 0;
+    align-items: stretch;
+  }
+  .home-top-grid .hero-section { margin: 0; min-height: 260px; }
+  .home-top-grid .hero-swiper,
+  .home-top-grid .hero-placeholder,
+  .home-top-grid .hero-item { height: 100%; min-height: 260px; max-height: 360px; }
+  .home-top-grid .booking-section.booking-section-primary {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .home-top-grid .order-card,
+  .home-top-grid .no-order-card { flex: 1; }
+}
+
+@import '../../../styles/wide-page-tokens.wxss';

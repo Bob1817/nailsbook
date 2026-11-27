@@ -1,56 +1,160 @@
-<page-meta page-style="background: var(--nb-surface);"/>
-<nav-bar title="{{editor === 'shop' ? '到店美甲设置' : (editor === 'home' ? '上门美甲设置' : '服务形式')}}" showBack/>
+<page-meta page-style="{{editor ? 'overflow: hidden;' : ''}}background: var(--nb-page);"/>
+<nav-bar title="服务形式" showBack/>
 <state-card compact wx:if="{{loading}}" type="loading" title="正在获取服务设置"/>
 <state-card compact wx:elif="{{loadFailed}}" type="error" title="服务设置加载失败" description="{{error}}" bindaction="load"/>
 <block wx:else>
-  <secondary-page-header title="{{editor === 'shop' ? '确认客户到店地点' : (editor === 'home' ? '配置上门服务' : '选择提供的服务形式')}}" subtitle="{{editor ? '信息完整并保存成功后才会开启。返回或取消不会开启服务。' : '两种形式分别配置、分别保存；客户只能预约已开启的服务。'}}"/>
-  <view class="forms-page">
-    <block wx:if="{{!editor}}">
+  <view class="forms-page forms-overview">
+    <block>
+      <view class="forms-overview-intro"><text class="forms-heading">选择提供的服务形式</text><text class="forms-note">分别配置与保存，开启后客户即可预约。</text></view>
       <view class="forms-card">
-        <view class="forms-card-head"><image class="forms-icon" src="/static/icons/shop.svg" mode="aspectFit"/><view class="forms-card-copy"><text class="forms-heading">到店美甲</text><text class="forms-note">{{shopService ? '已开启' : '未开启'}}</text></view><nb-switch checked="{{shopService}}" disabled="{{saving}}" bindchange="onShopSwitch" label="到店美甲，{{shopService ? '已开启，点击关闭' : '未开启，点击配置'}}"/></view>
-        <text class="forms-note forms-intro">使用店铺管理中已启用的店铺，修改后同步更新。</text>
-        <view wx:for="{{shops}}" wx:key="name" class="forms-row"><text class="forms-shop-name">{{item.name}}</text><text class="forms-note">{{item.province}} {{item.city}} {{item.district}} {{item.detailAddress || item.address}}</text></view>
-        <text wx:if="{{!shops.length}}" class="forms-note forms-help">尚无可用店铺，请先完善店铺信息。</text>
-        <action-button compact variant="secondary" label="{{shopService ? '查看到店设置' : '配置到店美甲'}}" bindtap="editShop" disabled="{{saving}}"/>
+        <view class="forms-card-head">
+          <view class="forms-card-icon-wrap">
+            <image class="forms-icon" src="/static/icons/shop.svg" mode="aspectFit"/>
+          </view>
+          <view class="forms-card-copy">
+            <view class="forms-card-title-row">
+              <text class="forms-card-title">到店美甲</text>
+              <view class="forms-status-pill {{shopService ? 'is-active' : ''}}">
+                <text class="forms-status-dot"></text>
+                <text class="forms-status-text">{{shopService ? '已开启' : '未开启'}}</text>
+              </view>
+            </view>
+          </view>
+          <view class="forms-switch">
+            <nb-switch checked="{{shopService}}" disabled="{{saving}}" bindchange="onShopSwitch" label="到店美甲，{{shopService ? '已开启，点击关闭' : '未开启，点击配置'}}"/>
+          </view>
+        </view>
+        <view class="forms-card-body">
+          <view wx:if="{{shops.length}}" class="forms-selected-shops">
+            <view class="forms-summary-bar">
+              <text class="forms-summary-title">已关联店铺（{{shops.length}}）</text>
+            </view>
+            <view wx:for="{{shops}}" wx:key="index" class="forms-selected-shop">
+              <view class="forms-selected-shop-head">
+                <text class="forms-shop-name">{{item.name}}</text>
+                <view class="forms-shop-tag">✓ 已生效</view>
+              </view>
+              <text class="forms-selected-address">{{item.province}} {{item.city}} {{item.district}} {{item.detailAddress || item.address}}</text>
+            </view>
+          </view>
+          <view wx:else class="forms-empty-guide">
+            <text class="forms-empty-tip">尚未选择到店店铺。点击下方按钮添加或关联线下门店，配置后即可开启到店接单。</text>
+          </view>
+        </view>
+        <view class="forms-card-action">
+          <action-button compact variant="secondary" label="配置到店店铺" bindtap="editShop" disabled="{{saving}}"/>
+        </view>
       </view>
       <view class="forms-card">
-        <view class="forms-card-head"><image class="forms-icon" src="/static/icons/pin.svg" mode="aspectFit"/><view class="forms-card-copy"><text class="forms-heading">上门美甲</text><text class="forms-note">{{homeService ? '已开启' : '未开启'}}</text></view><nb-switch checked="{{homeService}}" disabled="{{saving}}" bindchange="onHomeSwitch" label="上门美甲，{{homeService ? '已开启，点击关闭' : '未开启，点击配置'}}"/></view>
-        <block wx:if="{{homeFeeText}}"><text class="forms-note forms-intro">{{homeAreaText}}</text><text class="forms-note">{{homeFeeText}}</text><text class="forms-note">{{homeTimeText}}</text></block>
-        <text wx:else class="forms-note forms-intro">开启前需设置服务区域、地图出发点、距离收费档位及可约时间。</text>
-        <action-button compact variant="secondary" label="{{homeService ? '编辑上门设置' : '配置上门美甲'}}" bindtap="editHome" disabled="{{saving}}"/>
+        <view class="forms-card-head">
+          <view class="forms-card-icon-wrap">
+            <image class="forms-icon" src="/static/icons/pin.svg" mode="aspectFit"/>
+          </view>
+          <view class="forms-card-copy">
+            <view class="forms-card-title-row">
+              <text class="forms-card-title">上门美甲</text>
+              <view class="forms-status-pill {{homeService ? 'is-active' : ''}}">
+                <text class="forms-status-dot"></text>
+                <text class="forms-status-text">{{homeService ? '已开启' : '未开启'}}</text>
+              </view>
+            </view>
+          </view>
+          <view class="forms-switch">
+            <nb-switch checked="{{homeService}}" disabled="{{saving}}" bindchange="onHomeSwitch" label="上门美甲，{{homeService ? '已开启，点击关闭' : '未开启，点击配置'}}"/>
+          </view>
+        </view>
+        <view class="forms-card-body">
+          <view wx:if="{{homeFeeText && (homeService || homeAreaText)}}" class="forms-info-block">
+            <view class="forms-info-row" wx:if="{{homeAreaText}}">
+              <text class="forms-info-label">服务区域</text>
+              <text class="forms-info-value">{{homeAreaText}}</text>
+            </view>
+            <view class="forms-info-row" wx:if="{{homeFeeDisplay || homeFeeText}}">
+              <text class="forms-info-label">上门费用</text>
+              <text class="forms-info-value">{{homeFeeDisplay || homeFeeText}}</text>
+            </view>
+            <view class="forms-info-row" wx:if="{{homeTimeText}}">
+              <text class="forms-info-label">可约时间</text>
+              <text class="forms-info-value">{{homeTimeText}}</text>
+            </view>
+          </view>
+          <view wx:else class="forms-empty-guide">
+            <text class="forms-empty-tip">尚未配置上门服务。点击下方按钮设置接单区域、出发点与上门时段，配置后即可开启上门美甲。</text>
+          </view>
+        </view>
+        <view class="forms-card-action">
+          <action-button compact variant="secondary" label="{{homeService || homeAreaText ? '编辑上门设置' : '配置上门美甲'}}" bindtap="editHome" disabled="{{saving}}"/>
+        </view>
       </view>
-      <text class="forms-note forms-help">关闭全部服务形式会暂停接单；已有预约不受影响。</text>
+      <text wx:if="{{error && !editor}}" class="forms-error" aria-live="polite">{{error}}</text>
+      <text class="forms-overview-footnote">关闭全部服务形式会暂停接单；已有预约不受影响。</text>
     </block>
-    <view wx:elif="{{editor === 'shop'}}" class="forms-section">
-      <text class="forms-heading">可接待客户的店铺</text>
-      <text class="forms-note forms-intro">请在店铺管理中完善并启用至少一家店铺。返回后自动读取最新信息，无需重复填写。</text>
-      <view wx:for="{{shops}}" wx:key="name" class="forms-shop"><text class="forms-shop-name">{{item.name || '店铺名称待完善'}}</text><text class="forms-note">{{item.province}} {{item.city}} {{item.district}} {{item.detailAddress || item.address}}</text><text wx:if="{{item.phone}}" class="forms-note">联系电话：{{item.phone}}</text></view>
-      <text wx:if="{{shopIssues.length}}" class="forms-error">{{shopIssues[0]}}</text>
-      <action-button compact variant="secondary" label="前往店铺管理" bindtap="manageShops" disabled="{{saving}}"/>
+  </view>
+  <view wx:if="{{editor}}" class="forms-modal-mask" bindtap="cancelEdit"></view>
+  <view wx:if="{{editor}}" class="forms-modal" role="dialog" aria-label="{{editor === 'shop' ? '到店美甲设置' : '上门美甲设置'}}">
+    <view class="forms-modal-header"><text class="forms-heading">{{editor === 'shop' ? '到店美甲设置' : '上门美甲设置'}}</text><button class="forms-modal-close" bindtap="cancelEdit" disabled="{{saving || choosingOrigin}}" aria-label="关闭设置">关闭</button></view>
+    <scroll-view scroll-y class="forms-modal-scroll">
+      <view class="forms-modal-content {{editor === 'home' ? 'forms-home-content' : ''}}">
+    <view wx:if="{{editor === 'shop'}}" class="forms-section forms-shop-editor-section">
+      <view class="forms-shop-editor-head">
+        <text class="forms-shop-editor-title">选择到店服务店铺</text>
+        <text class="forms-shop-editor-desc">从已启用店铺中选择一家或多家，保存后再开启到店服务。</text>
+      </view>
+      <view wx:if="{{shopChoices.length}}" class="forms-shop-choices-list">
+        <view wx:for="{{shopChoices}}" wx:key="selectionKey" class="forms-shop-choice {{item.selected ? 'is-selected' : ''}}" bindtap="toggleShopChoice" data-index="{{index}}" role="checkbox" aria-checked="{{item.selected}}">
+          <view class="forms-shop-selection">
+            <text wx:if="{{item.selected}}" class="forms-selection-tick">✓</text>
+          </view>
+          <view class="forms-card-copy">
+            <text class="forms-shop-name">{{item.name || '店铺名称待完善'}}</text>
+            <text class="forms-shop-address">{{item.province}} {{item.city}} {{item.district}} {{item.detailAddress || item.address}}</text>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="forms-shop-empty-card">
+        <view class="forms-shop-empty-icon">🏪</view>
+        <text class="forms-shop-empty-title">暂未添加线下店铺</text>
+        <text class="forms-shop-empty-desc">请先新增并完善店铺地址信息，保存后即可开启到店接单。</text>
+      </view>
+      <view wx:if="{{shopIssues.length}}" class="forms-error" aria-live="polite">
+        <text class="forms-error-text">{{shopIssues[0]}}</text>
+      </view>
+      <view class="forms-card-action">
+        <action-button compact variant="secondary" label="新增店铺" bindtap="addShop" disabled="{{saving}}"/>
+      </view>
     </view>
     <block wx:elif="{{editor === 'home'}}">
     <view class="forms-section">
-      <text class="forms-heading">上门范围与费用</text>
-      <text class="forms-note forms-intro">按出发点与客户地址的直线距离计费，超过最大距离不可预约。出发地点仅你可见。</text>
+      <view class="forms-section-heading"><text class="forms-heading">服务范围</text><text class="forms-note">设置接单区域与出发位置</text></view>
       <form-field outlined custom-control label="服务区域" required disabled="{{saving}}"><picker slot="control" class="forms-picker" mode="region" custom-item="全部" value="{{region}}" bindchange="changeRegion" disabled="{{saving}}"><view class="forms-picker-value"><text>{{region.length ? region[0] + ' ' + region[1] + ' ' + region[2] : '选择省市区，可选择全市'}}</text><text>›</text></view></picker></form-field>
       <location-field label="上门出发点" required confirmed="{{!!origin}}" value="{{origin ? origin.address : ''}}" loading="{{choosingOrigin}}" disabled="{{saving}}" hint="地图位置仅用于计算上门距离，不向客户公开。" bindchoose="chooseOrigin"/>
+    </view>
+    <view class="forms-section">
+      <view class="forms-section-heading"><text class="forms-heading">上门费用</text><text class="forms-note">默认免费，也可按单或按距离收费</text></view>
+      <picker range="{{feeModes}}" bindchange="changeFeeMode" disabled="{{saving}}"><view class="forms-picker-value forms-fee-choice"><text>收费方式</text><text>{{feeMode === 'free' ? '免费（0元）' : feeMode === 'fixed' ? '固定费用' : '阶梯费用'}} ›</text></view></picker>
+      <text wx:if="{{feeMode === 'free'}}" class="forms-note forms-fee-hint">客户预约时不收取上门费用。</text>
+      <form-field wx:if="{{feeMode === 'fixed'}}" outlined label="固定上门费用（元）" type="digit" value="{{fixedFee}}" bindinput="changeFixedFee" disabled="{{saving}}"/>
+      <block wx:if="{{feeMode === 'tiers'}}">
       <view wx:for="{{tiers}}" wx:key="key" class="forms-tier">
         <text class="forms-tier-title">第 {{index + 1}} 档 · {{index ? '超过上一档，至本档上限' : '从 0 公里起，至本档上限'}}</text>
         <view class="forms-tier-fields"><view class="forms-tier-field"><form-field outlined label="距离上限（km）" type="digit" value="{{item.maxKm}}" data-index="{{index}}" data-field="maxKm" bindinput="changeTier" placeholder="例如 3" disabled="{{saving}}"/></view><view class="forms-tier-field"><form-field outlined label="每单费用（元）" type="digit" value="{{item.fee}}" data-index="{{index}}" data-field="fee" bindinput="changeTier" placeholder="0 代表免费" disabled="{{saving}}"/></view></view>
-        <action-button compact variant="text" label="删除此档" data-index="{{index}}" bindtap="removeTier" disabled="{{saving || tiers.length === 1}}"/>
+        <action-button wx:if="{{tiers.length > 1}}" compact variant="text" label="删除此档" data-index="{{index}}" bindtap="removeTier" disabled="{{saving || tiers.length === 1}}"/>
       </view>
       <action-button compact variant="secondary" label="添加距离档位" bindtap="addTier" disabled="{{saving || tiers.length >= 10}}"/>
       <text class="forms-note forms-help">按距离递增填写，例如 3km 内 10 元、3–8km 25 元。</text>
+      </block>
     </view>
     <view class="forms-section">
-      <text class="forms-heading">上门可约时间</text><text class="forms-note forms-intro">与总工作时间、预约占用及接待人数共同决定可预约时段。</text>
-      <checkbox-group class="forms-days" bindchange="changeDays"><label wx:for="{{dayOptions}}" wx:key="key" class="forms-day"><checkbox color="{{colors.ink}}" value="{{item.key}}" checked="{{item.selected}}" disabled="{{saving}}"/>{{item.label}}</label></checkbox-group>
+      <view class="forms-section-heading"><text class="forms-heading">可约时间</text><text class="forms-note">选择每周接待日期和时间段</text></view>
+      <checkbox-group class="forms-days" bindchange="changeDays"><label wx:for="{{dayOptions}}" wx:key="key" class="forms-day {{item.selected ? 'is-selected' : ''}}"><checkbox color="{{colors.ink}}" value="{{item.key}}" checked="{{item.selected}}" disabled="{{saving}}"/>{{item.label}}</label></checkbox-group>
       <view class="forms-time"><view class="forms-time-field"><form-field outlined custom-control label="开始时间"><picker slot="control" class="forms-picker" mode="time" value="{{startTime}}" data-field="startTime" bindchange="changeTime" disabled="{{saving}}"><view class="forms-picker-value">{{startTime || '请选择'}}</view></picker></form-field></view><view class="forms-time-field"><form-field outlined custom-control label="结束时间"><picker slot="control" class="forms-picker" mode="time" value="{{endTime}}" data-field="endTime" bindchange="changeTime" disabled="{{saving}}"><view class="forms-picker-value">{{endTime || '请选择'}}</view></picker></form-field></view></view>
       <action-button compact variant="secondary" label="设置总工作时间" bindtap="manageSchedule" disabled="{{saving}}"/>
     </view>
     </block>
     <text wx:if="{{error}}" class="forms-error" aria-live="polite">{{error}}</text>
+      </view>
+    </scroll-view>
+  <bottom-action-bar fixed="{{false}}" wx:if="{{editor}}" class="page-actions" primary-label="{{editor === 'shop' ? '保存到店店铺' : '保存并开启上门美甲'}}" secondary-label="取消" loading="{{saving}}" disabled="{{choosingOrigin}}" secondary-disabled="{{choosingOrigin}}" bindprimary="save" bindsecondary="cancelEdit"/>
   </view>
-  <bottom-action-bar wx:if="{{editor}}" class="page-actions" primary-label="{{editor === 'shop' ? '保存并开启到店美甲' : '保存并开启上门美甲'}}" secondary-label="取消" loading="{{saving}}" disabled="{{choosingOrigin}}" secondary-disabled="{{choosingOrigin}}" bindprimary="save" bindsecondary="cancelEdit"/>
-  <bottom-action-bar wx:elif="{{acceptingMode}}" class="page-actions" primary-label="确认已开启的形式并接单" loading="{{saving}}" disabled="{{!shopService && !homeService}}" bindprimary="activate"/>
+  <bottom-action-bar wx:if="{{acceptingMode && !editor}}" class="page-actions" primary-label="确认已开启的形式并接单" loading="{{saving}}" disabled="{{!shopService && !homeService}}" bindprimary="activate"/>
 </block>

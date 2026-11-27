@@ -1,0 +1,50 @@
+<view class="adjust-card">
+  <view class="adjust-head">
+    <view class="adjust-copy">
+      <text class="adjust-title">{{title}}</text>
+      <text class="adjust-caption">{{caption}}</text>
+    </view>
+    <text class="editable-badge">可编辑</text>
+  </view>
+
+  <view class="adjust-fields">
+    <view class="adjust-field">
+      <text class="adjust-label">{{priceLabel}}</text>
+      <view class="adjust-value price-value">
+        <text class="price-prefix">¥</text>
+        <input
+          class="adjust-input"
+          type="digit"
+          value="{{price}}"
+          placeholder="{{placeholderPrice || '0.00'}}"
+          placeholder-class="price-placeholder"
+          bindinput="onPriceInput"
+          bindblur="onPriceBlur"
+          aria-label="{{priceLabel}}，可修改"
+        />
+      </view>
+    </view>
+    <view wx:if="{{showDuration}}" class="adjust-field">
+      <text class="adjust-label">{{durationLabel}}</text>
+      <input
+        class="adjust-value duration-input"
+        type="digit"
+        value="{{duration}}"
+        placeholder="{{placeholderDuration || '0'}}"
+        placeholder-class="price-placeholder"
+        bindinput="onDurationInput"
+        bindblur="onDurationBlur"
+        aria-label="{{durationLabel}}，可修改"
+      />
+    </view>
+  </view>
+
+  <view wx:if="{{showQuickApply || differenceText}}" class="adjust-footer">
+    <view wx:if="{{differenceText}}" class="adjust-diff-wrap">
+      <text class="adjust-diff {{differenceType}}">{{differenceText}}</text>
+    </view>
+    <view wx:if="{{showQuickApply}}" class="adjust-apply-btn" bindtap="onQuickApply" role="button">
+      {{quickApplyText}}
+    </view>
+  </view>
+</view>

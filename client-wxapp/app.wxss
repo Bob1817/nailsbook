@@ -73,6 +73,7 @@ checkbox {
 .text-body      { font-size: var(--type-body); }
 .text-title     { font-size: var(--type-title); }
 .text-section   { font-family: var(--font-display); font-size: var(--type-section); }
+.tabular-nums   { font-variant-numeric: tabular-nums; -webkit-font-feature-settings: "tnum"; font-feature-settings: "tnum"; }
 
 .mt-20 { margin-top: 20rpx; }
 .mt-40 { margin-top: var(--space-xl); }
@@ -289,3 +290,57 @@ checkbox {
 
 /* Native button hairlines are not part of the surface-based design. */
 button::after { border:0; }
+button:not([size='mini']):not(.semantic-link):not(.template-action):not(.section-action):not(.action-button) { width: 100%; margin-left: 0; margin-right: 0; }
+
+/* 折叠屏展开态 / 宽屏（>= 520px）：限制全局设计令牌为 px，防止 rpx 随屏宽等比放大导致全站虚胖 */
+@media (min-width: 520px) {
+  page {
+    --radius-xs: 4px;
+    --radius-sm: 7px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 22px;
+    --radius-pill: 24px;
+    --font-xs: 12px;
+    --font-sm: 13px;
+    --font-md: 14px;
+    --font-lg: 16px;
+    --font-xl: 20px;
+    --font-2xl: 24px;
+    --font-3xl: 32px;
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-xl: 20px;
+    --space-2xl: 24px;
+    --space-3xl: 32px;
+    --touch-tap: 44px;
+    --icon-xs: 11px;
+    --icon-sm: 15px;
+    --icon-md: 18px;
+    --icon-lg: 22px;
+    --icon-xl: 28px;
+    --icon-display: 44px;
+    --card-radius: 12px;
+    --card-padding: 12px;
+    --card-gap: 12px;
+    --control-visual-height: 34px;
+    --control-visual-inset: 6px;
+    --btn-radius: 24px;
+    --btn-font-size: 15px;
+    --input-height: 44px;
+    --input-radius: 8px;
+    --input-padding-h: 13px;
+    --page-padding-h: 16px;
+    --page-padding-v: 12px;
+  }
+  .avatar { width: 50px; height: 50px; }
+  .avatar-sm { width: 30px; height: 30px; }
+  .avatar-md { width: 40px; height: 40px; }
+  .avatar-lg { width: 80px; height: 80px; }
+  .empty { padding: 50px 0; }
+  .empty-icon { font-size: 48px; }
+  .privacy-consent { min-height: 44px; gap: 4px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); font-size: 12px; }
+  .privacy-consent label { min-height: 36px; }
+}

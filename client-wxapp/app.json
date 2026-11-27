@@ -4,7 +4,10 @@
     "pages/booking/index",
     "pages/register/index",
     "pages/setup-password/index",
-    "pages/account-deletion/index"
+    "pages/account-deletion/index",
+    "pages/update-notes/index",
+    "pages/platform-campaign/index",
+    "pages/webview/index"
   ],
   "subPackages": [
     {
@@ -14,9 +17,9 @@
         "home/index", "works/index", "artist-home/index", "work-detail/index", "beauty-archive/index",
         "ai-photo/index", "public-work/index", "quick-booking/index", "create-order/index", "orders/index", "order-detail/index",
         "designs/index", "create-design/index", "customize-design/index", "design-detail/index", "chat/index",
-        "chat-detail/index", "profile/index", "profile-completion/index", "my-technicians/index", "settings/index", "my-favorites/index", "my-likes/index",
+        "profile/index", "profile-completion/index", "my-technicians/index", "settings/index", "my-favorites/index", "my-likes/index",
         "feedback/index", "manual/index", "agreement/index", "help-feedback/index", "addresses/index", "address-edit/index",
-        "shop-guidance/index", "quote-confirm/index", "quote-booking/index"
+        "shop-guidance/index", "quote-confirm/index", "quote-booking/index", "activity-detail/index"
       ]
     },
     {
@@ -25,12 +28,14 @@
         "login/index", "set-password/index", "forgot-password/index", "home/index", "business-data/index",
         "orders/index", "create-order/index", "order-detail/index", "complete-service/index", "customers/index", "customer-detail/index",
         "works/index", "hero-recommendations/index", "work-edit/index", "work-detail/index", "design-requests/index", "services/index",
-        "schedule/index", "all-itineraries/index", "all-bookings/index", "chat/index", "chat-detail/index",
+        "schedule/index", "all-itineraries/index", "all-bookings/index", "chat/index",
         "artist-interactions/index", "binding-applications/index", "profile/index", "profile-settings/index", "homepage-settings/index",
         "account-security/index", "service-time/index", "shop-management/index", "tag-management/index",
         "referral-campaign/index", "marketing-materials/index", "marketing-poster/index",
         "help-feedback/index", "about/index", "service-forms/index",
-        "shop-guidance-edit/index", "edit-booking-time/index", "quick-quote/index", "quote-records/index"
+        "shop-guidance-edit/index", "edit-booking-time/index", "quick-quote/index", "quote-records/index",
+        "apply/index", "campaign-model-artist/index", "accepting-setup/index", "subscription/index",
+        "notice-management/index", "notice-edit/index", "activity-management/index", "activity-edit/index"
       ]
     }
   ],

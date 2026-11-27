@@ -11,7 +11,7 @@ vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
     calls++; if (fail) throw Error('保存失败'); return { status };
   } } } } : localRequire(name),
   Page: value => { page = value; },
-  wx: { setStorageSync() {}, showToast() {}, showModal() {}, navigateTo({ url }) { navigatedTo = url; } }, Date
+  wx: { setStorageSync() {}, showToast() {}, showModal: async () => ({ confirm: true }), navigateTo({ url }) { navigatedTo = url; } }, Date
 });
 const make = status => ({ ...page, data: { ...page.data, userInfo: { status }, canAcceptOrders: true, setupSteps: [] }, setData(value) { Object.assign(this.data, value); } });
 (async () => {
@@ -19,8 +19,17 @@ const make = status => ({ ...page, data: { ...page.data, userInfo: { status }, c
   await ctx.onAcceptingChange({ detail: { value: true } });
   assert.equal(ctx.data.userInfo.status, 'inactive');
   assert.equal(ctx.data.acceptingEnabled, false);
-  assert(navigatedTo.includes('service-forms/index?mode=accept'));
+  assert(navigatedTo.includes('service-forms/index?mode=accept'), '未配置服务形式时应引导前往服务形式配置');
   assert.equal(calls, 0, '服务形式确认前不能开启接单');
+
+  // 测试已有开启的服务形式与服务项目时直接开启接单
+  navigatedTo = '';
+  const ctxReady = make('inactive');
+  ctxReady.data.userInfo = { status: 'inactive', homeService: true, serviceItems: [{ name: '纯色美甲', price: '168', durationMinutes: 60, isActive: true }] };
+  await ctxReady.onAcceptingChange({ detail: { value: true } });
+  assert.equal(ctxReady.data.userInfo.status, 'active');
+  assert.equal(ctxReady.data.acceptingEnabled, true);
+  assert.equal(navigatedTo, '', '已有开启服务形式且具备服务项目时不应弹窗跳转，应直接开启接单');
   ctx.data.userInfo.status = 'active';
   await ctx.onAcceptingChange({ detail: { value: false } });
   assert.equal(ctx.data.acceptingEnabled, false);
@@ -83,6 +92,8 @@ const make = status => ({ ...page, data: { ...page.data, userInfo: { status }, c
   assert(wxml.includes('open-type="share"'));
   assert(wxml.includes('src="/static/icons/share.svg"'));
   assert(wxml.includes('<nb-switch checked="{{acceptingEnabled}}"'));
+  assert(!wxml.includes('class="setup-guide-card"'), '我的页面不应重复显示接待引导卡片，已与首页项目配置引导合并');
+  assert(!wxml.includes('完成设置，开始接单'), '文案已统一，避免与首页项目配置引导重复展示');
   assert(!wxml.includes('class="status-dot'));
   assert(!wxml.includes('class="accepting-track-label"'));
   const css = fs.readFileSync(file.replace('.js', '.wxss'), 'utf8');

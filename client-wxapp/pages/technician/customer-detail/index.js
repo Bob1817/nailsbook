@@ -1,4 +1,5 @@
 const api = require('../../../services/api');
+const { openClientWechatContact } = require('../../../utils/contact-helper');
 const { formatMoney, formatBookingDate, formatClock, parseDate } = require('../../../utils/format');
 
 const LIFECYCLE_LABELS = {
@@ -281,6 +282,15 @@ Page({
     const phone = this.data.customer && this.data.customer.phone;
     if (!phone) return wx.showToast({ title: '暂无电话', icon: 'none' });
     wx.makePhoneCall({ phoneNumber: String(phone) });
+  },
+
+  contactCustomerWechat() {
+    const c = this.data.customer || {};
+    openClientWechatContact({
+      wechat: c.wechat,
+      phone: c.phone,
+      name: c._displayName || c.name
+    });
   },
 
   copyAddress() {

@@ -22,37 +22,73 @@
     <text wx:if="{{order._statusDesc}}" class="hero-desc">{{order._statusDesc}}</text>
   </view>
 
-  <!-- ============ 美甲师卡片 ============ -->
-  <view class="card tech-card card-overlap">
-    <view class="tech-row">
-      <view class="tech-avatar" bindtap="viewArtist" role="button" aria-label="查看{{order.techName}}主页">
-        <image wx:if="{{order.techAvatar}}" src="{{order.techAvatar}}" mode="aspectFill" class="tech-avatar-img" aria-label="{{order.techName}}的头像" />
-        <image wx:else src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" aria-label="美甲师默认头像" />
-      </view>
-      <view class="tech-info">
-        <text class="tech-name">{{order.techName}}</text>
-        <text class="tech-label">服务美甲师</text>
-      </view>
-      <view class="tech-actions">
-        <view wx:if="{{order.techPhone}}" class="round-btn" catchtap="callTech" role="button" aria-label="拨打美甲师电话">
-          <image class="contact-action-icon" src="/static/icons/phone.svg" mode="aspectFit" />
-        </view>
-        <view class="round-btn round-chat" catchtap="goChat" role="button" aria-label="联系美甲师">
-          <image class="contact-action-icon" src="/static/icons/tab-chat-active.svg" mode="aspectFit" />
-        </view>
-      </view>
-    </view>
+  <!-- ============ 美甲师卡片（统一复用组件：电话直拨 + 微信私聊） ============ -->
+  <view class="card-overlap">
+    <artist-info-card
+      artist="{{artistCard}}"
+      subtitle="服务美甲师"
+      show-contact-actions="{{true}}"
+      bind:cardtap="viewArtist"
+    />
   </view>
 
-  <work-card wx:if="{{order.sourceWork}}" variant="compact-bar" work="{{order.sourceWork}}" bind:cardtap="viewSourceWork" class="source-work-card" />
+  <!-- ============ 模块 2: 店铺与服务地点（统一无图店铺卡片） ============ -->
+  <view class="card shop-card">
+    <text class="card-title">店铺与服务地点</text>
+    <shop-info-card
+      shop="{{shopCard}}"
+      show-images="{{false}}"
+      card-style="flat"
+      show-navigation="{{order._isShop}}"
+      show-phone="{{order._isShop}}"
+      show-wechat="{{order._isShop}}"
+      show-guidance="{{order._isShop && !!(shopGuidance && shopGuidance.enabled)}}"
+      show-shop-entry="{{order._isShop && !!order.shopName && !!order.techId}}"
+      bind:shopentry="openShopHome"
+      bind:navigate="navigateToShop"
+      bind:guidance="openShopGuidance"
+      bind:call="callTech"
+      bind:wechat="goChat"
+    />
+  </view>
 
-  <!-- ============ 服务信息 ============ -->
-  <view class="card">
-    <text class="card-title">服务信息</text>
+  <!-- ============ 模块 3: 款式与服务报价（统一款式与报价卡片） ============ -->
+  <view wx:if="{{order.status === 'pending_agree' && order.acceptedProposal}}" class="card">
+    <text class="card-title">请确认调整后的方案</text>
+    <text class="remark-text">原报价 ¥{{order.acceptedProposal.price / 100}} · 原定金 ¥{{order.acceptedProposal.deposit / 100}}。当前服务、时间及费用如下；确认后进入排期。</text>
+  </view>
+  <view wx:if="{{order.homeServiceDistanceKm !== null && order.homeServiceDistanceKm !== undefined}}" class="section"><text>上门费 ¥{{order.homeServiceFeeFen / 100}} · 直线 {{order.homeServiceDistanceKm}}km（{{order.quotePrice == null ? '最终报价将包含此费用' : '已计入报价'}}）</text></view>
+  <view wx:if="{{order._showPriceCard}}" class="price-card-wrap">
+    <work-quote-card
+      title="{{order.status === 'pending_agree' ? '美甲师报价' : '款式与服务报价'}}"
+      work="{{order.sourceWork}}"
+      work-label="预约同款来源"
+      service-name="{{order.serviceName}}"
+      service-lines="{{order.serviceLines}}"
+      service-subtotal-fen="{{order.serviceSubtotalFen}}"
+      work-price-fen="{{order.workPriceFen}}"
+      final-price-fen="{{order.finalPriceFen}}"
+      price-text="{{order._priceText}}"
+      price-label="{{order.priceLabel}}"
+      service-price-superseded="{{order.servicePriceSuperseded}}"
+      work-price-superseded="{{order.workPriceSuperseded}}"
+      price-difference-fen="{{order.priceDifferenceFen}}"
+      pricing-details="{{order.pricingDetails}}"
+      deposit-text="{{order._depositText}}"
+      actual-amount-text="{{order.status === 'completed' ? order._actualAmountText : ''}}"
+      total-duration-minutes="{{order.durationMinutes}}"
+      offline-note="尾款由您与美甲师线下直接结算 · 平台不抽取任何佣金与代收款"
+      bind:worktap="viewSourceWork"
+    />
+  </view>
 
-    <view class="info-row">
-      <text class="info-label">服务方式</text>
-      <text class="info-value">{{order._typeLabel}}</text>
+  <!-- ============ 模块 4: 服务时间 ============ -->
+  <view class="card time-card">
+    <view class="card-header-row">
+      <text class="card-title">服务时间</text>
+      <view wx:if="{{order.status === 'pending_agree' || order.status === 'pending_shop' || order.status === 'pending_home' || order.status === 'pending_confirm'}}" class="edit-link" bindtap="openEdit" role="button" aria-label="修改时间">
+        <view class="edit-link-label">修改时间</view>
+      </view>
     </view>
 
     <view class="info-row">
@@ -65,28 +101,6 @@
       </view>
     </view>
 
-    <view wx:if="{{order.address}}" class="info-row address-row">
-      <text class="info-label">{{order._isShop ? '到店地址' : '上门地址'}}</text>
-      <view class="info-value-block">
-        <text wx:if="{{order._isShop && order.shopName}}" class="shop-name-title">{{order.shopName}}</text>
-        <view class="address-main-row">
-          <text class="addr-text">{{order.address}}</text>
-          <view wx:if="{{order._isShop}}" class="copy-link" catchtap="navigateToShop" role="button" aria-label="导航到店">
-            <view class="copy-link-label">导航</view>
-          </view>
-        </view>
-        <view wx:if="{{order._isShop && shopGuidance && shopGuidance.enabled}}" class="guidance-row" catchtap="openShopGuidance" role="button" aria-label="查看到店指引">
-          <text class="guidance-row-text">查看到店指引</text>
-          <text class="guidance-row-arrow">›</text>
-        </view>
-      </view>
-    </view>
-
-    <view class="info-row">
-      <text class="info-label">服务项目</text>
-      <text class="info-value">{{order.serviceName}}</text>
-    </view>
-
     <view wx:if="{{order.durationPending}}" class="info-row"><text class="info-label">预计时长</text><text class="info-value">待美甲师确认</text></view>
     <view wx:if="{{order.durationMinutes > 0}}" class="info-row">
       <text class="info-label">预计时长</text>
@@ -94,49 +108,8 @@
     </view>
   </view>
 
-  <view wx:if="{{order.status === 'pending_agree' && order.acceptedProposal}}" class="card">
-    <text class="card-title">请确认调整后的方案</text>
-    <text class="remark-text">原报价 ¥{{order.acceptedProposal.price / 100}} · 原定金 ¥{{order.acceptedProposal.deposit / 100}}。当前服务、时间及费用如下；确认后进入排期。</text>
-  </view>
-  <!-- ============ 价格信息 ============ -->
-  <view wx:if="{{order.homeServiceDistanceKm !== null && order.homeServiceDistanceKm !== undefined}}" class="section"><text>上门费 ¥{{order.homeServiceFeeFen / 100}} · 直线 {{order.homeServiceDistanceKm}}km（{{order.quotePrice == null ? '最终报价将包含此费用' : '已计入报价'}}）</text></view>
-  <view wx:if="{{order._showPriceCard}}" class="card">
-    <text class="card-title">{{order.status === 'pending_agree' ? '美甲师报价' : '费用信息'}}</text>
-
-    <view wx:if="{{order.serviceLines.length}}" class="price-lines">
-      <view wx:for="{{order.serviceLines}}" wx:key="id" class="price-line"><text>{{item.name}}{{item.quantity > 1 ? ' × ' + item.quantity : ''}}</text><text class="semantic-money">¥{{item.subtotalFen / 100}}</text></view>
-      <view class="price-line price-subtotal"><text>基础服务合计</text><text class="{{order.servicePriceSuperseded ? 'price-invalid' : 'semantic-money'}}">¥{{order.serviceSubtotalFen / 100}}</text></view>
-      <view wx:if="{{order.bookingType === 'work' && order.workPriceFen > 0}}" class="price-line"><text>作品报价</text><text class="{{order.workPriceSuperseded ? 'price-invalid' : 'semantic-money'}}">¥{{order.workPriceFen / 100}}</text></view>
-      <view wx:if="{{!order.pricingDetails && order.priceDifferenceFen > 0}}" class="price-line"><text>其他</text><text class="semantic-money">+¥{{order.priceDifferenceFen / 100}}</text></view>
-      <view wx:elif="{{!order.pricingDetails && order.priceDifferenceFen < 0}}" class="price-line price-discount"><text>优惠</text><text class="semantic-money">-¥{{0 - order.priceDifferenceFen / 100}}</text></view>
-    </view>
-    <block wx:if="{{order.pricingDetails}}">
-      <view class="price-line"><text>基础组合报价</text><text class="semantic-money">¥{{order.pricingDetails.coreFen / 100}}</text></view>
-      <view class="price-line"><text>附加服务合计</text><text class="semantic-money">¥{{order.pricingDetails.extrasFen / 100}}</text></view>
-      <view wx:if="{{order.pricingDetails.finalDiscountFen > 0}}" class="price-line"><text>本单优惠</text><text class="semantic-money">-¥{{order.pricingDetails.finalDiscountFen / 100}}</text></view>
-    </block>
-    <view class="price-row">
-      <text class="price-label">{{order.priceLabel}}</text>
-      <view class="price-right">
-        <text class="price-main semantic-money">{{order._priceText}}</text>
-        <text class="deposit-note">{{order.depositPaid && order.depositAmount > 0 ? '已支付定金 ¥' + order.depositAmount : (order.depositAmount > 0 ? '待收定金 ¥' + order.depositAmount : '无需定金')}}</text>
-      </view>
-    </view>
-    <view wx:if="{{order.status === 'completed'}}" class="price-row actual-payment-row">
-      <text class="price-label">实际支付金额</text>
-      <text class="semantic-money actual-payment-value">{{order._actualAmountText}}</text>
-    </view>
-
-    <text class="offline-payment-note">实际付款由客户与门店线下完成，小程序不提供代收款服务。</text>
-  </view>
-
-  <!-- ============ 备注 ============ -->
-  <view wx:if="{{order.status === 'completed'}}" class="card" bindtap="openServiceRecord" role="button" aria-label="查看本次美甲记录与分享作品">
-    <text class="card-title">本次美甲记录</text>
-    <text class="review-hint">查看照片、备注与可分享作品 ›</text>
-    <text class="beauty-cycle-hint">美甲黄金保持期约 3~4 周，建议定期卸甲或换新</text>
-  </view>
-  <view wx:if="{{order.remark}}" class="card">
+  <!-- ============ 模块 5: 备注 ============ -->
+  <view wx:if="{{order.remark}}" class="card remark-card">
     <text class="card-title">备注</text>
     <text class="remark-text">{{order.remark}}</text>
   </view>
@@ -162,6 +135,8 @@
     </view>
     <view class="review-save {{savingReview ? 'is-disabled' : ''}}" bindtap="saveReview">{{savingReview ? '保存中...' : (order.review ? '更新评价' : '提交评价')}}</view>
   </view>
+
+  <booking-reminder-settings wx:if="{{order && !loading && (order.status === 'pending_shop' || order.status === 'pending_home' || order.status === 'pending_agree')}}"/>
 
   <!-- ============ 底部操作栏 ============ -->
   <view wx:if="{{order._visibleActions.length > 0}}" class="bottom-actions">
@@ -277,3 +252,4 @@
     <view class="booking-action action-btn action-ghost" bindtap="closeActions">取消</view>
   </view>
 </view>
+

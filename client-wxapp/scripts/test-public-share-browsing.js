@@ -80,6 +80,11 @@ assert(technicianWorkDetail.includes('api.public.artists.detail(String(technicia
 assert(technicianWorkDetail.includes('onShareTimeline()'), '美甲师作品详情应支持朋友圈分享');
 assert(technicianWorkDetail.includes("wx.showShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] })"), '作品详情应开启好友和朋友圈分享');
 assert(technicianWorkDetail.includes("wx.redirectTo({ url: '/pages/client/public-work/index?'"), '美甲师作品朋友圈入口应转换到匿名公开作品页');
+// 朋友圈卡片以单页模式(scene 1154)落地当前页，跳转不被支持，页面必须自渲染否则整页空白。
+assert(technicianWorkDetail.includes('scene === 1154') || technicianWorkDetail.includes('launchOptions.scene === 1154'), '美甲师作品详情应识别朋友圈单页模式');
+assert(technicianWorkDetail.includes('api.public.works.shared(this.shareToken)'), '美甲师作品分享令牌必须走 shared 通道，不得当作作品 ID');
+assert(/imageUrls\) && [\s\S]*work\.imageUrls\.length[\s\S]*work\.images/.test(technicianWorkDetail), '美甲师作品图集应优先读 imageUrls，旧 images 仅作兼容');
+assert(technicianWorkDetail.includes('api.public.works.list({ techId: String(technicianId), limit: 12 })'), '美甲师作品访客态推荐列表不得调用鉴权接口');
 
 const clientWorkDetail = read('pages/client/work-detail/index.js');
 assert(clientWorkDetail.includes('resolveInviteCode: async function'), '登录态作品详情应解析作品所属美甲师邀请码');
@@ -89,7 +94,7 @@ assert(clientWorkDetail.includes("'&invite=' + encodeURIComponent(inviteCode) + 
 assert(clientWorkDetail.includes("wx.redirectTo({ url: '/pages/client/public-work/index?'"), '客户端作品朋友圈入口应转换到匿名公开作品页');
 
 const technicianProfile = read('pages/technician/profile/index.js');
-assert(technicianProfile.includes('source=artist_share&invite=${encodeURIComponent(code)}'), '美甲师端转发公开主页时应携带本人的邀请码');
+assert(technicianProfile.includes("code ? '&invite=' + encodeURIComponent(code)"), '美甲师端转发公开主页时应携带本人的邀请码');
 
 assert(createOrder.includes("this.inviteCode = artist.invitationCode || ''"), '游客预约页应以预约目标美甲师的服务端邀请码为准');
 

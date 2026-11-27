@@ -25,34 +25,19 @@ function createPage() {
   return page;
 }
 
+// 当前作品录入由基础服务推导报价，提交前必须校验必填与授权。
 const page = createPage();
-page.data.title = '春日法式';
-page.data.coverUrl = '/uploads/cover.jpg';
-page.updateRequiredProgress();
-assert.strictEqual(page.data.requiredProgress, 2);
-
-page.data.previousEntry = {
-  price: '128',
-  tags: '法式,春季',
-  suitableScene: '约会',
-  recommendationScore: 4
-};
 page.markDirty = () => {};
-page.reusePreviousField({ currentTarget: { dataset: { field: 'tags' } } });
-assert.strictEqual(page.data.tags, '法式,春季');
-assert.strictEqual(page.data.advancedExpanded, true);
-page.reusePreviousField({ currentTarget: { dataset: { field: 'title' } } });
-assert.strictEqual(page.data.title, '春日法式');
-
-page._draftOwnerId = 7;
-page.data.workId = 11;
-page.data.images = ['/uploads/one.jpg'];
-page.data.accessGrants = [{ customerId: 3 }];
-page.resetForNextWork();
-assert.strictEqual(page.data.workId, null);
-assert.deepStrictEqual(page.data.images, []);
-assert.deepStrictEqual(page.data.accessGrants, []);
-assert.strictEqual(page.data.visibilityScope, 'public');
-assert.strictEqual(page.data.sessionCount, 1);
-
-console.log('Continuous work entry checks passed.');
+assert.strictEqual(page.validate(), false, '缺少标题不得提交');
+Object.assign(page.data, { title:'春日法式', coverUrl:'/uploads/cover.jpg' });
+assert.strictEqual(page.validate(), false, '必须选择基础服务');
+Object.assign(page.data, { selectedServiceIds:['1'], availableServices:[{id:1,configurationValid:true}], standardPrice:'128' });
+assert.strictEqual(page.validate(), true);
+page.data.standardPrice='0';assert.strictEqual(page.validate(), false,'报价必须有效');
+page.data.standardPrice='128';page.data.visibilityScope='authorized_clients';
+assert.strictEqual(page.validate(),false,'限定客户作品必须指定授权客户');
+page.data.accessGrants=[{customerId:3}];assert.strictEqual(page.validate(),true);
+page.data.promotionEnabled=true;page.data.promotionDiscount='129';
+assert.strictEqual(page.validate(),false,'优惠不能超过报价');
+page.data.promotionDiscount='20';assert.strictEqual(page.validate(),true);
+console.log('作品录入必填、价格、授权与优惠校验通过');

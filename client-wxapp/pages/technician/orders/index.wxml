@@ -1,5 +1,8 @@
 <nav-bar title="行程"/>
 <view class="page">
+  <!-- 点击遮罩（关闭下拉菜单） -->
+  <view wx:if="{{showMoreMenu}}" class="tab-more-mask" bindtap="toggleMoreMenu"></view>
+
   <!-- ===== 固定头部 ===== -->
   <view class="head">
     <!-- 日期条：今天固定 + 未来滚动 + 更多 -->
@@ -67,7 +70,6 @@
         </view>
       </view>
     </view>
-    <view wx:if="{{showMoreMenu}}" class="tab-more-mask" bindtap="toggleMoreMenu"></view>
   </view>
 
   <!-- ===== 可滚动列表 ===== -->
@@ -81,14 +83,14 @@
       <view wx:if="{{bookingDayReady && activeKey >= todayKey}}"
         class="booking-day-control {{dayAccepting ? '' : 'booking-day-control-paused'}} {{daySaving ? 'booking-day-control-saving' : ''}}"
         bindtap="toggleBookingDay" hover-class="booking-day-pressed" role="switch"
-        aria-checked="{{dayAccepting}}" aria-label="{{activeLabel}}当日接单，当前{{dayAccepting ? '已开放' : '已关闭'}}">
+        aria-checked="{{dayAccepting}}" aria-label="{{activeLabel}}当日接单，当前{{dayAccepting ? '已开放' : (hasAcceptingCapability ? '已关闭' : '未开启接单能力')}}">
         <view class="booking-day-icon-wrap"><image class="booking-day-icon" src="/static/icons/calendar.svg" mode="aspectFit" /></view>
         <view class="booking-day-copy">
           <view class="booking-day-title-row">
             <text class="booking-day-title">当日接单</text>
-            <text class="booking-day-status">{{dayAccepting ? '已开放' : '已关闭'}}</text>
+            <text class="booking-day-status">{{dayAccepting ? '已开放' : (hasAcceptingCapability ? '已关闭' : '未开启接单')}}</text>
           </view>
-          <text class="booking-day-description">{{daySaving ? '正在更新设置…' : (dayAccepting ? activeLabel + '，客户可提交新的预约申请' : activeLabel + '，暂停接收新的预约申请')}}</text>
+          <text class="booking-day-description">{{daySaving ? '正在更新设置…' : (!hasAcceptingCapability ? '尚未开启接单能力，点击去配置并开启' : (dayAccepting ? activeLabel + '，客户可提交新的预约申请' : activeLabel + '，暂停接收新的预约申请'))}}</text>
         </view>
         <view class="booking-day-switch {{dayAccepting ? 'booking-day-switch-on' : ''}}">
           <view class="booking-day-switch-knob"></view>
@@ -113,6 +115,7 @@
           variant="schedule"
           bind:open="onBookingCardOpen"
           bind:quote="onBookingCardQuote"
+          bind:quoted="onBookingCardConfirmed"
           bind:withdrawquote="onBookingCardWithdrawQuote"
           bind:editbooking="onBookingCardEditBooking"
           bind:reject="onBookingCardReject"

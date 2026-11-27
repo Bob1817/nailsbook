@@ -9,6 +9,7 @@
     "work-card": "/components/work-card/index",
     "technician-booking-card": "/components/technician-booking-card/index",
     "booking-confirm": "/components/booking-confirm/index",
+    "booking-quote-sheet": "/components/booking-quote-sheet/index",
     "subscription-onboarding": "/components/subscription-onboarding/index"
   }
 }

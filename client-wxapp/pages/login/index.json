@@ -3,5 +3,5 @@
     "nav-bar": "/components/nav-bar/index"
   },
   "navigationStyle": "custom",
-  "navigationBarTextStyle": "black"
+  "navigationBarTextStyle": "white"
 }

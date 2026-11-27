@@ -1,0 +1,61 @@
+<block wx:if="{{show}}">
+  <view class="sheet-mask" bindtap="onClose" catchtouchmove="noop"></view>
+  <view class="service-sheet" catchtap="noop">
+    <view class="sheet-header">
+      <view class="sheet-heading">
+        <text wx:if="{{eyebrow}}" class="sheet-eyebrow">{{eyebrow}}</text>
+        <text class="sheet-title">{{title}}</text>
+      </view>
+      <view class="sheet-close" bindtap="onClose" role="button" aria-label="关闭">
+        <image src="/static/icons/picker-close.svg" mode="aspectFit"/>
+      </view>
+    </view>
+
+    <view class="sheet-search-wrap">
+      <view class="sheet-search">
+        <image class="sheet-search-icon" src="/static/icons/search.svg" mode="aspectFit"/>
+        <input class="sheet-search-input" placeholder="搜索服务名称或分类..." value="{{searchKeyword}}" bindinput="onSearchInput" confirm-type="search"/>
+        <view wx:if="{{searchKeyword}}" class="sheet-search-clear" bindtap="clearSearch" role="button" aria-label="清空搜索">
+          <image class="sheet-clear-icon" src="/static/icons/close.svg" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+
+    <scroll-view scroll-y class="sheet-service-list" enhanced show-scrollbar="{{false}}">
+      <view
+        wx:for="{{filteredServices}}"
+        wx:key="id"
+        class="picker-service-row {{draftSelectedMap[item.id] ? 'is-checked' : ''}}"
+        bindtap="toggleItem"
+        data-id="{{item.id}}"
+        role="checkbox"
+        aria-checked="{{!!draftSelectedMap[item.id]}}"
+      >
+        <view class="picker-service-main">
+          <view class="picker-service-heading">
+            <text class="picker-service-name">{{item.name}}</text>
+            <text class="picker-service-price">¥{{item.price}}</text>
+          </view>
+          <view wx:if="{{item.durationMinutes}}" class="picker-service-duration">
+            <image src="/static/icons/clock.svg" mode="aspectFit"/>
+            <text>{{item.durationMinutes}} 分钟起</text>
+          </view>
+        </view>
+        <view class="picker-service-check {{draftSelectedMap[item.id] ? 'check-active' : ''}}">
+          <image wx:if="{{draftSelectedMap[item.id]}}" class="check-icon" src="/static/icons/check.svg" mode="aspectFit"/>
+        </view>
+      </view>
+      <text wx:if="{{!filteredServices.length}}" class="sheet-empty">{{searchKeyword ? '未找到匹配的服务' : '暂无可选服务'}}</text>
+    </scroll-view>
+
+    <view class="sheet-footer">
+      <view class="sheet-total">
+        <text wx:if="{{totalPriceText}}">已选 {{selectedCount}} 项<text wx:if="{{totalDurationText}}"> · {{totalDurationText}}</text></text>
+        <text wx:elif="{{selectedCount > 0}}">已选 {{selectedCount}} 项</text>
+        <text wx:else>请选择服务</text>
+        <text wx:if="{{totalPriceText}}" class="sheet-total-price">¥{{totalPriceText}}</text>
+      </view>
+      <view class="sheet-confirm booking-action" bindtap="onConfirm" role="button">确定</view>
+    </view>
+  </view>
+</block>

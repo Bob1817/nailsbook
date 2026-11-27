@@ -69,4 +69,7 @@ button::after { border:0; }
 .heading text { display:block; }
 .heading text:first-child { font-size:var(--font-md); font-weight:var(--weight-semibold); }
 .heading text:last-child { margin-top:var(--space-xs); color:var(--text-muted); font-size:var(--font-xs); }
+.address-card .heading text:first-child { margin-top: 0; font-size: var(--font-md); font-weight: var(--weight-semibold); color: var(--text-primary); }
+.address-card .heading .address-change-btn { margin-top: 0; color: var(--nb-text-link); font-size: var(--font-xs); font-weight: var(--weight-medium); min-height: 44px; display: flex; align-items: center; flex-shrink: 0; }
+.quote-retry-fee { width: 100%; min-height: 44px; margin: 12rpx 0 0; padding: 0 24rpx; border-radius: var(--radius-md); background: var(--nb-soft-surface); color: var(--nb-ink); font-size: var(--font-xs); font-weight: var(--weight-semibold); display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .time-card booking-time-picker { display:block; margin-top:var(--space-md); }

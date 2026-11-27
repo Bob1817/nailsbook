@@ -5,11 +5,15 @@
       <text class="editor-label">名称</text>
       <input class="editor-input" type="nickname" value="{{nickname}}" bindinput="onNicknameInput" placeholder="请输入名称" placeholder-class="editor-placeholder" maxlength="20" confirm-type="done" cursor-spacing="24" aria-label="名称" />
     </view>
+    <view class="editor-row">
+      <text class="editor-label">微信号</text>
+      <input class="editor-input" value="{{wechat}}" bindinput="onWechatInput" placeholder="选填，便于美甲师微信联系" placeholder-class="editor-placeholder" maxlength="64" confirm-type="done" cursor-spacing="24" aria-label="微信号" />
+    </view>
     <view class="editor-row editor-row-last">
       <text class="editor-label">手机号码</text>
       <text class="editor-phone">{{phone}}</text>
     </view>
   </view>
-  <text class="editor-note">手机号码用于账号登录，换绑功能暂未开放。</text>
+  <text class="editor-note">填写微信号后，美甲师将优先通过微信号搜索联系您；未填写时默认使用登录手机号。手机号码用于账号登录，换绑功能暂未开放。</text>
   <button class="booking-action editor-save" bindtap="saveProfile" disabled="{{saving}}" loading="{{saving}}">{{saving ? '保存中' : '保存修改'}}</button>
 </view>

@@ -18,25 +18,18 @@
     <block wx:else>
       <view class="manager-list">
         <view wx:for="{{technicians}}" wx:key="id" class="manager-card {{item.bindingStatus === 'pending' ? 'manager-card-pending' : ''}}">
-          <view class="manager-card-head">
-            <view class="manager-profile" bindtap="viewTechnicianHome" data-id="{{item.id}}" role="button" aria-label="查看{{item.name}}主页">
-              <image class="manager-avatar" src="{{item.avatar || '/static/icons/technician.svg'}}" mode="aspectFill"/>
-              <view class="manager-info">
-                <view class="manager-name-row">
-                  <text class="manager-name">{{item.name}}</text>
-                  <text wx:if="{{item.relationship.membershipName}}" class="manager-level">{{item.relationship.membershipName}}</text>
-                  <text wx:elif="{{item.isDefault}}" class="manager-level">默认</text>
-                  <view class="manager-home-link" bindtap="viewTechnicianHome" data-id="{{item.id}}" role="button" aria-label="进入{{item.name}}主页"><text class="manager-home-text">进入主页</text><text class="manager-home-arrow">›</text></view>
-                </view>
-                <text wx:if="{{item.shopName}}" class="manager-shop">{{item.shopName}}</text>
-                <view class="manager-status-row">
-                  <view class="manager-status-dot tech-dot-{{item.statusTone}}"></view>
-                  <text class="manager-activity tech-status-{{item.statusTone}}">{{item.bindingStatus === 'pending' ? '等待美甲师确认' : item.statusLabel}}</text>
-                </view>
-              </view>
-            </view>
-            <button wx:if="{{item.bindingStatus !== 'pending'}}" size="mini" class="manager-menu" bindtap="toggleBindingOptions" data-id="{{item.id}}" aria-label="管理{{item.name}}" hover-class="manager-control-pressed"><image src="/static/icons/more-horizontal.svg" mode="aspectFit"/></button>
-          </view>
+          <artist-info-card
+            artist="{{item}}"
+            card-style="flat"
+            show-default-badge="{{true}}"
+            show-status="{{true}}"
+            show-service-types="{{true}}"
+            show-home-link="{{true}}"
+            data-id="{{item.id}}"
+            bind:cardtap="viewTechnicianHome"
+          >
+            <button slot="action" wx:if="{{item.bindingStatus !== 'pending'}}" size="mini" class="manager-menu" catchtap="toggleBindingOptions" data-id="{{item.id}}" aria-label="管理{{item.name}}" hover-class="manager-control-pressed"><image src="/static/icons/more-horizontal.svg" mode="aspectFit"/></button>
+          </artist-info-card>
 
           <view wx:if="{{item.bindingStatus !== 'pending'}}" class="manager-metrics">
             <view class="manager-metric"><text class="manager-metric-value">{{item.relationship.lastServiceText}}</text><text class="manager-metric-label">上次服务</text></view>

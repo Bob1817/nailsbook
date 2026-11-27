@@ -168,3 +168,46 @@
   line-height: 1.6;
   padding: 0 4rpx;
 }
+
+/* 官方绑定服务号退路卡片 */
+.oa-card-icon {
+  width: 22px;
+  height: 22px;
+  opacity: 0.8;
+}
+
+.oa-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 6rpx;
+  flex-wrap: wrap;
+}
+
+.oa-card-tag {
+  font-size: 18rpx;
+  font-weight: 700;
+  color: var(--nb-primary);
+  background: var(--nb-soft-surface);
+  border: 1rpx solid var(--nb-line);
+  padding: 2rpx 8rpx;
+  border-radius: var(--radius-sm);
+  line-height: 1.2;
+}
+
+.copy-pill {
+  flex-shrink: 0;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 20rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--nb-soft-surface);
+  border: 1rpx solid var(--nb-line);
+  color: var(--nb-ink);
+  font-size: 22rpx;
+  font-weight: 600;
+  box-sizing: border-box;
+}

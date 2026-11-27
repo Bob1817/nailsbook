@@ -9,11 +9,12 @@ let definition, role = '', confirm = false, calls = 0, destination = '';
 const storage = {};
 const publicApi = {};
 const wx = { getStorageSync: key => storage[key], setStorageSync: (key, value) => { storage[key] = value; },
-  navigateTo: ({ url }) => { destination = url; }, showModal: async () => ({ confirm }), showToast() {}, showLoading() {}, hideLoading() {} };
+  navigateTo: ({ url }) => { destination = url; }, showModal: async () => ({ confirm }), showToast() {}, showLoading() {}, hideLoading() {}, removeStorageSync: key => { delete storage[key]; } };
 global.wx = wx;
+global.getApp = () => ({ globalData: { role, token: role ? 'test' : '' } });
 vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
   Page: p => { definition = p; }, wx, getApp: () => ({ globalData: { role, token: role ? 'test' : '' } }),
-  require: name => name.includes('conversion-tracking') ? { trackConversion() {} } : name.includes('services/api') ? { public: publicApi, client: { profile: { bindSharedWork: async (workId, shareToken) => {
+  require: name => name.includes('conversion-tracking') ? { trackConversion() {} } : name.includes('services/api') ? { auth: { getUserInfo: async () => ({ technicians: [{ id: 7, isDefault: true }] }) }, public: publicApi, client: { profile: { bindSharedWork: async (workId, shareToken) => {
     calls++; assert.equal(workId, 10); assert.equal(shareToken, 'abc'); return { techId: 7, workId: 10 };
   } } } } : localRequire(name), console
 });
@@ -24,7 +25,7 @@ const p = { ...definition, data: { ...definition.data, work: { id: 10, technicia
   const appFile = path.join(__dirname, '../app.js');
   const appRequire = createRequire(appFile);
   vm.runInNewContext(fs.readFileSync(appFile, 'utf8'), {
-    require: name => name.includes('account-navigation') ? appRequire(name) : {}, App: a => { appDefinition = a; }, console,
+    require: name => name.includes('app-updates') ? {updater:{init(){},onShow(){},onHide(){}}} : name.includes('account-navigation') ? appRequire(name) : {}, App: a => { appDefinition = a; }, console,
     wx: { getStorageSync: key => key === 'token' ? 'saved-token' : 'client', reLaunch() { relaunches++; } },
     getCurrentPages: () => [{ route: 'pages/login/index' }],
     setTimeout: fn => fn()

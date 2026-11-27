@@ -21,7 +21,7 @@ assert.match(techChatWxss, /\.tab-pill\s*\{[^}]*height:\s*56rpx;[^}]*border-radi
 assert.match(techChatWxss, /\.tab-pill::after\s*\{[^}]*content:\s*'';[^}]*top:\s*-16rpx;[^}]*bottom:\s*-16rpx;/s, '筛选胶囊保留紧凑外观并通过伪元素扩充触控热区');
 assert.match(techChatWxss, /\.tab-pill-active\s*\{[^}]*background:\s*var\(--nb-action\);/s, '美甲师消息页激活标签必须为石墨黑底色');
 assert.match(techChatWxss, /\.tab-pill-active\s+\.tab-label\s*\{[^}]*color:\s*var\(--nb-inverse\);/s, '美甲师消息页激活文字必须反白');
-assert.match(techChatWxss, /\.tab-pill-active\s+\.tab-count\s*\{[^}]*background:\s*#FFFFFF;[^}]*color:\s*var\(--nb-action\);/s, '美甲师消息页激活计数徽标必须反转为高对比白底黑字');
+assert.match(techChatWxss, /\.tab-pill-active\s+\.tab-count\s*\{[^}]*background:\s*#FFFFFF;[^}]*color:\s*var\(--nb-danger\);/s, '美甲师消息页激活未读计数徽标必须为白底红字');
 
 // 3. 客户消息页标签
 const clientChatWxss = read('pages/client/chat/index.wxss');
@@ -29,7 +29,7 @@ assert.match(clientChatWxss, /\.tab-pill\s*\{[^}]*height:\s*56rpx;[^}]*border-ra
 assert.match(clientChatWxss, /\.tab-pill::after\s*\{[^}]*content:\s*'';[^}]*top:\s*-16rpx;[^}]*bottom:\s*-16rpx;/s, '筛选胶囊保留紧凑外观并通过伪元素扩充触控热区');
 assert.match(clientChatWxss, /\.tab-pill-active\s*\{[^}]*background:\s*var\(--nb-action\);/s, '客户消息页激活标签必须为石墨黑底色');
 assert.match(clientChatWxss, /\.tab-pill-active\s+\.tab-label\s*\{[^}]*color:\s*var\(--nb-inverse\);/s, '客户消息页激活文字必须反白');
-assert.match(clientChatWxss, /\.tab-pill-active\s+\.tab-count\s*\{[^}]*background:\s*#FFFFFF;[^}]*color:\s*var\(--nb-action\);/s, '客户消息页激活计数徽标必须反转为高对比白底黑字');
+assert.match(clientChatWxss, /\.tab-pill-active\s+\.tab-count\s*\{[^}]*background:\s*#FFFFFF;[^}]*color:\s*var\(--nb-danger\);/s, '客户消息页激活未读计数徽标必须为白底红字');
 
 // 4. 美甲师全部预约页标签
 const allBookingsWxss = read('pages/technician/all-bookings/index.wxss');
@@ -39,10 +39,8 @@ assert.match(allBookingsWxss, /\.filter-tab\.active\s*\{[^}]*background:\s*var\(
 
 // 5. 美甲师端作品管理页标签与排序
 const techWorksWxss = read('pages/technician/works/index.wxss');
-assert.match(techWorksWxss, /\.filter-chip,\s*\.status-chip\s*\{[^}]*height:\s*54rpx;[^}]*border-radius:\s*var\(--radius-full\);[^}]*background:\s*var\(--nb-page\);/s, '美甲师作品页分类与状态筛选必须采用 54rpx Airbnb Filter Chip 规格');
-assert.match(techWorksWxss, /\.filter-chip::after,\s*\.status-chip::after\s*\{[^}]*content:\s*'';[^}]*top:\s*-16rpx;[^}]*bottom:\s*-16rpx;/s, '筛选胶囊保留紧凑外观并通过伪元素扩充触控热区');
-assert.match(techWorksWxss, /\.filter-chip\.selected,\s*\.status-chip\.selected\s*\{[^}]*background:\s*var\(--nb-action\);[\s\S]*color:\s*var\(--nb-inverse\);/s, '美甲师作品页选中状态必须为石墨黑反白字');
-assert.match(techWorksWxss, /\.sort-action\s*\{[^}]*height:\s*54rpx;[^}]*border-radius:\s*var\(--radius-full\);/s, '美甲师作品页排序操作必须对齐 44px 胶囊规格');
+assert.match(techWorksWxss, /\.simple-tab, \.filter-action, \.reset-filter\s*\{[^}]*min-height:\s*44px/s, '作品库筛选操作需保留 44px 触控范围');
+assert.match(techWorksWxss, /\.simple-tab\.active\s*\{[^}]*color:\s*var\(--nb-ink\)/s, '作品库当前筛选需明确选中状态');
 
 // 6. 客户端作品列表/画册分类与排序
 const clientWorksWxss = read('pages/client/works/index.wxss');

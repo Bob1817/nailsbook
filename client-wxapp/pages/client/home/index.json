@@ -6,6 +6,7 @@
     "nav-bar": "/components/nav-bar/index",
     "tab-bar": "/components/tab-bar/index",
     "work-card": "/components/work-card/index",
+    "client-booking-card": "/components/client-booking-card/index",
     "subscription-onboarding": "/components/subscription-onboarding/index"
   },
   "navigationBarTitleText": "首页"

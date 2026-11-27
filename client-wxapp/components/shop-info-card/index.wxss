@@ -1,0 +1,271 @@
+.sic-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--nb-surface);
+  border: 1rpx solid var(--nb-line);
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+
+.sic-style-embedded {
+  background: var(--nb-surface);
+  border-radius: 24rpx;
+  border: 1rpx solid var(--nb-line);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}
+
+.sic-style-flat {
+  background: transparent;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.sic-style-flat .sic-body {
+  padding: 0;
+}
+
+.sic-style-option {
+  background: var(--nb-surface);
+  border-radius: 24rpx;
+  border: 1rpx solid var(--nb-line);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}
+
+.sic-style-option.sic-selected {
+  background: var(--nb-surface);
+  border: 2rpx solid var(--nb-ink);
+}
+
+.sic-env-wrap {
+  position: relative;
+  width: 100%;
+  height: 360rpx;
+  background: var(--nb-page);
+}
+
+.sic-env-swiper,
+.sic-env-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sic-env-badge {
+  position: absolute;
+  right: 20rpx;
+  bottom: 20rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: rgba(0, 0, 0, 0.56);
+  color: var(--nb-inverse);
+  font-size: 22rpx;
+  line-height: 1.3;
+}
+
+.sic-body {
+  padding: 32rpx;
+  box-sizing: border-box;
+}
+
+.sic-style-option .sic-body {
+  padding: 32rpx;
+}
+
+.sic-check {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: var(--nb-surface);
+  border: 2rpx solid var(--nb-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.sic-check-active {
+  background: var(--nb-action);
+  border-color: var(--nb-action);
+}
+
+.sic-check-icon {
+  width: 22rpx;
+  height: 22rpx;
+}
+
+.sic-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.sic-mode-row {
+  display: flex;
+  align-items: center;
+}
+
+.sic-mode-tag {
+  font-size: 22rpx;
+  font-weight: 500;
+  color: var(--nb-secondary);
+  background: var(--nb-soft-surface);
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.sic-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.sic-title-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.sic-name {
+  font-size: var(--font-md);
+  font-weight: var(--weight-bold);
+  color: var(--nb-ink);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sic-entry-arrow {
+  font-size: 30rpx;
+  color: var(--nb-muted);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.sic-inline-phone {
+  font-size: 24rpx;
+  color: var(--nb-muted);
+  flex-shrink: 0;
+}
+
+.sic-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: var(--nb-soft-surface);
+  color: var(--nb-text-link);
+  font-size: 24rpx;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.sic-nav-pill-icon {
+  width: 24rpx;
+  height: 24rpx;
+}
+
+.sic-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10rpx;
+}
+
+.sic-row-icon {
+  width: 28rpx;
+  height: 28rpx;
+  flex-shrink: 0;
+}
+
+.sic-row-icon-top {
+  margin-top: 4rpx;
+}
+
+.sic-row-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.sic-address {
+  font-size: var(--font-sm);
+  color: var(--nb-secondary);
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+.sic-guidance-inline {
+  display: inline;
+  color: var(--nb-text-link);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  padding: 12rpx 0;
+}
+
+.sic-guidance-inline:active {
+  opacity: 0.7;
+}
+
+.sic-hours {
+  font-size: var(--font-xs);
+  color: var(--nb-muted);
+  line-height: 1.5;
+}
+
+.sic-guidance-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+  color: var(--nb-text-link);
+  align-self: flex-start;
+}
+
+.sic-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-xs);
+  padding-top: var(--space-sm);
+  border-top: 1rpx solid var(--nb-line);
+}
+
+.sic-action-btn {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  background: var(--nb-soft-surface);
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--nb-ink);
+  box-sizing: border-box;
+}
+
+.sic-action-icon {
+  width: 28rpx;
+  height: 28rpx;
+  flex-shrink: 0;
+}
+
+.sic-pressed {
+  opacity: 0.72;
+}

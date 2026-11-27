@@ -52,8 +52,31 @@ Page({
     this._prepareLogin();
   },
 
+  onShow() {
+    this._authForwarding = false;
+  },
+
+  async enterDemoWorkspace() {
+    if (this._enteringDemo) return;
+    this._enteringDemo = true;
+    wx.showLoading({ title: '正在进入 Demo...', mask: true });
+    try {
+      const res = await api.demo.enter('technician');
+      const app = getApp();
+      wx.setStorageSync('is_demo_mode', true);
+      app.setLogin('technician', res.accessToken, res.user, ['technician']);
+      wx.hideLoading();
+      wx.reLaunch({ url: '/pages/technician/home/index' });
+    } catch (err) {
+      wx.hideLoading();
+      wx.showToast({ title: err?.message || '演示环境暂不可用', icon: 'none' });
+    } finally {
+      this._enteringDemo = false;
+    }
+  },
+
   onUnload() {
-    // clean up if needed
+    if (!this._authCompleted && !this._authForwarding) require('../../utils/share-auth-flow').cancelLogin(this.redirect);
   },
 
   // ========== 初始化 ==========
@@ -93,34 +116,49 @@ Page({
       const wxSession = await this._getWechatSession();
       if (!wxSession) throw new Error('快捷登录验证失败');
 
+      const isClientTarget = Boolean(
+        this.inviteCode ||
+        this.quickBookingTechId
+      );
+
       // 完成微信登录
-      const res = await api.auth.completeWechatClient({
+      let res = await api.auth.completeWechatClient({
         wechatSessionToken: wxSession,
         phoneCode,
         inviteCode: this.inviteCode || undefined,
         source: this.registrationSource,
-        quickBookingTechId: this.quickBookingTechId
+        quickBookingTechId: this.quickBookingTechId,
+        targetRole: isClientTarget ? 'client' : undefined
       });
 
-      // ★ 手机号未注册 → 提示后跳转注册页
+      if (res && res.needsTechnicianConversion) {
+        wx.hideLoading();
+        this.setData({ wechatLoading: false });
+        const confirmed = await require('../../utils/share-auth-flow').confirmTechnicianToClientModal();
+        if (!confirmed) return;
+        this.setData({ wechatLoading: true });
+        wx.showLoading({ title: '正在转换账号...', mask: true });
+        res = await api.auth.completeWechatClient({
+          wechatSessionToken: wxSession,
+          conversionToken: res.conversionToken,
+          inviteCode: this.inviteCode || undefined,
+          source: this.registrationSource,
+          quickBookingTechId: this.quickBookingTechId,
+          targetRole: 'client',
+          confirmTechnicianConversion: true
+        });
+      }
+
+      // ★ 手机号未注册 → 直接引导完成注册（免二次弹窗打断）
       if (res.needsRegistration) {
         wx.hideLoading();
         this.setData({ wechatLoading: false });
         const phone = res.phone || '';
-        wx.showModal({
-          title: '尚未注册',
-          content: res.message || '该手机号尚未注册，请先完成注册',
-          confirmText: '去注册',
-          cancelText: '返回',
-          success: (modalRes) => {
-            if (!modalRes.confirm) return;
-            const invite = this.inviteCode ? '&invite=' + encodeURIComponent(this.inviteCode) : '';
-            const redirect = this.redirect ? '&redirect=' + encodeURIComponent(this.redirect) : '';
-            wx.navigateTo({
-              url: '/pages/register/index?phone=' + encodeURIComponent(phone) + invite + redirect +
-                   '&source=' + this.registrationSource
-            });
-          }
+        const invite = this.inviteCode ? '&invite=' + encodeURIComponent(this.inviteCode) : '';
+        const redirect = this.redirect ? '&redirect=' + encodeURIComponent(this.redirect) : '';
+        wx.navigateTo({
+          url: '/pages/register/index?phone=' + encodeURIComponent(phone) + invite + redirect +
+               '&source=' + this.registrationSource
         });
         return;
       }
@@ -180,8 +218,17 @@ Page({
     wx.reLaunch({ url: '/pages/client/home/index' });
   },
 
+  openOfficialSite() {
+    wx.navigateTo({
+      url: '/pages/webview/index?url=' + encodeURIComponent('https://lunails.cn') + '&title=' + encodeURIComponent('OnlyNail 官网')
+    });
+  },
+
   skipToGuestExplore() {
-    this.fallbackToTarget();
+    const target = this.redirect || '/pages/client/home/index';
+    const browsePath = require('../../utils/share-auth-flow').browsingPath(target);
+    wx.removeStorageSync('post_auth_redirect');
+    wx.reLaunch({ url: browsePath });
   },
 
   goPhoneLogin() {
@@ -228,6 +275,7 @@ Page({
 
   /** 注册账号 — 跳转到注册页 */
   goRegister() {
+    this._authForwarding = true;
     const invite = this.inviteCode ? '&invite=' + encodeURIComponent(this.inviteCode) : '';
     const redirect = this.redirect ? '&redirect=' + encodeURIComponent(this.redirect) : '';
     const source = '&source=' + this.registrationSource;
@@ -317,23 +365,8 @@ Page({
       wx.setStorageSync(activeRole + '_refreshToken', res.refreshToken);
     }
 
-    if (activeRole === 'client' && this.quickBookingTechId) {
-      await api.client.profile.bindQuickBooking(this.quickBookingTechId, this.inviteCode);
-    }
-
-    // 处理美甲师绑定信息（客户端角色时）
     if (activeRole === 'client') {
-      const technicians = res.technicians || (res.technician ? [res.technician] : []);
-      if (technicians.length > 0) {
-        wx.setStorageSync('client_bindings', technicians);
-        if (res.technician && res.technician.id) {
-          wx.setStorageSync('defaultTechId', res.technician.id);
-        }
-      } else {
-        // 无绑定美甲师：允许登录，不拦截；清空本地绑定缓存
-        wx.removeStorageSync('client_bindings');
-        wx.removeStorageSync('defaultTechId');
-      }
+      require('../../utils/share-auth-flow').cacheBindings(res);
     }
 
     // 处理推荐关系

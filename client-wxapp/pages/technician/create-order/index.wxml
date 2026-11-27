@@ -1,37 +1,282 @@
-<nav-bar title="创建预约" showBack titleCenter />
-<view class="booking-page">
-  <text wx:if="{{loading}}">正在加载…</text>
-  <view wx:elif="{{error}}"><text>{{error}}</text><button class="booking-action" bindtap="load">重新加载</button></view>
-  <block wx:else>
-    <view class="section">
-      <text class="section-title">选择客户</text>
-      <input class="form-input" value="{{search}}" bindinput="onSearch" bindconfirm="searchCustomers" placeholder="搜索客户姓名或手机号" confirm-type="search" />
-      <button class="booking-action" bindtap="searchCustomers">搜索客户</button>
-      <text wx:if="{{customer}}" class="section-sub">已选：{{customer.accountName || customer.name}}</text>
-      <button wx:for="{{customers}}" wx:key="id" class="customer-button booking-action {{customer.id === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectCustomer">{{item.accountName || item.name}} · {{item.phone}}</button>
-      <text wx:if="{{!customers.length}}" class="section-sub">暂无可选客户，仅可为已有效绑定的客户发起预约</text>
-      <button wx:if="{{moreCustomers}}" class="booking-action" bindtap="moreCustomers">加载更多客户</button>
-    </view>
-    <view class="section">
-      <text class="section-title">服务与报价</text>
-      <checkbox-group bindchange="selectServices"><label class="service-choice" wx:for="{{services}}" wx:key="id"><checkbox value="{{item.id}}" />{{item.name}} · ¥{{item.price}}</label></checkbox-group>
-      <text class="section-sub">也可填写本次定制服务</text>
-      <input class="form-input" value="{{serviceNames}}" bindinput="onServiceName" placeholder="服务内容" />
-      <text class="field-label">预估时长（分钟）</text><input class="form-input" type="number" value="{{duration}}" bindinput="onDuration" />
-      <text class="field-label">最终报价（元）</text><input class="form-input" type="digit" value="{{price}}" bindinput="onPrice" placeholder="请输入报价" />
-    </view>
-    <view class="section">
-      <text class="section-title">门店与时间</text>
-      <picker wx:if="{{shops.length}}" range="{{shops}}" range-key="name" bindchange="selectShop"><view class="form-input picker-value">{{shop.name || '选择门店'}} ›</view></picker>
-      <text wx:else class="section-sub">请先在店铺管理中设置可用门店</text>
-      <booking-time-picker wx:if="{{shop}}" horizontal tech-id="{{technician.id}}" service-date="{{serviceDate}}" start-time="{{startTime}}" service-type="到店美甲" shop-name="{{shop.name}}" duration-minutes="{{duration}}" bindchange="onTimeChange" bindavailability="onAvailability" />
-    </view>
-    <view class="section">
-      <text class="section-title">参考图片与备注</text>
-      <view class="reference" wx:for="{{images}}" wx:key="*this"><image src="{{item}}" mode="aspectFill"/><button class="booking-action" data-index="{{index}}" bindtap="removeImage">移除</button></view>
-      <button wx:if="{{images.length < 6}}" class="booking-action" loading="{{uploading}}" bindtap="addImages">添加参考图片</button>
-      <textarea class="remark-input" value="{{note}}" bindinput="onNote" placeholder="填写服务说明或备注" maxlength="500" />
-    </view>
-    <view class="submit-bar"><text class="section-sub">发送报价后，客户确认才正式成立预约</text><button class="submit-btn booking-action" loading="{{submitting}}" disabled="{{submitting || uploading}}" bindtap="submit">提交报价给客户确认</button></view>
-  </block>
+<nav-bar title="代客预约" showBack titleCenter />
+
+<view wx:if="{{loading}}" class="state-container">
+  <view class="loading-spinner"></view>
+  <text class="state-text">正在加载预约信息…</text>
 </view>
+
+<view wx:elif="{{error}}" class="state-container">
+  <image class="state-icon" src="/static/icons/alert.svg" mode="aspectFit" />
+  <text class="state-text">{{error}}</text>
+  <button class="state-btn booking-action" bindtap="load">重新加载</button>
+</view>
+
+<view wx:else class="booking-page">
+  <!-- 模块 1：选择客户 -->
+  <view class="section-card">
+    <view class="section-card-head">
+      <view class="section-title-wrap">
+        <text class="section-card-title">选择客户</text>
+        <text class="section-card-badge" wx:if="{{customer}}">已就绪</text>
+      </view>
+      <text class="section-card-sub">为已绑定的客户发起代客预约，提交后将发送报价单</text>
+    </view>
+
+    <!-- 已选客户卡片 -->
+    <view wx:if="{{customer}}" class="selected-customer-card">
+      <view class="selected-customer-avatar">
+        <image wx:if="{{customer.avatarUrl}}" class="avatar-img" src="{{customer.avatarUrl}}" mode="aspectFill" />
+        <image wx:else class="avatar-default" src="/static/icons/client.svg" mode="aspectFit" />
+      </view>
+      <view class="selected-customer-info">
+        <view class="customer-name-row">
+          <text class="customer-name">{{customer.accountName || customer.name || '客户'}}</text>
+          <text class="customer-tag">已绑定客户</text>
+        </view>
+        <text class="customer-phone">{{customer.phone}}</text>
+      </view>
+      <view class="btn-change-customer" bindtap="changeCustomer" role="button" aria-label="更换客户">
+        <text>更换</text>
+      </view>
+    </view>
+
+    <!-- 未选客户：搜索与客户列表 -->
+    <view wx:else class="customer-picker-wrap">
+      <view class="customer-search-box">
+        <image class="search-icon" src="/static/icons/search.svg" mode="aspectFit" />
+        <input
+          class="search-input"
+          value="{{search}}"
+          bindinput="onSearch"
+          bindconfirm="searchCustomers"
+          placeholder="搜索客户姓名或手机号"
+          confirm-type="search"
+        />
+        <view wx:if="{{search}}" class="search-clear-btn" bindtap="clearSearch" role="button" aria-label="清空搜索">
+          <image class="search-clear-icon" src="/static/icons/close.svg" mode="aspectFit" />
+        </view>
+        <view class="search-submit-btn" bindtap="searchCustomers" role="button" aria-label="搜索客户">
+          <text>搜索</text>
+        </view>
+      </view>
+
+      <view wx:if="{{customers.length > 0}}" class="customer-list">
+        <view
+          wx:for="{{customers}}"
+          wx:key="id"
+          class="customer-row"
+          data-id="{{item.id}}"
+          bindtap="selectCustomer"
+          role="button"
+          hover-class="item-pressed"
+          aria-label="选择客户 {{item.accountName || item.name}}"
+        >
+          <view class="customer-avatar-box">
+            <image wx:if="{{item.avatarUrl}}" class="avatar-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+            <image wx:else class="avatar-default" src="/static/icons/client.svg" mode="aspectFit" />
+          </view>
+          <view class="customer-copy">
+            <text class="customer-row-name">{{item.accountName || item.name}}</text>
+            <text class="customer-row-phone">{{item.phone}}</text>
+          </view>
+          <view class="customer-select-pill">
+            <text>选择</text>
+          </view>
+        </view>
+        <view wx:if="{{moreCustomers}}" class="more-customers-wrap" bindtap="moreCustomers" role="button">
+          <text class="more-customers-text">加载更多客户</text>
+          <image class="more-customers-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
+        </view>
+      </view>
+
+      <view wx:else class="customer-empty-box">
+        <image class="customer-empty-icon" src="/static/icons/client.svg" mode="aspectFit" />
+        <text class="customer-empty-title">暂无可代客预约的客户</text>
+        <text class="customer-empty-desc">仅可为已通过小程序完成绑定、状态正常的客户代客发起预约</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 模块 2：服务与报价（统一报价模块） -->
+  <view class="section-card">
+    <view class="section-card-head">
+      <view class="section-title-wrap">
+        <text class="section-card-title">服务项目与报价</text>
+        <text class="section-card-badge" wx:if="{{selectedServices.length > 0}}">已选 {{selectedServices.length}} 项服务</text>
+      </view>
+      <text class="section-card-sub">搜索添加服务，支持修改单项价格，最终报价默认自动累加</text>
+    </view>
+
+    <!-- 统一报价模块：已选服务列表与添加入口 -->
+    <view class="services-block">
+      <selected-service-list
+        services="{{selectedServices}}"
+        showEmpty="{{true}}"
+        showSummary="{{true}}"
+        emptyTitle="选择系统服务"
+        emptySubtitle="搜索并勾选服务项目，支持自由组合"
+        addText="继续添加系统服务"
+        bindpricechange="onServicePriceChange"
+        bindremove="onRemoveSelectedService"
+        bindadd="openServicePicker"
+      />
+    </view>
+
+    <!-- 定制服务内容说明 -->
+    <view wx:if="{{selectedServices.length > 0}}" class="field-block">
+      <text class="field-label">本次服务内容 / 定制说明</text>
+      <input
+        class="form-input"
+        value="{{serviceNames}}"
+        bindinput="onServiceName"
+        placeholder="例如：纯色单色 + 晕染两指（可在此修改或补充）"
+      />
+    </view>
+
+    <!-- 最终报价调整卡片 -->
+    <quote-adjust-card
+      wx:if="{{selectedServices.length > 0}}"
+      title="最终报价调整"
+      caption="根据沟通结果，确认客户最终看到的价格与时长"
+      priceLabel="最终报价（元）"
+      durationLabel="服务时长（分钟）"
+      price="{{price}}"
+      placeholderPrice="{{subtotalText || '0.00'}}"
+      duration="{{duration}}"
+      placeholderDuration="{{durationPlaceholder || '120'}}"
+      showDuration="{{true}}"
+      bindpriceinput="onPriceAdjustInput"
+      binddurationinput="onDurationAdjustInput"
+    />
+  </view>
+
+  <!-- 模块 3：服务门店与预约时间 -->
+  <view class="section-card">
+    <view class="section-card-head">
+      <text class="section-card-title">服务门店与时间</text>
+      <text class="section-card-sub">选择服务的门店与具体到店预约时间</text>
+    </view>
+
+    <!-- 门店选择卡片 -->
+    <picker wx:if="{{shops.length}}" range="{{shops}}" range-key="name" bindchange="selectShop">
+      <view class="shop-picker-card" role="button" aria-label="选择服务门店">
+        <view class="shop-icon-box">
+          <image class="shop-icon" src="/static/icons/shop.svg" mode="aspectFit" />
+        </view>
+        <view class="shop-info">
+          <text class="shop-name">{{shop.name || '点击选择服务门店'}}</text>
+          <text wx:if="{{shop.address}}" class="shop-address">{{shop.address}}</text>
+        </view>
+        <image class="shop-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
+      </view>
+    </picker>
+    <view wx:else class="shop-empty-hint">
+      <text>请先在店铺管理中设置可用门店</text>
+    </view>
+
+    <!-- 时间选择网格 -->
+    <view wx:if="{{shop}}" class="time-picker-block">
+      <view class="time-picker-head">
+        <view class="time-picker-title-row">
+          <image class="time-head-icon" src="/static/icons/clock.svg" mode="aspectFit" />
+          <text class="time-picker-title">到店预约时间</text>
+        </view>
+        <text wx:if="{{serviceDate && startTime}}" class="time-chosen-badge">已选 {{serviceDate}} {{startTime}}</text>
+      </view>
+      <booking-time-picker
+        horizontal
+        tech-id="{{technician.id}}"
+        service-date="{{serviceDate}}"
+        start-time="{{startTime}}"
+        service-type="到店美甲"
+        shop-name="{{shop.name}}"
+        duration-minutes="{{duration}}"
+        bindchange="onTimeChange"
+        bindavailability="onAvailability"
+      />
+    </view>
+  </view>
+
+  <!-- 模块 4：款式参考与备注 -->
+  <view class="section-card">
+    <view class="section-card-head">
+      <text class="section-card-title">款式参考与备注</text>
+      <text class="section-card-sub">可上传款式参考图片（最多6张）并填写备注说明</text>
+    </view>
+
+    <!-- 图片上传网格 -->
+    <view class="photo-grid">
+      <view wx:for="{{images}}" wx:key="*this" class="photo-item">
+        <image class="photo-img" src="{{item}}" mode="aspectFill" bindtap="previewImage" data-url="{{item}}" />
+        <view class="photo-remove-badge" data-index="{{index}}" bindtap="removeImage" role="button" aria-label="移除图片">
+          <image class="photo-remove-icon" src="/static/icons/close-white.svg" mode="aspectFit" />
+        </view>
+      </view>
+      <view wx:if="{{images.length < 6}}" class="photo-add-box {{uploading ? 'is-uploading' : ''}}" bindtap="addImages" role="button" aria-label="添加参考图片">
+        <image class="photo-add-icon" src="/static/icons/plus.svg" mode="aspectFit" />
+        <text class="photo-add-text">{{uploading ? '上传中…' : '添加参考图'}}</text>
+        <text class="photo-add-count">{{images.length}}/6</text>
+      </view>
+    </view>
+
+    <!-- 备注输入 -->
+    <view class="remark-block">
+      <textarea
+        class="remark-input"
+        value="{{note}}"
+        bindinput="onNote"
+        placeholder="填写本次服务说明、款式定制要求或给客户的留言备注…"
+        maxlength="500"
+      />
+      <text class="remark-counter">{{note.length || 0}}/500</text>
+    </view>
+  </view>
+
+  <!-- 模块 5：吸底操作栏 -->
+  <view class="submit-bar">
+    <view class="submit-notice">
+      <image class="notice-icon" src="/static/icons/info.svg" mode="aspectFit" />
+      <text class="notice-text">发送报价后，需客户在微信小程序确认才正式成立预约</text>
+    </view>
+    <view class="submit-action-row">
+      <view class="submit-quote-summary">
+        <text class="quote-label">预约报价合计</text>
+        <view class="quote-price-wrap">
+          <text class="quote-price-symbol">¥</text>
+          <text class="quote-price-amount">{{price ? price : '0.00'}}</text>
+          <text wx:if="{{duration}}" class="quote-duration">/ 约{{duration}}分钟</text>
+        </view>
+      </view>
+      <button
+        class="submit-btn booking-action"
+        loading="{{submitting}}"
+        disabled="{{submitting || uploading}}"
+        bindtap="submit"
+      >
+        {{submitting ? '正在提交…' : '提交报价给客户确认'}}
+      </button>
+    </view>
+  </view>
+</view>
+
+<quota-limit-sheet
+  show="{{quotaSheetShow}}"
+  resource="{{quotaSheetResource}}"
+  limit="{{quotaSheetLimit}}"
+  used="{{quotaSheetUsed}}"
+  current-plan-name="{{quotaSheetPlanName}}"
+  message="{{quotaSheetMessage}}"
+  bind:close="closeQuotaSheet"
+/>
+
+<service-picker-sheet
+  show="{{showServicePicker}}"
+  title="选择系统服务"
+  eyebrow="已设置的服务价格"
+  services="{{services}}"
+  selected-ids="{{selectedServiceIds}}"
+  custom-prices="{{serviceCustomPrices}}"
+  show-pricing="{{true}}"
+  bind:close="closeServicePicker"
+  bind:confirm="onServicePickerConfirm"
+/>

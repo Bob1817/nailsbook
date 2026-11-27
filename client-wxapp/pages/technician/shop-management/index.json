@@ -6,6 +6,7 @@
     "state-card": "/components/state-card/index",
     "form-field": "/components/form-field/index",
     "location-field": "/components/location-field/index",
-    "bottom-action-bar": "/components/bottom-action-bar/index"
+    "bottom-action-bar": "/components/bottom-action-bar/index",
+    "work-share-poster": "/components/work-share-poster/index"
   }
 }

@@ -2,6 +2,11 @@
   "navigationBarTitleText": "上传作品",
   "navigationStyle": "custom",
   "usingComponents": {
-    "nav-bar": "/components/nav-bar/index"
+    "nav-bar": "/components/nav-bar/index",
+    "form-field": "/components/form-field/index",
+    "service-picker-sheet": "/components/service-picker-sheet/index",
+    "selected-service-list": "/components/selected-service-list/index",
+    "quote-adjust-card": "/components/quote-adjust-card/index",
+    "quota-limit-sheet": "/components/quota-limit-sheet/index"
   }
 }

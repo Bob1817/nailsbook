@@ -5,6 +5,8 @@
   "backgroundTextStyle": "dark",
   "usingComponents": {
     "nav-bar": "/components/nav-bar/index",
-    "tab-bar": "/components/tab-bar/index"
+    "tab-bar": "/components/tab-bar/index",
+    "contact-cs-modal": "/components/contact-cs-modal/index",
+    "artist-info-card": "/components/artist-info-card/index"
   }
 }

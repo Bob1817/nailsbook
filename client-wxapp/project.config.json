@@ -40,7 +40,95 @@
       },
       {
         "type": "file",
+        "value": "提审材料_2026-10-09.zip"
+      },
+      {
+        "type": "file",
         "value": ".DS_Store"
+      },
+      {
+        "type": "file",
+        "value": "project.private.config.json"
+      },
+      {
+        "type": "folder",
+        "value": "pages/onboarding"
+      },
+      {
+        "type": "folder",
+        "value": "pages/role-select"
+      },
+      {
+        "type": "folder",
+        "value": "pages/client/booking-success"
+      },
+      {
+        "type": "folder",
+        "value": "pages/client/brand-services"
+      },
+      {
+        "type": "folder",
+        "value": "pages/client/brand-works"
+      },
+      {
+        "type": "folder",
+        "value": "pages/client/chat-detail"
+      },
+      {
+        "type": "folder",
+        "value": "pages/client/public-inquiry"
+      },
+      {
+        "type": "folder",
+        "value": "pages/client/referrals"
+      },
+      {
+        "type": "folder",
+        "value": "pages/client/trade-orders"
+      },
+      {
+        "type": "folder",
+        "value": "pages/technician/business-metric-detail"
+      },
+      {
+        "type": "folder",
+        "value": "pages/technician/chat-detail"
+      },
+      {
+        "type": "folder",
+        "value": "pages/technician/home-service-settings"
+      },
+      {
+        "type": "folder",
+        "value": "pages/technician/lead-create"
+      },
+      {
+        "type": "folder",
+        "value": "pages/technician/lead-detail"
+      },
+      {
+        "type": "folder",
+        "value": "pages/technician/leads"
+      },
+      {
+        "type": "folder",
+        "value": "pages/technician/trade-orders"
+      },
+      {
+        "type": "file",
+        "value": "components/component-registry.json"
+      },
+      {
+        "type": "file",
+        "value": "pages/client/utils/chat-images.js"
+      },
+      {
+        "type": "file",
+        "value": "pages/technician/utils/chat-images.js"
+      },
+      {
+        "type": "file",
+        "value": "styles/icons.wxss"
       }
     ],
     "include": []

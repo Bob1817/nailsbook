@@ -8,7 +8,7 @@ page { background: var(--nb-page); color: var(--nb-ink); }
 .section-card { margin-bottom: var(--space-md); padding: var(--card-padding); border-radius: var(--card-radius); background: var(--nb-surface); box-shadow: var(--shadow-sm); }
 .section-title, .section-sub, .row-title, .row-desc, .group-title, .group-desc, .selection-title, .selection-meta, .label-sub { display: block; }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-md); }
-.section-heading > view, .row-copy, .selection-main, .avatar-copy { flex: 1; min-width: 0; }
+.section-heading-copy, .section-heading > view, .row-copy, .selection-main, .avatar-copy { flex: 1; min-width: 0; }
 .section-title, .group-title { color: var(--nb-ink); font-size: var(--font-md); font-weight: var(--weight-semibold); line-height: 1.4; }
 .section-sub, .row-desc, .group-desc, .selection-meta, .label-sub { margin-top: var(--space-xs); color: var(--nb-muted); font-size: var(--font-xs); line-height: 1.5; }
 .row-title, .selection-title, .label, .upload-title { color: var(--nb-ink); font-size: var(--font-sm); font-weight: var(--weight-medium); line-height: 1.5; }
@@ -72,8 +72,9 @@ page { background: var(--nb-page); color: var(--nb-ink); }
 .entry-row, .reference-picker, .selection-row { min-height: 96rpx; display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); box-sizing: border-box; }
 .entry-row { margin-top: var(--space-sm); padding: 0 var(--space-sm); border-radius: var(--radius-sm); background: var(--nb-soft-surface); }
 .entry-row > view { flex: 1; min-width: 0; }
-.template-action { flex-shrink: 0; min-height: 88rpx; margin: -16rpx 0; padding: 0 var(--space-sm); border: 0; background: transparent; font-size: var(--font-sm); font-weight: var(--weight-medium); line-height: 1; }
-.template-action::after { border: 0; }
+.template-action { flex: none; flex-shrink: 0; min-height: 88rpx; display: inline-flex; align-items: center; justify-content: flex-end; margin: -16rpx 0; padding: 0 var(--space-xs); font-size: var(--font-sm); font-weight: var(--weight-medium); line-height: 1; white-space: nowrap; }
+.section-heading > .template-action { flex: none; flex-shrink: 0; }
+.template-action:active { opacity: .7; }
 .template-note { margin-bottom: var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); background: var(--nb-soft-surface); color: var(--nb-muted); font-size: var(--font-xs); line-height: 1.6; }
 
 .group-label { padding: var(--space-md) 4rpx var(--space-sm); }
@@ -112,3 +113,12 @@ page { background: var(--nb-page); color: var(--nb-ink); }
 .disabled { opacity: .5; }
 /* 主页完成度沿用预约卡片的中性层级与 44px 触控基线。 */
 .completion-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-md)}.completion-head .section-sub{display:block;margin-top:var(--space-xs)}.completion-percent{font-size:var(--font-xl);font-weight:700;color:var(--nb-ink)}.completion-track{height:8rpx;margin:var(--space-md) 0 12rpx;overflow:hidden;border-radius:var(--radius-full);background:var(--nb-page)}.completion-progress{height:100%;border-radius:var(--radius-full);background:var(--nb-action)}.completion-item{min-height:88rpx;display:flex;align-items:center;gap:18rpx;border-bottom:1rpx solid var(--nb-border)}.completion-item:last-child{border-bottom:0}.completion-mark{width:44rpx;height:44rpx;display:flex;align-items:center;justify-content:center;flex:none;border-radius:50%;background:var(--nb-page);color:var(--nb-muted);font-size:var(--font-xs)}.completion-mark.done{color:var(--nb-ink)}.completion-copy{flex:1;min-width:0}.completion-copy text{display:block;font-size:var(--font-md);color:var(--nb-ink)}.completion-copy text:last-child{margin-top:4rpx;font-size:var(--font-xs);color:var(--nb-muted)}.completion-action{font-size:var(--font-sm);color:var(--nb-text-link)}
+
+.social-input-row { display: flex; align-items: center; gap: var(--space-sm); }
+.social-input-group { display: flex; align-items: flex-start; gap: var(--space-sm); }
+.social-input-group .social-brand-label { height: 88rpx; }
+.social-pair-inputs { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12rpx; }
+.social-input-row .label { margin-bottom: 0; }
+.social-brand-label { width: 140rpx; flex-shrink: 0; display: inline-flex; align-items: center; gap: 10rpx; color: var(--nb-ink); font-size: var(--font-sm); font-weight: var(--weight-medium); }
+.social-brand-icon { width: 36rpx; height: 36rpx; flex-shrink: 0; }
+.social-input { flex: 1; min-width: 0; }

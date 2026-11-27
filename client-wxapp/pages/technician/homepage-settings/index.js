@@ -20,6 +20,12 @@ Page({
     shareTitle:'', shareDescription:'', shareCoverUrl:'', transportationNotes:'', hygieneStandards:'',
     materialStandards:'', allergyNotice:'', latePolicy:'', cancellationPolicy:'', aftercarePolicy:'',
     featuredReviewIds:[], reviews:[], services:[], featuredServiceIds:[], works:[], worksLoading:true, heroUploading:false,
+    socialMedia: {
+      wechat: '',
+      xiaohongshu: { name: '', account: '' },
+      douyin: { name: '', account: '' },
+      weibo: { name: '', account: '' }
+    },
     defaultSelectionApplied:false, completionPercent:0, completionItems:[]
   },
   async onLoad(options) {
@@ -89,6 +95,26 @@ Page({
       Object.keys(RULE_TEMPLATE).forEach((field) => {
         ruleValues[field] = brand[field] || (!hasSavedRules ? RULE_TEMPLATE[field] : '');
       });
+      const rawSocial = brand.socialMedia || user.socialMedia || {};
+      const wechatVal = brand.wechat || rawSocial.wechat || '';
+      const normalizePairedSocial = (val) => {
+        if (val && typeof val === 'object') {
+          return {
+            name: String(val.name || '').trim(),
+            account: String(val.account || '').trim()
+          };
+        }
+        if (typeof val === 'string' && val.trim()) {
+          return { name: '', account: val.trim() };
+        }
+        return { name: '', account: '' };
+      };
+      const socialMedia = {
+        wechat: wechatVal,
+        xiaohongshu: normalizePairedSocial(rawSocial.xiaohongshu),
+        douyin: normalizePairedSocial(rawSocial.douyin),
+        weibo: normalizePairedSocial(rawSocial.weibo)
+      };
       this.setData({
         works,
         heroImageUrl:brand.heroImageUrl || brand.shareCoverUrl || '', tagline:brand.tagline || '',
@@ -96,7 +122,8 @@ Page({
         specialties:styleTags,
         selectedSpecialtyMap:styleTags.reduce((map,item,index)=>{map[item]=index+1;return map;},{}),
         certificationTitle:brand.certificationTitle || '',
-        wechat:brand.wechat || (user.socialMedia || {}).wechat || '',
+        wechat:wechatVal,
+        socialMedia,
         artistIntroduction:brand.artistIntroduction || user.bio || '', aestheticPhilosophy:brand.aestheticPhilosophy || '',
         publicationStatus:brand.publicationStatus || 'draft', faqs:brand.faqs || [],
         exclusiveServiceNote:brand.exclusiveServiceNote || '', privacyNote:brand.privacyNote || '',
@@ -142,7 +169,37 @@ Page({
     if (item.url) return wx.navigateTo({ url:item.url });
     wx.pageScrollTo({ scrollTop:item.target || 0, duration:280 });
   },
-  onInput(e) { this.setData({ [e.currentTarget.dataset.field]: e.detail.value }); this.refreshCompletion(); },
+  onInput(e) {
+    const field = e.currentTarget.dataset.field;
+    const value = e.detail.value;
+    const updates = { [field]: value };
+    if (field === 'wechat') {
+      updates.socialMedia = { ...this.data.socialMedia, wechat: value };
+    }
+    this.setData(updates);
+    this.refreshCompletion();
+  },
+  onSocialInput(e) {
+    const { field, platform, part } = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const value = e.detail.value;
+    if (platform && part) {
+      const current = this.data.socialMedia[platform] || { name: '', account: '' };
+      const socialMedia = {
+        ...this.data.socialMedia,
+        [platform]: { ...current, [part]: value }
+      };
+      this.setData({ socialMedia });
+      return;
+    }
+    if (!field) return;
+    const socialMedia = { ...this.data.socialMedia, [field]: value };
+    const updates = { socialMedia };
+    if (field === 'wechat') {
+      updates.wechat = value;
+    }
+    this.setData(updates);
+    if (field === 'wechat') this.refreshCompletion();
+  },
   applyRuleTemplate() {
     const updates={};
     Object.keys(RULE_TEMPLATE).forEach((field) => {
@@ -292,6 +349,22 @@ Page({
       wx.showToast({ title:'请填写客户沟通微信号', icon:'none' });
       return;
     }
+    const pairedPlatforms = [
+      { key: 'xiaohongshu', label: '小红书' },
+      { key: 'douyin', label: '抖音' },
+      { key: 'weibo', label: '微博' }
+    ];
+    const normalizedPaired = {};
+    for (const item of pairedPlatforms) {
+      const entry = this.data.socialMedia[item.key] || {};
+      const name = String(entry.name || '').trim();
+      const account = String(entry.account || '').trim();
+      if ((name && !account) || (!name && account)) {
+        wx.showToast({ title: `请完整填写${item.label}主页昵称和账号，或全部留空`, icon: 'none' });
+        return;
+      }
+      normalizedPaired[item.key] = name && account ? { name, account } : '';
+    }
     this.setData({ saving:true });
     try {
       const pendingDefaultWorks=this.data.works.filter((work)=>work.selected && !work.persistedSelected);
@@ -299,10 +372,20 @@ Page({
         await Promise.all(pendingDefaultWorks.map((work)=>api.technician.works.toggleFeatured(work.id)));
         this.setData({ works:this.data.works.map((work)=>work.selected ? { ...work, persistedSelected:true } : work) });
       }
-      const profilePayload={};
+      const cleanWechat = (this.data.socialMedia.wechat || this.data.wechat || '').trim();
+      const cleanSocialMedia = {
+        wechat: cleanWechat,
+        xiaohongshu: normalizedPaired.xiaohongshu,
+        douyin: normalizedPaired.douyin,
+        weibo: normalizedPaired.weibo
+      };
+      const profilePayload={
+        socialMedia: cleanSocialMedia
+      };
       if (this.data.avatarUrl) profilePayload.avatarUrl=this.data.avatarUrl;
       const brandPayload={
-        wechat:this.data.wechat.trim(),
+        wechat: cleanWechat,
+        socialMedia: cleanSocialMedia,
         brandName:this.data.name.trim() || undefined, tagline:this.data.tagline.trim(), heroImageUrl:this.data.heroImageUrl || undefined,
         experienceYears:Number(this.data.experienceYears) > 0 ? Math.min(30, Math.round(Number(this.data.experienceYears))) : 0,
         specialties:this.data.specialties.slice(0,5),
@@ -324,7 +407,7 @@ Page({
       if (Object.keys(profilePayload).length) updates.push(api.technician.auth.updateProfile(profilePayload));
       await Promise.all(updates);
       const savedUser=wx.getStorageSync('technician_userInfo') || wx.getStorageSync('userInfo') || {};
-      savedUser.socialMedia={ ...(savedUser.socialMedia || {}), wechat:this.data.wechat.trim() };
+      savedUser.socialMedia={ ...(savedUser.socialMedia || {}), ...cleanSocialMedia };
       wx.setStorageSync('technician_userInfo',savedUser); wx.setStorageSync('userInfo',savedUser);
       if (profilePayload.avatarUrl) {
         const user=wx.getStorageSync('technician_userInfo') || wx.getStorageSync('userInfo') || {};

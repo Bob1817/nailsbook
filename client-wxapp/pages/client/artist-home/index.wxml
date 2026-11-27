@@ -28,6 +28,9 @@
         <view wx:if="{{isOwner}}" class="owner-menu" bindtap="showOwnerMenu" role="button" aria-label="主页管理">
           <image src="/static/icons/more-horizontal.svg" mode="aspectFit" />
         </view>
+        <view wx:elif="{{shareReady}}" class="owner-menu" bindtap="openShareSheet" role="button" aria-label="分享美甲师主页">
+          <image src="/static/icons/share.svg" mode="aspectFit" />
+        </view>
         <view class="artist-info-row">
             <!-- 头像 -->
             <view class="avatar-wrap">
@@ -59,6 +62,8 @@
       <view class="hero-content-bridge" aria-hidden="true"></view>
     </view>
 
+    <!-- 简介与履历：手机端垂直堆叠，700px+ 折叠屏内屏双栏并排 -->
+    <view class="artist-overview-grid" wx:if="{{brandTagline || artist.bio || aestheticPhilosophy || artist.servicePhilosophy || timeline.length || qualifications.length}}">
     <!-- 简介：主页只显示摘要，完整理念按需展开 -->
     <view class="section-block" wx:if="{{brandTagline || artist.bio || aestheticPhilosophy || artist.servicePhilosophy}}">
       <view class="section-header">
@@ -72,21 +77,88 @@
       </view>
     </view>
 
-    <!-- 履历：仅显示一条成长经历和一项认证 -->
+    <!-- 履历：全部直接展示，复用弹窗精美时间轴与资质样式 -->
     <view class="section-block" wx:if="{{timeline.length || qualifications.length}}">
       <view class="section-header">
         <view class="section-bar"></view>
         <text class="section-title">履历</text>
-        <text wx:if="{{timeline.length > 1 || qualifications.length > 1}}" class="section-more" bindtap="openCareerDetail">更多 ›</text>
       </view>
-      <view class="about-card compact-card" bindtap="openCareerDetail" role="button" aria-label="查看完整履历">
-        <view wx:if="{{timeline.length}}" class="career-summary-row">
-          <text class="career-summary-key">{{timeline[0].year}}</text>
-          <text class="career-summary-value">{{timeline[0].desc}}</text>
+      <view class="about-card compact-card">
+        <view wx:if="{{timeline.length}}" class="timeline-list">
+          <view wx:for="{{timeline}}" wx:key="year" class="timeline-item">
+            <view class="timeline-dot"></view>
+            <view wx:if="{{index < timeline.length - 1}}" class="timeline-line"></view>
+            <view class="timeline-content">
+              <text class="timeline-year">{{item.year}}</text>
+              <text class="timeline-desc">{{item.desc}}</text>
+            </view>
+          </view>
         </view>
-        <view wx:if="{{qualifications.length}}" class="career-summary-row">
-          <text class="career-summary-key">{{qualifications[0].typeLabel}}</text>
-          <text class="career-summary-value">{{qualifications[0].title}}</text>
+        <view wx:if="{{qualifications.length}}" class="qualification-list {{timeline.length ? 'career-qualifications-spaced' : ''}}">
+          <view wx:for="{{qualifications}}" wx:key="id" class="qualification-item">
+            <view class="qualification-main">
+              <view class="qualification-head">
+                <text class="qualification-type">{{item.typeLabel}}</text>
+                <text wx:if="{{item.isVerified}}" class="qualification-verified">已认证</text>
+              </view>
+              <text class="qualification-title">{{item.title}}</text>
+              <text class="qualification-detail">
+                <text wx:if="{{item.detail}}">{{item.detail}}</text>
+                <text wx:if="{{item.organization}}"> · {{item.organization}}</text>
+                <text wx:if="{{item.year}}"> · {{item.year}}</text>
+              </text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+    </view>
+
+    <!-- 自媒体矩阵（Bento 资产卡片） -->
+    <view class="section-block social-media-section" wx:if="{{artist.socialMediaList && artist.socialMediaList.length}}">
+      <view class="section-header">
+        <view class="section-bar"></view>
+        <text class="section-title">自媒体矩阵</text>
+        <text class="section-sub-badge" wx:if="{{artist.socialMediaList.length >= 2}}">官方认证</text>
+      </view>
+      <view class="social-bento-grid count-{{artist.socialMediaList.length}}">
+        <view
+          wx:for="{{artist.socialMediaList}}"
+          wx:key="platform"
+          class="social-bento-card platform-{{item.platform}} {{artist.socialMediaList.length === 1 || (artist.socialMediaList.length === 3 && index === 0) ? 'is-wide' : ''}}"
+          bindtap="copySocialItem"
+          data-platform="{{item.platform}}"
+          data-text="{{item.copyText}}"
+          data-name="{{item.name}}"
+          data-masked="{{item.isMasked}}"
+          role="button"
+          aria-label="{{item.isMasked ? '登录查看' : '复制'}}{{item.name}}账号"
+        >
+          <view class="social-bento-top">
+            <view class="social-bento-icon-box">
+              <image class="social-bento-icon" src="{{item.icon}}" mode="aspectFit" />
+            </view>
+            <view class="social-bento-titles">
+              <view class="social-bento-name-row">
+                <text class="social-bento-name">{{item.name}}</text>
+                <text wx:if="{{item.tag && (artist.socialMediaList.length === 1 || (artist.socialMediaList.length === 3 && index === 0))}}" class="social-bento-tag-inline">{{item.tag}}</text>
+              </view>
+              <text wx:if="{{item.tag && !(artist.socialMediaList.length === 1 || (artist.socialMediaList.length === 3 && index === 0))}}" class="social-bento-tag">{{item.tag}}</text>
+              <view wx:if="{{artist.socialMediaList.length === 1 || (artist.socialMediaList.length === 3 && index === 0)}}" class="social-bento-account-inline-wrap">
+                <image wx:if="{{item.isMasked}}" class="social-lock-icon" src="/static/icons/lock.svg" mode="aspectFit" />
+                <text wx:if="{{item.displayTitle}}" class="social-bento-display-title">{{item.displayTitle}}</text>
+                <text class="social-bento-account {{item.isMasked ? 'is-masked' : ''}}">{{item.displayTitle ? 'ID: ' + item.account : item.account}}</text>
+              </view>
+            </view>
+            <view class="social-copy-pill {{artist.socialMediaList.length === 1 || (artist.socialMediaList.length === 3 && index === 0) ? 'is-primary' : ''}}">
+              <text>{{item.isMasked ? '登录查看' : (artist.socialMediaList.length === 1 ? '复制账号' : '复制')}}</text>
+            </view>
+          </view>
+          <view wx:if="{{!(artist.socialMediaList.length === 1 || (artist.socialMediaList.length === 3 && index === 0))}}" class="social-account-slot">
+            <image wx:if="{{item.isMasked}}" class="social-lock-icon" src="/static/icons/lock.svg" mode="aspectFit" />
+            <text wx:if="{{item.displayTitle}}" class="social-bento-display-title">{{item.displayTitle}}</text>
+            <text class="social-bento-account {{item.isMasked ? 'is-masked' : ''}}">{{item.displayTitle ? 'ID: ' + item.account : item.account}}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -98,25 +170,20 @@
         <text class="section-title">店铺</text>
         <text wx:if="{{environmentPhotos.length || privacyNote || exclusiveServiceNote || studioPolicyItems.length}}" class="section-more" bindtap="openStudioDetail">更多 ›</text>
       </view>
-      <view class="shop-card compact-shop-card">
-        <image wx:if="{{environmentPhotos.length}}" class="shop-summary-image" src="{{environmentPhotos[0].imageUrl}}" mode="aspectFill" bindtap="openStudioDetail" aria-label="查看店铺详情" />
-        <view class="shop-info">
-          <text class="shop-name">{{artist.shopName}}</text>
-          <view class="shop-detail-row shop-address-row" wx:if="{{artist.shopAddress}}">
-            <view class="detail-icon-wrap"><image class="detail-icon-svg" src="/static/icons/pin.svg" mode="aspectFit"/></view>
-            <view class="shop-address-content">
-              <text class="detail-text">{{artist.shopAddress}}</text>
-              <view wx:if="{{artist._guidance}}" class="guidance-entry-inline" bindtap="openGuidance" role="button" aria-label="查看到店指引"><text class="guidance-entry-text">到店指引</text><text class="guidance-entry-arrow">›</text></view>
-            </view>
-          </view>
-          <view class="shop-detail-row" wx:if="{{artist.businessHours}}"><view class="detail-icon-wrap"><image class="detail-icon-svg" src="/static/icons/clock.svg" mode="aspectFit"/></view><text class="detail-text">{{artist.businessHours}}</text></view>
-          <view class="shop-actions">
-            <button class="action-btn booking-action" bindtap="openNavigation"><image class="action-icon-svg" src="/static/icons/navigation.svg" mode="aspectFit"/><text>导航</text></button>
-            <button class="action-btn booking-action" bindtap="callPhone"><image class="action-icon-svg" src="/static/icons/phone.svg" mode="aspectFit"/><text>电话</text></button>
-            <button class="action-btn booking-action" bindtap="contactArtist"><image class="action-icon-svg" src="/static/icons/message.svg" mode="aspectFit"/><text>微信咨询</text></button>
-          </view>
-        </view>
-      </view>
+      <shop-info-card
+        shop="{{shopCard}}"
+        show-images="{{true}}"
+        show-navigation="{{true}}"
+        show-phone="{{!!artist.phone}}"
+        show-wechat="{{!!artist.wechat}}"
+        show-guidance="{{!!artist._guidance}}"
+        show-shop-entry="{{!!artist.hasShopPage}}"
+        bind:shopentry="openShopHome"
+        bind:guidance="openGuidance"
+        bind:navigate="openNavigation"
+        bind:call="callPhone"
+        bind:wechat="contactArtist"
+      />
     </view>
 
     <!-- 精选作品 -->
@@ -227,6 +294,7 @@
 <view wx:if="{{showOwnerMenuSheet}}" class="modal-mask" bindtap="closeOwnerMenu">
   <view class="owner-action-panel" catchtap="">
     <view class="owner-action-item" data-action="edit" catchtap="handleOwnerMenuAction" role="button">编辑主页</view>
+    <view class="owner-action-item" data-action="export" catchtap="handleOwnerMenuAction" role="button">导出海报</view>
     <view class="owner-action-item" data-action="interactions" catchtap="handleOwnerMenuAction" role="button">互动记录</view>
     <view class="owner-action-cancel" catchtap="closeOwnerMenu" role="button">取消</view>
   </view>
@@ -275,7 +343,7 @@
       <view wx:else class="nb-contact-avatar fallback"><image src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" /></view>
       <view class="nb-contact-info">
         <text class="nb-contact-name">{{artist.name || '美甲师'}}</text>
-        <text class="nb-contact-sub">{{artist.city ? artist.city + ' · ' : ''}}在线咨询与款式沟通</text>
+        <text class="nb-contact-sub">{{artist.city ? artist.city + ' · ' : ''}}款式咨询与预约联系</text>
       </view>
     </view>
 
@@ -289,23 +357,42 @@
       <button wx:else class="nb-wechat-copy-btn" catchtap="copyArtistWechat" hover-class="btn-hover">复制微信号</button>
     </view>
     <view wx:else class="nb-wechat-empty">
-      <text class="nb-wechat-empty-text">美甲师暂未填写微信号，推荐使用小程序在线咨询</text>
+      <text class="nb-wechat-empty-text">美甲师暂未填写微信号，可直接电话联系或发起预约</text>
     </view>
 
     <!-- 操作按钮列表 -->
     <view class="nb-contact-actions">
-      <button wx:if="{{!isClientLoggedIn}}" class="nb-action-btn nb-action-primary" catchtap="goOnlineChatAfterLogin" hover-class="btn-hover">
-        <image class="nb-action-icon" src="/static/icons/message.svg" mode="aspectFit" />
-        <text>登录小程序在线咨询</text>
-      </button>
-      <button wx:else class="nb-action-btn nb-action-primary" catchtap="goOnlineChat" hover-class="btn-hover">
-        <image class="nb-action-icon" src="/static/icons/message.svg" mode="aspectFit" />
-        <text>进入在线咨询</text>
-      </button>
       <button class="nb-action-btn nb-action-ghost" catchtap="closeContactModal" hover-class="btn-hover">
         <text>继续浏览主页</text>
+      </button>
+      <button wx:if="{{artist.phone}}" class="nb-action-btn nb-action-primary" catchtap="callPhoneFromContactModal" hover-class="btn-hover">
+        <image class="nb-action-icon" src="/static/icons/phone.svg" mode="aspectFit" />
+        <text>拨打电话</text>
+      </button>
+      <button wx:else class="nb-action-btn nb-action-primary" catchtap="bookFromContactModal" hover-class="btn-hover">
+        <image class="nb-action-icon" src="/static/icons/calendar.svg" mode="aspectFit" />
+        <text>发起预约</text>
       </button>
     </view>
   </view>
 </view>
 
+
+<view wx:if="{{isSinglePageMode}}" class="single-page-banner">
+  <text>当前为朋友圈预览模式，点击底部「前往小程序」即可查看完整作品并预约</text>
+</view>
+
+<work-share-poster
+  id="artist-clean-poster"
+  show="{{showShareSheet}}"
+  shareType="artist"
+  showXhs="{{false}}"
+  cleanExport
+  artist="{{artist}}"
+  works="{{works}}"
+  coverUrl="{{heroImageUrl || bannerImages[0]}}"
+  brandTagline="{{brandTagline}}"
+  brandIntroduction="{{brandIntroduction}}"
+  sharePath="{{artistSharePath}}"
+  bind:close="closeShareSheet"
+/>

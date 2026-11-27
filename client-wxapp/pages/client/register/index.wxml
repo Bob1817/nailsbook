@@ -9,7 +9,7 @@
   <view class="form">
     <view class="hint-banner">
       <view class="menu-icon"></view>
-      <text class="hint-text">该手机号未注册，请输入美甲师邀请码完成注册</text>
+      <text class="hint-text">欢迎注册 OnlyNail 专属美甲服务</text>
     </view>
 
     <view class="form-item">
@@ -22,7 +22,7 @@
       <view class="input-wrap">
         <input
           class="input {{inviteCodeError ? 'input-error' : ''}}"
-          placeholder="向你的美甲师索要邀请码"
+          placeholder="请输入美甲师邀请码（必填）"
           value="{{inviteCode}}"
           data-field="inviteCode"
           bindinput="onInput"

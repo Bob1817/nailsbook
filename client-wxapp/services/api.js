@@ -260,7 +260,9 @@ const client = {
   feedback: {
     list: () => api.get(`${C}/feedback`),
     detail: (id) => api.get(`${C}/feedback/${id}`),
-    create: (data) => api.post(`${C}/feedback`, data)
+    create: (data) => api.post(`${C}/feedback`, data),
+    unreadCount: () => api.get(`${C}/feedback/unread-count`, null, { silent: true }),
+    markAllRead: () => api.post(`${C}/feedback/read-all`, {}, { silent: true })
   },
 
   artists: {
@@ -687,4 +689,16 @@ technician.bookingDays = {
     return api.del(`${T}/booking-days/blocked-slots/${id}`);
   }
 };
-module.exports = { auth, client, technician, chat, upload, public: publicApi };
+technician.feedback = {
+  list: () => api.get(`${T}/feedback`),
+  detail: (id) => api.get(`${T}/feedback/${id}`),
+  create: (data) => api.post(`${T}/feedback`, data),
+  unreadCount: () => api.get(`${T}/feedback/unread-count`, null, { silent: true }),
+  markAllRead: () => api.post(`${T}/feedback/read-all`, {}, { silent: true })
+};
+const demo = {
+  getShowcase: () => api.get('/api/demo/showcase', null, { needAuth: false, silent: true }),
+  quotePreview: (data) => api.post('/api/demo/showcase/quote-preview', data, { needAuth: false, silent: true }),
+  enter: (role = 'technician') => api.post('/api/demo/enter', { role }, { needAuth: false })
+};
+module.exports = { auth, client, technician, chat, upload, public: publicApi, demo };

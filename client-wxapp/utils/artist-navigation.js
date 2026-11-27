@@ -40,6 +40,7 @@ function rememberPostAuthRedirect(path) {
 
 function buildClientLoginUrl(path, options) {
   const redirect = rememberPostAuthRedirect(path);
+  require('./share-auth-flow').rememberAction(redirect, options && options.action);
   const params = [];
   if (redirect) params.push(`redirect=${encodeURIComponent(redirect)}`);
   if (options && options.inviteCode) {

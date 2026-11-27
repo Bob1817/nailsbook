@@ -15,11 +15,22 @@
     "booking-confirm": {"layer": "business", "status": "stable", "purpose": "确认排期、最终总价及定金收款状态"},
     "rest-day-calendar": {"layer": "business", "status": "stable", "purpose": "休息日选择弹层"},
     "technician-booking-card": {"layer": "business", "status": "stable", "purpose": "美甲师预约摘要与操作卡片"},
+    "client-booking-card": {"layer": "business", "status": "stable", "purpose": "客户端预约摘要与操作卡片（统一首页与预约列表，区分到店与上门）"},
     "work-card": {"layer": "business", "status": "stable", "purpose": "作品流卡片"},
     "work-detail-view": {"layer": "business", "status": "stable", "purpose": "共享作品详情"},
     "work-share-poster": {"layer": "business", "status": "stable", "purpose": "作品分享海报"},
+    "booking-reminder-settings": {"layer": "business", "status": "stable", "purpose": "预约提醒与微信订阅消息授权状态管理"},
     "address-card": {"layer": "business", "status": "stable", "purpose": "上门地址列表与预约地址摘要，统一选择及管理操作"},
     "location-field": {"layer": "pattern", "status": "stable", "purpose": "地图位置确认与主动选点控件，业务留在页面"},
-    "bottom-action-bar": {"layer": "pattern", "status": "stable", "purpose": "自适应占位、键盘避让与安全区的页面和弹层底部操作"}
+    "contact-cs-modal": {"layer": "pattern", "status": "stable", "purpose": "联系在线客服与留言咨询弹层"},
+    "bottom-action-bar": {"layer": "pattern", "status": "stable", "purpose": "自适应占位、键盘避让与安全区的页面和弹层底部操作"},
+    "service-picker-sheet": {"layer": "business", "status": "stable", "purpose": "统一快捷报价与作品发布关联系统服务的多选抽屉弹层"},
+    "selected-service-list": {"layer": "business", "status": "stable", "purpose": "统一快捷报价与作品发布的已选服务清单、单项改价与移除交互"},
+    "quote-adjust-card": {"layer": "business", "status": "stable", "purpose": "统一快捷报价与作品发布页面的最终报价与服务时长调整卡片"},
+    "booking-quote-sheet": {"layer": "business", "status": "stable", "purpose": "美甲师预约就地快速发送与修改报价抽屉"},
+    "quota-limit-sheet": {"layer": "pattern", "status": "stable", "purpose": "统一美甲师版本额度触顶引导抽屉"},
+    "artist-info-card": {"layer": "business", "status": "stable", "purpose": "统一美甲师信息卡片（含电话与微信私聊沟通入口）"},
+    "shop-info-card": {"layer": "business", "status": "stable", "purpose": "统一店铺信息卡片（支持带店铺图片与无图紧凑双模式）"},
+    "work-quote-card": {"layer": "business", "status": "stable", "purpose": "统一服务款式、同款作品与报价明细卡片"}
   }
 }

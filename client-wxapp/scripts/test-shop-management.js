@@ -30,16 +30,15 @@ assert(footerCss.includes('safe-area-inset-bottom'), '共用底部操作必须�
 assert(wxml.includes('<page-meta page-style="{{showAddModal ? \'overflow: hidden;\' : \'\'}}"/>'), '弹窗打开时必须锁定背景页面滚动');
 assert(/\.container \{[^}]*box-sizing: border-box;/.test(wxss), '页面最小高度必须包含底部留白，避免单卡片页面产生空白滚动');
 assert(js.includes("wx.pageScrollTo({ scrollTop: 0, duration: 0 })"), '关闭弹窗后必须恢复店铺卡片的可见位置');
-assert(wxml.includes('class="card-settings"') && wxml.includes('class="shop-guidance-link"'), '开启指引后必须在店铺地址下方显示入口');
-assert(/\.shop-guidance-link\s*\{[^}]*height:40rpx;[^}]*margin:4rpx 0 0 var\(--space-xl\);[^}]*color:var\(--nb-text-link\)/.test(wxss), '地址与到店指引使用 4rpx 标准间距及蓝色链接样式');
-assert(/\.card-settings\s*\{[^}]*margin-top:\s*20rpx;/.test(wxss) && /\.card-actions\s*\{[^}]*margin-top:\s*20rpx;/.test(wxss), '店铺卡片模块间距必须统一为 20rpx');
-assert(/\.shop-guidance-link\s*\{[^}]*height:40rpx;[^}]*margin:4rpx 0 0 var\(--space-xl\);[^}]*color:var\(--nb-text-link\);/.test(wxss), '地址与到店指引链接必须使用标准间距和蓝色链接色');
-assert(wxml.includes('class="shop-icon-wrap"') && wxml.includes('接受到店预约'), '店铺卡片必须分开展示店铺身份与预约状态');
+assert(wxml.includes('class="shop-address-flow"') && wxml.includes('class="shop-inline-link"'), '地址后方必须连续展示地图和到店指引');
+assert(/\.card-settings\s*\{[^}]*margin-top:\s*var\(--space-sm\);/.test(wxss) && /\.card-actions\s*\{[^}]*margin-top:\s*var\(--space-sm\);/.test(wxss), '店铺卡片模块使用紧凑的统一间距');
+assert(wxml.includes('class="card-title-area"') && wxml.includes('接受到店预约'), '店铺卡片必须分开展示店铺身份与预约状态');
 assert(/\.shop-enabled-sub\s*\{[^}]*width:\s*100%;[^}]*white-space:\s*nowrap;/.test(wxss), '店铺开关说明必须保持单行展示');
 assert(wxml.includes('class="fab" bindtap="openAdd" role="button" aria-label="添加店铺"'), '添加店铺悬浮按钮必须提供无障碍标签');
 assert(/\.fab-icon::before,\s*\.fab-icon::after\s*\{[^}]*left:\s*50%;[^}]*top:\s*50%;[^}]*transform:\s*translate\(-50%, -50%\);/.test(wxss), '悬浮按钮加号必须使用中心定位绘制');
-assert(wxml.includes('编辑店铺') && wxml.includes('删除店铺'), '店铺卡片管理操作必须使用明确且一致的四字文案');
+assert(wxml.includes('bindtap="deleteShop"') && !wxml.includes('showShopActions') && wxml.includes('分享店铺') && wxml.includes('预览店铺'), '删除直接展示，底部保留编辑、分享、预览');
 assert(/\.card-edit, \.delete-card-action\s*\{[^}]*flex:\s*1;[^}]*height:\s*44px;[^}]*font-size:\s*var\(--font-sm\);[^}]*border-radius:\s*8px/.test(wxss), '店铺卡片底部操作必须使用预约卡片的紧凑按钮标准');
 assert(/\.delete-card-action\s*\{[^}]*background:\s*var\(--nb-danger-surface\)/.test(wxss), '删除店铺必须使用独立危险操作样式');
 
+assert(wxml.includes('<swiper ') && wxml.includes('autoplay=') && wxml.includes('bindtap="previewShopPhoto"'), '环境照片使用支持自动切换及预览的轮播');
 console.log('店铺编辑弹窗与首发无位置权限检查通过');

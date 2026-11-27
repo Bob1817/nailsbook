@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "开启接单配置清单",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "nav-bar": "/components/nav-bar/index",
+    "nb-switch": "/components/nb-switch/index",
+    "location-field": "/components/location-field/index"
+  }
+}

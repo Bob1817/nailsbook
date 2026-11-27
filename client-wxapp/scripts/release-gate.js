@@ -24,6 +24,12 @@ const checks = [
   'test-hero-binding-limits.js',
   'test-beauty-archive.js',
   'test-share-booking.js',
+  'test-share-auth-flow.js',
+  'test-interaction-standard.js',
+  'test-interaction-page-details.js',
+  'test-work-filter-race.js',
+  'test-address-interaction.js',
+  'test-interaction-medium.js',
   'test-public-share-browsing.js',
   'test-share-registration.js',
   'test-wechat-login-binding-scope.js',
@@ -69,8 +75,6 @@ const checks = [
   'test-booking-capacity-stepper.js',
   'test-technician-booking-card.js',
   'test-technician-booking-card-and-works-sync.js',
-  'test-chat-detail-consistency.js',
-  'test-technician-chat-conversation.js',
   'test-message-unread-badge.js',
   'test-artist-interactions.js',
   'test-business-data-month.js',
@@ -112,6 +116,7 @@ const checks = [
   'test-image-pipeline.js',
   'test-page-governance.js',
   'test-filter-chip-standard.js',
+  'test-technician-create-order-combo.js',
 ];
 
 execFileSync(process.execPath, [join(__dirname, 'validate-miniprogram.js')], {

@@ -5,6 +5,7 @@ Component({
     icon: { type: String, value: '' },
     value: { type: String, value: '' },
     type: { type: String, value: 'text' },
+    multiline: { type: Boolean, value: false },
     password: { type: Boolean, value: false },
     maxlength: { type: Number, value: 140 },
     placeholder: { type: String, value: '' },

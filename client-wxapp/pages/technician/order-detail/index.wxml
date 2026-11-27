@@ -47,57 +47,92 @@
         <view wx:if="{{order.customerPhone}}" class="round-btn" catchtap="callCustomer" role="button" aria-label="拨打客户电话">
           <image class="btn-icon-phone" src="/static/icons/phone.svg" mode="aspectFit" />
         </view>
+        <view wx:if="{{order.customerWechat || order.customerPhone}}" class="round-btn" catchtap="contactCustomerWechat" role="button" aria-label="微信沟通客户">
+          <image class="btn-icon-phone" src="/static/icons/wechat.svg" mode="aspectFit" />
+        </view>
       </view>
     </view>
   </view>
 
-  <!-- ============ P0: 款式视觉凭证 (预约同款来源) ============ -->
-  <work-card wx:if="{{order.sourceWork}}" variant="compact-bar" work="{{order.sourceWork}}" promotion="{{order.promotion}}" label="预约同款来源" bind:cardtap="viewSourceWork" class="source-work-card" />
+  <!-- ============ 模块 2: 店铺与服务地点（统一无图店铺卡片） ============ -->
+  <view class="card shop-card">
+    <view class="card-header-row">
+      <text class="card-title">店铺与服务地点</text>
+      <view class="edit-link" bindtap="openShopEdit" role="button" aria-label="修改店铺">
+        <view class="edit-link-label">修改店铺</view>
+      </view>
+    </view>
+    <shop-info-card
+      shop="{{shopCard}}"
+      show-images="{{false}}"
+      card-style="flat"
+      show-navigation="{{!!order.address}}"
+      show-phone="{{order._isShop}}"
+      show-wechat="{{order._isShop}}"
+      show-guidance="{{order._isShop && !!shopGuidance}}"
+      auto-actions="{{true}}"
+      bind:guidance="openShopGuidance"
+    />
+  </view>
 
-  <!-- ============ P1: 履约信息 (服务时间与地址) ============ -->
-  <view class="card">
-    <text class="card-title">服务信息</text>
+  <!-- ============ 模块 3: 款式与服务报价（统一服务款式与报价组件） ============ -->
+  <view wx:if="{{order._showPriceCard}}" class="work-quote-wrap">
+    <work-quote-card
+      title="{{order.status === 'pending_agree' ? '报价信息' : '款式与服务报价'}}"
+      work="{{order.sourceWork}}"
+      work-label="预约同款来源"
+      service-name="{{order.serviceName || '预约服务'}}"
+      service-lines="{{order.serviceLines}}"
+      service-subtotal-fen="{{order.serviceSubtotalFen}}"
+      work-price-fen="{{order.workPriceFen}}"
+      final-price-fen="{{order.price ? order.price * 100 : order.serviceSubtotalFen}}"
+      price-text="{{order._priceText}}"
+      price-label="{{order.priceLabel}}"
+      service-price-superseded="{{order.servicePriceSuperseded}}"
+      work-price-superseded="{{order.workPriceSuperseded}}"
+      price-difference-fen="{{order._priceDiffFen || (order.discountAmountFen > 0 ? -order.discountAmountFen : 0)}}"
+      pricing-details="{{order.pricingDetails}}"
+      deposit-text="{{order._depositStatusText}}"
+      actual-amount-text="{{order.status === 'completed' ? order._actualAmountText : ''}}"
+      home-fee-text="{{homeFeeText}}"
+      total-duration-minutes="{{0}}"
+      price-clickable="{{!quickBooking}}"
+      actual-clickable="{{order.status === 'completed'}}"
+      offline-note="尾款由您与美甲师线下直接结算 · 平台不抽取任何佣金与代收款"
+      bind:worktap="viewSourceWork"
+      bind:pricetap="openEditPrice"
+      bind:actualtap="openEditActualAmount"
+    >
+      <view slot="header-actions" class="edit-link" bindtap="openQuote" role="button" aria-label="修改报价">
+        <view class="edit-link-label">{{order.price ? '修改报价' : '发送报价'}}</view>
+      </view>
+    </work-quote-card>
+  </view>
 
-    <view class="info-row">
-      <text class="info-label">服务方式</text>
-      <text class="info-value">{{order._typeLabel}}</text>
+  <!-- ============ 模块 4: 服务时间 ============ -->
+  <view class="card time-card">
+    <view class="card-header-row">
+      <text class="card-title">服务时间</text>
+      <view class="info-actions">
+        <view wx:if="{{order.status === 'pending_shop' || order.status === 'in_progress'}}" class="edit-link" bindtap="addBookingToCalendar" role="button" aria-label="加入手机日历">
+          <view class="edit-link-label">加入日历</view>
+        </view>
+        <view class="edit-link" bindtap="openTimeEdit" role="button" aria-label="修改时间">
+          <view class="edit-link-label">修改时间</view>
+        </view>
+      </view>
     </view>
 
     <view class="info-row">
       <text class="info-label">{{order.bookingPhase === 'application' ? '客户期望时间' : '预约时间'}}</text>
       <text class="info-value">{{order._technicianScheduleText || (order._dateLabel + ' ' + order._timeRange)}}</text>
-      <view class="info-actions">
-        <view wx:if="{{order.status === 'pending_shop' || order.status === 'in_progress'}}" class="edit-link" bindtap="addBookingToCalendar" role="button" aria-label="加入手机日历">
-          <view class="edit-link-label">加入日历</view>
-        </view>
-        <view class="edit-link" bindtap="editBookingTime" role="button" aria-label="编辑预约时间">
-          <view class="edit-link-label">编辑</view>
-        </view>
-      </view>
     </view>
+  </view>
 
-    <view wx:if="{{order.address}}" class="info-row address-row">
-      <text class="info-label">服务地址</text>
-      <view class="address-content">
-        <view class="info-value-block">
-          <text class="addr-text">{{order.address}}</text>
-          <view class="copy-link" catchtap="navigateToAddress" role="button" aria-label="导航到地址">
-            <view class="copy-link-label">导航</view>
-          </view>
-        </view>
-        <view wx:if="{{order._isShop && shopGuidance}}" class="guidance-row-main" bindtap="openShopGuidance" role="button" aria-label="查看到店指引">
-          <text>查看到店指引</text><text>›</text>
-        </view>
-      </view>
-    </view>
-
-    <view class="info-row">
-      <text class="info-label">服务项目</text>
-      <text class="info-value">{{order.serviceName}}</text>
-      <view wx:if="{{!quickBooking}}" class="edit-link" bindtap="openServiceEdit" role="button" aria-label="编辑服务项目">
-        <view class="edit-link-label">编辑</view>
-      </view>
-    </view>
+  <!-- ============ 模块 5: 备注 ============ -->
+  <view wx:if="{{order.remark}}" class="card">
+    <text class="card-title">备注</text>
+    <text class="remark-text">{{order.remark}}</text>
   </view>
 
   <!-- ============ P1: 履约准备 (服务前准备) ============ -->
@@ -172,72 +207,7 @@
     <text class="record-entry-action">{{order._serviceRecordStatus === 'complete' ? '查看' : '去补全'}} ›</text>
   </view>
 
-  <!-- ============ 价格信息 ============ -->
-  <view wx:if="{{order._showPriceCard}}" class="card">
-    <view wx:if="{{order.homeServiceDistanceKm !== null && order.homeServiceDistanceKm !== undefined}}" class="price-line"><text>上门费（直线 {{order.homeServiceDistanceKm}}km）</text><text>¥{{order.homeServiceFeeFen / 100}}</text></view>
-    <text class="card-title">{{order.status === 'pending_agree' ? '报价信息' : '价格信息'}}</text>
 
-    <view wx:if="{{order.serviceLines && order.serviceLines.length}}">
-      <view wx:for="{{order.serviceLines}}" wx:key="id" class="price-line">
-        <text>{{item.name}}{{item.quantity > 1 ? ' ×' + item.quantity : ''}}</text>
-        <text class="semantic-money">¥{{item.subtotalFen / 100}}</text>
-      </view>
-      <view class="price-line price-subtotal">
-        <text>服务合计</text>
-        <text class="{{order.servicePriceSuperseded ? 'price-invalid' : 'semantic-money'}}">¥{{order.serviceSubtotalFen / 100}}</text>
-      </view>
-      <view wx:if="{{order.bookingType === 'work' && order.workPriceFen > 0}}" class="price-line"><text>作品报价</text><text class="{{order.workPriceSuperseded ? 'price-invalid' : 'semantic-money'}}">¥{{order.workPriceFen / 100}}</text></view>
-      <view wx:if="{{!order.pricingDetails && order.discountAmountFen > 0 && !order._priceDiffType}}" class="price-line price-discount">
-        <text>优惠</text>
-        <text class="semantic-money">-¥{{order.discountAmountFen / 100}}</text>
-      </view>
-    </view>
-    <view wx:else>
-      <view class="price-line">
-        <text>{{order.serviceName || '预约服务'}}</text>
-        <text class="semantic-money">{{order._priceText}}</text>
-      </view>
-    </view>
-
-    <view wx:if="{{!order.pricingDetails && order._priceDiffType === 'surcharge'}}" class="price-line price-surcharge">
-      <text>其他</text>
-      <text class="semantic-money">+¥{{order._priceDiffFen / 100}}</text>
-    </view>
-    <view wx:elif="{{!order.pricingDetails && order._priceDiffType === 'discount'}}" class="price-line price-discount">
-      <text>优惠</text>
-      <text class="semantic-money">-¥{{0 - order._priceDiffFen / 100}}</text>
-    </view>
-
-    <view wx:if="{{order.pricingDetails}}">
-      <view class="price-line"><text>基础服务报价</text><text>¥{{order.pricingDetails.coreFen / 100}}</text></view>
-      <view class="price-line"><text>附加服务费</text><text>¥{{order.pricingDetails.extrasFen / 100}}</text></view>
-      <view wx:if="{{order.pricingDetails.finalDiscountFen > 0}}" class="price-line"><text>最终优惠</text><text>-¥{{order.pricingDetails.finalDiscountFen / 100}}</text></view>
-    </view>
-
-    <view class="price-row" bindtap="openEditPrice" role="button" aria-label="调整作品标准报价">
-      <text class="price-label">{{order.priceLabel}}</text>
-      <view class="price-right">
-        <view class="price-main-wrap">
-          <text class="price-main semantic-money">{{order._priceText}}</text>
-          <text wx:if="{{!quickBooking}}" class="price-edit-arrow">›</text>
-        </view>
-        <view class="deposit-summary-line">
-          <text class="deposit-summary-amount">定金 ¥{{order.depositAmount || 0}}</text>
-          <text class="deposit-status {{order.depositPaid ? 'deposit-status-paid' : ''}}">{{order.depositPaid ? '已支付' : '未支付'}}</text>
-        </view>
-      </view>
-    </view>
-
-    <view wx:if="{{order.status === 'completed'}}" class="actual-amount-row" bindtap="openEditActualAmount" role="button" aria-label="修改实际支付金额">
-      <text class="price-label actual-amount-label">实际支付金额</text>
-      <view class="actual-amount-action">
-        <text class="actual-amount-value semantic-money">{{order._actualAmountText}}</text>
-        <text class="price-edit-arrow">›</text>
-      </view>
-    </view>
-
-    <text class="offline-payment-note">实际付款由客户与门店线下完成，小程序不提供代收款服务。</text>
-  </view>
 
   <view wx:if="{{order.review}}" class="card customer-review">
     <text class="card-title">客户评价</text>
@@ -247,12 +217,6 @@
       <image wx:for="{{order.review.photos}}" wx:key="*this" class="review-photo" src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewReviewPhoto" role="button" aria-label="查看第{{index + 1}}张评价照片" />
     </view>
     <text wx:if="{{order.review.photos.length}}" class="review-privacy">评价照片仅供服务沟通，公开使用须取得客户授权。</text>
-  </view>
-
-  <!-- ============ 备注 ============ -->
-  <view wx:if="{{order.remark}}" class="card">
-    <text class="card-title">备注</text>
-    <text class="remark-text">{{order.remark}}</text>
   </view>
 
   <!-- ============ 底部操作栏 ============ -->
@@ -296,8 +260,8 @@
 </view>
 
 <!-- ============ 报价底部弹层 ============ -->
-<view wx:if="{{showQuote}}" class="sheet-mask" bindtap="closeQuote"></view>
-<view class="sheet {{showQuote ? 'sheet-show' : ''}}" catchtap="">
+<view wx:if="{{showQuote}}" class="sheet-mask" bindtap="closeQuote" catchtouchmove="noop"></view>
+<view class="sheet {{showQuote ? 'sheet-show' : ''}}" catchtap="" catchtouchmove="noop">
   <view class="sheet-header">
     <text class="sheet-title">{{quoteIsRevise ? '修改报价' : '发送报价'}}</text>
     <view class="sheet-close" bindtap="closeQuote">
@@ -305,11 +269,24 @@
     </view>
   </view>
 
-  <scroll-view scroll-y class="sheet-body">
-    <view class="form-item">
-      <text class="form-label">服务组合 <text class="required">*</text></text>
-      <text class="quote-helper">根据客户图片和描述，选择实际需要的基础服务</text>
-      <view class="quote-service-list"><view wx:for="{{quoteServices}}" wx:key="id" class="quote-service {{quoteServiceQuantities[item.id] > 0 ? 'selected' : ''}}"><view class="quote-service-copy" data-id="{{item.id}}" bindtap="toggleQuoteService"><text class="quote-service-name">{{item.name}}</text><text class="quote-service-meta">¥{{item.price}} · {{item.durationMinutes}}分钟</text></view><view class="quote-quantity"><view class="quote-quantity-btn" data-id="{{item.id}}" data-delta="-1" bindtap="changeQuoteServiceQuantity">−</view><text>{{quoteServiceQuantities[item.id] || 0}}</text><view class="quote-quantity-btn" data-id="{{item.id}}" data-delta="1" bindtap="changeQuoteServiceQuantity">+</view></view></view></view>
+  <scroll-view scroll-y class="sheet-body" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view class="form-item service-form-item">
+      <view class="field-heading">
+        <text class="form-label">服务组合 <text class="required">*</text></text>
+        <text wx:if="{{selectedQuoteServices.length}}" class="quote-selection-count">已选 {{selectedQuoteServices.length}} 项</text>
+      </view>
+      <text class="quote-helper">搜索并勾选服务项目，可单项修改价格形成组合报价</text>
+      <selected-service-list
+        services="{{selectedQuoteServices}}"
+        showEmpty="{{true}}"
+        showSummary="{{true}}"
+        emptyTitle="选择系统服务"
+        emptySubtitle="搜索并勾选服务项目，支持自由组合"
+        addText="继续添加系统服务"
+        bindpricechange="onServicePriceChange"
+        bindremove="onRemoveSelectedService"
+        bindadd="openServicePicker"
+      />
     </view>
 
     <view wx:if="{{quoteSurcharges.length}}" class="form-item">
@@ -318,23 +295,8 @@
     </view>
     <text wx:if="{{order.homeServiceFeeFen}}" class="quote-helper">上门费 ¥{{order.homeServiceFeeFen / 100}} 已单独计入附加费用，最终报价包含该费用。</text>
     <view class="form-item"><text class="form-label">基础组合报价（元）</text><input class="form-input" type="digit" value="{{quoteCorePrice}}" bindinput="onQuoteCoreInput" placeholder-class="form-placeholder" /><text class="quote-helper">基础原价 ¥{{quoteSubtotalFen / 100}} · 附加服务 ¥{{quoteExtraFen / 100}} · 预计 {{quoteTotalDuration}} 分钟</text></view>
-    <view class="form-row-2">
-      <view class="form-item form-half">
-        <text class="form-label">服务日期 <text class="required">*</text></text>
-        <picker mode="date" value="{{quoteDate}}" start="{{todayDate}}" bindchange="onQuoteDateChange">
-          <view class="form-input picker-input {{!quoteDate ? 'form-placeholder' : ''}}">{{quoteDate || '请选择'}}</view>
-        </picker>
-      </view>
-      <view class="form-item form-half">
-        <text class="form-label">开始时间 <text class="required">*</text></text>
-        <picker mode="time" value="{{quoteTime}}" bindchange="onQuoteTimeChange">
-          <view class="form-input picker-input {{!quoteTime ? 'form-placeholder' : ''}}">{{quoteTime || '请选择'}}</view>
-        </picker>
-      </view>
-    </view>
 
     <view class="form-item">
-      <text class="quote-helper">方案无变化直接排期；价格、定金、服务或时间有变动，发送客户确认。</text>
       <text class="form-label">最终报价（元） *</text>
       <input placeholder-class="form-placeholder" class="form-input" type="digit" placeholder="请输入最终报价" value="{{quotePrice}}" bindinput="onQuoteFinalPriceInput" confirm-type="done" />
       <view class="deposit-editor">
@@ -392,6 +354,19 @@
     </view>
   </view>
 </view>
+
+<!-- ============ 服务选择抽屉（统一服务库） ============ -->
+<service-picker-sheet
+  show="{{showServicePicker}}"
+  title="选择系统服务"
+  eyebrow="已设置的服务价格"
+  services="{{quoteServices}}"
+  selected-ids="{{quoteSelectedServiceIds}}"
+  custom-prices="{{serviceCustomPrices}}"
+  show-pricing="{{true}}"
+  bind:close="closeServicePicker"
+  bind:confirm="onServicePickerConfirm"
+/>
 
 <!-- ============ 取消预约底部弹层 ============ -->
 <view wx:if="{{showCancel}}" class="sheet-mask" bindtap="closeCancel"></view>
@@ -552,6 +527,103 @@
   <view class="sheet-footer">
     <view class="booking-action action-btn action-primary {{editPriceSubmitting ? 'is-disabled' : ''}}" bindtap="submitEditPrice">
       {{editPriceSubmitting ? '保存中...' : '确认调整'}}
+    </view>
+  </view>
+</view>
+
+<!-- ============ 修改店铺与服务地点弹层 ============ -->
+<view wx:if="{{showShopEdit}}" class="sheet-mask" bindtap="closeShopEdit"></view>
+<view class="sheet {{showShopEdit ? 'sheet-show' : ''}}" catchtap="">
+  <view class="sheet-header">
+    <text class="sheet-title">修改店铺与服务地点</text>
+    <view class="sheet-close" bindtap="closeShopEdit">
+      <image class="sheet-close-icon" src="/static/icons/close.svg" mode="aspectFit" />
+    </view>
+  </view>
+
+  <scroll-view scroll-y class="sheet-body">
+    <view class="form-item">
+      <text class="form-label">服务方式</text>
+      <view class="service-type-toggle">
+        <view class="service-type-btn {{editServiceType === 'shop' || editServiceType === '到店美甲' ? 'is-active' : ''}}" bindtap="onSelectServiceType" data-type="shop">到店美甲</view>
+        <view class="service-type-btn {{editServiceType === 'home' || editServiceType === '上门美甲' ? 'is-active' : ''}}" bindtap="onSelectServiceType" data-type="home">上门美甲</view>
+      </view>
+    </view>
+
+    <view wx:if="{{editServiceType === 'shop' || editServiceType === '到店美甲'}}" class="form-item">
+      <text class="form-label">选择服务店铺</text>
+      <view class="shop-select-list">
+        <view
+          wx:for="{{availableShops}}"
+          wx:key="id"
+          class="shop-select-item {{selectedShopIndex === index ? 'shop-select-active' : ''}}"
+          bindtap="onSelectShop"
+          data-index="{{index}}"
+        >
+          <view class="shop-select-head">
+            <text class="shop-select-name">{{item.name}}</text>
+            <text wx:if="{{selectedShopIndex === index}}" class="shop-select-check">✓</text>
+          </view>
+          <text class="shop-select-addr">{{item.province || ''}}{{item.city || ''}}{{item.district || ''}}{{item.detailAddress || ''}}</text>
+        </view>
+        <view wx:if="{{!availableShops.length}}" class="shop-empty-tip">暂无可用店铺，请在“我的-工作室设置”中添加</view>
+      </view>
+    </view>
+
+    <view wx:else class="form-item">
+      <text class="form-label">上门服务地址</text>
+      <input placeholder-class="form-placeholder" class="form-input" type="text" placeholder="请输入客户上门服务地址" value="{{editAddress}}" bindinput="onAddressInput" confirm-type="done" />
+    </view>
+  </scroll-view>
+
+  <view class="sheet-footer">
+    <view class="booking-action action-btn action-primary {{shopEditSubmitting ? 'is-disabled' : ''}}" bindtap="saveShopEdit">
+      {{shopEditSubmitting ? '保存中...' : '保存修改'}}
+    </view>
+  </view>
+</view>
+
+<!-- ============ 修改预约时间弹层 ============ -->
+<view wx:if="{{showTimeEdit}}" class="sheet-mask" bindtap="closeTimeEdit"></view>
+<view class="sheet {{showTimeEdit ? 'sheet-show' : ''}}" catchtap="">
+  <view class="sheet-header">
+    <text class="sheet-title">修改预约时间</text>
+    <view class="sheet-close" bindtap="closeTimeEdit">
+      <image class="sheet-close-icon" src="/static/icons/close.svg" mode="aspectFit" />
+    </view>
+  </view>
+
+  <scroll-view scroll-y class="sheet-body">
+    <view class="form-item">
+      <text class="form-label">服务日期</text>
+      <picker mode="date" value="{{editTimeDate}}" start="{{todayDate}}" bindchange="onTimeEditDateChange">
+        <view class="form-input picker-input">
+          <text>{{editTimeDate || '请选择服务日期'}}</text>
+          <text class="picker-arrow">⌄</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">开始时间</text>
+      <picker mode="time" value="{{editTimeStart}}" bindchange="onTimeEditTimeChange">
+        <view class="form-input picker-input">
+          <text>{{editTimeStart || '请选择开始时间'}}</text>
+          <text class="picker-arrow">⌄</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">预计服务时长（分钟）</text>
+      <input placeholder-class="form-placeholder" class="form-input" type="number" placeholder="请输入时长（分钟）" value="{{editTimeDuration}}" bindinput="onTimeEditDurationInput" confirm-type="done" />
+      <text class="form-hint">时长将用于排期冲突判断与日历同步</text>
+    </view>
+  </scroll-view>
+
+  <view class="sheet-footer">
+    <view class="booking-action action-btn action-primary {{timeEditSubmitting ? 'is-disabled' : ''}}" bindtap="saveTimeEdit">
+      {{timeEditSubmitting ? '保存中...' : '保存修改'}}
     </view>
   </view>
 </view>

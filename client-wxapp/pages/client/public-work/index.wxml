@@ -1,28 +1,45 @@
 <work-detail-view
+  id="work-detail"
   sharePath="{{sharePath}}"
   visitorInfo="{{visitorInfo}}"
+  shopInfo="{{shopInfo}}"
+  recommendedWorks="{{recommendedWorks}}"
   isLoggedIn="{{isLoggedIn}}"
   isOwnerView="{{isOwnerView}}"
   work="{{work}}"
   imageUrls="{{work.imageUrls}}"
-  comments="{{work.comments}}"
   loading="{{loading}}"
   loadFailed="{{error}}"
   loadErrorText="{{errorMessage}}"
   loadErrorDescription="{{errorDescription}}"
   canRetryLoad="{{canRetry}}"
-  canComment="{{false}}"
+  useShareSheet="{{true}}"
+  canShare="{{!!sharePath}}"
+  isSinglePageMode="{{isSinglePageMode}}"
+  bind:share="openShareSheet"
   bind:back="goBack"
   bind:home="goHome"
   bind:retry="loadWork"
   bind:book="bookSameStyle"
   bind:contact="contactArtist"
   bind:viewworks="viewMoreWorks"
+  bind:moreworks="viewMoreWorks"
+  bind:recommendtap="openRecommendedWork"
+  bind:shop="openShopHome"
+  bind:guidance="openGuidance"
   bind:like="goToLogin"
   bind:favorite="goToLogin"
-  bind:commentfocus="goToLogin"
-  bind:commentlocked="goToLogin"
   bind:artist="goToArtist"
+  bind:edit="editWork"
+/>
+<work-share-poster
+  show="{{showShareSheet}}"
+  shareType="work"
+  showXhs="{{false}}"
+  sharePath="{{sharePath}}"
+  work="{{work}}"
+  artist="{{visitorInfo}}"
+  bind:close="closeShareSheet"
 />
 
 <!-- 美甲师微信咨询名片弹层 -->
@@ -38,7 +55,7 @@
       <view wx:else class="nb-contact-avatar fallback"><image src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" /></view>
       <view class="nb-contact-info">
         <text class="nb-contact-name">{{visitorInfo.name || '美甲师'}}</text>
-        <text class="nb-contact-sub">{{visitorInfo.city ? visitorInfo.city + ' · ' : ''}}在线咨询与款式沟通</text>
+        <text class="nb-contact-sub">{{visitorInfo.city ? visitorInfo.city + ' · ' : ''}}款式咨询与预约联系</text>
       </view>
     </view>
 
@@ -52,17 +69,19 @@
       <button wx:else class="nb-wechat-copy-btn" catchtap="copyArtistWechat" hover-class="btn-hover">复制微信号</button>
     </view>
     <view wx:else class="nb-wechat-empty">
-      <text class="nb-wechat-empty-text">美甲师暂未填写微信号，推荐使用小程序在线咨询</text>
+      <text class="nb-wechat-empty-text">美甲师暂未填写微信号，可直接预约同款或绑定美甲师</text>
     </view>
 
     <!-- 操作按钮列表 -->
     <view class="nb-contact-actions">
-      <button class="nb-action-btn nb-action-primary" catchtap="goOnlineChatAfterLogin" hover-class="btn-hover">
-        <image class="nb-action-icon" src="/static/icons/message.svg" mode="aspectFit" />
-        <text>登录小程序在线咨询</text>
-      </button>
-      <button class="nb-action-btn nb-action-ghost" catchtap="closeContactModal" hover-class="btn-hover">
+      <button class="nb-action-btn nb-action-ghost" catchtap="browseMoreArtistWorks" hover-class="btn-hover">
         <text>继续浏览作品</text>
+      </button>
+      <button wx:if="{{visitorInfo.wechat}}" class="nb-action-btn nb-action-primary" catchtap="bookSameStyleFromModal" hover-class="btn-hover">
+        <text>预约同款</text>
+      </button>
+      <button wx:else class="nb-action-btn nb-action-primary" open-type="{{!isOwnerView && wechatQuickReady ? 'getPhoneNumber' : ''}}" loading="{{bindingArtist}}" disabled="{{bindingArtist}}" catchtap="onBindArtistTap" bindgetphonenumber="bindArtistByWechatPhone" hover-class="btn-hover">
+        <text>{{bindingArtist ? '绑定中…' : '绑定美甲师'}}</text>
       </button>
     </view>
   </view>

@@ -3,6 +3,10 @@
   "navigationStyle": "custom",
   "usingComponents": {
     "nav-bar": "/components/nav-bar/index",
-    "booking-time-picker": "/components/booking-time-picker/index"
+    "booking-time-picker": "/components/booking-time-picker/index",
+    "quota-limit-sheet": "/components/quota-limit-sheet/index",
+    "service-picker-sheet": "/components/service-picker-sheet/index",
+    "selected-service-list": "/components/selected-service-list/index",
+    "quote-adjust-card": "/components/quote-adjust-card/index"
   }
 }

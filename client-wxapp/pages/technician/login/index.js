@@ -11,7 +11,21 @@ function validatePassword(pwd) {
 }
 
 Page({
+  onQuickLoginTap() {
+    if (!this.data.privacyAgreed) this.openConsentDialog();
+  },
+  openConsentDialog() {
+    this.setData({ showConsentDialog: true });
+  },
+  continueConsentLogin() {
+    if (!this.data.privacyAgreed || this.data.loading || this.data.wechatLoading) return;
+    this.setData({ showConsentDialog: false });
+  },
+  closeConsentDialog() {
+    this.setData({ showConsentDialog: false });
+  },
   data: {
+    showConsentDialog: false,
     step: 'phone', // 'phone' | 'login' | 'register'
     phone: '',
     name: '',
@@ -28,8 +42,17 @@ Page({
     privacyAgreed: false
   },
 
-  onLoad() {
-    this.prepareLoginMethods();
+  onLoad(options) {
+    const params = [];
+    if (options) {
+      Object.keys(options).forEach((k) => {
+        if (options[k] !== undefined && options[k] !== null) {
+          params.push(`${k}=${encodeURIComponent(options[k])}`);
+        }
+      });
+    }
+    const qs = params.length > 0 ? `?${params.join('&')}` : '';
+    wx.reLaunch({ url: `/pages/login/index${qs}` });
   },
 
   async prepareLoginMethods() {
@@ -83,6 +106,7 @@ Page({
 
   async handleWechatPhone(e) {
     if (!privacy.requireAgreement(this)) return;
+    this.setData({ showConsentDialog: false });
     const phoneCode = e.detail && e.detail.code;
     if (!phoneCode || this.data.loading) {
       if (!phoneCode) wx.showToast({ title: '需要授权手机号才能继续', icon: 'none' });
@@ -142,6 +166,11 @@ Page({
     wx.navigateTo({ url: '/pages/technician/forgot-password/index' });
   },
 
+  goApplyTrial() {
+    const phone = this.data.phone ? `?phone=${this.data.phone.trim()}` : '';
+    wx.navigateTo({ url: `/pages/technician/apply/index${phone}` });
+  },
+
   goRoleSelect() {
     wx.reLaunch({ url: '/pages/login/index' });
   },
@@ -192,15 +221,23 @@ Page({
     this.setData({ loading: true });
     wx.showLoading({ title: '登录中...' });
     try {
-      const res = await api.auth.login(phone, password, 'technician');
+      const account = await api.auth.accountStatus(phone);
+      if (!account.exists) {
+        wx.hideLoading();
+        this.setData({ loading: false });
+        wx.navigateTo({ url: `/pages/register/index?phone=${phone}` });
+        return;
+      }
+      const loginRole = account.role || 'technician';
+      const res = await api.auth.login(phone, password, loginRole);
       // 登录成功但要求改密 → 跳转设置密码页
-      if (res.mustChangePassword) {
+      if (loginRole === 'technician' && res.mustChangePassword) {
         wx.hideLoading();
         this.setData({ loading: false });
         wx.navigateTo({ url: `/pages/technician/set-password/index?phone=${phone}` });
         return;
       }
-      this._afterAuth(res);
+      this._afterAuth({ ...res, role: loginRole });
     } catch (err) {
       wx.hideLoading();
       this.setData({ loading: false });

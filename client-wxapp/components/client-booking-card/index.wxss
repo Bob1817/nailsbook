@@ -1,0 +1,276 @@
+.cbc-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--nb-surface);
+  border: 1rpx solid var(--nb-line);
+  border-radius: 24rpx;
+  padding: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}
+.cbc-card-pressed {
+  opacity: 0.96;
+}
+
+.cbc-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 20rpx;
+}
+
+.cbc-date-box {
+  width: 108rpx;
+  min-height: 124rpx;
+  flex-shrink: 0;
+  border-radius: 16rpx;
+  background: var(--nb-page);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10rpx 4rpx;
+  box-sizing: border-box;
+}
+.cbc-date-sub {
+  font-size: 20rpx;
+  color: var(--nb-muted);
+  line-height: 1.3;
+}
+.cbc-date-day {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: var(--nb-ink);
+  line-height: 1.15;
+  margin: 2rpx 0;
+}
+
+.cbc-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.cbc-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.cbc-time-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+.cbc-time-text {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--nb-ink);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cbc-status-badge {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  font-weight: 500;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  line-height: 1.35;
+}
+.status-red { background: var(--nb-danger-surface); color: var(--nb-danger); }
+.status-green { background: var(--nb-success-surface); color: var(--nb-success); }
+.status-amber,
+.status-blue { background: var(--nb-soft-surface); color: var(--nb-text-link); }
+.status-gray { background: var(--nb-page); color: var(--nb-secondary); }
+
+.cbc-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+.cbc-service-pill {
+  font-size: 20rpx;
+  font-weight: 500;
+  color: var(--nb-secondary);
+  background: var(--nb-page);
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  line-height: 1.4;
+}
+.cbc-countdown {
+  font-size: 22rpx;
+  color: var(--nb-secondary);
+  line-height: 1.3;
+}
+
+.cbc-info-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.cbc-info-row-top {
+  align-items: flex-start;
+}
+.cbc-icon {
+  width: 24rpx;
+  height: 24rpx;
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+.cbc-icon-top {
+  margin-top: 5rpx;
+}
+.cbc-info-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 24rpx;
+  color: var(--nb-secondary);
+  line-height: 1.45;
+}
+.cbc-info-strong {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--nb-ink);
+}
+.cbc-ellipsis {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cbc-payment-text {
+  color: var(--nb-ink);
+  font-weight: 500;
+}
+
+.cbc-address-wrap {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.cbc-address-text {
+  font-size: 24rpx;
+  color: var(--nb-muted);
+  line-height: 1.45;
+}
+.cbc-sep {
+  font-size: 22rpx;
+  color: var(--nb-muted);
+}
+.cbc-inline-link {
+  display: inline;
+  position: relative;
+  font-size: 24rpx;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--nb-text-link);
+}
+.cbc-inline-link::before {
+  content: '';
+  position: absolute;
+  top: -16rpx;
+  bottom: -16rpx;
+  left: -8rpx;
+  right: -8rpx;
+}
+.cbc-link-text {
+  color: var(--nb-text-link);
+}
+
+.cbc-hint {
+  margin-top: 16rpx;
+  padding: 12rpx 18rpx;
+  border-radius: 14rpx;
+  background: var(--nb-soft-surface);
+  color: var(--nb-secondary);
+  font-size: 22rpx;
+  line-height: 1.45;
+}
+.cbc-hint.is-highlight {
+  color: var(--nb-ink);
+  font-weight: 500;
+}
+
+.cbc-actions {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--nb-line);
+}
+.cbc-btn {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  background: var(--nb-soft-surface);
+  color: var(--nb-ink);
+  border-radius: 40rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+}
+.cbc-btn-pressed {
+  background: var(--nb-pressed);
+}
+.cbc-btn-primary {
+  background: var(--nb-action);
+  color: var(--nb-inverse);
+  font-weight: 600;
+}
+.cbc-btn-primary-pressed {
+  background: var(--nb-action-pressed);
+}
+.cbc-btn-icon {
+  width: 28rpx;
+  height: 28rpx;
+  flex-shrink: 0;
+}
+.cbc-btn-icon-phone {
+  filter: brightness(0);
+  opacity: 0.72;
+}
+
+.cbc-footer {
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--nb-line);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+.cbc-footer-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 24rpx;
+  color: var(--nb-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cbc-footer-action {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
+}
+.cbc-footer-link {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--nb-text-link);
+}
+.cbc-footer-arrow {
+  font-size: 28rpx;
+  color: var(--nb-text-link);
+  line-height: 1;
+}

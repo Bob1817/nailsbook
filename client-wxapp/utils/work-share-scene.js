@@ -1,4 +1,4 @@
-// 24 字节授权令牌转为32字符 scene；公开作品用 w + 数字 ID。
+// 24 字节授权令牌转为32字符 scene；公开作品用 w + 数字 ID；美甲师主页用 a + ID；店铺用 s + techId[_shopIndex]。
 function parseWorkScene(value) {
   let scene;
   try { scene = decodeURIComponent(value || ''); } catch (_) { return null; }
@@ -13,4 +13,23 @@ function parseWorkScene(value) {
   }
   return { shareToken: token };
 }
-module.exports = { parseWorkScene };
+
+function parseArtistScene(value) {
+  let scene;
+  try { scene = decodeURIComponent(value || ''); } catch (_) { return null; }
+  if (/^a[1-9][0-9]{0,14}$/.test(scene)) return { id: scene.slice(1) };
+  return null;
+}
+
+function parseShopScene(value) {
+  let scene;
+  try { scene = decodeURIComponent(value || ''); } catch (_) { return null; }
+  const match = /^s([1-9][0-9]{0,14})(?:_([0-9]{1,4}))?$/.exec(scene);
+  if (!match) return null;
+  return {
+    techId: match[1],
+    shopIndex: match[2] !== undefined ? Number(match[2]) : null
+  };
+}
+
+module.exports = { parseWorkScene, parseArtistScene, parseShopScene };

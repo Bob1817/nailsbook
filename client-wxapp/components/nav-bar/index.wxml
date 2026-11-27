@@ -30,4 +30,4 @@
 
   </view>
 </view>
-<view class="nb-theme nav-placeholder" style="height: {{navBarHeight}}px;"></view>
+<view wx:if="{{!noPlaceholder}}" class="nb-theme nav-placeholder" style="height: {{navBarHeight}}px;"></view>

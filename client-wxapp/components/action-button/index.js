@@ -3,6 +3,7 @@ const VARIANTS = ['primary', 'secondary', 'text', 'danger'];
 Component({
   properties: {
     label: { type: String, value: '' },
+    loadingLabel: { type: String, value: '处理中…' },
     variant: { type: String, value: 'primary' },
     loading: { type: Boolean, value: false },
     disabled: { type: Boolean, value: false },

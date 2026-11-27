@@ -43,10 +43,10 @@ assert.match(techWxss, /\.prep-check-tip/, '必须包含耗材设备检查提醒
 assert.match(clientWxml, /schedule-duration-hint">预计服务时长约 \{\{order\.durationMinutes\}\} 分钟/, '客户端时间区域必须显式展示预计服务时长');
 assert.match(clientWxss, /\.schedule-duration-hint/, '必须包含预计服务时长提示样式');
 
-// 3.2 客户端门店名称、地址导航与到店指引
-assert.match(clientWxml, /shop-name-title">\{\{order\.shopName\}\}/, '客户端地址栏应展示门店名称');
-assert.match(clientWxml, /catchtap="navigateToShop"[\s\S]*导航/, '客户端必须提供一键导航');
-assert.match(clientWxml, /catchtap="openShopGuidance"[\s\S]*查看到店指引/, '客户端必须提供查看到店指引');
+// 3.2 客户端门店名称、地址导航与到店指引（统一 shop-info-card 无图组件）
+assert.match(clientWxml, /<shop-info-card[\s\S]*show-images="\{\{false\}\}"[\s\S]*bind:navigate="navigateToShop"[\s\S]*bind:guidance="openShopGuidance"/, '客户端地址栏应使用统一无图 shop-info-card 并支持导航与到店指引');
+assert.match(clientWxml, /<artist-info-card[\s\S]*show-contact-actions="\{\{true\}\}"/, '客户端美甲师卡片应使用统一 artist-info-card 并开启电话与微信沟通');
+assert.match(clientWxml, /<work-quote-card[\s\S]*bind:worktap="viewSourceWork"/, '客户端报价区域应使用统一 work-quote-card');
 
 // 3.3 客户端待客户确认状态操作直出
 assert.match(clientJs, /if \(s === 'pending_agree'\) \{[\s\S]*key:\s*'reject'[\s\S]*key:\s*'agree'[\s\S]*return list;/, '待客户确认时必须直接返回拒绝报价与同意报价，不得收起到更多操作');

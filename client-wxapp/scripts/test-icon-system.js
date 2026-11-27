@@ -25,7 +25,11 @@ const clientHome = read('pages/client/home/index.wxml');
 const technicianOrder = read('pages/technician/order-detail/index.wxml');
 const technicianHome = read('pages/technician/home/index.wxml');
 const technicianBookingCard = read('components/technician-booking-card/index.wxml');
-assert(read('pages/client/orders/index.wxml').includes('class="footer-clock" src="/static/icons/clock.svg"'), '预约卡片底部必须使用完整时钟SVG');
+assert(
+  read('pages/client/orders/index.wxml').includes('class="footer-clock" src="/static/icons/clock.svg"') ||
+  (read('pages/client/orders/index.wxml').includes('client-booking-card') && read('components/client-booking-card/index.wxml').includes('/static/icons/clock.svg')),
+  '预约卡片底部必须使用完整时钟SVG'
+);
 assert(!read('pages/client/orders/index.wxss').includes('.footer-clock::'), '不得用边框和伪元素拼接时钟');
 for (const tab of ['home', 'calendar', 'compass', 'chat', 'profile', 'customers']) {
   const svg = read(`static/icons/tab-${tab}-active.svg`);
@@ -58,10 +62,28 @@ for (const file of ['components/work-card/index.wxml', 'components/work-detail-v
     assert(content.includes(`social-${icon}-active.svg' : '/static/icons/social-${icon}.svg`), `${file} 必须根据状态切换${icon}图标`);
   }
 }
-assert(clientOrder.includes('/static/icons/phone.svg'), '客户端预约详情必须使用统一电话图标');
-assert(clientOrder.includes('/static/icons/tab-chat-active.svg'), '客户端预约详情必须使用统一消息图标');
-assert(clientHome.includes('/static/icons/phone-white.svg'), '客户端首页电话操作必须使用统一电话图标');
-assert(clientHome.includes('/static/icons/tab-chat.svg'), '客户端首页消息操作必须使用统一消息图标');
+assert(
+  clientOrder.includes('/static/icons/phone.svg') ||
+  (clientOrder.includes('artist-info-card') && read('components/artist-info-card/index.wxml').includes('/static/icons/phone.svg')),
+  '客户端预约详情必须使用统一电话图标'
+);
+assert(
+  clientOrder.includes('/static/icons/tab-chat-active.svg') ||
+  clientOrder.includes('artist-info-card'),
+  '客户端预约详情必须使用统一消息图标'
+);
+const clientBookingCard = read('components/client-booking-card/index.wxml');
+assert(
+  clientHome.includes('/static/icons/phone-white.svg') ||
+  (clientHome.includes('client-booking-card') && clientBookingCard.includes('/static/icons/phone-white.svg')),
+  '客户端首页电话操作必须使用统一电话图标'
+);
+assert(
+  clientHome.includes('/static/icons/tab-chat.svg') ||
+  clientHome.includes('/static/icons/wechat.svg') ||
+  (clientHome.includes('client-booking-card') && (clientBookingCard.includes('/static/icons/tab-chat.svg') || clientBookingCard.includes('/static/icons/wechat.svg'))),
+  '客户端首页消息操作必须使用统一消息图标'
+);
 assert(technicianOrder.includes('/static/icons/phone.svg'), '美甲师端预约详情必须使用统一电话图标');
 assert(technicianHome.includes('technician-booking-card'), '美甲师首页预约信息必须使用统一预约卡片');
 assert(technicianBookingCard.includes('/static/icons/phone-active.svg'), '美甲师预约卡片联系客户必须使用统一电话图标');
@@ -74,9 +96,9 @@ for (const icon of ['social-heart.svg', 'social-heart-active.svg', 'social-star.
 // Google Material Symbols (Outlined, Weight 400) 单一基准网格与格式门禁
 const iconsDir = path.join(root, 'static/icons');
 const iconFiles = fs.readdirSync(iconsDir).filter(f => f.endsWith('.svg'));
-const nonUiExceptions = new Set(['client.svg', 'technician.svg', 'wechat.svg']);
+const nonUiExceptions = new Set(['client.svg', 'technician.svg', 'wechat.svg', 'douyin.svg', 'weibo.svg', 'xiaohongshu.svg']);
 const allowedFilledIcons = new Set([
-  'client.svg', 'technician.svg', 'wechat.svg',
+  'client.svg', 'technician.svg', 'wechat.svg', 'douyin.svg', 'weibo.svg', 'xiaohongshu.svg',
   'check-circle.svg', 'status-featured.svg',
   'social-heart-active.svg', 'social-star-active.svg',
   'tab-home-active.svg', 'tab-calendar-active.svg', 'tab-compass-active.svg',

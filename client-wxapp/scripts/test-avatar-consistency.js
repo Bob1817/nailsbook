@@ -29,7 +29,9 @@ for (const file of clientFallbackFiles) {
 }
 for (const file of technicianFallbackFiles) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
-  assert.ok(source.includes('/static/icons/technician.svg'), `${file} 缺少美甲师默认头像`);
+  const hasFallback = source.includes('/static/icons/technician.svg') ||
+    (source.includes('artist-info-card') && fs.readFileSync(path.join(root, 'components/artist-info-card/index.wxml'), 'utf8').includes('/static/icons/technician.svg'));
+  assert.ok(hasFallback, `${file} 缺少美甲师默认头像`);
 }
 
 const avatarUtil = require('../utils/avatar');

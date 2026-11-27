@@ -1,3 +1,4 @@
+<import src="../../../utils/login-consent.wxml"/>
 <nav-bar title="美甲师端" subtitle="" transparent/>
 <view class="container {{loginMethod === 'phone' && step === 'register' ? 'register-container' : ''}}">
   <view class="header {{loginMethod === 'phone' && step === 'register' ? 'header-compact' : ''}}">
@@ -12,17 +13,21 @@
   </view>
 
   <view wx:if="{{wechatFeatureVisible && loginMethod === 'wechat'}}" class="form">
-    <text class="wechat-hint">首次快捷登录时需主动授权手机号，美甲师入驻仍需邀请码。</text>
+    <text class="wechat-hint">首次快捷登录时需主动授权手机号完成身份验证。</text>
     <button wx:if="{{wechatLinked}}" class="btn-primary booking-action" bindtap="handleWechatLogin" disabled="{{loading || wechatChecking}}">
       {{loading ? '登录中...' : '手机号快捷登录'}}
     </button>
-    <button wx:elif="{{wechatReady}}" class="btn-primary booking-action" open-type="getPhoneNumber" bindgetphonenumber="handleWechatPhone" disabled="{{loading}}">
+    <button wx:elif="{{wechatReady}}" class="btn-primary booking-action" open-type="{{privacyAgreed ? 'getPhoneNumber' : ''}}" bindtap="onQuickLoginTap" bindgetphonenumber="handleWechatPhone" disabled="{{loading}}">
       手机号快捷登录
     </button>
     <button wx:else class="btn-primary booking-action" bindtap="handleWechatLogin" disabled="{{wechatChecking}}">
       {{wechatChecking ? '正在准备快捷登录...' : '重新获取登录状态'}}
     </button>
-    <view class="link-row"><text class="link" data-method="phone" bindtap="selectLoginMethod">改用账号密码登录</text></view>
+    <view class="link-row">
+      <text class="link" data-method="phone" bindtap="selectLoginMethod">改用账号密码登录</text>
+      <text class="link-sep">|</text>
+      <text class="link" bindtap="goApplyTrial">申请试用</text>
+    </view>
   </view>
 
   <!-- Step 1: 输入手机号 -->
@@ -36,6 +41,8 @@
       {{loading ? '检查中...' : '下一步'}}
     </button>
     <view class="link-row">
+      <text class="link" bindtap="goApplyTrial">申请试用</text>
+      <text class="link-sep">|</text>
       <text class="link" bindtap="goRoleSelect">返回身份选择</text>
     </view>
     <text wx:if="{{phoneError}}" class="error-text">{{phoneError}}</text>
@@ -69,7 +76,8 @@
   <view wx:elif="{{loginMethod === 'phone' && step === 'register'}}" class="form register-form">
     <view class="invite-callout">
       <text class="invite-callout-title">仅限受邀注册</text>
-      <text class="invite-callout-text">请输入平台提供的 16 位邀请密钥</text>
+      <text class="invite-callout-text">需 16 位邀请密钥</text>
+      <text class="callout-action-link" bindtap="goApplyTrial">申请试用 ›</text>
     </view>
     <view class="form-item invite-item">
       <text class="label">邀请密钥</text>
@@ -102,11 +110,13 @@
     <button class="btn-primary booking-action" bindtap="handleRegister" disabled="{{loading}}">
       {{loading ? '注册中...' : '注册并登录'}}
     </button>
-    <button wx:if="{{wechatReady}}" class="btn-secondary booking-action" open-type="getPhoneNumber" bindgetphonenumber="handleWechatPhone" disabled="{{loading}}">
+    <button wx:if="{{wechatReady}}" class="btn-secondary booking-action" open-type="{{privacyAgreed ? 'getPhoneNumber' : ''}}" bindtap="onQuickLoginTap" bindgetphonenumber="handleWechatPhone" disabled="{{loading}}">
       验证手机号并注册
     </button>
     <view class="register-links">
       <navigator url="/pages/login/index" class="back-link">返回选择身份</navigator>
+      <text class="link-sep">|</text>
+      <text class="back-link" bindtap="goApplyTrial">申请试用</text>
     </view>
   </view>
 
@@ -117,3 +127,5 @@
   </checkbox-group>
 
 </view>
+
+<template is="login-consent" data="{{showConsentDialog, privacyAgreed, busy: loading, phoneHandler: 'handleWechatPhone'}}"/>

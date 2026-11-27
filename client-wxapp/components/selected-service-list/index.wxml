@@ -1,0 +1,67 @@
+<view class="selected-services-container">
+  <view wx:if="{{services && services.length}}" class="selected-services-wrap">
+    <view class="selected-services-list">
+      <view wx:for="{{services}}" wx:key="id" class="service-item-row">
+        <view class="service-info-col">
+          <text class="service-item-name">{{item.name}}</text>
+          <text class="service-item-meta">{{item.durationMinutes}} 分钟起<text wx:if="{{item.defaultPrice}}"> · 默认 <text class="service-default-price">¥{{item.defaultPrice}}</text></text><text wx:elif="{{item.description}}"> · {{item.description}}</text></text>
+        </view>
+        <view class="service-action-col">
+          <view class="service-price-edit">
+            <text class="price-symbol">¥</text>
+            <input
+              class="service-price-input"
+              type="digit"
+              value="{{item.customPrice}}"
+              data-id="{{item.id}}"
+              bindinput="onPriceInput"
+              placeholder="{{item.defaultPrice || '0'}}"
+              aria-label="{{item.name}}报价"
+            />
+          </view>
+          <view
+            class="service-remove-btn"
+            data-id="{{item.id}}"
+            bindtap="onRemove"
+            hover-class="control-pressed"
+            role="button"
+            aria-label="移除{{item.name}}"
+          >
+            <view class="service-remove-circle">
+              <image src="/static/icons/picker-close.svg" mode="aspectFit" class="remove-icon"/>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+    <slot></slot>
+    <view class="add-service-btn-wrap">
+      <button class="add-service-btn" bindtap="onAdd" hover-class="control-pressed">
+        <text class="add-service-plus">＋</text>
+        <text>{{addText}}</text>
+      </button>
+    </view>
+  </view>
+
+  <view wx:elif="{{showEmpty}}" class="service-empty-entry" bindtap="onAdd" hover-class="control-pressed" role="button" aria-label="{{emptyTitle}}">
+    <view class="service-empty-icon">
+      <image src="/static/icons/document.svg" mode="aspectFit" class="service-empty-img"/>
+    </view>
+    <view class="service-empty-copy">
+      <text class="service-empty-title">{{emptyTitle}}</text>
+      <text class="service-empty-caption">{{emptySubtitle}}</text>
+    </view>
+    <text class="service-empty-arrow">›</text>
+  </view>
+
+  <block wx:if="{{showSummary}}">
+    <view class="compose-divider"></view>
+    <view class="compose-summary">
+      <view class="summary-copy">
+        <text>系统预计时长 <text class="summary-strong">{{services.length ? durationText : '—'}}</text></text>
+        <text>共 {{services.length}} 个项目</text>
+      </view>
+      <text class="summary-total">¥{{subtotalText}}</text>
+    </view>
+  </block>
+</view>

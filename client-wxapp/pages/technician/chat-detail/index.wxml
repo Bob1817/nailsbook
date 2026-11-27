@@ -90,8 +90,8 @@
     <view class="list-bottom" style="height: {{keyboardHeight > 0 ? 12 : 0}}px;"></view>
   </scroll-view>
 
-  <!-- 底部输入栏：键盘弹出时 fixed 到键盘上方 -->
-  <view class="input-bar {{keyboardHeight > 0 ? 'input-bar-keyboard' : ''}}" style="bottom: {{keyboardHeight > 0 ? keyboardHeight : 0}}px;">
+  <!-- 底部输入栏：随 .page 底部同步抬升至键盘上方 -->
+  <view class="input-bar {{keyboardHeight > 0 ? 'input-bar-keyboard' : ''}}">
     <view class="attachment-btn" bindtap="sendImage" role="button" aria-label="发送图片"><image class="toolbar-icon" src="/static/icons/image.svg" mode="aspectFit" /></view>
     <view class="input-field-wrap">
       <input
@@ -104,6 +104,7 @@
         confirm-type="send"
         bindconfirm="sendText"
         bindfocus="onInputFocus"
+        bindblur="onInputBlur"
         cursor-spacing="16"
         bindkeyboardheightchange="onKeyboardChange"
         adjust-position="{{false}}"

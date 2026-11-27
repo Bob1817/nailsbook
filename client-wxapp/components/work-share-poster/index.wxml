@@ -4,51 +4,80 @@
   <text class="poster-hint">{{shareToken ? '分享授权有效期内可扫码查看作品及预约' : '扫码查看作品、美甲师及预约信息'}}</text>
 </block>
 
-<!-- 营销分享底部弹窗 -->
+<!-- 区分微信对话与微信朋友圈的分享底部弹窗 -->
 <view wx:if="{{show}}" class="wsp-mask" bindtap="closeSheet" catchtouchmove="preventBubble">
   <view class="wsp-sheet" catchtap="preventBubble">
     <view class="wsp-handle" aria-hidden="true"></view>
     <view class="wsp-header">
       <view class="wsp-header-info">
-        <text class="wsp-title">作品营销与裂变获客</text>
-        <text class="wsp-subtitle">全渠道获客闭环 · 客户扫码自动绑定美甲师</text>
+        <text class="wsp-title">{{sheetTitle}}</text>
+        <text class="wsp-subtitle">{{sheetSubtitle}}</text>
       </view>
       <view class="wsp-close-btn" bindtap="closeSheet" role="button" aria-label="关闭分享面板">
         <image class="wsp-close-icon" src="/static/icons/close.svg" mode="aspectFit" />
       </view>
     </view>
 
-    <!-- 渠道1：微信好友 / 微信群 -->
+    <!-- 渠道1：分享到微信对话（好友 / 微信群） -->
     <view class="wsp-card">
       <view class="wsp-card-head">
-        <text class="wsp-badge">私域即时沟通</text>
-        <text class="wsp-channel-title">微信好友 / 微信群</text>
+        <text class="wsp-badge">微信对话</text>
+        <text class="wsp-channel-title">发送给微信好友 / 群</text>
       </view>
-      <text class="wsp-card-desc">转发精美小程序卡片给客户或闺蜜群，客户点开即刻查看作品并可预约同款</text>
-      <button class="wsp-btn wsp-btn-primary" open-type="share" hover-class="wsp-btn-hover">
-        <text>立即转发给好友 / 群</text>
+      <text class="wsp-card-desc">{{chatDesc}}</text>
+      <view wx:if="{{displayChatTitle}}" class="wsp-link-preview">
+        <text class="wsp-link-preview-label">对话卡片标题</text>
+        <text class="wsp-link-preview-title">{{displayChatTitle}}</text>
+      </view>
+      <view class="wsp-btn-row" wx:if="{{shareType === 'shop' && displayShopAddress}}">
+        <button class="wsp-btn wsp-btn-primary wsp-btn-flex" open-type="share" data-shop="{{shop}}" hover-class="wsp-btn-hover">
+          <text>发送给好友 / 群</text>
+        </button>
+        <button class="wsp-btn wsp-btn-secondary wsp-btn-flex" bindtap="copyShopAddress" hover-class="wsp-btn-hover">
+          <text>复制文字地址</text>
+        </button>
+      </view>
+      <button wx:else class="wsp-btn wsp-btn-primary wsp-btn-full" open-type="share" hover-class="wsp-btn-hover">
+        <text>立即发送给微信好友 / 群</text>
       </button>
     </view>
 
-    <!-- 渠道2：微信朋友圈获客海报 -->
+    <!-- 渠道2：分享到微信朋友圈 -->
     <view class="wsp-card">
       <view class="wsp-card-head">
-        <text class="wsp-badge">朋友圈获客</text>
-        <text class="wsp-channel-title">朋友圈高清海报</text>
+        <text class="wsp-badge">微信朋友圈</text>
+        <text class="wsp-channel-title">朋友圈海报与单页分享</text>
       </view>
-      <text class="wsp-card-desc">生成 1200×1600 高清作品海报，自带你的专属小程序码与门店信息</text>
+      <text class="wsp-card-desc">{{momentsDesc}}</text>
+      <view wx:if="{{displayTimelineTitle}}" class="wsp-link-preview">
+        <text class="wsp-link-preview-label">朋友圈单页标题</text>
+        <text class="wsp-link-preview-title">{{displayTimelineTitle}}</text>
+      </view>
       <view class="wsp-btn-row">
         <button class="wsp-btn wsp-btn-primary wsp-btn-flex" bindtap="savePoster" loading="{{busy}}" disabled="{{busy}}" hover-class="wsp-btn-hover">
-          <text>{{busy ? '正在生成海报...' : '保存海报到相册'}}</text>
+          <text>{{busy ? '正在生成海报...' : '保存朋友圈海报'}}</text>
         </button>
         <button class="wsp-btn wsp-btn-secondary wsp-btn-flex" bindtap="copyCaption" disabled="{{busy}}" hover-class="wsp-btn-hover">
-          <text>复制文案</text>
+          <text>复制朋友圈文案</text>
         </button>
       </view>
+      <text class="wsp-moments-tip">也可点击屏幕右上角「···」→「分享到朋友圈」，以单页卡片形式直接转发</text>
     </view>
 
-    <!-- 渠道3：小红书分发助手 -->
-    <view class="wsp-card">
+    <!-- 无码海报：静态重绘当前页面，适用于朋友圈、小红书及私信发送 -->
+    <view wx:if="{{cleanExport}}" class="wsp-card">
+      <view class="wsp-card-head">
+        <text class="wsp-badge">多平台发布</text>
+        <text class="wsp-channel-title">导出无码海报</text>
+      </view>
+      <text class="wsp-card-desc">按当前页面设计生成高清静态海报，不含二维码、按钮或交互内容</text>
+      <button class="wsp-btn wsp-btn-secondary wsp-btn-full" bindtap="openCleanExport" loading="{{busy}}" disabled="{{busy}}" hover-class="wsp-btn-hover">
+        <text>{{busy ? '正在生成海报...' : '生成并预览海报'}}</text>
+      </button>
+    </view>
+
+    <!-- 渠道3：小红书分发助手（仅美甲师作品页展示） -->
+    <view wx:if="{{shareType === 'work' && showXhs}}" class="wsp-card">
       <view class="wsp-card-head">
         <text class="wsp-badge">公域种草</text>
         <text class="wsp-channel-title">小红书分发助手</text>
@@ -62,6 +91,25 @@
           <text>导出原图到相册</text>
         </button>
       </view>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{showCleanPreview}}" class="wsp-preview-mask" catchtouchmove="preventBubble">
+  <view class="wsp-preview-panel">
+    <view class="wsp-preview-header">
+      <view class="wsp-header-info">
+        <text class="wsp-title">海报预览</text>
+        <text class="wsp-subtitle">1200 × 1600 高清无码图片</text>
+      </view>
+      <view class="wsp-close-btn" bindtap="closeCleanPreview" role="button" aria-label="关闭海报预览">
+        <image class="wsp-close-icon" src="/static/icons/close.svg" mode="aspectFit" />
+      </view>
+    </view>
+    <image class="wsp-preview-image" src="{{cleanPosterPath}}" mode="aspectFit" />
+    <view class="wsp-preview-actions">
+      <button class="wsp-btn wsp-btn-secondary wsp-btn-flex" bindtap="closeCleanPreview" disabled="{{busy}}" hover-class="wsp-btn-hover">返回</button>
+      <button class="wsp-btn wsp-btn-primary wsp-btn-flex" bindtap="saveCleanPoster" loading="{{busy}}" disabled="{{busy}}" hover-class="wsp-btn-hover">保存到相册</button>
     </view>
   </view>
 </view>

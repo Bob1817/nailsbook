@@ -40,18 +40,68 @@ const context = { ...page, data:{ ...page.data }, _pageActive:true, setData(v, c
   forms._active=true;
   forms._user={...savedUser,shopAddresses:[{name:'工作室',detailAddress:'地址'}]};
   forms.openEditor('shop');await forms.save();
-  assert.equal(JSON.stringify(calls[0]),JSON.stringify({shopService:true}),'到店独立提交，不携带上门草稿');
+  assert.equal(calls.length,0,'默认不选择店铺');
+  forms.toggleShopChoice({currentTarget:{dataset:{index:0}}});await forms.save();
+  assert.equal(JSON.stringify(calls[0]),JSON.stringify({shopService:false,shopAddresses:[{name:'工作室',detailAddress:'地址',bookingSelected:true}]}),'到店提交选中店铺，不携带上门草稿');
+  assert.equal(forms.data.shopService,false,'保存选店不自动开启');
+  await forms.onShopSwitch({detail:{value:true}});
   assert.equal(forms.data.shopService,true);assert.equal(forms.data.homeService,false);
   assert(!calls.includes('activate'),'保存服务形式不应自动开启全局接单');
-  savedUser={...savedUser,shopAddresses:[{name:'新店铺',detailAddress:'更新地址'}]};
+  savedUser={...savedUser,shopAddresses:[{name:'新店铺',detailAddress:'更新地址',bookingSelected:true}]};
   await forms.load();assert.equal(forms.data.shops[0].name,'新店铺','从店铺管理返回后读取最新店铺');
-  forms.openEditor('home');Object.assign(forms.data,{region:['浙江省','杭州市','全部'],origin:home.origin,tiers:home.tiers.map(t=>({maxKm:String(t.maxKm),fee:String(t.feeFen/100)})),days:home.days,startTime:home.startTime,endTime:home.endTime});
+  forms.openEditor('home');Object.assign(forms.data,{feeMode:'tiers',region:['浙江省','杭州市','全部'],origin:home.origin,tiers:home.tiers.map(t=>({maxKm:String(t.maxKm),fee:String(t.feeFen/100)})),days:home.days,startTime:home.startTime,endTime:home.endTime});
   saveFailure=true;await forms.save();assert.equal(forms.data.homeService,false,'提交失败不得显示已开启');assert.equal(forms.data.editor,'home','提交失败保留表单');
   saveFailure=false;await forms.save();
   assert.equal(forms.data.homeService,true);assert.equal(forms.data.editor,'');
   const payload=calls[calls.length-1];assert.equal(payload.homeService,true);assert(!('shopService' in payload));assert(!('shopAddresses' in payload));
   await forms.activate();assert.equal(calls[calls.length-1],'activate','仅确认已保存的服务形式后开启接单');
   await forms.persist('home',false);assert.equal(JSON.stringify(calls[calls.length-1]),JSON.stringify({homeService:false}),'关闭上门不改到店或清空上门配置');
+  forms._user = { ...savedUser, shopAddresses: [{ name:'A店', detailAddress:'地址A', enabled:true, bookingSelected:true }, { name:'B店', detailAddress:'地址B', enabled:true, bookingSelected:false }] };
+  forms.openEditor('shop');
+  forms.toggleShopChoice({ currentTarget:{ dataset:{ index:0 } } });
+  assert(forms.data.shopIssues.length > 0, '全部取消后必须阻止开启');
+  const beforeEmptySave = calls.length;
+  await forms.save(); assert.equal(calls.length, beforeEmptySave);
+  forms.toggleShopChoice({ currentTarget:{ dataset:{ index:1 } } });
+  await forms.save();
+  assert.equal(calls[calls.length-1].shopAddresses[0].bookingSelected, false);
+  assert.equal(calls[calls.length-1].shopAddresses[1].bookingSelected, true);
+  Object.assign(forms.data,{feeMode:'free'});assert.equal(forms.config().tiers[0].feeFen,0,'默认免费');
+  Object.assign(forms.data,{feeMode:'fixed',fixedFee:'12.50'});assert.equal(forms.config().tiers[0].feeFen,1250,'固定费用转换为分');
+  forms.data.fixedFee='';assert(Number.isNaN(forms.config().tiers[0].feeFen),'固定费用空值应阻止保存');
+  savedUser={...savedUser,shopService:true,shopAddresses:[{name:'旧店铺',detailAddress:'地址',enabled:true}]};
+  forms._dirty=false;await forms.load();
+  assert.equal(forms.data.shopService,false,'旧数据已开启但没有选店时自动关闭');
+  assert.equal(savedUser.shopService,false,'修正状态必须同步保存，不能只隐藏开关');
+  assert.equal(forms.data.shops.length,0);
+  forms.onShopSwitch({detail:{value:true}});
+  assert.equal(forms.data.editor,'shop');assert.equal(forms.data.shopService,false);
+  forms.toggleShopChoice({currentTarget:{dataset:{index:0}}});await forms.save();
+  assert.equal(forms.data.shopService,false,'修正旧状态后保存选店仍不自动开启');
+  assert.equal(forms.data.shops[0].name,'旧店铺','保存后卡片展示所选店铺');
+  forms.openEditor('shop');assert.equal(forms.data.shopChoices[0].selected,true,'重新打开保留勾选');
+  forms.data.editor='';await forms.load();assert.equal(forms.data.shops[0].name,'旧店铺','刷新后保留店铺');
+  await forms.onShopSwitch({detail:{value:true}});assert.equal(forms.data.shopService,true);
+
+  // 测试全部服务形式关闭时自动暂停接单
+  forms._user.status = 'active';
+  await forms.persist('shop', false);
+  assert.equal(forms._user.status, 'inactive', '到店与上门全部关闭时必须自动暂停接单');
+
+  // 测试服务形式配置不完整时点击接单自动打开对应编辑器并提示
+  forms._user = { ...forms._user, homeService: true, homeServiceSettings: {} };
+  forms.data.homeService = true;
+  let toastMsg = '';
+  formsWx.showToast = ({ title }) => { toastMsg = title; };
+  await forms.activate();
+  assert(toastMsg.length > 0, '配置不完整点击接单必须弹出提示，不能无反应');
+  assert.equal(forms.data.editor, 'home', '配置不完整应自动呼起对应形式编辑器');
+
+  const formsWxml = fs.readFileSync(path.resolve(__dirname, '../pages/technician/service-forms/index.wxml'), 'utf8');
+  const formsWxss = fs.readFileSync(path.resolve(__dirname, '../pages/technician/service-forms/index.wxss'), 'utf8');
+  assert(formsWxml.includes('class="forms-card-action"'), '卡片按钮必须包含独立间距容器');
+  assert(formsWxss.includes('.forms-card-action'), '样式表必须定义卡片按钮间距');
+
   const profile=fs.readFileSync(path.resolve(__dirname,'../pages/technician/profile/index.js'),'utf8');
   const tools=profile.match(/icon: '\/static\/icons\/[^']+'/g)||[];
   for(const entry of tools){const icon=entry.match(/'([^']+)'/)[1];assert(fs.existsSync(path.resolve(__dirname,'..'+icon)),icon+' 必须存在');}
@@ -65,7 +115,7 @@ const context = { ...page, data:{ ...page.data }, _pageActive:true, setData(v, c
   addressEditor.onLoad({}); Object.assign(addressEditor.data,{ province:'浙江省', city:'杭州市' }); addressEditor.chooseMapLocation(); addressEditor.onHide();
   locationCallback({ latitude:30, longitude:120, address:'地图返回的客户地址' });
   assert.equal(addressEditor.data.latitude,30,'系统地图返回时保留客户坐标');
-  const shops=[{ name:'工作室', detailAddress:'地址' }];
+  const shops=[{ name:'工作室', detailAddress:'地址', bookingSelected:true }];
   context.refreshServiceOptions({ shopService:true, homeService:true, shopAddresses:shops },false);
   assert.equal(context.data.serviceType,'', '两种服务不得默认选择');
   context.refreshServiceOptions({ shopService:true, homeService:false, shopAddresses:shops },false);

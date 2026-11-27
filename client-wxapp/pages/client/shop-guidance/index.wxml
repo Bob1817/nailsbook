@@ -12,13 +12,75 @@
   </state-card>
 
   <block wx:else>
-    <view class="public-shop-head">
+    <swiper wx:if="{{shopView && shopPhotos.length}}" class="shop-gallery" indicator-dots circular>
+      <swiper-item wx:for="{{shopPhotos}}" wx:key="*this">
+        <image class="shop-gallery-photo" src="{{item}}" mode="aspectFill" bindtap="previewShopPhoto" data-url="{{item}}" aria-label="店铺环境照片，点击放大"/>
+      </swiper-item>
+    </swiper>
+    <view wx:if="{{!shopView}}" class="public-shop-head">
       <text class="public-shop-name">{{shopName}}</text>
       <text class="public-shop-address">{{shopAddress}}</text>
     </view>
-    <view wx:if="{{shopView}}" class="public-shop-head">
-      <button wx:if="{{guidance.enabled}}" class="btn-navigate booking-action" bindtap="openGuidance" hover-class="is-pressed">查看到店指引 ›</button>
-      <text wx:else class="public-shop-address">可通过下方地址导航到店</text>
+    <view wx:if="{{shopView}}" class="shop-information">
+      <view class="shop-card">
+        <text class="public-shop-name">{{shopName}}</text>
+        <view class="landing-hours" bindtap="toggleHours" hover-class="landing-tap-pressed" role="button" aria-expanded="{{hoursExpanded}}">
+          <image class="landing-hours-icon" src="/static/icons/clock.svg" mode="aspectFit" aria-hidden="true"/>
+          <text class="landing-hours-summary">{{hoursSummary}}</text>
+          <text class="landing-arrow">{{hoursExpanded ? '收起 ⌃' : '营业时间 ⌄'}}</text>
+        </view>
+        <view wx:if="{{hoursExpanded}}" class="landing-week">
+          <view wx:for="{{businessHours}}" wx:key="weekday" class="shop-hour"><text>{{item.label}}</text><text>{{item.closed ? '休息' : item.start + '–' + item.end}}</text></view>
+        </view>
+      </view>
+
+      <view class="shop-card">
+        <view class="landing-location-heading"><text class="shop-section-title">位置与到店</text><button class="landing-map-link" hover-class="landing-link-pressed" bindtap="navigateToShop">查看地图 ›</button></view>
+        <view wx:if="{{shopLocation && !mapFailed}}" class="landing-map-frame">
+          <map id="shop-location-map" class="landing-inline-map" latitude="{{shopLocation.latitude}}" longitude="{{shopLocation.longitude}}" markers="{{shopMarkers}}" scale="16" enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" enable-overlooking="{{false}}" show-location="{{false}}" bindtap="navigateToShop" bindmarkertap="navigateToShop" binderror="onMapError" aria-label="店铺位置地图，点击查看导航"/>
+        </view>
+        <view wx:if="{{!shopLocation}}" class="landing-map-empty"><image src="/static/icons/pin.svg" mode="aspectFit"/><text>店铺尚未标注地图位置</text><text class="landing-map-empty-hint">可复制下方地址，在地图中搜索</text></view>
+        <text wx:if="{{mapFailed}}" class="landing-map-fallback">地图暂时无法显示，可点击查看地图或复制地址</text>
+        <view class="landing-address-row">
+          <image class="landing-address-icon" src="/static/icons/pin.svg" mode="aspectFit" aria-hidden="true"/>
+          <text class="landing-address-text">{{shopAddress}}</text>
+        </view>
+        <view class="landing-contact-actions">
+          <button class="landing-small-action" hover-class="landing-tap-pressed" bindtap="copyAddress">
+            <image class="landing-action-icon" src="/static/icons/document.svg" mode="aspectFit" aria-hidden="true"/>
+            <text>复制地址</text>
+          </button>
+          <button wx:if="{{shopPhone}}" class="landing-small-action" hover-class="landing-tap-pressed" bindtap="callShop">
+            <image class="landing-action-icon" src="/static/icons/phone.svg" mode="aspectFit" aria-hidden="true"/>
+            <text>联系店铺</text>
+          </button>
+          <button wx:if="{{guidance.enabled}}" class="landing-small-action" hover-class="landing-tap-pressed" bindtap="openGuidance">
+            <image class="landing-action-icon" src="/static/icons/navigation.svg" mode="aspectFit" aria-hidden="true"/>
+            <text>到店指引 ›</text>
+          </button>
+        </view>
+        <view wx:if="{{tencentMapUrl || amapUrl}}" class="shop-links">
+          <button wx:if="{{tencentMapUrl}}" class="shop-link" hover-class="landing-tap-pressed" data-platform="tencent" bindtap="copyMapLink">腾讯地图门店链接</button>
+          <button wx:if="{{amapUrl}}" class="shop-link" hover-class="landing-tap-pressed" data-platform="amap" bindtap="copyMapLink">高德地图门店链接</button>
+        </view>
+      </view>
+
+      <view class="shop-card">
+        <view class="landing-location-heading landing-artist-heading">
+          <text class="shop-section-title">主理美甲师</text>
+          <view class="landing-artist-more" hover-class="landing-link-pressed" bindtap="openArtistHome" role="button" aria-label="查看{{technicianName}}的主页">
+            <text>进入主页</text>
+            <text aria-hidden="true">›</text>
+          </view>
+        </view>
+        <artist-info-card
+          artist="{{shopArtist}}"
+          show-status="{{true}}"
+          show-arrow="{{true}}"
+          card-style="embedded"
+          bind:cardtap="openArtistHome"
+        />
+      </view>
     </view>
     <!-- Tab 切换 -->
     <view wx:if="{{!shopView}}" class="tabs">
@@ -47,11 +109,23 @@
     </scroll-view>
 
     <!-- 导航到店按钮 -->
+    <view wx:if="{{isSinglePageMode}}" class="single-page-banner">
+      <text>当前为朋友圈预览模式，点击底部「前往小程序」可开启地图导航与预约</text>
+    </view>
     <view class="bottom-bar">
       <button wx:if="{{shopAddress}}" class="btn-navigate btn-secondary booking-action" bindtap="navigateToShop">
         <text>{{shopLocation ? '地图查看与导航' : '查看店铺地址'}}</text>
       </button>
-      <button class="btn-navigate booking-action" open-type="share"><text>{{shopView ? '发送店铺信息' : '发送到店指引'}}</text></button>
+      <button class="btn-navigate booking-action" bindtap="openShareSheet" open-type="share"><text>{{shopView ? '分享店铺' : '分享指引'}}</text></button>
     </view>
   </block>
 </view>
+<work-share-poster
+  show="{{showShareSheet}}"
+  shareType="shop"
+  showXhs="{{false}}"
+  cleanExport
+  shop="{{shareShopData}}"
+  sharePath="{{shopSharePath}}"
+  bind:close="closeShareSheet"
+/>

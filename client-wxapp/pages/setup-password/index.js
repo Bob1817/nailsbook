@@ -24,7 +24,9 @@ Page({
   },
 
   onLoad(options) {
-    this.passwordSetupToken = options.token || '';
+    this.passwordSetupToken = options.token || wx.getStorageSync('client_password_setup_token') || '';
+    this.redirect = options.redirect ? decodeURIComponent(options.redirect) : '';
+    this.from = options.from || '';
     this.setData({ phone: decodeURIComponent(options.phone || '') });
 
     if (!this.passwordSetupToken) {
@@ -81,9 +83,17 @@ Page({
         wx.setStorageSync('defaultTechId', res.technician.id);
       }
 
+      wx.removeStorageSync('client_default_password');
+      wx.removeStorageSync('client_password_setup_token');
+
       wx.showToast({ title: '密码设置成功', icon: 'success' });
       setTimeout(() => {
-        const nextPage = consumePostAuthRedirect('/pages/client/home/index');
+        if (this.from === 'profile') {
+          wx.navigateBack({ delta: 1 });
+          return;
+        }
+        const fallbackTarget = this.redirect || '/pages/client/home/index';
+        const nextPage = consumePostAuthRedirect(fallbackTarget);
         wx.reLaunch({ url: needsClientProfile(userInfo) ? completionUrl(nextPage) : nextPage });
       }, 1200);
     } catch (err) {

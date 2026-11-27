@@ -8,27 +8,18 @@
       <text class="section-sub">{{technicians.length > 1 ? '请选择已开启接单的美甲师' : '当前仅绑定1位美甲师'}}</text>
     </view>
     <view wx:if="{{technicians.length > 0}}" class="tech-list">
-      <view wx:for="{{technicians}}" wx:key="id"
-        class="tech-card {{selectedTechId === item.id ? 'tech-card-active' : ''}}"
-        bindtap="onSelectTechnician" data-id="{{item.id}}">
-        <view class="tech-avatar" catchtap="viewArtist" data-id="{{item.id}}" role="button" aria-label="查看{{item.name || '美甲师'}}主页">
-          <image wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill" class="tech-avatar-img" lazy-load aria-label="{{item.name || '美甲师'}}的头像" />
-          <image wx:else src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" aria-label="美甲师默认头像" />
-        </view>
-        <view class="tech-info">
-          <view class="tech-name-row">
-            <text class="tech-name">{{item.name}}</text>
-            <text wx:if="{{item.isDefault}}" class="badge-default">默认</text>
-          </view>
-          <view class="tech-meta-row">
-            <text class="tech-city">{{item.city || '暂未设置服务区域'}}</text>
-            <text wx:if="{{item.shopService && item.shopAddresses.length > 0}}" class="tech-service-type">到店美甲</text>
-          </view>
-        </view>
-        <view class="radio-circle {{selectedTechId === item.id ? 'radio-active' : ''}}">
-          <image wx:if="{{selectedTechId === item.id}}" class="radio-check-icon" src="/static/icons/check-white.svg" mode="aspectFit" />
-        </view>
-      </view>
+      <artist-info-card
+        wx:for="{{technicians}}"
+        wx:key="id"
+        artist="{{item}}"
+        card-style="embedded"
+        show-default-badge="{{true}}"
+        selectable="{{true}}"
+        selected="{{selectedTechId === item.id}}"
+        data-id="{{item.id}}"
+        bind:cardtap="onSelectTechnician"
+        bind:avatartap="viewArtist"
+      />
     </view>
     <view wx:else class="empty-hint"><text>暂无可预约的美甲师</text></view>
   </view>
@@ -39,31 +30,40 @@
       <text class="section-title">服务形式</text>
       <text class="section-sub">{{serviceOptions.length === 1 ? (serviceType === '上门美甲' ? '当前美甲师提供上门服务' : '当前美甲师仅有 1 个可用门店') : '单选 · 请选择服务形式与地点'}}</text>
     </view>
-    <!-- 单项：展示信息卡片，无需选择 -->
-    <view wx:if="{{serviceOptions.length === 1}}" class="addr-card addr-card-active addr-card-readonly">
-      <view class="service-option-check service-option-check-active" aria-hidden="true">
-        <image class="service-option-check-icon" src="/static/icons/check-white.svg" mode="aspectFit" />
-      </view>
-      <view class="addr-info">
-        <view class="addr-name-row"><text class="addr-name">{{serviceOptions[0].title}}</text><text wx:if="{{serviceOptions[0].contact}}" class="addr-phone">{{serviceOptions[0].contact}}</text></view>
-        <text class="addr-detail">{{serviceOptions[0].detail}}</text>
-        <view wx:if="{{serviceOptions[0].type === '到店美甲' && serviceOptions[0].guidance && serviceOptions[0].guidance.enabled}}" class="addr-guidance-link" catchtap="openShopGuidance" data-idx="{{serviceOptions[0].shopIndex}}" role="button" aria-label="查看到店指引"><text>查看到店指引</text><text>›</text></view>
-      </view>
-    </view>
-    <!-- 多项：radio 选择 -->
+    <!-- 单项：统一无图店铺卡片 -->
+    <shop-info-card
+      wx:if="{{serviceOptions.length === 1}}"
+      shop="{{serviceOptions[0]}}"
+      show-images="{{false}}"
+      card-style="option"
+      readonly="{{true}}"
+      selected="{{true}}"
+      show-navigation="{{serviceOptions[0].type === '到店美甲'}}"
+      show-phone="{{serviceOptions[0].type === '到店美甲'}}"
+      show-wechat="{{serviceOptions[0].type === '到店美甲'}}"
+      show-guidance="{{serviceOptions[0].type === '到店美甲' && !!(serviceOptions[0].guidance && serviceOptions[0].guidance.enabled)}}"
+      auto-actions="{{true}}"
+      data-idx="{{serviceOptions[0].shopIndex}}"
+      bind:guidance="openShopGuidance"
+    />
+    <!-- 多项：radio 选择（统一无图店铺卡片） -->
     <radio-group wx:elif="{{serviceOptions.length > 1}}" class="addr-list" bindchange="selectServiceOption">
-      <label wx:for="{{serviceOptions}}" wx:key="key"
-        class="addr-card {{selectedServiceOptionKey === item.key ? 'addr-card-active' : ''}}"
-        role="radio" aria-checked="{{selectedServiceOptionKey === item.key}}">
+      <label wx:for="{{serviceOptions}}" wx:key="key" role="radio" aria-checked="{{selectedServiceOptionKey === item.key}}">
         <radio class="service-option-native" value="{{item.key}}" checked="{{selectedServiceOptionKey === item.key}}" />
-        <view class="service-option-check {{selectedServiceOptionKey === item.key ? 'service-option-check-active' : ''}}" aria-hidden="true">
-          <image wx:if="{{selectedServiceOptionKey === item.key}}" class="service-option-check-icon" src="/static/icons/check-white.svg" mode="aspectFit" />
-        </view>
-        <view class="addr-info">
-          <view class="addr-name-row"><text class="addr-name">{{item.title}}</text><text wx:if="{{item.contact}}" class="addr-phone">{{item.contact}}</text></view>
-          <text class="addr-detail">{{item.detail}}</text>
-          <view wx:if="{{item.type === '到店美甲' && item.guidance && item.guidance.enabled}}" class="addr-guidance-link" catchtap="openShopGuidance" data-idx="{{item.shopIndex}}" role="button" aria-label="查看到店指引"><text>查看到店指引</text><text>›</text></view>
-        </view>
+        <shop-info-card
+          shop="{{item}}"
+          show-images="{{false}}"
+          card-style="option"
+          selectable="{{true}}"
+          selected="{{selectedServiceOptionKey === item.key}}"
+          show-navigation="{{item.type === '到店美甲'}}"
+          show-phone="{{item.type === '到店美甲'}}"
+          show-wechat="{{item.type === '到店美甲'}}"
+          show-guidance="{{item.type === '到店美甲' && !!(item.guidance && item.guidance.enabled)}}"
+          auto-actions="{{true}}"
+          data-idx="{{item.shopIndex}}"
+          bind:guidance="openShopGuidance"
+        />
       </label>
     </radio-group>
     <view wx:else class="empty-hint">
@@ -88,7 +88,7 @@
         <image class="home-addr-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
       </view>
       <view class="home-city-hint-bar"><text class="home-city-hint-text">{{homeQuoteLoading ? '正在计算直线距离与上门费…' : (homeQuote ? '直线距离 ' + homeQuote.distanceKm + 'km · 上门费 ¥' + homeQuote.feeText + '（另计）' : (homeQuoteError || '请选择上门地址，确认服务范围和费用'))}}</text></view>
-      <button wx:if="{{homeQuoteError && selectedAddress}}" class="booking-action" bindtap="refreshHomeQuote">重新计算上门费</button>
+      <button wx:if="{{homeQuoteError && selectedAddress}}" class="home-retry-btn booking-action" bindtap="refreshHomeQuote">重新计算上门费</button>
       <view wx:if="{{homeCityHint && homeCityHint.hintText && !homeQuote}}" class="home-city-hint-bar {{homeCityHint.isCrossCity ? 'is-cross' : (homeCityHint.isSameCity ? 'is-same' : '')}}">
         <image class="home-city-hint-icon" src="/static/icons/pin.svg" mode="aspectFit" />
         <text class="home-city-hint-text">{{homeCityHint.hintText}}</text>
@@ -129,58 +129,34 @@
     </view>
   </view>
 
-  <!-- 已选同款作品与对应报价明细（置于时间下方，作品与报价合并呈现，支持重新选择与删除） -->
+  <!-- 已选同款作品与对应报价明细（统一服务款式与报价组件） -->
   <view class="section selected-work-section" wx:if="{{selectedTech && sourceWork}}">
-    <view class="section-head section-head-inline selected-work-head">
-      <view class="selected-work-title-wrap">
-        <text class="section-title">已选预约同款</text>
-        <text class="section-sub section-sub-inline">包含作品及对应报价明细</text>
-      </view>
-      <view class="selected-work-actions">
-        <button class="action-btn-sm booking-action" bindtap="reselectWork" hover-class="control-pressed" role="button" aria-label="重新选择款式">
+    <work-quote-card
+      title="已选预约同款"
+      subtitle="包含作品及对应报价明细"
+      card-style="embedded"
+      work="{{sourceWork}}"
+      work-label="已选同款作品"
+      service-lines="{{sourceWork.serviceLines || []}}"
+      service-subtotal-fen="{{sourceWork.serviceSubtotalFen || 0}}"
+      final-price-fen="{{sourceWork.pricingReady ? (sourceWork.standardPriceFen || 0) : (sourceWork.serviceSubtotalFen || 0)}}"
+      price-label="{{sourceWork.pricingReady ? '作品报价' : '组合价格'}}"
+      service-price-superseded="{{sourceWork.pricingReady && sourceWork.standardPriceFen !== sourceWork.serviceSubtotalFen}}"
+      total-duration-minutes="{{sourceWork.totalDurationMinutes || 120}}"
+      pricing-pending-text="{{!sourceWork.pricingReady ? '价格与服务时长待美甲师确认' : ''}}"
+      bind:worktap="viewSourceWork"
+    >
+      <view slot="header-actions" class="selected-work-actions">
+        <view class="action-btn-sm booking-action" bindtap="reselectWork" hover-class="control-pressed" role="button" aria-label="重新选择款式">
           <image class="action-btn-icon" src="/static/icons/edit.svg" mode="aspectFit" />
           <text>重选</text>
-        </button>
-        <button class="action-btn-sm booking-action action-btn-danger" bindtap="removeSelectedWork" hover-class="control-pressed" role="button" aria-label="删除已选款式">
+        </view>
+        <view class="action-btn-sm booking-action action-btn-danger" bindtap="removeSelectedWork" hover-class="control-pressed" role="button" aria-label="删除已选款式">
           <image class="action-btn-icon" src="/static/icons/delete.svg" mode="aspectFit" />
           <text>删除</text>
-        </button>
-      </view>
-    </view>
-
-    <!-- 标准化通用作品卡片：compact-bar 变体 -->
-    <work-card variant="compact-bar" work="{{sourceWork}}" label="已选同款作品" bind:cardtap="viewSourceWork" />
-
-    <!-- 作品对应的报价明细与服务组成 -->
-    <view class="work-service-lines">
-      <view class="work-service-lines-head">
-        <text class="work-service-lines-title">报价与服务组成</text>
-        <text class="work-service-note">根据同款作品读取</text>
-      </view>
-      <view class="work-service-grid" wx:if="{{sourceWork.serviceLines && sourceWork.serviceLines.length > 0}}">
-        <view wx:for="{{sourceWork.serviceLines}}" wx:key="name" class="work-service-card">
-          <view class="work-service-card-head">
-            <text class="work-service-name">{{item.name}}</text>
-            <text class="work-service-price">¥{{item.subtotalFen / 100}}</text>
-          </view>
-          <view class="work-service-meta">
-            <text>× {{item.quantity || 1}}</text>
-            <text>约 {{item.durationMinutes * (item.quantity || 1)}} 分钟</text>
-          </view>
         </view>
       </view>
-      <view class="work-service-summary">
-        <view class="work-summary-copy">
-          <text class="work-summary-label">组合价格</text>
-          <text class="work-summary-meta">{{(sourceWork.serviceLines && sourceWork.serviceLines.length) || 1}} 类服务 · 约 {{sourceWork.totalDurationMinutes || 120}} 分钟</text>
-        </view>
-        <view class="work-summary-price-stack">
-          <text class="work-summary-value {{sourceWork.pricingReady ? 'is-replaced' : ''}}">¥{{sourceWork.serviceSubtotalFen / 100}}</text>
-          <text wx:if="{{sourceWork.pricingReady}}" class="work-effective-price semantic-money">¥{{sourceWork.standardPriceFen / 100}}</text>
-        </view>
-      </view>
-      <text wx:if="{{!sourceWork.pricingReady}}" class="section-sub">价格与服务时长待美甲师确认</text>
-    </view>
+    </work-quote-card>
   </view>
 
   <!-- 款式与服务参考区（默认收起，非必填） -->
@@ -432,7 +408,7 @@
     <view class="detail-list">
       <block wx:if="{{sourceWork}}">
         <view wx:for="{{sourceWork.serviceLines}}" wx:key="name" class="detail-item">
-          <text class="detail-name">{{item.name}}{{item.quantity > 1 ? ' × ' + item.quantity : ''}}</text>
+          <text class="detail-name">{{item.name}}</text>
           <text class="detail-price">¥{{item.subtotalFen / 100}}</text>
         </view>
       </block>

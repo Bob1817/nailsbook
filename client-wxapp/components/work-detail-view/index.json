@@ -1,3 +1,9 @@
 {
-  "component": true
+  "component": true,
+  "usingComponents": {
+    "work-card": "/components/work-card/index",
+    "artist-info-card": "/components/artist-info-card/index",
+    "shop-info-card": "/components/shop-info-card/index",
+    "work-quote-card": "/components/work-quote-card/index"
+  }
 }

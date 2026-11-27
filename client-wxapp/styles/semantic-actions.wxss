@@ -1,6 +1,7 @@
 /* Meaningful emphasis only. Shared by pages and isolated components. */
 .semantic-money { color: var(--nb-money, #B42332) !important; }
 .semantic-link { color: var(--nb-text-link, #245EA8) !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+button.semantic-link { width: auto !important; }
 .semantic-link:active { opacity: .7; background: transparent !important; }
 .semantic-danger, .action-danger, .btn-danger { color: var(--nb-danger, #B42332) !important; background: var(--nb-danger-surface) !important; border: 0 !important; }
 .semantic-danger:active, .action-danger:active, .btn-danger:active { opacity: .7; }

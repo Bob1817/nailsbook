@@ -48,7 +48,7 @@
   <view class="btp-time-row">
     <view wx:for="{{timeSlotStatuses}}" wx:key="time"
       class="btp-time-item btp-time-item-horizontal {{startTime === item.time ? 'btp-time-active' : ''}} {{item.occupied ? 'btp-time-occupied' : ''}}"
-      bindtap="selectTime" data-time="{{item.time}}">
+      bindtap="selectTime" data-time="{{item.time}}" role="button" aria-disabled="{{item.occupied}}" aria-label="{{item.time}} {{item.occupied ? '不可预约' : (startTime === item.time ? '已选择' : '可预约')}}" hover-class="{{item.occupied ? 'none' : 'btp-time-pressed'}}" hover-start-time="0" hover-stay-time="80">
       <text class="btp-time-text">{{item.time}}</text>
       <text wx:if="{{item.occupied}}" class="btp-occupied-label">{{item.reason === 'past' ? '已过时' : '已预约'}}</text>
     </view>
@@ -57,8 +57,10 @@
 <view class="btp-time-grid" wx:elif="{{timeSlotStatuses.length > 0}}">
   <view wx:for="{{timeSlotStatuses}}" wx:key="time"
     class="btp-time-item {{startTime === item.time ? 'btp-time-active' : ''}} {{item.occupied ? 'btp-time-occupied' : ''}}"
-    bindtap="selectTime" data-time="{{item.time}}">
+    bindtap="selectTime" data-time="{{item.time}}" role="button" aria-disabled="{{item.occupied}}" aria-label="{{item.time}} {{item.occupied ? '不可预约' : (startTime === item.time ? '已选择' : '可预约')}}" hover-class="{{item.occupied ? 'none' : 'btp-time-pressed'}}" hover-start-time="0" hover-stay-time="80">
     <text class="btp-time-text">{{item.time}}</text>
     <text wx:if="{{item.occupied}}" class="btp-occupied-label">{{item.reason === 'past' ? '已过时' : '已预约'}}</text>
   </view>
 </view>
+
+<text wx:if="{{_ready && !paused && serviceDate && timeSlotStatuses.length === 0}}" class="btp-empty-hint">{{serviceType === 'home' || serviceType === '上门美甲' ? '当天没有可选时段，请换个日期。' : '当前没有可选时段，请检查门店选择或换个日期。'}}</text>

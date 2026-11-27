@@ -109,6 +109,9 @@ page { background: var(--bg-page); }
   justify-content: space-between;
   gap: var(--space-md);
 }
+.section-head .section-title {
+  margin-bottom: 0;
+}
 
 .text-btn {
   padding-right: 0;

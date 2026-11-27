@@ -88,7 +88,7 @@ assert(clientWorkDetailJs.includes('goEntryHome') && clientWorkDetailJs.includes
 
 const loginWxml = read('pages/login/index.wxml');
 const loginJs = read('pages/login/index.js');
-assert(loginWxml.includes('onLoginBack') && loginWxml.includes('guest-entry'), '登录页必须提供退出与游客浏览通道');
+assert(loginWxml.includes('onLoginBack') && loginWxml.includes('official-site'), '登录页必须提供退出与官网入口');
 assert(loginJs.includes('fallbackToTarget') && loginJs.includes('skipToGuestExplore'), '登录页必须支持返回原页面或首页');
 
 console.log('分享落地页出口、会话恢复、角色重定位与私有分享回退检查通过');

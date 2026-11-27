@@ -9,3 +9,5 @@
   font-size: var(--font-sm);
   background: var(--bg-page);
 }
+
+@import '../../../styles/wide-page-tokens.wxss';

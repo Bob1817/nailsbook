@@ -1,7 +1,21 @@
-.container {
-  min-height: 100vh;
+page {
   background: var(--nb-page);
-  padding-bottom: 140rpx;
+}
+
+.container {
+  min-height: 0;
+  padding: 0;
+  background: var(--nb-page);
+  box-sizing: border-box;
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+}
+
+.container-with-dock {
+  padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
+}
+
+.sub-content {
+  padding: var(--space-sm) var(--space-lg) 0;
 }
 
 /* ===== 加载 ===== */
@@ -20,222 +34,588 @@
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ===== 当前套餐卡片 ===== */
-.current-card {
-  margin: 0 var(--space-md) 20rpx;
-  background: var(--nb-action);
+.pending-notice {
+  display: block;
+  margin-bottom: 16rpx;
+  padding: 12rpx 18rpx;
   border-radius: var(--radius-md);
-  padding: var(--space-xl) var(--space-lg);
-  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.25) /* brand-primary-alpha */;
-}
-.current-label {
-  display: block;
-  font-size: var(--font-sm);
-  color: rgba(255, 255, 255, 0.7);
-  margin-bottom: var(--space-xs);
-}
-.current-name {
-  display: block;
-  font-size: var(--font-xl);
-  font-weight: var(--weight-bold);
-  color: var(--text-inverse);
-  margin-bottom: var(--space-xs);
-}
-.current-expire {
-  display: block;
-  font-size: var(--font-sm);
-  color: rgba(255, 255, 255, 0.8);
-}
-.current-mode { display: block; margin-top: 18rpx; color: rgba(255,255,255,.86); font-size: var(--font-xs); line-height: 1.55; }
-
-/* ===== 区块标题 ===== */
-.section-header {
-  padding: var(--space-sm) var(--space-md) 12rpx;
-}
-.section-title {
-  font-size: var(--font-md);
-  font-weight: var(--weight-semibold);
-  color: var(--text-primary);
+  background: var(--nb-surface);
+  border: 1rpx solid var(--nb-line);
+  font-size: var(--font-xs);
+  color: var(--nb-secondary);
 }
 
-/* ===== 套餐卡片 ===== */
-.plan-card {
-  margin: 0 var(--space-md) 20rpx;
-  background: var(--bg-card);
-  border-radius: var(--radius-md);
-  padding: var(--space-lg);
-  box-shadow: 0 2rpx 16rpx rgba(0, 0, 0, 0.04);
+/* ===== Segmented Tab 切换栏 ===== */
+.plans-section {
+  margin-top: 0;
+}
+.plan-tabs-scroll {
+  width: 100%;
+  margin-bottom: 18rpx;
+}
+.plan-tabs-track {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20rpx;
+  padding: 6rpx;
+  border-radius: var(--radius-lg);
+  background: var(--nb-surface);
+  border: 1rpx solid var(--nb-line);
+  box-sizing: border-box;
+  gap: 6rpx;
 }
-.plan-info {
+.plan-tab-item {
+  flex: 1;
+  min-width: 120rpx;
+  min-height: 44px;
+  padding: 0 14rpx;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  box-sizing: border-box;
+  transition: background var(--transition-fast);
+}
+.plan-tab-item.is-active {
+  background: var(--nb-action);
+}
+.plan-tab-text {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+  color: var(--nb-secondary);
+  white-space: nowrap;
+}
+.plan-tab-item.is-active .plan-tab-text {
+  color: var(--nb-inverse);
+  font-weight: var(--weight-semibold);
+}
+.plan-tab-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--nb-success);
+  flex-shrink: 0;
+}
+.plan-tab-item.is-active .plan-tab-dot {
+  background: var(--nb-inverse);
+}
+
+/* ===== 单卡 Bento 聚焦展示区 ===== */
+.plan-focus-card {
+  background: var(--nb-surface);
+  border-radius: var(--radius-lg);
+  padding: 24rpx;
+  border: 1rpx solid var(--nb-line);
+  box-sizing: border-box;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.03);
+}
+.plan-focus-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+.plan-title-wrap {
   flex: 1;
   min-width: 0;
 }
-.plan-name {
-  display: block;
-  font-size: var(--font-lg);
-  font-weight: var(--weight-semibold);
-  color: var(--text-primary);
-  line-height: 1.3;
-  margin-bottom: var(--space-xs);
+.plan-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-wrap: wrap;
 }
-.plan-price {
+.plan-name {
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
+  color: var(--nb-ink);
+  line-height: 1.25;
+}
+.plan-badge {
+  padding: 4rpx 14rpx;
+  border-radius: var(--radius-full);
+  font-size: 20rpx;
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.plan-badge--current {
+  background: var(--nb-success-surface);
+  color: var(--nb-success);
+}
+.plan-badge--recommended {
+  background: var(--nb-ink);
+  color: var(--nb-inverse);
+}
+.plan-stage {
   display: block;
-  font-size: var(--font-lg);
+  margin-top: 8rpx;
+  font-size: var(--font-xs);
+  color: var(--nb-muted);
+  line-height: 1.4;
+}
+.plan-head-price {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+.plan-head-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2rpx;
+}
+.plan-head-currency {
+  font-size: var(--font-sm);
   font-weight: var(--weight-bold);
   color: var(--nb-money);
-  margin-bottom: 6rpx;
 }
-.plan-cycle {
-  font-size: var(--font-sm);
-  font-weight: normal;
-  color: var(--text-muted);
+.plan-head-price-num {
+  font-size: 42rpx;
+  font-weight: var(--weight-bold);
+  color: var(--nb-money);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.plan-head-currency.is-free,
+.plan-head-price-num.is-free {
+  color: var(--nb-ink);
+}
+.plan-head-unit {
+  margin-left: 2rpx;
+  font-size: var(--font-xs);
+  color: var(--nb-muted);
+  white-space: nowrap;
+}
+.plan-head-meta-row {
+  margin-top: 6rpx;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8rpx;
+}
+.plan-head-meta-row .plan-original-price {
+  margin-left: 0;
 }
 .plan-desc {
   display: block;
+  margin-top: 12rpx;
   font-size: var(--font-sm);
-  color: var(--text-muted);
-  line-height: var(--leading-normal);
+  color: var(--nb-secondary);
+  line-height: 1.5;
 }
-.plan-stage, .plan-quota {
-  display: block;
-  margin-top: var(--space-xs);
-  color: var(--text-body);
+
+/* 2x2 Bento 配额与实时用量格 */
+.plan-bento-grid {
+  margin-top: 18rpx;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12rpx;
+}
+.bento-tile {
+  padding: 14rpx 18rpx;
+  border-radius: var(--radius-md);
+  background: var(--nb-page);
+  border: 1rpx solid var(--nb-line);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.bento-tile-val {
+  font-size: var(--font-lg);
+  font-weight: var(--weight-bold);
+  color: var(--nb-ink);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.bento-tile-label {
   font-size: var(--font-xs);
-  line-height: var(--leading-normal);
+  color: var(--nb-muted);
+  line-height: 1.3;
 }
-.plan-quota { color: var(--text-muted); }
-.plan-btn {
-  min-height: 88rpx;
-  padding: 0 var(--space-lg);
-  background: rgba(0, 0, 0, 0.08) /* brand-primary-alpha */;
-  color: var(--brand-primary);
-  border-radius: var(--radius-lg);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-medium);
+.bento-tile-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8rpx;
+}
+.bento-tile-ratio {
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--nb-ink);
+  font-variant-numeric: tabular-nums;
+}
+.bento-progress-track {
+  margin-top: 6rpx;
+  height: 8rpx;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--nb-line);
+}
+.bento-progress-fill {
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: var(--nb-action);
+  transition: width 200ms ease;
+}
+.bento-tile--warning .bento-progress-fill { background: var(--nb-money); }
+.bento-tile--warning .bento-tile-ratio { color: var(--nb-money); }
+.bento-tile--limit .bento-progress-fill { background: var(--nb-danger); }
+.bento-tile--limit .bento-tile-ratio { color: var(--nb-danger); }
+
+/* 双列精致权益矩阵 */
+.plan-entitlement-section {
+  margin-top: 20rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--nb-line);
+}
+.plan-subhead {
+  display: block;
+  margin-bottom: 14rpx;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--nb-muted);
+}
+.plan-entitlement-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14rpx 16rpx;
+}
+.entitlement-item {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  min-width: 0;
+}
+.entitlement-icon-wrap {
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  background: var(--nb-page);
+  border: 1rpx solid var(--nb-line);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin: 0;
-  line-height: 1;
 }
-.plan-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12rpx;
-  flex-shrink: 0;
+.entitlement-icon {
+  width: 20rpx;
+  height: 20rpx;
 }
-.impact-btn {
-  min-height: 88rpx;
-  margin: 0;
-  padding: 0 var(--space-md);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--nb-soft-surface);
-  color: var(--text-primary);
-  font-size: var(--font-sm);
-  line-height: 84rpx;
-}
-.impact-btn::after { border: 0; }
-.impact-btn:active { background: var(--bg-page); }
-.plan-btn::after, .contact-btn::after { border: 0; }
-.plan-btn:active {
-  opacity: 0.65;
+.entitlement-text {
+  font-size: var(--font-xs);
+  color: var(--nb-ink);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* ===== 空状态 ===== */
+.plan-deduction-banner {
+  margin-top: 20rpx;
+  padding: 16rpx 20rpx;
+  border-radius: var(--radius-md);
+  background: var(--nb-success-surface);
+  border: 1rpx solid var(--nb-line);
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+.plan-deduction-title {
+  font-size: 20rpx;
+  font-weight: var(--weight-bold);
+  color: var(--nb-success);
+}
+.plan-deduction-text {
+  font-size: var(--font-xs);
+  color: var(--nb-success);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+}
+
+/* ===== 计费周期与价格选择卡片 ===== */
+.cycle-grid {
+  margin-top: 18rpx;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14rpx;
+}
+.cycle-grid-single {
+  grid-template-columns: 1fr;
+}
+.cycle-card {
+  background: var(--nb-surface);
+  border: 2rpx solid var(--nb-line);
+  border-radius: var(--radius-lg);
+  padding: 20rpx 24rpx;
+  min-height: 44px;
+  box-sizing: border-box;
+  transition: border-color var(--transition-fast);
+}
+.cycle-card.is-selected {
+  border-color: var(--nb-action);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+}
+.cycle-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8rpx;
+}
+.cycle-card-title {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+  color: var(--nb-secondary);
+}
+.cycle-discount-badge {
+  font-size: 20rpx;
+  font-weight: var(--weight-semibold);
+  color: var(--nb-money);
+  background: var(--nb-danger-surface);
+  padding: 2rpx 10rpx;
+  border-radius: var(--radius-full);
+}
+.cycle-price-row {
+  margin-top: 10rpx;
+  display: flex;
+  align-items: baseline;
+  gap: 4rpx;
+  flex-wrap: wrap;
+}
+.cycle-currency {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-bold);
+  color: var(--nb-money);
+}
+.cycle-price-num {
+  font-size: 40rpx;
+  font-weight: var(--weight-bold);
+  color: var(--nb-money);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.cycle-currency.is-free,
+.cycle-price-num.is-free {
+  color: var(--nb-ink);
+}
+.cycle-unit {
+  font-size: var(--font-xs);
+  color: var(--nb-muted);
+}
+.plan-original-price {
+  margin-left: 8rpx;
+  font-size: var(--font-xs);
+  color: var(--nb-muted);
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 吸底操作栏 ===== */
+.plan-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: var(--nb-surface);
+  border-top: 1rpx solid var(--nb-line);
+  padding: 16rpx var(--space-lg) calc(18rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  box-shadow: 0 -6rpx 24rpx rgba(0, 0, 0, 0.04);
+}
+.plan-btn {
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0 var(--space-lg);
+  border: 0;
+  border-radius: 8px;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  line-height: 1.4;
+}
+.plan-btn::after, .contact-btn::after { border: 0; }
+.plan-btn--primary {
+  background: var(--nb-action);
+  color: var(--nb-inverse);
+}
+.plan-btn--primary:active {
+  background: var(--nb-action-pressed);
+}
+.plan-btn--secondary {
+  background: var(--nb-soft-surface);
+  color: var(--nb-secondary);
+}
+.plan-btn--secondary:active {
+  background: var(--nb-pressed);
+}
+.plan-dock-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24rpx;
+}
+.plan-dock-expiry {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+.plan-dock-days-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.plan-dock-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--nb-success);
+  flex-shrink: 0;
+}
+.plan-dock-dot.is-urgent {
+  background: var(--nb-money);
+}
+.plan-dock-days {
+  font-size: var(--font-md);
+  font-weight: var(--weight-bold);
+  color: var(--nb-ink);
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.plan-dock-days.is-urgent {
+  color: var(--nb-money);
+}
+.plan-dock-date {
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+  color: var(--nb-secondary);
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.plan-dock-action {
+  flex: 0 0 auto;
+  min-width: 260rpx;
+  width: fit-content;
+  max-width: 340rpx;
+}
+.plan-btn--split {
+  width: 100%;
+  padding: 0 28rpx;
+  white-space: nowrap;
+}
+.plan-dock-status {
+  min-height: 44px;
+  padding: 0 24rpx;
+  border-radius: 8px;
+  background: var(--nb-page);
+  border: 1rpx solid var(--nb-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+.plan-dock-status-label {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--nb-ink);
+}
+.plan-dock-status-date {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-bold);
+  color: var(--nb-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 空状态与错误状态 ===== */
 .empty, .load-error {
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 160rpx var(--space-xl) 80rpx;
 }
-.load-error-mark { width:88rpx; height:88rpx; margin-bottom:var(--space-lg); border-radius:50%; background:var(--nb-page); color:var(--nb-ink); font-size: var(--font-xl); line-height:88rpx; text-align:center; }
-.retry-btn { min-height:88rpx; margin:0; padding:0 56rpx; border:0; border-radius: var(--radius-xl); background:var(--nb-ink); color: var(--text-inverse); font-size: var(--font-md); line-height:88rpx; }
-.retry-btn::after { border:0; }
+.load-error-mark {
+  width: 88rpx;
+  height: 88rpx;
+  margin-bottom: var(--space-lg);
+  border-radius: 50%;
+  background: var(--nb-surface);
+  color: var(--nb-ink);
+  font-size: var(--font-xl);
+  line-height: 88rpx;
+  text-align: center;
+}
+.retry-btn {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 56rpx;
+  border: 0;
+  border-radius: 8px;
+  background: var(--nb-action);
+  color: var(--nb-inverse);
+  font-size: var(--font-sm);
+}
+.retry-btn::after { border: 0; }
 .empty-icon {
   width: 112rpx;
   height: 112rpx;
   margin-bottom: var(--space-lg);
   border-radius: 50%;
-  background: var(--nb-page);
+  background: var(--nb-surface);
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.empty-icon-ring { width: 42rpx; height: 42rpx; border: 6rpx solid var(--brand-primary); border-radius: 50%; box-sizing: border-box; }
+.empty-icon-ring {
+  width: 42rpx;
+  height: 42rpx;
+  border: 6rpx solid var(--brand-primary);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
 .empty-text {
   font-size: var(--font-lg);
-  color: var(--text-body);
+  color: var(--nb-ink);
   margin-bottom: 12rpx;
 }
 .empty-sub {
   font-size: var(--font-sm);
-  color: var(--text-muted);
-  margin-bottom: 56rpx;
+  color: var(--nb-muted);
+  margin-bottom: 48rpx;
 }
 .contact-btn {
-  min-height: 88rpx;
+  min-height: 44px;
   padding: 0 72rpx;
   background: var(--nb-action);
-  color: var(--text-inverse);
-  border-radius: var(--radius-xl);
-  font-size: var(--font-md);
-  font-weight: var(--weight-medium);
+  color: var(--nb-inverse);
+  border-radius: 8px;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0;
-  line-height: 1;
 }
 .contact-btn:active {
-  opacity: 0.85;
+  background: var(--nb-action-pressed);
 }
-.usage-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
-  margin-top: 28rpx;
-}
-.usage-item {
-  color: var(--text-inverse);
-  font-size: var(--font-sm);
-}
-.usage-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-md);
-  margin-bottom: 10rpx;
-  color: rgba(255, 255, 255, 0.92);
-}
-.usage-track {
-  height: 12rpx;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.28);
-}
-.usage-progress {
-  height: 100%;
-  min-width: 0;
-  border-radius: inherit;
-  background: var(--bg-card);
-  transition: width 200ms ease;
-}
-.usage-item--notice .usage-progress { background: var(--nb-action); }
-.usage-item--warning .usage-progress { background: var(--nb-action); }
-.usage-item--limit .usage-progress { background: var(--nb-page); }
-.usage-hint {
-  display: block;
-  margin-top: 10rpx;
-  color: var(--text-inverse);
-  font-size: var(--font-xs);
-  line-height: 1.4;
-}
+
 @import '../../../styles/booking-actions.wxss';
 .retry-btn.booking-action { min-height:44px; height:44px; margin:0; padding:0 var(--space-md); border-radius:8px; font-size:var(--font-sm); line-height:1.4; }
-.plan-btn.booking-action,.contact-btn.booking-action { min-height:44px; height:44px; padding:0 var(--space-md); border-radius:8px; font-size:var(--font-sm); line-height:1.4; }
+.plan-btn.booking-action,
+.contact-btn.booking-action { min-height:44px; height:44px; padding:0 var(--space-md); border-radius:8px; font-size:var(--font-sm); line-height:1.4; box-shadow:none; }
+.plan-btn.plan-btn--primary.booking-action { background:var(--nb-action); color:var(--nb-inverse); }
+.plan-btn.plan-btn--secondary.booking-action { background:var(--nb-soft-surface); color:var(--nb-secondary); }
+.plan-btn.plan-btn--current.booking-action { background:var(--nb-pressed); color:var(--nb-control); }

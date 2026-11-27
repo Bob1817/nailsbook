@@ -161,7 +161,7 @@ Page({
       const nextPage = consumePostAuthRedirect('/pages/client/home/index');
       wx.reLaunch({ url: needsClientProfile(userInfo) ? completionUrl(nextPage) : nextPage });
     } else if (role === 'technician') {
-      app.setLogin('technician', res.accessToken || res.token, res.technician || res.userInfo, ['technician'], res.isTourist);
+      app.setLogin('technician', res.accessToken || res.token, res.technician || res.userInfo, ['technician'], false);
       if (res.refreshToken) wx.setStorageSync('technician_refreshToken', res.refreshToken);
       wx.reLaunch({ url: '/pages/technician/home/index' });
     }

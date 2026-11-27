@@ -1,23 +1,184 @@
 <nav-bar title="关于我们" showBack/>
-<view class="settings-page">
-  <view class="brand-hero"><view class="logo"><text class="logo-letter">OnlyNail</text></view><text class="brand-slogan">让创作、预约与客户关系更简单</text><text class="version">版本 {{version}}</text></view>
-  <view class="mission-card">
-    <view class="mission-heading"><text class="mission-kicker">产品定位</text><text class="mission-index">01</text></view>
-    <text class="mission-title">美甲师的日常经营工作台</text>
-    <text class="mission-copy">连接作品、预约与客户关系，让日常经营更清晰、更高效。</text>
-    <view class="feature-row">
-      <view class="feature-item"><text class="feature-number">01</text><text class="feature-name">展示作品</text></view>
-      <view class="feature-item"><text class="feature-number">02</text><text class="feature-name">管理预约</text></view>
-      <view class="feature-item"><text class="feature-number">03</text><text class="feature-name">维护客户</text></view>
+<view class="about-page">
+  <view class="brand-hero">
+    <view class="brand-topline">
+      <text class="brand-wordmark">OnlyNail</text>
+      <text class="version">{{version}}</text>
+    </view>
+    <view class="brand-slogan">
+      <text>让创作、预约与</text>
+      <text>客户关系更简单</text>
+    </view>
+    <text class="brand-intro">告别繁琐私聊，让选款、报价、档期与档案一目了然。专为美甲师与爱美客户打造的数字化连接工作台。</text>
+  </view>
+
+  <view class="section-heading">
+    <text class="section-index">01</text>
+    <text class="section-title">服务对象与核心价值</text>
+  </view>
+
+  <view class="audience-grid">
+    <view class="audience-card">
+      <view class="audience-header">
+        <text class="audience-role">美甲师的数字化工作台</text>
+        <text class="audience-sub">专注审美创作与经营沉淀</text>
+      </view>
+      <view class="feature-list">
+        <view class="feature-item">
+          <text class="feature-number">01</text>
+          <view class="feature-copy">
+            <text class="feature-name">作品营销分发</text>
+            <text class="feature-desc">一键生成朋友圈海报，精准引流获客</text>
+          </view>
+        </view>
+        <view class="feature-item">
+          <text class="feature-number">02</text>
+          <view class="feature-copy">
+            <text class="feature-name">智能排班防撞</text>
+            <text class="feature-desc">空闲档期实时锁定，告别手动对时间</text>
+          </view>
+        </view>
+        <view class="feature-item">
+          <text class="feature-number">03</text>
+          <view class="feature-copy">
+            <text class="feature-name">私域专属绑定</text>
+            <text class="feature-desc">扫码自动沉淀客户，维护长期信任</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="audience-card">
+      <view class="audience-header">
+        <text class="audience-role">客户的专属美甲顾问</text>
+        <text class="audience-sub">安心选款与贴心定制服务</text>
+      </view>
+      <view class="feature-list">
+        <view class="feature-item">
+          <text class="feature-number">01</text>
+          <view class="feature-copy">
+            <text class="feature-name">透明计价选款</text>
+            <text class="feature-desc">原价与最终报价清晰，无隐形加价</text>
+          </view>
+        </view>
+        <view class="feature-item">
+          <text class="feature-number">02</text>
+          <view class="feature-copy">
+            <text class="feature-name">专属档期直约</text>
+            <text class="feature-desc">看准美甲师档期，一键预约准时服务</text>
+          </view>
+        </view>
+        <view class="feature-item">
+          <text class="feature-number">03</text>
+          <view class="feature-copy">
+            <text class="feature-name">美甲档案留存</text>
+            <text class="feature-desc">沉淀每次款式与护理，越懂你的喜好</text>
+          </view>
+        </view>
+      </view>
     </view>
   </view>
-  <view class="section-heading"><text class="section-title">平台信息</text></view>
-  <view class="info-card">
-    <view class="info-item"><text class="info-label">运营主体</text><text class="info-value">{{operatorName}}</text></view><view class="info-item"><text class="info-label">服务门店</text><text class="info-value">{{storeName}}</text></view>
-    <view wx:if="{{storeAddress}}" class="info-item"><text class="info-label">门店地址</text><text class="info-value">{{storeAddress}}</text></view><view wx:if="{{storePhone}}" class="info-item"><text class="info-label">门店电话</text><text class="info-value">{{storePhone}}</text></view>
-    <view class="info-item"><text class="info-label">小程序备案号</text><text class="info-value">{{filingNumber}}</text></view><view class="info-item"><text class="info-label">隐私联系方式</text><text class="info-value">{{privacyContact}}</text></view>
+
+  <view class="section-heading">
+    <text class="section-index">02</text>
+    <text class="section-title">如何使用</text>
   </view>
-  <view class="section-heading"><text class="section-title">协议与政策</text></view>
-  <view class="agreement-card"><view class="agreement-row" bindtap="openAgreement" data-type="user" role="button"><text>用户服务协议</text><text class="chevron">›</text></view><view class="agreement-row" bindtap="openAgreement" data-type="privacy" role="button"><text>隐私政策</text><text class="chevron">›</text></view></view>
+
+  <view class="guide-grid">
+    <view class="guide-card">
+      <view class="guide-header">
+        <text class="guide-role">客户指南</text>
+        <text class="guide-meta">3 步完成预约</text>
+      </view>
+      <view class="guide-step"><text class="guide-number">1</text><text class="guide-copy">挑选心仪作品或服务项目</text></view>
+      <view class="guide-step"><text class="guide-number">2</text><text class="guide-copy">选择合适时间，一键提交预约</text></view>
+      <view class="guide-step"><text class="guide-number">3</text><text class="guide-copy">到店享受一对一定制美甲服务</text></view>
+    </view>
+    <view class="guide-card">
+      <view class="guide-header">
+        <text class="guide-role">美甲师指南</text>
+        <text class="guide-meta">从入驻到经营</text>
+      </view>
+      <view class="guide-step"><text class="guide-number">1</text><text class="guide-copy">免费注册入驻，完善个人名片</text></view>
+      <view class="guide-step"><text class="guide-number">2</text><text class="guide-copy">发布原创款式，分享朋友圈获客</text></view>
+      <view class="guide-step"><text class="guide-number">3</text><text class="guide-copy">同步订单排班，沉淀客户美甲档案</text></view>
+    </view>
+  </view>
+
+  <view class="client-binding-note">
+    <text class="client-binding-title">客户进入与专属绑定</text>
+    <text class="client-binding-desc">客户不开放自行注册，只能通过您的邀请，或通过您的作品、报价和主页发起同款预约、提交预约并绑定您后，进入客户系统。</text>
+    <text class="client-binding-privacy">绑定后的客户档案沉淀在您的工作台，其他美甲师无法查看。</text>
+  </view>
+
+  <view class="apply-card">
+    <text class="apply-kicker">FOR NAIL ARTISTS</text>
+    <text class="apply-title">你是独立美甲师或主理人？</text>
+    <text class="apply-desc">免费注册，开启属于你的美甲数字化工作台。</text>
+    <button class="apply-btn booking-action" bindtap="goArtistRegister" role="button" aria-label="美甲师免费注册">免费入驻</button>
+  </view>
+
+  <view class="section-heading">
+    <text class="section-index">03</text>
+    <text class="section-title">平台信息</text>
+  </view>
+  <view class="info-card">
+    <view class="info-item"><text class="info-label">当前版本</text><text class="info-value">{{version}}</text></view>
+    <view class="info-item"><text class="info-label">运营主体</text><text class="info-value">{{operatorName}}</text></view>
+    <view class="info-item"><text class="info-label">官方绑定服务号</text><text class="info-value">NailBook</text></view>
+    <view class="info-item"><text class="info-label">小程序备案号</text><text class="info-value">{{filingNumber}}</text></view>
+    <view class="info-item"><text class="info-label">隐私联系方式</text><text class="info-value">{{privacyContact}}</text></view>
+  </view>
+
+  <view class="section-heading">
+    <text class="section-index">04</text>
+    <text class="section-title">官方服务号与服务支持</text>
+  </view>
+
+  <!-- 微信原生关注公众号组件（仅在扫小程序码等微信特定场景时由底座展示） -->
+  <view class="oa-native-wrap">
+    <official-account bindload="onOaLoad" binderror="onOaError"></official-account>
+  </view>
+
+  <view class="oa-card">
+    <view class="oa-card-header">
+      <view class="oa-header-left">
+        <text class="oa-kicker">退路保障 · 官方绑定服务号</text>
+        <text class="oa-title">NailBook</text>
+      </view>
+      <button class="oa-action booking-action" bindtap="copyOfficialAccount" role="button" aria-label="复制并关注 NailBook 服务号">复制关注</button>
+    </view>
+    <text class="oa-desc">接收长效预约变动与到店提醒、专属顾问人工咨询，以及平台最新功能动态。</text>
+  </view>
+
+  <view class="cs-card">
+    <text class="cs-title">专属客服与在线协助</text>
+    <text class="cs-desc">遇到操作疑问、功能咨询或需要协助，可在线留言或微信沟通，专属客服将及时为你回复。</text>
+    <view class="cs-actions">
+      <button class="cs-btn cs-btn-primary booking-action" bindtap="openContactCs" role="button" aria-label="在线留言咨询">
+        <image class="cs-btn-icon" src="/static/icons/tab-chat.svg" mode="aspectFit" />
+        <text>在线留言咨询</text>
+      </button>
+      <button class="cs-btn cs-btn-secondary booking-action" open-type="contact" aria-label="微信直连客服">微信直连客服</button>
+    </view>
+  </view>
+
+  <view class="section-heading">
+    <text class="section-index">05</text>
+    <text class="section-title">协议与政策</text>
+  </view>
+  <view class="agreement-list">
+    <view class="agreement-row" bindtap="openUpdates" role="button" aria-label="查看版本与更新记录" hover-class="agreement-row-pressed"><text>版本与更新记录</text><text class="chevron">›</text></view>
+    <view class="agreement-row" bindtap="openAgreement" data-type="user" role="button" aria-label="查看用户服务协议" hover-class="agreement-row-pressed"><text>用户服务协议</text><text class="chevron">›</text></view>
+    <view class="agreement-row" bindtap="openAgreement" data-type="privacy" role="button" aria-label="查看隐私政策" hover-class="agreement-row-pressed"><text>隐私政策</text><text class="chevron">›</text></view>
+  </view>
+
   <text class="copyright">© {{currentYear}} OnlyNail · 保留所有权利</text>
 </view>
+
+<contact-cs-modal
+  show="{{showCsModal}}"
+  source="about_page"
+  role="guest"
+  bind:close="closeContactCs"
+/>

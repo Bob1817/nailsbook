@@ -2,7 +2,18 @@ const uiColors = require('../../../utils/colors');
 const api = require('../../../services/api');
 
 Page({
-  data: { applications: [], loading: true, loadFailed: false, processingId: null },
+  data: {
+    applications: [],
+    loading: true,
+    loadFailed: false,
+    processingId: null,
+    quotaSheetShow: false,
+    quotaSheetResource: 'customers',
+    quotaSheetLimit: 0,
+    quotaSheetUsed: 0,
+    quotaSheetPlanName: '免费版',
+    quotaSheetMessage: ''
+  },
 
   onLoad() { this.loadApplications(); },
   onPullDownRefresh() {
@@ -67,9 +78,24 @@ Page({
       wx.showToast({ title: action === 'approve' ? '已通过' : '已拒绝', icon: 'success' });
       this.setData({ applications: this.data.applications.filter(item => item.id !== id) });
     } catch (error) {
+      if (error && (error.code === 'QUOTA_EXCEEDED' || (error.message && error.message.includes('额度已用完')))) {
+        this.setData({
+          quotaSheetShow: true,
+          quotaSheetResource: error.resource || 'customers',
+          quotaSheetLimit: error.limit || 0,
+          quotaSheetUsed: error.used || 0,
+          quotaSheetPlanName: error.planName || '免费版',
+          quotaSheetMessage: error.message || ''
+        });
+        return;
+      }
       wx.showToast({ title: error.message || '操作失败', icon: 'none' });
     } finally {
       this.setData({ processingId: null });
     }
+  },
+
+  closeQuotaSheet() {
+    this.setData({ quotaSheetShow: false });
   }
 });

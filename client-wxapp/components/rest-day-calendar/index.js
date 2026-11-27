@@ -5,6 +5,8 @@ Component({
   },
 
   data: {
+    rendered: false,
+    closing: false,
     year: 0,
     month: 0,
     days: [],
@@ -14,7 +16,9 @@ Component({
 
   observers: {
     show: function (val) {
+      clearTimeout(this._closeTimer);
       if (val) {
+        this.setData({ rendered: true, closing: false });
         var now = new Date();
         this._todayStr = this._fmt(now);
         this.setData({
@@ -23,9 +27,14 @@ Component({
           selected: (this.data.value || []).slice()
         });
         this._build();
+      } else if (this.data.rendered) {
+        this.setData({ closing: true });
+        this._closeTimer = setTimeout(() => this.setData({ rendered: false, closing: false }), 180);
       }
     }
   },
+
+  lifetimes: { detached() { clearTimeout(this._closeTimer); } },
 
   methods: {
     _fmt: function (d) {
@@ -97,10 +106,12 @@ Component({
     },
 
     onConfirm: function () {
+      if (!this.data.show || this.data.closing) return;
       this.triggerEvent('confirm', { dates: this.data.selected.slice() });
     },
 
     onClose: function () {
+      if (!this.data.show || this.data.closing) return;
       this.triggerEvent('close');
     },
 

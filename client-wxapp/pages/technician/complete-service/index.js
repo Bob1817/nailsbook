@@ -148,6 +148,7 @@ function buildCustomerFactCandidates(values, profileFacts, selectedKeys) {
 Page({
   data: {
     actualStartTime: '', actualEndTime: '', startDate: '', startTime: '', endDate: '', endTime: '',
+    computedDurationText: '',
     actualAmount: '', materialCost: '0', materials: '', tools: '', techniques: '', nailCondition: '',
     depositAmount: 0, isDepositPaid: false, balanceAmount: 0,
     customerFeedback: '', clientReaction: '', discomfortNotes: '', preferenceNotes: '', nextServiceNotes: '', careAdvice: '',
@@ -164,7 +165,7 @@ Page({
       { key: 'during', label: '服务中' },
       { key: 'after', label: '完成后' }
     ],
-    orderStatus: '', submitting: false, uploading: false, loading: false, loaded: false, loadError: '',
+    orderStatus: '', submitting: false, uploading: false, loading: false, loaded: false, loadError: '', savingStep: '',
     saved: false, customerId: 0, customerName: '', recordStatus: 'draft',
     recordId: 0,
     missingLabels: [], missingText: '',
@@ -291,6 +292,7 @@ Page({
         actualStartTime, actualEndTime,
         startDate: actualStartTime.slice(0, 10), startTime: actualStartTime.slice(11),
         endDate: actualEndTime.slice(0, 10), endTime: actualEndTime.slice(11),
+        computedDurationText: detailDurationText || this.calcDurationText(actualStartTime, actualEndTime),
         actualAmount: String(rawActual),
         depositAmount, isDepositPaid, balanceAmount,
         materialCost: String(record.materialCost ?? order.materialCost ?? 0),
@@ -379,14 +381,29 @@ Page({
     this.scheduleSave();
   },
 
+  calcDurationText(startStr, endStr) {
+    if (!startStr || !endStr) return '';
+    const s = new Date(startStr);
+    const e = new Date(endStr);
+    if (!Number.isFinite(s.getTime()) || !Number.isFinite(e.getTime()) || e <= s) return '';
+    const mins = Math.round((e.getTime() - s.getTime()) / 60000);
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h > 0 ? `${h} 小时 ${m} 分钟` : `${m} 分钟`;
+  },
+
   changeTime(e) {
     if (!this.data.loaded || this.data.submitting) return;
     const { field } = e.currentTarget.dataset;
     const values = { ...this.data, [field]: e.detail.value };
+    const actualStartTime = values.startDate && values.startTime ? `${values.startDate}T${values.startTime}` : '';
+    const actualEndTime = values.endDate && values.endTime ? `${values.endDate}T${values.endTime}` : '';
+    const computedDurationText = this.calcDurationText(actualStartTime, actualEndTime);
     this.setData({
       [field]: e.detail.value,
-      actualStartTime: values.startDate && values.startTime ? `${values.startDate}T${values.startTime}` : '',
-      actualEndTime: values.endDate && values.endTime ? `${values.endDate}T${values.endTime}` : ''
+      actualStartTime,
+      actualEndTime,
+      computedDurationText
     }, () => this.refreshWorkReview());
     this.scheduleSave();
   },
@@ -536,6 +553,43 @@ Page({
 
   retrySave() {
     if (this.data.saveState === 'failed') this.scheduleSave(true);
+  },
+
+  async saveStep(e) {
+    if (!this.data.loaded || this.isRecordMode || this.data.submitting || this.data.uploading) return;
+    const step = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.step) || 'step';
+    if (this._saveTimer) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
+    }
+    const labels = {
+      safety: '客户提醒确认',
+      before: '服务前记录',
+      during: '过程细节',
+      after: '完成后记录'
+    };
+    const payload = this.recordPayload();
+    ['before', 'during', 'after'].forEach((stage) => {
+      if (this._photoDirty[stage] || stage === step) {
+        payload[`${stage}Photos`] = this.data[`${stage}Photos`] || [];
+      }
+    });
+    this._dirty = false;
+    this._photoDirty = {};
+    this.setData({ savingStep: step, saveState: 'saving' });
+    try {
+      await api.technician.orders.saveServiceRecord(this.id, payload);
+      this.setData({ saveState: 'saved', lastSavedText: clockText(new Date()), saveErrorText: '' });
+      try { wx.removeStorageSync(this.draftKey()); } catch (err) { /* ignore */ }
+      wx.showToast({ title: `${labels[step] || '本步'}已保存`, icon: 'success' });
+    } catch (err) {
+      this._dirty = true;
+      this._persistLocalDraft();
+      this.setData({ saveState: 'failed', saveErrorText: '保存失败，已存本机' });
+      wx.showToast({ title: (err && err.message) || '保存失败，请重试', icon: 'none' });
+    } finally {
+      this.setData({ savingStep: '' });
+    }
   },
 
   _persistLocalDraft() {

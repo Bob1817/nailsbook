@@ -89,10 +89,10 @@ Page({
     let valid = true;
 
     if (!inviteCode.trim()) {
-      this.setData({ inviteCodeError: '请输入美甲师邀请码' });
+      this.setData({ inviteCodeError: '客户仅可通过美甲师邀请注册，请填写有效邀请码' });
       valid = false;
     } else if (!foundTech) {
-      this.setData({ inviteCodeError: '邀请码无效，请检查后重试' });
+      this.setData({ inviteCodeError: '邀请码无效，请向您的美甲师确认后重试' });
       valid = false;
     }
 

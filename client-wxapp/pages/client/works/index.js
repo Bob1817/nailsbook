@@ -2,11 +2,25 @@ var api = require('../../../services/api');
 var { normalizeWork } = require('../../../utils/normalize-work');
 var { buildClientLoginUrl } = require('../../../utils/artist-navigation');
 var { getLayout, buildColumns } = require('../utils/waterfall');
+var sceneUtils = require('../../../utils/work-scenes') || {};
+var BUILTIN_SCENES = Array.isArray(sceneUtils.BUILTIN_SCENES)
+  ? sceneUtils.BUILTIN_SCENES
+  : ['日常通勤', '约会', '婚礼/宴会', '聚会/上镜', '度假/出游', '节日/氛围感'];
+var matchesSceneCategory = typeof sceneUtils.matchesSceneCategory === 'function'
+  ? sceneUtils.matchesSceneCategory
+  : function () { return true; };
+
+function buildSceneFilters(works) {
+  var list = Array.isArray(works) ? works : [];
+  var matched = BUILTIN_SCENES.filter(function (scene) {
+    return list.some(function (work) { return matchesSceneCategory(work, scene); });
+  });
+  return ['全部场景'].concat(matched);
+}
 
 var SORT_TABS = [
   { key: 'latest', label: '最新' },
   { key: 'likes', label: '点赞' },
-  { key: 'comments', label: '评论' },
   { key: 'favorites', label: '收藏' }
 ];
 
@@ -40,13 +54,14 @@ Page({
     waterfallCols: [],
     loading: true,
     loadFailed: false,
+    hasLoaded: false,
     sortBy: 'latest',
     sortDirs: { latest: 'desc', likes: 'desc', comments: 'desc', favorites: 'desc' },
     sortTabs: SORT_TABS,
     selectedTech: '全部',
     techFilters: ['全部'],
-    selectedCategory: '全部风格',
-    categoryFilters: ['全部风格'],
+    selectedCategory: '全部场景',
+    categoryFilters: ['全部场景'],
     totalCount: 0,
     keyword: '',
     targetTechId: '',
@@ -75,6 +90,21 @@ Page({
     }
   },
 
+  onPageScroll: function (event) { this._scrollTop = event.scrollTop; },
+  onHide: function () { this._returnScrollTop = this._scrollTop || 0; },
+  onShow: function () {
+    if (this.data.hasLoaded && this._returnScrollTop != null && wx.pageScrollTo) {
+      wx.pageScrollTo({ scrollTop: this._returnScrollTop, duration: 0 });
+      this._returnScrollTop = null;
+    }
+  },
+  clearFilters: function () {
+    this.setData({ keyword: '', selectedCategory: '全部场景', selectedTech: '全部' });
+    this.applyFilter();
+  },
+
+  onUnload: function () { this._worksRequest = (this._worksRequest || 0) + 1; },
+
   onResize: function () {
     this.updateLayout();
     this.applyFilter();
@@ -86,11 +116,13 @@ Page({
 
   loadBusinessPage: function () {
     var self = this;
+    var requestId = this._worksRequest = (this._worksRequest || 0) + 1;
     self.setData({ loading: true, loadFailed: false, businessPage: true });
-    Promise.all([
+    return Promise.all([
       api.public.artists.detail(self.data.targetTechId),
       api.public.brands.works(self.data.targetTechId, { page: 1, pageSize: 50, imageSize: 'medium' })
     ]).then(function (results) {
+      if (requestId !== self._worksRequest) return;
       var res = results[0];
       var artist = res.artist || {};
       // 公开作品集按 techId 加载，归因邀请码以该美甲师的公开资料为准。
@@ -116,8 +148,9 @@ Page({
           || Number(!!b.isFeatured) - Number(!!a.isFeatured)
           || new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
       });
-      var categoryFilters = ['全部风格'].concat(Array.from(new Set([].concat.apply([], works.map(function (work) { return work.tags || []; })))));
+      var categoryFilters = buildSceneFilters(works);
       self.setData({
+        hasLoaded: true,
         artist: artist,
         serviceItems: (artist.serviceItems || []).slice(0, 6),
         shopAddresses: (artist.shopAddresses || []).map(function (address) {
@@ -134,6 +167,7 @@ Page({
       else wx.hideShareMenu();
       self.applyFilter();
     }).catch(function (err) {
+      if (requestId !== self._worksRequest) return;
       console.error('loadBusinessPage error:', err);
       self.setData({ loading: false, loadFailed: true });
     });
@@ -147,11 +181,13 @@ Page({
 
   loadWorks: function () {
     var self = this;
+    var requestId = this._worksRequest = (this._worksRequest || 0) + 1;
     self.setData({ loading: true, loadFailed: false });
-    Promise.all([
+    return Promise.all([
       api.client.works.list({ sortBy: self.data.sortBy, sortDir: self.data.sortDirs[self.data.sortBy] }),
       api.client.likes.list().catch(function () { return []; })
     ]).then(function (results) {
+      if (requestId !== self._worksRequest) return;
         var res = results[0];
         var likedList = results[1] || [];
         var likedIds = {};
@@ -161,7 +197,7 @@ Page({
         });
         var list = res.list || res.data || res || [];
         var sortBy = self.data.sortBy;
-        var dir = self.data.sortDirs[sortBy] === 'asc' ? 1 : -1;
+        var dir = self.data.sortDirs[sortBy] === 'asc' ? -1 : 1;
         var works = list.map(function (w, index) {
           var normalized = normalizeWork(w, null, { index: index });
           normalized.isLiked = !!w.isLiked || !!likedIds[w.id];
@@ -180,17 +216,18 @@ Page({
         var techSet = {};
         works.forEach(function (w) { if (w.technicianName) techSet[w.technicianName] = true; });
         var techFilters = ['全部'].concat(Object.keys(techSet));
-        var categoryFilters = ['全部风格'].concat(Array.from(new Set([].concat.apply([], works.map(function (work) { return work.tags || []; })))));
+        var categoryFilters = buildSceneFilters(works);
 
         var targetWork = self.data.targetTechId
           ? works.find(function (w) { return String(w.technicianId) === self.data.targetTechId; })
           : null;
-        self.setData({ works: works, techFilters: techFilters, categoryFilters: categoryFilters, totalCount: works.length, loading: false, loadFailed: false, selectedTech: targetWork ? targetWork.technicianName : self.data.selectedTech });
+        self.setData({ hasLoaded: true, works: works, techFilters: techFilters, categoryFilters: categoryFilters, totalCount: works.length, loading: false, loadFailed: false, selectedTech: targetWork ? targetWork.technicianName : self.data.selectedTech });
         self.applyFilter();
       })
       .catch(function (err) {
+        if (requestId !== self._worksRequest) return;
         console.error('loadWorks error:', err);
-        self.setData({ loading: false, loadFailed: true, works: [], filteredWorks: [], waterfallCols: [] });
+        self.setData({ loading: false, loadFailed: true });
       });
   },
 
@@ -204,13 +241,15 @@ Page({
         ? this.data.works
         : this.data.works.filter(function (w) { return w.technicianName === selected; }));
     if (keyword) {
+      var kw = String(keyword).toLowerCase();
       filtered = filtered.filter(function (w) {
-        return w.title.indexOf(keyword) >= 0 || (w.tags || []).some(function (tag) { return String(tag).indexOf(keyword) >= 0; });
+        var searchable = [w.title, w.suitableScene, w.outfitSuggestion].concat(w.tags || []).join(' ').toLowerCase();
+        return searchable.indexOf(kw) >= 0;
       });
     }
-    if (this.data.selectedCategory !== '全部风格') {
+    if (this.data.selectedCategory !== '全部场景') {
       var selectedCategory = this.data.selectedCategory;
-      filtered = filtered.filter(function (w) { return (w.tags || []).indexOf(selectedCategory) >= 0; });
+      filtered = filtered.filter(function (w) { return matchesSceneCategory(w, selectedCategory); });
     }
 
     var waterfallCols = buildColumns(filtered, this._layout || getLayout({ paddingRpx: 32, gapRpx: 16 }));
@@ -234,7 +273,7 @@ Page({
 
   sortWorks: function () {
     var sortBy = this.data.sortBy;
-    var dir = this.data.sortDirs[sortBy] === 'asc' ? 1 : -1;
+    var dir = this.data.sortDirs[sortBy] === 'asc' ? -1 : 1;
     var works = this.data.works.slice();
     works.sort(function (a, b) {
       if (sortBy === 'likes') return (b.likeCount - a.likeCount) * dir;

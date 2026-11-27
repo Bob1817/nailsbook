@@ -103,7 +103,7 @@ Page({
     }
 
     const lines = item.lines || [];
-    const linesSummary = lines.map(l => `${l.nameSnapshot} × ${l.quantity}`).join('、');
+    const linesSummary = lines.map(l => (l.quantity > 1 ? `${l.nameSnapshot} × ${l.quantity}` : l.nameSnapshot)).join('、');
     const order = item.order || null;
     if (order && order.startTime) {
       order._displayTime = formatDateTime(order.startTime);

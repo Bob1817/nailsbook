@@ -1,6 +1,13 @@
 const api = require('../../services/api');
 const { buildThumbnail } = require('../../utils/cdn-image');
 const { buildClientLoginUrl } = require('../../utils/artist-navigation');
+const sceneUtils = require('../../utils/work-scenes') || {};
+const parseScenes = typeof sceneUtils.parseScenes === 'function'
+  ? sceneUtils.parseScenes
+  : (value) => Array.isArray(value) ? value : String(value || '').split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean);
+const formatDurationText = typeof sceneUtils.formatDurationText === 'function'
+  ? sceneUtils.formatDurationText
+  : (minutes) => (Number(minutes) > 0 ? '约 ' + Math.round(Number(minutes)) + ' 分钟起' : '');
 
 // 统一作品卡片组件（发现 / 首页最新动态 / 作品 / 点赞 / 收藏 通用视觉）
 Component({
@@ -17,6 +24,9 @@ Component({
     mediaStyle: '',
     displayTags: [],
     displayDesc: '',
+    displayDuration: '',
+    displayScenes: [],
+    displayOutfit: '',
     displayPromotionTitle: '',
     displayPromotionDiscount: '',
     hasPromotion: false,
@@ -32,6 +42,7 @@ Component({
     socialLoading: false
   },
   properties: {
+    showActions: { type: Boolean, value: true },
     managementMinimal: { type: Boolean, value: false },
     work: {
       type: Object,
@@ -170,6 +181,9 @@ Component({
       var tagsList = Array.isArray(rawTags) ? rawTags.map(function (t) { return String(t).trim(); }).filter(Boolean) : [];
       var displayTags = tagsList.slice(0, 2);
       var displayDesc = String(work.description || work.desc || work.intro || '').trim();
+      var displayDuration = work.durationText || formatDurationText(work.totalDurationMinutes);
+      var displayScenes = (Array.isArray(work.scenes) && work.scenes.length ? work.scenes : parseScenes(work.suitableScene)).slice(0, 2);
+      var displayOutfit = String(work.outfitSuggestion || '').trim();
 
       // 封面真实宽高决定卡片图片高度，实现小红书错落瀑布流；无宽高时回退到默认比例
       var mediaStyle = '';
@@ -207,6 +221,9 @@ Component({
         displayTitle: title,
         displayTags: displayTags,
         displayDesc: displayDesc,
+        displayDuration: displayDuration,
+        displayScenes: displayScenes,
+        displayOutfit: displayOutfit,
         resolvedCoverUrl: optimizedCover,
         resolvedAvatarUrl: optimizedAvatar,
         mediaStyle: mediaStyle,
@@ -248,6 +265,10 @@ Component({
         }
       }
       this.setData(update);
+    },
+    retryImage() {
+      if (!this.data.imageError) return;
+      this.setData({ imageError: false, imageLoaded: false });
     },
     onImageError() {
       this.setData({ imageLoaded: true, imageError: true });

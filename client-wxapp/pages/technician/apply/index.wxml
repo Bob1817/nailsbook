@@ -1,0 +1,693 @@
+<view class="apply-root">
+  <!-- 进度与审核结果状态展示模式（仅未登录游客可用；已登录用户始终在主活动流） -->
+  <view wx:if="{{!isLoggedIn && viewMode === 'status'}}" class="status-wrap">
+    <nav-bar title="申请状态" showBack titleCenter customBack bind:back="goBack" />
+    <view class="status-card">
+      <!-- 审核通过 -->
+      <block wx:if="{{applicationStatus === 'approved'}}">
+        <view class="status-icon-wrap status-icon-approved">
+          <image class="status-icon" src="/static/icons/check-white.svg" mode="aspectFit" />
+        </view>
+        <text class="status-title">申请已审核通过</text>
+        <text class="status-desc">平台已为您开通专属美甲师工作台。无需激活密钥，直接微信授权登录即可开启使用。</text>
+        <view class="status-actions">
+          <button
+            class="submit-btn booking-action submit-btn-active"
+            style="width: 100%;"
+            open-type="getPhoneNumber"
+            bindgetphonenumber="handleWechatLogin"
+            disabled="{{loading}}"
+          >
+            微信一键登录进入工作台
+          </button>
+          <view class="account-actions">
+            <text class="account-action" bindtap="goLogin">账号密码登录 ›</text>
+            <view class="account-action-divider"></view>
+            <text class="account-action semantic-link" bindtap="switchFormMode">重新填写申请</text>
+          </view>
+        </view>
+      </block>
+
+      <!-- 审核中 -->
+      <block wx:elif="{{applicationStatus === 'pending'}}">
+        <view class="status-icon-wrap status-icon-pending">
+          <image class="status-icon" src="/static/icons/clock.svg" mode="aspectFit" />
+        </view>
+        <text class="status-title">官方指导配置申请审核中</text>
+        <text class="status-desc">已收到您的申请（{{maskPhone}}）。专属运营专员正在为您安排 1v1 配置指导档期，预计 1 个工作日内与您联系。</text>
+        <view class="status-actions">
+          <button
+            class="submit-btn booking-action submit-btn-active"
+            style="width: 100%;"
+            bindtap="refreshStatus"
+            loading="{{loading}}"
+            disabled="{{loading}}"
+          >
+            刷新审核状态
+          </button>
+          <view class="account-actions">
+            <text class="account-action" bindtap="switchFormMode">修改信息重新提交</text>
+            <view class="account-action-divider"></view>
+            <text class="account-action semantic-link" bindtap="switchQueryMode">查询其他手机号</text>
+          </view>
+        </view>
+      </block>
+
+      <!-- 未通过 -->
+      <block wx:elif="{{applicationStatus === 'rejected'}}">
+        <view class="status-icon-wrap status-icon-rejected">
+          <image class="status-icon" src="/static/icons/alert.svg" mode="aspectFit" />
+        </view>
+        <text class="status-title">申请暂未通过</text>
+        <text class="status-desc">很抱歉，您的美甲师申请暂未通过审核。您可以修改并补充信息后重新提交。</text>
+        <view class="status-actions">
+          <button
+            class="submit-btn booking-action submit-btn-active"
+            style="width: 100%;"
+            bindtap="switchFormMode"
+          >
+            重新填写申请
+          </button>
+          <view class="account-actions">
+            <text class="account-action" bindtap="goBack">返回登录</text>
+            <view class="account-action-divider"></view>
+            <text class="account-action semantic-link" bindtap="switchQueryMode">查询其他手机号</text>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <!-- 查询手机号模式（仅未登录游客可用） -->
+  <view wx:elif="{{!isLoggedIn && viewMode === 'query'}}" class="query-wrap">
+    <nav-bar title="查询申请进度" showBack titleCenter customBack bind:back="switchFormMode" />
+    <view class="query-content">
+      <view class="query-icon-wrap">
+        <image class="query-icon" src="/static/icons/search.svg" mode="aspectFit" />
+      </view>
+      <text class="query-title">查询申请进度</text>
+      <text class="query-sub">输入申请时填写的手机号码，查询审核状态与开通结果</text>
+
+      <view class="query-form">
+        <view class="query-field-group">
+          <text class="query-field-label">申请手机号</text>
+          <view class="query-phone-row {{queryPhone ? 'is-active' : ''}}">
+            <text class="query-phone-prefix">+86</text>
+            <view class="query-phone-divider"></view>
+            <input
+              class="query-phone-input"
+              type="number"
+              maxlength="11"
+              value="{{queryPhone}}"
+              bindinput="onQueryPhoneInput"
+              placeholder="请输入申请时填写的手机号"
+              placeholder-class="query-phone-placeholder"
+              disabled="{{loading}}"
+            />
+          </view>
+        </view>
+
+        <button
+          class="submit-btn booking-action query-submit-btn {{canQuery && !loading ? 'submit-btn-active' : ''}}"
+          disabled="{{!canQuery || loading}}"
+          loading="{{loading}}"
+          bindtap="submitQuery"
+        >
+          查询进度
+        </button>
+
+        <view class="account-actions">
+          <text class="account-action" bindtap="switchFormMode">返回申请页面</text>
+          <view class="account-action-divider"></view>
+          <text class="account-action semantic-link" bindtap="goLogin">已有账号？去登录</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 合二为一主流内容模式 -->
+  <view wx:else class="main-flow-wrap">
+    <nav-bar title="官方指导配置标杆计划" showBack titleCenter customBack bind:back="goBack" />
+    
+    <!-- 活动已结束顶部提示横幅 -->
+    <view wx:if="{{isEnded}}" class="top-ended-notice-banner">
+      <view class="top-ended-badge">活动已结束</view>
+      <view class="top-ended-content">
+        <text class="top-ended-title">本期 10 席官方指导名额已满额</text>
+        <text class="top-ended-desc">首批官方 1v1 指导配置名额已发放完毕，新一期筹备中</text>
+      </view>
+    </view>
+
+    <view class="campaign-container">
+        <!-- 顶部深墨色高质感原生 Hero 区域 -->
+        <view class="campaign-hero {{isEnded ? 'hero-ended' : ''}}">
+          <view class="hero-pill">
+            <text class="{{isEnded ? 'hero-pill-ended-dot' : 'hero-pill-dot'}}"></text>
+            <text wx:if="{{isEnded}}">本期 10 席已满额 · 活动已结束</text>
+            <text wx:else>官方 1v1 指导配置 · 首批限 10 席 (仅剩 {{remainingQuota}} 席)</text>
+          </view>
+          <text class="hero-title">{{isEnded ? '官方指导配置标杆美甲师 (本期已满)' : '官方指导配置标杆美甲师'}}</text>
+          <text class="hero-desc">不做低价抽佣的公域派单，专为独立美甲师打造私域接单与溢价工具。官方运营专员 1 对 1 手把手指导配置专属账号，全套梳理服务价目分类与主页作品，带教微信快捷报价，赠首年全功能系统（价值¥1299），日常持续使用自动续免。</text>
+
+          <!-- 3 列核心指标卡片 -->
+          <view class="hero-stats-card">
+            <view class="hero-stat-col">
+              <text class="hero-stat-num">1 对 1</text>
+              <text class="hero-stat-label">官方指导配置</text>
+            </view>
+            <view class="hero-stat-divider"></view>
+            <view class="hero-stat-col">
+              <text class="hero-stat-num">{{isEnded ? '已满额' : remainingQuota + ' 席'}}</text>
+              <text class="hero-stat-label">{{isEnded ? '本期名额' : '剩余名额'}}</text>
+            </view>
+            <view class="hero-stat-divider"></view>
+            <view class="hero-stat-col">
+              <view class="hero-stat-price-wrap">
+                <text class="hero-stat-price-strike">¥1299</text>
+                <text class="hero-stat-price-free">¥0</text>
+              </view>
+              <text class="hero-stat-label">首年全功能全免</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="main-body">
+          <!-- 核心价值定位：解决客源与成交的真相 -->
+          <view class="section-card value-positioning-card">
+            <view class="section-title-wrap">
+              <text class="section-eyebrow">GROW YOUR BUSINESS</text>
+              <text class="section-title">它到底如何帮您带来更多客户与真实收入？</text>
+              <text class="section-subtitle">我们不做压低价格、收取高额抽佣的公域派单；而是专为独立美甲师打造【私域成交与溢价工具】，把您在微信和小红书引流来的每一次问价，彻底锁死成高定金预约与老客裂变：</text>
+            </view>
+
+            <view class="value-pillars">
+              <view class="value-pillar-item">
+                <view class="value-pillar-head">
+                  <view class="value-pillar-badge">01 快速锁客</view>
+                  <text class="value-pillar-heading">微信问价不再已读不回</text>
+                </view>
+                <text class="value-pillar-body">客人发图问“做这个多少钱？”，过去手写模糊价格容易让客人犹豫比价甚至跑单。使用【快捷报价单】，10秒勾选款式、加固、彩绘饰品，一键生成极具高级感的报价长图，微信直发。明细清晰无套路，快速消除比价顾虑，锁定定金成交。</text>
+              </view>
+
+              <view class="value-pillar-item">
+                <view class="value-pillar-head">
+                  <view class="value-pillar-badge">02 形象升级</view>
+                  <text class="value-pillar-heading">树立主理人专业感，提高客单溢价</text>
+                </view>
+                <text class="value-pillar-body">告别路边摊式的零散聊天与模糊记账。拥有专属美甲主理人主页、精选高清作品集与规范的定金预约流程，让客户一眼感受到高品质定制服务的仪式感，从容支撑起更高的原创设计费与附加项溢价。</text>
+              </view>
+
+              <view class="value-pillar-item">
+                <view class="value-pillar-head">
+                  <view class="value-pillar-badge">03 防漏防撞</view>
+                  <text class="value-pillar-heading">自动化日历锁档，告别翻聊天记录</text>
+                </view>
+                <text class="value-pillar-body">客户自助查看您的可用时段，预约自动锁定服务时长与档期，自动计算休息间隔。彻底告别翻找几十个微信聊天记录、纸笔备忘录导致的撞单漏单尴尬，从容接待每位预约客人。</text>
+              </view>
+
+              <view class="value-pillar-item">
+                <view class="value-pillar-head">
+                  <view class="value-pillar-badge">04 老客裂变</view>
+                  <text class="value-pillar-heading">档案存留手部偏好，熟客裂变新客</text>
+                </view>
+                <text class="value-pillar-body">为每位客户沉淀专属手部甲型偏好档案。做完美甲一键生成带专属美甲师名片的高清打卡海报，微信好友扫码直达预约，让老客心甘情愿帮您在朋友圈转介绍，熟客裂变获客效率倍增。</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 核心特权 -->
+          <view class="section-card">
+            <view class="section-title-wrap">
+              <text class="section-eyebrow">CORE ADVANTAGES</text>
+              <text class="section-title">官方指导配置能为您带来什么？</text>
+            </view>
+
+            <view class="perks-list">
+              <view class="perk-item">
+                <view class="perk-badge">核心特权</view>
+                <text class="perk-title">1. 官方专人 1v1 全程指导配置账号</text>
+                <text class="perk-desc">不用担心不会用或不会设置。官方资深运营专员 1 对 1 手把手指导，协助梳理服务价目分类、阶梯价格、主推款式与店铺指引，为您量身配置最顺手的预约与报价流程，直接上手。</text>
+              </view>
+
+              <view class="perk-item">
+                <view class="perk-badge">省心提效</view>
+                <text class="perk-title">2. 微信接单与快捷报价实操带教</text>
+                <text class="perk-desc">指导如何 10 秒组合生成高质感微信报价长图、如何引导熟客微信自助预约，彻底解决微信聊天反复解释和手工算账的繁琐。</text>
+              </view>
+
+              <view class="perk-item">
+                <view class="perk-badge">高值扶持</view>
+                <text class="perk-title">3. 赠送首年全功能系统（价值 ¥1,299/年）</text>
+                <text class="perk-desc">全功能无保留开放：智能预约日历、微信快捷报价单、客户档案记录、经营账本与数据分析，首年免除年费；在日常工作中保持真实使用，次年优先自动续免。</text>
+              </view>
+
+              <view class="perk-item">
+                <view class="perk-badge">持续护航</view>
+                <text class="perk-title">4. 专属运营服务群持续保驾护航</text>
+                <text class="perk-desc">建立专属指导对接群，配置完成后持续在线答疑，您在日常使用中提出的实际需求优先安排排期研发上线。</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 官方指导配置 4 步流程卡片 -->
+          <view class="section-card steps-card">
+            <view class="section-title-wrap">
+              <text class="section-eyebrow">HOW IT WORKS</text>
+              <text class="section-title">官方 1v1 指导配置流程</text>
+              <text class="section-subtitle">无需繁琐操作，跟着官方专员 4 步轻松完成</text>
+            </view>
+
+            <view class="steps-list">
+              <view class="step-item">
+                <view class="step-num">01</view>
+                <view class="step-content">
+                  <text class="step-heading">需求沟通与习惯了解</text>
+                  <text class="step-desc">确认您的服务模式（到店/上门）、营业时段、主要客群与主打美甲风格。</text>
+                </view>
+              </view>
+              <view class="step-item">
+                <view class="step-num">02</view>
+                <view class="step-content">
+                  <text class="step-heading">价目与作品指导配置</text>
+                  <text class="step-desc">发来现有价目单或日常作品照片，专人指导规范录入阶梯定价并进行作品包装。</text>
+                </view>
+              </view>
+              <view class="step-item">
+                <view class="step-num">03</view>
+                <view class="step-content">
+                  <text class="step-heading">报价单与预约实操带教</text>
+                  <text class="step-desc">1v1 带教如何在微信 10 秒组合生成报价单直发客户，并演练日历防撞单排期。</text>
+                </view>
+              </view>
+              <view class="step-item">
+                <view class="step-num">04</view>
+                <view class="step-content">
+                  <text class="step-heading">正式交付与持续在线答疑</text>
+                  <text class="step-desc">账号全套理顺交付，直接开始日常微信接单，专属顾问团队持续跟进答疑。</text>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <!-- 案例查看入口卡片（轻量克制，点击呼出场景画廊） -->
+          <view class="section-card case-entry-card" bindtap="openCaseModal">
+            <view class="case-entry-head">
+              <view class="case-entry-badge">REAL-WORLD CASES · 官方指导配置实景</view>
+              <text class="case-entry-more">点击浏览全部 ›</text>
+            </view>
+            <text class="case-entry-title">看官方指导配置后的真实效果</text>
+            <text class="case-entry-desc">已为标杆美甲师手把手指导配置多套真实账号：门头店铺、价目分类、微信报价与排期日历，开箱即用。</text>
+
+            <!-- 5 个场景快捷标签 -->
+            <view class="case-scenario-chips">
+              <view
+                wx:for="{{showcaseCases}}"
+                wx:key="id"
+                class="case-scenario-chip"
+                catchtap="openCaseModalWithIndex"
+                data-index="{{index}}"
+              >
+                <text class="scenario-chip-idx">0{{index + 1}}</text>
+                <text class="scenario-chip-name">{{item.tabName}}</text>
+                <text class="scenario-chip-arrow">›</text>
+              </view>
+            </view>
+
+            <!-- 底部行动提示 -->
+            <view class="case-entry-action">
+              <text class="case-action-tip">浏览 5 大场景真实配置截图 (支持高清放大)</text>
+              <view class="case-action-pill">查看案例库 ›</view>
+            </view>
+          </view>
+
+          <!-- 唯一要求与日常活跃规则 -->
+          <view class="section-card requirement-card">
+            <view class="section-title-wrap">
+              <text class="section-eyebrow">WHAT WE EXPECT</text>
+              <text class="section-title">参与要求与日常活跃规则</text>
+            </view>
+            <text class="req-desc">不需要支付任何费用，我们看重的是您对美甲事业的热忱与真实日常使用：</text>
+            <view class="req-items">
+              <view class="req-item">
+                <text class="req-check">✓</text>
+                <text class="req-text">具备独立接单能力的美甲师或工作室（到店或上门均可）；</text>
+              </view>
+              <view class="req-item">
+                <text class="req-check">✓</text>
+                <text class="req-text">每周正常预约使用：需保证每周都有正常预约试用项目，超过两周无预约试用记录的将取消官方扶持资格；</text>
+              </view>
+              <view class="req-item">
+                <text class="req-check">✓</text>
+                <text class="req-text">在日常接单、预约排期与客户服务中真实使用配置好的系统；</text>
+              </view>
+              <view class="req-item">
+                <text class="req-check">✓</text>
+                <text class="req-text">与产品运营团队保持交流，分享真实使用体验与建议。</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 申请区域（智能感知登录态：已登录直接申请 / 未登录填写表单 / 满额结束态） -->
+          <view class="section-card form-card apply-form-section">
+            <!-- 场景 A：已登录美甲师状态分支（底部直接呈现状态卡片或一键申请） -->
+            <block wx:if="{{isLoggedIn}}">
+              <!-- A1: 审核已通过 -->
+              <view wx:if="{{applicationStatus === 'approved'}}" class="applied-status-card approved-card">
+                <view class="applied-header">
+                  <view class="applied-badge approved-badge">已获得扶持资格</view>
+                  <text class="applied-time" wx:if="{{appliedTimeStr}}">{{appliedTimeStr}} 审核通过</text>
+                </view>
+                <text class="applied-title">官方 1v1 指导配置标杆资格已开通</text>
+                <text class="applied-desc">恭喜您通过官方审核！您已拥有专属美甲师工作台权限，专属运营专员将通过微信与您联系进行 1 对 1 指导配置。</text>
+
+                <view class="applied-notice-box">
+                  <text class="applied-notice-icon">⚠️</text>
+                  <text class="applied-notice-text">资格维系规则：需保证每周都有正常预约试用项目，超过两周无预约试用记录的将取消官方扶持资格。</text>
+                </view>
+
+                <button class="submit-btn booking-action submit-btn-active" bindtap="goToHome">
+                  进入美甲师工作台
+                </button>
+              </view>
+
+              <!-- A2: 审核中 -->
+              <view wx:elif="{{applicationStatus === 'pending'}}" class="applied-status-card pending-card">
+                <view class="applied-header">
+                  <view class="applied-badge pending-badge">申请审核中</view>
+                  <text class="applied-time" wx:if="{{appliedTimeStr}}">{{appliedTimeStr}} 提交</text>
+                </view>
+                <text class="applied-title">您的申请已提交，官方正在审核</text>
+                <text class="applied-desc">已成功获取您的美甲师账号信息并提交申请。专员正在审核资质与排期，请耐心等待微信通知。</text>
+
+                <view class="cannot-apply-box" wx:if="{{cannotApplyReason}}">
+                  <text class="cannot-apply-text">{{cannotApplyReason}}</text>
+                </view>
+
+                <button class="submit-btn booking-action submit-btn-active" bindtap="refreshStatus" loading="{{loading}}" disabled="{{loading}}">
+                  刷新审核进度
+                </button>
+                <view class="footer-links">
+                  <text class="footer-link" bindtap="goToHome">进入美甲师工作台</text>
+                </view>
+              </view>
+
+              <!-- A3: 审核未通过 -->
+              <view wx:elif="{{applicationStatus === 'rejected'}}" class="applied-status-card rejected-card">
+                <view class="applied-header">
+                  <view class="applied-badge rejected-badge">审核未通过</view>
+                </view>
+                <text class="applied-title">本次指导配置申请未通过</text>
+                <text class="applied-desc">感谢您对标杆计划的支持，很抱歉本次未能入选。您可以重新完善信息后再次提交申请。</text>
+                <button class="submit-btn booking-action submit-btn-active" bindtap="resetApplicationForm">
+                  重新填写申请
+                </button>
+                <view class="footer-links">
+                  <text class="footer-link" bindtap="goToHome">返回美甲师工作台</text>
+                </view>
+              </view>
+
+              <!-- A4: 无法申请（如活动已结束且未申请过，或其他原因） -->
+              <view wx:elif="{{isEnded || !canApply}}" class="ended-box">
+                <view class="ended-icon">✕</view>
+                <text class="ended-title">暂无法提交申请</text>
+                <text class="ended-desc">{{cannotApplyReason || '本期 10 席名额已满，活动已结束。敬请期待下期！'}}</text>
+                <button class="submit-btn booking-action disabled-btn" disabled>本期名额已满 · 暂无法申请</button>
+                <view class="footer-links">
+                  <text class="footer-link" bindtap="goToHome">返回美甲师工作台</text>
+                </view>
+              </view>
+
+              <!-- A5: 已登录且未申请，名额有效：直接一键申请 -->
+              <view wx:else class="logged-in-apply-wrap">
+                <view class="form-card-head">
+                  <text class="form-head-title">确认账号并申请指导配置</text>
+                  <text class="form-head-sub">已登录美甲师账号 · 直接获取当前信息一键提交</text>
+                </view>
+
+                <view class="logged-profile-card">
+                  <view class="logged-profile-row">
+                    <text class="logged-label">美甲主理人</text>
+                    <text class="logged-val">{{name}}</text>
+                  </view>
+                  <view class="logged-profile-row">
+                    <text class="logged-label">联系手机号</text>
+                    <text class="logged-val">{{maskPhone}}</text>
+                  </view>
+                  <view class="logged-profile-row" wx:if="{{wechat}}">
+                    <text class="logged-label">微信号</text>
+                    <text class="logged-val">{{wechat}}</text>
+                  </view>
+                  <view class="logged-profile-row" wx:if="{{city}}">
+                    <text class="logged-label">所在城市</text>
+                    <text class="logged-val">{{city}}</text>
+                  </view>
+                  <view class="logged-profile-row" wx:if="{{shopName}}">
+                    <text class="logged-label">工作室/形式</text>
+                    <text class="logged-val">{{shopName}}</text>
+                  </view>
+                </view>
+
+                <button
+                  class="submit-btn booking-action submit-btn-active"
+                  bindtap="handleSubmit"
+                  loading="{{loading}}"
+                  disabled="{{loading}}"
+                >
+                  使用当前美甲师账号一键申请
+                </button>
+
+                <view class="footer-links">
+                  <text class="footer-link" bindtap="goToHome">返回美甲师工作台</text>
+                </view>
+              </view>
+            </block>
+
+            <!-- 场景 B：游客未登录状态分支 -->
+            <block wx:else>
+              <!-- 活动已结束状态提示 -->
+              <view wx:if="{{isEnded}}" class="ended-box">
+                <view class="ended-icon">✕</view>
+                <text class="ended-title">本期 10 席名额已满</text>
+                <text class="ended-desc">首批官方 1v1 指导配置名额已全部发放完毕。下一期活动筹备中，您仍可先查询已有申请进度或直接登录工作台。</text>
+                <button class="submit-btn booking-action disabled-btn" disabled>活动已结束 · 敬请期待下期</button>
+                <view class="footer-links">
+                  <text class="footer-link" bindtap="switchQueryMode">查询已有申请进度</text>
+                  <text class="footer-divider">|</text>
+                  <text class="footer-link" bindtap="goLogin">已有账号？去登录</text>
+                </view>
+              </view>
+
+              <!-- 未登录状态：正常完整表单输入 -->
+              <view wx:else class="guest-apply-wrap">
+              <view class="form-card-head">
+                <text class="form-head-title">申请官方 1v1 指导配置账号</text>
+                <text class="form-head-sub">首批仅限 10 席 · 官方深度指导与首年免年费扶持</text>
+              </view>
+
+              <view class="form-group">
+                <text class="field-label">称呼 / 姓名 <text class="req-mark">*</text></text>
+                <input
+                  class="input-field"
+                  value="{{name}}"
+                  bindinput="onNameInput"
+                  maxlength="20"
+                  placeholder="如何称呼您，如：林苏 / 张美甲师"
+                  placeholder-class="input-ph"
+                  disabled="{{loading}}"
+                />
+              </view>
+
+              <view class="form-group">
+                <text class="field-label">联系手机号码 <text class="req-mark">*</text></text>
+                <input
+                  class="input-field"
+                  type="number"
+                  value="{{phone}}"
+                  bindinput="onPhoneInput"
+                  maxlength="11"
+                  placeholder="用于开通账号与联系（11位数字）"
+                  placeholder-class="input-ph"
+                  disabled="{{loading}}"
+                />
+              </view>
+
+              <view class="form-group">
+                <text class="field-label">微信号 <text class="req-mark">*</text></text>
+                <input
+                  class="input-field"
+                  value="{{wechat}}"
+                  bindinput="onWechatInput"
+                  maxlength="50"
+                  placeholder="请输入您的微信号（用于专员对接与指导）"
+                  placeholder-class="input-ph"
+                  disabled="{{loading}}"
+                />
+              </view>
+
+              <view class="form-group">
+                <text class="field-label">所在城市 <text class="req-mark">*</text></text>
+                <input
+                  class="input-field"
+                  value="{{city}}"
+                  bindinput="onCityInput"
+                  maxlength="30"
+                  placeholder="如：杭州市 西湖区"
+                  placeholder-class="input-ph"
+                  disabled="{{loading}}"
+                />
+              </view>
+
+              <view class="form-group">
+                <text class="field-label">工作室/店铺名称或服务形式 <text class="req-mark">*</text></text>
+                <input
+                  class="input-field"
+                  value="{{shopName}}"
+                  bindinput="onShopNameInput"
+                  maxlength="40"
+                  placeholder="如：听栖美甲工作室 / 个人独立上门"
+                  placeholder-class="input-ph"
+                  disabled="{{loading}}"
+                />
+              </view>
+
+              <view class="form-group">
+                <text class="field-label">从业年限（选填）</text>
+                <input
+                  class="input-field"
+                  value="{{experience}}"
+                  bindinput="onExpInput"
+                  maxlength="20"
+                  placeholder="如：3年 / 5年以上"
+                  placeholder-class="input-ph"
+                  disabled="{{loading}}"
+                />
+              </view>
+
+              <view class="form-group">
+                <text class="field-label">现有配置难点 / 申请留言（选填）</text>
+                <textarea
+                  class="textarea-field"
+                  value="{{note}}"
+                  bindinput="onNoteInput"
+                  maxlength="200"
+                  placeholder="如：平时手忙脚乱，款式价目很多不知如何梳理；或希望指导微信快速报价..."
+                  placeholder-class="input-ph"
+                  disabled="{{loading}}"
+                />
+              </view>
+
+              <!-- 隐私协议 -->
+              <checkbox-group class="privacy-consent" bindchange="onPrivacyAgreementChange">
+                <label class="privacy-label">
+                  <checkbox color="var(--nb-ink)" value="agree" checked="{{privacyAgreed}}"/>
+                  <text>我已阅读并同意</text>
+                </label>
+                <text class="privacy-link" catchtap="openUserAgreement">《用户协议》</text>
+                <text>和</text>
+                <text class="privacy-link" catchtap="openPrivacyPolicy">《隐私政策》</text>
+              </checkbox-group>
+
+              <button
+                class="submit-btn booking-action {{canSubmit ? 'submit-btn-active' : ''}}"
+                bindtap="handleSubmit"
+                loading="{{loading}}"
+                disabled="{{loading || !canSubmit}}"
+              >
+                提交申请 · 预约官方 1v1 配置指导
+              </button>
+
+              <view class="footer-links">
+                <text class="footer-link" bindtap="switchQueryMode">查询已有申请进度</text>
+                <text class="footer-divider">|</text>
+                <text class="footer-link" bindtap="goLogin">已有账号？去登录</text>
+              </view>
+            </view>
+          </block>
+        </view>
+        </view>
+      </view>
+    </view>
+
+  <!-- 场景案例查看抽屉弹层（支持按场景切换 + 高清图片点击放大） -->
+  <view wx:if="{{showCaseModal}}" class="case-modal-mask" bindtap="closeCaseModal">
+    <view class="case-drawer" catchtap="stopBubble">
+      <!-- 抽屉头部 -->
+      <view class="drawer-header">
+        <view class="drawer-header-left">
+          <text class="drawer-title">官方指导配置实景案例</text>
+          <text class="drawer-subtitle">按场景浏览已配置样板 · 点击图片全屏放大</text>
+        </view>
+        <view class="drawer-close-btn" bindtap="closeCaseModal" aria-label="关闭">✕</view>
+      </view>
+
+      <!-- 场景分类切换 Tabs -->
+      <scroll-view class="drawer-tabs-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <view class="drawer-tabs">
+          <view
+            wx:for="{{showcaseCases}}"
+            wx:key="id"
+            class="drawer-tab {{currentCaseIndex === index ? 'drawer-tab-active' : ''}}"
+            data-index="{{index}}"
+            bindtap="switchCaseTab"
+          >
+            {{item.tabName}}
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 抽屉内容可滚动区 -->
+      <scroll-view class="drawer-scroll-body" scroll-y enhanced>
+        <view class="drawer-case-content">
+          <view class="drawer-case-badge">{{activeCase.badge}}</view>
+          <text class="drawer-case-heading">{{activeCase.title}}</text>
+          <text class="drawer-case-desc">{{activeCase.desc}}</text>
+
+          <!-- 核心亮点 -->
+          <view class="drawer-highlights">
+            <view wx:for="{{activeCase.features}}" wx:key="*this" class="drawer-hl-item">
+              <text class="drawer-hl-check">✓</text>
+              <text class="drawer-hl-text">{{item}}</text>
+            </view>
+          </view>
+
+          <!-- 场景截图列表 -->
+          <view class="drawer-images-grid">
+            <view
+              wx:for="{{activeCase.images}}"
+              wx:key="src"
+              class="drawer-img-card"
+              data-src="{{item.src}}"
+              bindtap="previewCaseImage"
+            >
+              <view class="drawer-img-head">
+                <view class="drawer-img-title-wrap">
+                  <text class="drawer-img-index">0{{index + 1}}</text>
+                  <text class="drawer-img-caption">{{item.label}}</text>
+                </view>
+                <text class="drawer-zoom-pill">全屏 ›</text>
+              </view>
+              <view class="drawer-phone-mockup">
+                <view class="drawer-phone-screen">
+                  <view class="drawer-phone-island"></view>
+                  <image
+                    class="drawer-img"
+                    src="{{item.src}}"
+                    mode="widthFix"
+                    lazy-load
+                  />
+                </view>
+              </view>
+              <text class="drawer-img-hint">点击手机画面可全屏查看高清细节</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 抽屉底部固定操作栏 -->
+      <view class="drawer-footer">
+        <button class="drawer-footer-btn drawer-btn-secondary" bindtap="closeCaseModal">关闭浏览</button>
+        <button class="drawer-footer-btn drawer-btn-primary" bindtap="onApplyFromCase">预约官方指导配置 (仅剩{{remainingQuota}}席) ›</button>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,19 @@
+<template name="login-consent">
+  <view style="{{showConsentDialog ? '' : 'display: none;'}}" class="login-consent-mask">
+    <view class="login-consent-dialog" role="dialog" aria-label="用户协议与隐私政策">
+      <text class="login-consent-title">请阅读并同意</text>
+      <text class="login-consent-description">登录前，请阅读用户协议和隐私政策，了解账号服务与个人信息的使用方式。</text>
+      <view class="login-consent-links">
+        <text catchtap="openUserAgreement">《用户协议》</text>
+        <text catchtap="openPrivacyPolicy">《隐私政策》</text>
+      </view>
+      <checkbox-group bindchange="onPrivacyAgreementChange">
+        <label class="login-consent-check"><checkbox value="agree" checked="{{privacyAgreed}}"/><text>我已阅读并同意上述协议与政策</text></label>
+      </checkbox-group>
+      <view class="login-consent-actions">
+      <button class="login-consent-cancel" bindtap="closeConsentDialog">暂不登录</button>
+      <button class="login-consent-continue" bindtap="continueConsentLogin" open-type="{{privacyAgreed ? 'getPhoneNumber' : ''}}" bindgetphonenumber="{{phoneHandler}}" disabled="{{!privacyAgreed || busy}}">同意并继续</button>
+      </view>
+    </view>
+  </view>
+</template>

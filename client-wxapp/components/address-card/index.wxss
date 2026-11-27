@@ -13,3 +13,5 @@
 .address-radio{width:24rpx;height:24rpx;border:2rpx solid var(--nb-line);border-radius:50%;box-sizing:border-box;flex-shrink:0}.address-radio.is-on{border:7rpx solid var(--nb-ink)}
 .address-action{width:128rpx;flex-shrink:0}.is-disabled{opacity:.5}
 .address-summary-action{padding:0 var(--space-lg) var(--space-lg)}
+
+@import '../../styles/wide-component-tokens.wxss';

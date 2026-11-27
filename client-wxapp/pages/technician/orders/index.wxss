@@ -16,6 +16,8 @@ page {
 
 /* ===== 固定头部 ===== */
 .head {
+  position: relative;
+  z-index: 50;
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.78);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -168,14 +170,19 @@ page {
   top: calc(100% + 8rpx);
   right: 0;
   background: var(--bg-card);
+  border: 1rpx solid rgba(0, 0, 0, 0.06);
   border-radius: var(--radius-sm);
   box-shadow: 0 8rpx 32rpx rgba(0,0,0,0.12);
   min-width: 220rpx;
   overflow: hidden;
-  z-index: 20;
+  z-index: 100;
 }
 .tab-more-item {
-  padding: var(--space-md) var(--space-lg);
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 var(--space-lg);
   font-size: var(--font-md);
   color: var(--text-primary);
   white-space: nowrap;
@@ -190,7 +197,7 @@ page {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 9;
+  z-index: 40;
 }
 
 /* ===== 可滚动列表 ===== */

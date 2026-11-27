@@ -78,6 +78,25 @@
 .booking-card-confirmation .price-deposit-line { display:flex; align-items:center; gap:10rpx; margin-top:6rpx; }
 .booking-card-confirmation .deposit-tag { padding:2rpx 10rpx; border-radius:8rpx; background:var(--nb-surface); color:var(--nb-muted); font-size:var(--font-xs); font-weight:500; }
 .booking-card-confirmation .address-row { min-height:56rpx; box-sizing:border-box; margin:14rpx 0 0; padding:12rpx 16rpx; background:var(--nb-surface); border-radius:14rpx; }
+.booking-card-confirmation.home-todo-booking-card .confirmation-card-open { padding:18rpx; }
+.booking-card-confirmation.home-todo-booking-card .booking-main { gap:16rpx; }
+.booking-card-confirmation.home-todo-booking-card .time-col { width:116rpx; min-height:108rpx; padding:8rpx 4rpx; }
+.booking-card-confirmation.home-todo-booking-card .date,
+.booking-card-confirmation.home-todo-booking-card .weekday { font-size:20rpx; }
+.booking-card-confirmation.home-todo-booking-card .time { font-size:28rpx; }
+.booking-card-confirmation.home-todo-booking-card .customer { font-size:22rpx; }
+.booking-card-confirmation.home-todo-booking-card .service-type-tag,
+.booking-card-confirmation.home-todo-booking-card .status,
+.booking-card-confirmation.home-todo-booking-card .service,
+.booking-card-confirmation.home-todo-booking-card .price,
+.booking-card-confirmation.home-todo-booking-card .price-pending,
+.booking-card-confirmation.home-todo-booking-card .deposit-tag,
+.booking-card-confirmation.home-todo-booking-card .address { font-size:20rpx; }
+.booking-card-confirmation.home-todo-booking-card .service { margin-top:6rpx; }
+.booking-card-confirmation.home-todo-booking-card .price-deposit-line { margin-top:4rpx; }
+.booking-card-confirmation.home-todo-booking-card .address-row { min-height:52rpx; margin-top:10rpx; padding:10rpx 14rpx; }
+.booking-card-confirmation.home-todo-booking-card .confirmation-actions { gap:8rpx; padding:0 18rpx 18rpx; }
+.booking-card-confirmation.home-todo-booking-card .confirmation-button { font-size:22rpx; }
 .confirmation-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10rpx; padding:0 20rpx 20rpx; }
 .confirmation-actions-quote { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .confirmation-button { min-width:0; height:44px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border-radius:8px; font-size:var(--font-sm); line-height:1; font-weight:var(--weight-semibold); white-space:nowrap; }
@@ -110,6 +129,7 @@
   margin-bottom: 10rpx;
 }
 .msg-card-head-left {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12rpx;
@@ -120,7 +140,7 @@
   flex-shrink: 0;
 }
 .msg-card-title {
-  font-size: var(--font-md);
+  font-size: var(--font-sm);
   font-weight: var(--weight-bold);
   color: var(--nb-ink);
 }
@@ -182,9 +202,8 @@
   justify-content: center;
 }
 .msg-conv-unread-dot {
-  position: absolute;
-  top: -4rpx;
-  right: -4rpx;
+  flex-shrink: 0;
+  box-sizing: border-box;
   min-width: 26rpx;
   height: 26rpx;
   padding: 0 4rpx;
@@ -239,14 +258,11 @@
   color: var(--nb-muted);
   line-height: 1.5;
 }
-.msg-card-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 20rpx 16rpx;
-}
 .msg-action-btn {
   width: auto;
-  min-width: 176rpx;
+  min-width: 0;
+  flex-shrink: 0;
+  padding: 0 var(--space-xs);
   height: 44px;
   box-sizing: border-box;
   display: flex;
@@ -256,8 +272,8 @@
   border: 0;
   background: transparent;
   color: var(--nb-text-link);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-semibold);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 .msg-action-btn:active {
@@ -378,6 +394,17 @@
 .hero-time-range-row .hero-detail-icon { width: 28rpx; height: 28rpx; margin-top: 0; }
 .hero-time-range-row .hero-detail-value { color: var(--nb-ink); font-size: var(--font-lg); line-height: 1.2; font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
 .hero-price-row .hero-detail-value { font-weight: var(--weight-semibold); }
+.hero-action-hint {
+  margin-top: 20rpx;
+  padding: 14rpx 20rpx;
+  border-radius: 14rpx;
+  background: var(--nb-soft-surface);
+  color: var(--nb-ink);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.45;
+}
+.hero-action-danger-text { color: var(--nb-danger); }
 
 /* 底部操作 */
 .hero-card-actions {

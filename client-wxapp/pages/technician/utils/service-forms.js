@@ -3,7 +3,7 @@ function homeSettings(raw) {
   return raw || {};
 }
 function formIssues(user, type) {
-  if (type === 'shop') return (user.shopAddresses || []).some(s => s.enabled !== false && String(s.name || '').trim() && String(s.detailAddress || s.address || '').trim()) ? [] : ['请完善至少一家启用店铺的名称和详细地址'];
+  if (type === 'shop') return (user.shopAddresses || []).some(s => s.enabled !== false && s.bookingSelected === true && String(s.name || '').trim() && String(s.detailAddress || s.address || '').trim()) ? [] : ['请选择至少一家信息完整的已启用店铺'];
   const c = homeSettings(user.homeServiceSettings);
   const issues = [];
   if (!c.province || !c.city || c.province === '全部' || c.city === '全部') issues.push('请选择上门服务区域');

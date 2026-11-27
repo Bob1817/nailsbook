@@ -19,7 +19,11 @@ assert.match(timePickerWxml, /btp-date-unavailable-selected/, '不可约日期�
 assert.match(timePickerWxss, /\.btp-date-active \.btp-day-label\s*\{[^}]*color:\s*var\(--nb-inverse\)/, '选中日期的余量文案应与日期文字使用相同反色');
 assert.doesNotMatch(bookingWxml, /使用完整预约|bindtap="useFullBooking"/, '快捷预约不应展示重复的完整预约入口');
 assert.doesNotMatch(bookingJs, /useFullBooking\s*:/, '移除完整预约入口后不应遗留处理函数');
-assert.match(bookingWxml, /service-option-check-active/, '服务形式应使用明确的勾选状态');
+assert(
+  /service-option-check-active/.test(bookingWxml) ||
+  (bookingWxml.includes('shop-info-card') && fs.readFileSync(path.join(__dirname, '../components/shop-info-card/index.wxml'), 'utf8').includes('sic-check-active')),
+  '服务形式应使用明确的勾选状态'
+);
 assert.doesNotMatch(bookingWxml, /service-option-radio/, '服务形式不再使用描边单选圆点');
 assert.match(bookingWxss, /\.service-option-check-active\s*\{[^}]*background:\s*var\(--nb-action\)/, '服务形式选中态应使用设计令牌的实心勾选标识');
 assert.match(timePickerWxml, /horizontal && timeSlotStatuses\.length > 0[\s\S]*?class="btp-time-strip"[^>]*scroll-x/, '紧凑时间组件应单行横向展示可预约时段');
@@ -68,7 +72,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
   const booking = page('pages/client/create-order/index.js');
   booking.loadTechWorks = () => {};
-  booking.data.technicians = [{ id: 7, name: '测试美甲师', status: 'active', shopService: true, shopAddresses: [{ name: '测试店' }], serviceItems: [] }];
+  booking.data.technicians = [{ id: 7, name: '测试美甲师', status: 'active', shopService: true, shopAddresses: [{ name: '测试店', bookingSelected: true }], serviceItems: [] }];
   booking.selectTechById(7);
   await flush();
   assert.equal(booking.data.quickMode, true);
@@ -93,7 +97,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
   pricedBooking.loadTechWorks = () => {};
   pricedBooking.data.technicians = [{
     id: 8, name: '测试美甲师', status: 'active', shopService: true,
-    shopAddresses: [{ name: '测试店' }],
+    shopAddresses: [{ name: '测试店', bookingSelected: true }],
     serviceItems: [{ id: 80, name: '基础护理', category: '护理', isActive: true, price: 198, durationMinutes: 60 }]
   }];
   pricedBooking.selectTechById(8);
