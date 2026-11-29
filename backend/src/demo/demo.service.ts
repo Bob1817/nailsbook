@@ -376,7 +376,7 @@ export class DemoService implements OnModuleInit {
 
       await seedDemoTenant(this.prisma, {
         phone: DEMO_TECHNICIAN_PHONE,
-        name: 'Luna（演示工作台）',
+        name: '案例美甲师',
         shopName: '栖木美甲工作室 · 演示版',
         invitationCode: 'DEMO_WORKSPACE',
         prefix: 'DEMO',

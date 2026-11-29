@@ -31,6 +31,7 @@ type ShopAddress = {
 };
 
 const UPLOAD_BASE_URL = process.env.UPLOAD_BASE_URL || 'http://localhost:3000';
+const SVG_FONT_STYLE = `<style>text{font-family:'Noto Sans CJK SC','Noto Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;}</style>`;
 
 function toAbsoluteUrl(url: string | null): string | null {
   if (!url) return null;
@@ -256,7 +257,7 @@ export class BookingQuotesService {
     const headline = `${quote.technicianNameSnapshot || '美甲师'}${
       quote.shopNameSnapshot ? ` · ${quote.shopNameSnapshot}` : ''
     }`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#F4F2EF"/><rect x="36" y="36" width="678" height="${height - 72}" rx="36" fill="#FFFFFF"/><text x="375" y="118" text-anchor="middle" fill="#A8A29E" font-size="22" letter-spacing="6">ONLYNAIL</text><text x="375" y="180" text-anchor="middle" fill="#1D1D1F" font-size="46" font-weight="700">专属美甲方案</text><text x="375" y="234" text-anchor="middle" fill="#6E6E73" font-size="28">${this.escapeXml(
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${SVG_FONT_STYLE}<rect width="${width}" height="${height}" fill="#F4F2EF"/><rect x="36" y="36" width="678" height="${height - 72}" rx="36" fill="#FFFFFF"/><text x="375" y="118" text-anchor="middle" fill="#A8A29E" font-size="22" letter-spacing="6">ONLYNAIL</text><text x="375" y="180" text-anchor="middle" fill="#1D1D1F" font-size="46" font-weight="700">专属美甲方案</text><text x="375" y="234" text-anchor="middle" fill="#6E6E73" font-size="28">${this.escapeXml(
       headline,
     )}</text><line x1="84" y1="282" x2="666" y2="282" stroke="#EDEBE8" stroke-width="2"/><text x="84" y="332" fill="#A8A29E" font-size="24">报价明细</text>${lineSvg}<line x1="84" y1="${dividerY}" x2="666" y2="${dividerY}" stroke="#EDEBE8" stroke-width="2"/><text x="84" y="${totalY}" fill="#6E6E73" font-size="28">合计</text><text x="666" y="${totalY}" text-anchor="end" fill="#1D1D1F" font-size="42" font-weight="700">¥${money(
       quote.finalPriceFen,
@@ -791,7 +792,7 @@ export class BookingQuotesService {
     const greetingSvg = `<text x="40" y="${y}" fill="#48484D" font-size="24">致 ${this.escapeXml(String(quote.clientName || '亲爱的客人'))}，期待与你相见。</text>`;
     const timeTop = y + 28;
     const timeHeight = 150;
-    const timeSvg = `<rect x="40" y="${timeTop}" width="670" height="${timeHeight}" rx="20" fill="#F4F2EF"/><text x="207" y="${timeTop + 66}" text-anchor="middle" fill="#1D1D1F" font-size="34" font-weight="650">${this.escapeXml(dateText)}</text><text x="207" y="${timeTop + 106}" text-anchor="middle" fill="#6E6E73" font-size="20">${this.escapeXml(weekday)}</text><line x1="375" y1="${timeTop + 34}" x2="375" y2="${timeTop + timeHeight - 34}" stroke="#E3E0DB" stroke-width="1"/><text x="543" y="${timeTop + 66}" text-anchor="middle" fill="#1D1D1F" font-size="34" font-weight="650">${this.escapeXml(timeText)}</text><text x="543" y="${timeTop + 106}" text-anchor="middle" fill="#6E6E73" font-size="20">已确认到店时间</text>`;
+    const timeSvg = `<rect x="40" y="${timeTop}" width="670" height="${timeHeight}" rx="20" fill="#F4F2EF"/><text x="207" y="${timeTop + 66}" text-anchor="middle" fill="#1D1D1F" font-size="34" font-weight="700">${this.escapeXml(dateText)}</text><text x="207" y="${timeTop + 106}" text-anchor="middle" fill="#6E6E73" font-size="20">${this.escapeXml(weekday)}</text><line x1="375" y1="${timeTop + 34}" x2="375" y2="${timeTop + timeHeight - 34}" stroke="#E3E0DB" stroke-width="1"/><text x="543" y="${timeTop + 66}" text-anchor="middle" fill="#1D1D1F" font-size="34" font-weight="700">${this.escapeXml(timeText)}</text><text x="543" y="${timeTop + 106}" text-anchor="middle" fill="#6E6E73" font-size="20">已确认到店时间</text>`;
     const factsTop = timeTop + timeHeight + 16;
     const factsHeight = 96;
     const cellWidth = 212;
@@ -807,8 +808,8 @@ export class BookingQuotesService {
     const signTop = factsTop + factsHeight + 40;
     const signSvg = `<text x="40" y="${signTop}" fill="#6E6E73" font-size="18" letter-spacing="1">美甲师确认 · ${this.escapeXml(name)}</text><text x="710" y="${signTop}" text-anchor="end" fill="#6E6E73" font-size="18" letter-spacing="3" font-weight="600">ONLYNAIL</text>`;
     const height = signTop + 44;
-    const scrim = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${heroHeight}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(29,29,31,0.10)"/><stop offset="1" stop-color="rgba(29,29,31,0.66)"/></linearGradient></defs><rect width="${width}" height="${heroHeight}" fill="url(#g)"/>${brandPill}${statusPill(true)}</svg>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#FFFFFF"/>${heroSvg}${headSvg}${titleSvg}${greetingSvg}${timeSvg}${factsSvg}${signSvg}</svg>`;
+    const scrim = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${heroHeight}">${SVG_FONT_STYLE}<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(29,29,31,0.10)"/><stop offset="1" stop-color="rgba(29,29,31,0.66)"/></linearGradient></defs><rect width="${width}" height="${heroHeight}" fill="url(#g)"/>${brandPill}${statusPill(true)}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${SVG_FONT_STYLE}<rect width="${width}" height="${height}" fill="#FFFFFF"/>${heroSvg}${headSvg}${titleSvg}${greetingSvg}${timeSvg}${factsSvg}${signSvg}</svg>`;
     return { svg, scrim };
   }
 

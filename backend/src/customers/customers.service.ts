@@ -149,6 +149,59 @@ export class CustomersService {
     };
   }
 
+  async findRegisteredAccounts(
+    page: number = 1,
+    limit: number = 20,
+    search?: string,
+  ) {
+    const where: any = { isDemo: false };
+    if (search && search.trim()) {
+      const keyword = search.trim();
+      where.OR = [
+        { nickname: { contains: keyword } },
+        { phone: { contains: keyword } },
+      ];
+    }
+
+    const [accounts, total] = await Promise.all([
+      this.prisma.clientUser.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          nickname: true,
+          phone: true,
+          wechat: true,
+          status: true,
+          createdAt: true,
+          bindings: {
+            select: {
+              id: true,
+              status: true,
+              bindSource: true,
+              technician: {
+                select: { id: true, name: true, phone: true },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.clientUser.count({ where }),
+    ]);
+
+    return {
+      data: accounts,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
   async resetPassword(customerId: number) {
     const customer = await this.prisma.customer.findUnique({
       where: { id: customerId },

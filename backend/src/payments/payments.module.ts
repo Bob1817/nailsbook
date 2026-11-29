@@ -2,6 +2,7 @@ import { ChatModule } from '../chat/chat.module';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../common/prisma/prisma.module';
 import {
+  ApplePaymentNotificationController,
   ClientPaymentsController,
   WechatPaymentNotificationController,
 } from './payments.controller';
@@ -12,7 +13,11 @@ import { WechatAuthModule } from '../wechat-auth/wechat-auth.module';
 
 @Module({
   imports: [PrismaModule, ReferralsModule, ChatModule, WechatAuthModule],
-  controllers: [ClientPaymentsController, WechatPaymentNotificationController],
+  controllers: [
+    ClientPaymentsController,
+    WechatPaymentNotificationController,
+    ApplePaymentNotificationController,
+  ],
   providers: [PaymentsService, WechatPayService],
   exports: [PaymentsService, WechatPayService],
 })

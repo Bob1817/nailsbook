@@ -10,7 +10,7 @@ class WechatPhoneBaseDto extends WorkShareRegistrationDto {
   wechatSessionToken: string;
 
   @ApiPropertyOptional({ description: 'getPhoneNumber 回调返回的一次性 code' })
-  @ValidateIf((o) => !o.conversionToken)
+  @ValidateIf((o) => !o.conversionToken && !o.registrationToken)
   @IsString()
   @MinLength(1)
   phoneCode?: string;
@@ -65,4 +65,9 @@ export class WechatTechnicianCompleteDto extends WechatPhoneBaseDto {
   @IsString()
   @IsStrongPassword()
   password?: string;
+
+  @ApiPropertyOptional({ description: '首次微信快捷登录未注册时签发的短期美甲师注册凭证' })
+  @IsOptional()
+  @IsString()
+  registrationToken?: string;
 }

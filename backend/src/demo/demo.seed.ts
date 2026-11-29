@@ -158,36 +158,42 @@ const DEMO_CLIENTS = [
   {
     name: '小林（演示）',
     phone: '19900000101',
+    avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=512&q=80',
     tags: JSON.stringify(['短圆甲', '偏好裸色透胶', '指缘偏薄敏感']),
     notes: '【演示档案】左手中指游离缘较短，打磨机需调低转速；偏爱低饱和裸粉色与极细法式。',
   },
   {
     name: '苏苏（演示）',
     phone: '19900000102',
+    avatarUrl: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=512&q=80',
     tags: JSON.stringify(['杏仁甲', '猫眼控', '忌重香精护手霜']),
     notes: '【演示档案】喜欢玻璃珠猫眼和清冷冰透款，做完后无需涂抹有香味的指缘油。',
   },
   {
     name: '阿茶（演示）',
     phone: '19900000103',
+    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=512&q=80',
     tags: JSON.stringify(['方圆甲', '耐看简约风', '每周六上午偏好']),
     notes: '【演示档案】互联网设计师，工作常敲键盘，甲长建议保留 2mm 以内并加强前缘包边。',
   },
   {
     name: '念念（演示）',
     phone: '19900000104',
+    avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=512&q=80',
     tags: JSON.stringify(['新娘备婚', '珍珠饰品', '需提前确认时间']),
     notes: '【演示档案】近期试妆需做温柔奶白珍珠款，右拇指易起翘，需使用强力底胶。',
   },
   {
     name: '初夏（演示）',
     phone: '19900000105',
+    avatarUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=512&q=80',
     tags: JSON.stringify(['扇形甲矫正', '建构需求']),
     notes: '【演示档案】原生甲略微上翘，需重点做高点建构塑形，偏好日系透色晕染。',
   },
   {
     name: '知意（演示）',
     phone: '19900000106',
+    avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=512&q=80',
     tags: JSON.stringify(['老客复购', '上门服务偏好']),
     notes: '【演示档案】通常预约工作日晚上，偏好经典法式或焦糖美拉德色系。',
   },
@@ -328,7 +334,13 @@ export async function seedDemoTenant(
     {
       id: `${options.prefix}_shop_1`,
       name: options.shopName,
+      province: '上海市',
+      city: '上海市',
+      district: '静安区',
+      detailAddress: '演示样板工作室（非真实营业地址）',
       address: '上海市静安区（演示样板区域，非真实营业地址）',
+      enabled: true,
+      bookingSelected: true,
       isDefault: true,
     },
   ]);
@@ -355,7 +367,7 @@ export async function seedDemoTenant(
     servicePhilosophy: '只接预约、不推销办卡，用专属甲型档案记住每一位客人的手感与喜好。',
     bookingNotes: '本主页为 OnlyNail 官方演示样板间：展示作品、报价规则与预约流程，不含任何真实客户隐私信息。',
     styleTags: JSON.stringify(['极简法式', '日系透色', '玻璃珠猫眼', '本甲建构']),
-    homeService: true,
+    homeService: false,
     shopService: true,
     shopAddresses,
     serviceItems: JSON.stringify(DEMO_SERVICE_ITEMS),
@@ -394,6 +406,11 @@ export async function seedDemoTenant(
   await prisma.blockedTimeSlot.deleteMany({ where: { techId: tech.id } });
   await prisma.technicianNotice.deleteMany({ where: { technicianId: tech.id } });
   await prisma.technicianActivity.deleteMany({ where: { technicianId: tech.id } });
+  await prisma.technicianQualification.deleteMany({ where: { technicianId: tech.id } });
+  await prisma.brandProfile.deleteMany({ where: { technicianId: tech.id } });
+  await prisma.serviceRecord.deleteMany({ where: { technicianId: tech.id } });
+  await prisma.reviewInvitation.deleteMany({ where: { technicianId: tech.id } });
+  await prisma.orderServiceLine.deleteMany({ where: { order: { technicianId: tech.id } } });
   await prisma.revenue.deleteMany({ where: { technicianId: tech.id } });
   await prisma.order.deleteMany({ where: { technicianId: tech.id } });
   await prisma.nailWork.deleteMany({ where: { techId: tech.id } });
@@ -486,6 +503,7 @@ export async function seedDemoTenant(
         visibilityScope: 'public',
         publicationStatus: 'approved',
         isVisible: true,
+        isHomepageFeatured: work.sortOrder <= 4,
         sortOrder: work.sortOrder,
         viewCount: 60 + work.sortOrder * 11,
       },
@@ -501,6 +519,7 @@ export async function seedDemoTenant(
         technicianId: tech.id,
         name: c.name,
         phone: `${options.prefix}_${c.phone}`,
+        avatarUrl: c.avatarUrl,
         tags: c.tags,
         notes: c.notes,
         completedServiceCount: 3,
@@ -771,6 +790,107 @@ export async function seedDemoTenant(
       startTime: blockStart,
       endTime: blockEnd,
       reason: '午休与器材消毒保留时段（演示锁定）',
+    },
+  });
+
+  // 11. Seed official BrandProfile, Qualifications, Environment Photos & FAQs for Artist Homepage
+  await prisma.technicianQualification.createMany({
+    data: [
+      {
+        technicianId: tech.id,
+        type: 'certification',
+        title: 'OnlyNail 官方认证独立美甲主理人',
+        detail: '完成日系前置护理、本甲建构及一对一私域服务流程认证',
+        organization: 'OnlyNail 独立手艺人认证体系',
+        year: 2026,
+        isVerified: true,
+        sortOrder: 1,
+      },
+      {
+        technicianId: tech.id,
+        type: 'certificate',
+        title: '日本 JNEC / 日系凝胶美甲专业技能认证',
+        detail: '专注自然本甲养护、轻薄建构塑形与低饱和晕染工艺',
+        organization: '专业美甲技能认证中心',
+        year: 2024,
+        isVerified: true,
+        sortOrder: 2,
+      },
+    ],
+  });
+
+  await prisma.brandProfile.create({
+    data: {
+      technicianId: tech.id,
+      brandName: options.shopName,
+      tagline: '专注一对一安静预约制 · 用专属甲型档案记住每一双手的质感',
+      heroImageUrl:
+        'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=1200&q=80',
+      experienceYears: 6,
+      specialties: JSON.stringify(['极简法式', '日系透色', '玻璃珠猫眼', '本甲建构']),
+      certificationTitle: 'OnlyNail 官方认证主理人',
+      featuredServiceIds: JSON.stringify(createdServices.map((s) => s.publicId)),
+      city: '上海',
+      publicServiceArea: '静安区 / 徐汇区',
+      artistIntroduction:
+        'OnlyNail 官方演示主理人账号。6 年独立美甲服务经验，坚持一对一预约制、不推销办卡、不拼桌赶工。每次服务前都会根据客人的甲床比例、指缘状态与日常用甲习惯定制款式与建构方案，并沉淀进专属客户档案。',
+      aestheticPhilosophy:
+        '好美甲不是把甲面堆满饰品，而是让每一寸弧度贴合原生甲型，既耐看又保护本甲健康。',
+      transportationNotes: '地铁 2 号线 / 7 号线静安寺站步行约 6 分钟（官方演示地址）',
+      hygieneStandards: '一客一换一次性护理工具，金属推剪经高温高压与紫外线双重消毒。',
+      materialStandards: '全线采用日本及韩国进口环保可卸底胶与色胶，无刺鼻气味。',
+      allergyNotice: '若对特定光照灯、含酸底胶或香精护手霜敏感，预约时可在档案中提前标注避坑。',
+      latePolicy: '为保证每位客人的完整操作时长，迟到 15 分钟以上请提前沟通改期。',
+      cancellationPolicy: '预约确认后如需改期，请至少提前 12 小时在小程序内告知。',
+      aftercarePolicy: '提供 7 天内非人为磕碰免费补甲，并附 21 天科学卸甲提醒。',
+      timeline: JSON.stringify([
+        { year: '2026', description: '入驻 OnlyNail 独立美甲师工作台，全面推行数字化客户档案与透明报价' },
+        { year: '2023', description: '主理独立预约制工作室，专注日系透色与本甲建构护理' },
+        { year: '2020', description: '系统进修日式前置护理与法式极简造型' },
+      ]),
+      exclusiveServiceNote: '全预约制一对一空间，全程安静舒适，支持边看参考图边 10 秒透明报价。',
+      privacyNote: '您的甲型偏好与忌口注意事项仅用于专属服务档案，严格保密。',
+      serviceProcess: JSON.stringify([
+        { step: 1, title: '发图询价', description: '发送心仪款式图，10 秒收到明细报价与耗时预估' },
+        { step: 2, title: '档案避坑', description: '系统自动提示您的甲型偏好、敏感部位与历史用胶' },
+        { step: 3, title: '一对一精修', description: '温和前置去死皮 + 本甲轻量建构 + 精致上色' },
+        { step: 4, title: '美甲沉淀', description: '完成后记录本次配方与复购养护周期，下次直接复刻' },
+      ]),
+      featuredShopKey: `${options.shopName}||演示样板工作室（非真实营业地址）`,
+      shareTitle: `${options.name} · ${options.shopName}`,
+      shareDescription: '查看专属作品橱窗、透明价目与预约时间',
+      shareCoverUrl:
+        'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=80',
+      publicationStatus: 'published',
+      publishedAt: now,
+      environmentPhotos: {
+        create: [
+          {
+            imageUrl: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80',
+            caption: '一对一独立操作台与自然采光区',
+            sortOrder: 1,
+          },
+          {
+            imageUrl: 'https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&w=900&q=80',
+            caption: '日系透色与猫眼色板陈列区',
+            sortOrder: 2,
+          },
+        ],
+      },
+      faqs: {
+        create: [
+          {
+            question: '做一次美甲大概需要预留多久？',
+            answer: '纯色及基础款约 60–75 分钟，含卸甲或复杂手绘设计款约 90–135 分钟，具体会在报价单中写明。',
+            sortOrder: 1,
+          },
+          {
+            question: '没有想好具体款式可以先预约吗？',
+            answer: '可以的，可以先发几张喜欢的风格参考图，我会在报价单里帮您搭配好色系与预算范围。',
+            sortOrder: 2,
+          },
+        ],
+      },
     },
   });
 

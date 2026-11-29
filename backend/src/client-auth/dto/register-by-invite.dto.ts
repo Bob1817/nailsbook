@@ -14,10 +14,10 @@ export class RegisterByInviteDto extends WorkShareRegistrationDto {
   @IsStrongPassword()
   password: string;
 
-  @ApiPropertyOptional({ description: '美甲师邀请码（选填）', example: 'A3F9K2M7' })
-  @IsOptional()
+  @ApiProperty({ description: '美甲师邀请码（必填，客户仅可通过美甲师邀请注册）', example: 'A3F9K2M7' })
   @IsString()
-  inviteCode?: string;
+  @IsNotEmpty({ message: '客户仅可通过美甲师邀请注册，请填写有效邀请码' })
+  inviteCode: string;
 
   @ApiPropertyOptional({ description: '用户昵称', example: '小美' })
   @IsOptional()

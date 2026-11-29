@@ -13,7 +13,9 @@ RUN npm run build
 FROM node:22-alpine AS runner
 WORKDIR /app
 
-RUN sed -i "s|dl-cdn.alpinelinux.org|mirrors.aliyun.com|g" /etc/apk/repositories && apk add --no-cache dumb-init openssl
+RUN sed -i "s|dl-cdn.alpinelinux.org|mirrors.aliyun.com|g" /etc/apk/repositories \
+  && apk add --no-cache dumb-init openssl fontconfig font-noto font-noto-cjk \
+  && fc-cache -fv
 
 COPY package*.json ./
 RUN npm ci --omit=dev

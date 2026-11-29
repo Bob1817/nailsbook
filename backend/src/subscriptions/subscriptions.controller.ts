@@ -61,6 +61,50 @@ export class ConfirmMockSubscriptionPaymentDto {
   paymentNo: string;
 }
 
+export class VerifyAppleSubscriptionDto {
+  @ApiPropertyOptional({ description: '套餐代码（可选，可由 productId 自动解析）' })
+  @IsOptional()
+  @IsString()
+  planCode?: string;
+
+  @ApiProperty({ description: 'Apple App Store 商品 ID' })
+  @IsString()
+  @IsNotEmpty()
+  productId: string;
+
+  @ApiProperty({ description: 'StoreKit 2 交易 ID' })
+  @IsString()
+  @IsNotEmpty()
+  transactionId: string;
+
+  @ApiPropertyOptional({ description: '原始交易 ID' })
+  @IsOptional()
+  @IsString()
+  originalTransactionId?: string;
+
+  @ApiPropertyOptional({ description: 'StoreKit 2 JWS 交易凭证' })
+  @IsOptional()
+  @IsString()
+  jwsRepresentation?: string;
+
+  @ApiPropertyOptional({ description: '购买时间（ISO 或时间戳）' })
+  @IsOptional()
+  purchaseDate?: string | number;
+
+  @ApiPropertyOptional({ description: '到期时间（ISO 或时间戳）' })
+  @IsOptional()
+  expiresDate?: string | number;
+
+  @ApiPropertyOptional({ description: '环境：Xcode / Sandbox / Production' })
+  @IsOptional()
+  @IsString()
+  environment?: string;
+
+  @ApiPropertyOptional({ description: '是否为恢复购买同步' })
+  @IsOptional()
+  isRestore?: boolean;
+}
+
 @Controller('technician/subscriptions')
 @UseGuards(TechnicianJwtAuthGuard, TouristGuard)
 export class TechnicianSubscriptionsPublicController {
@@ -97,6 +141,25 @@ export class TechnicianSubscriptionsPublicController {
       dto.idempotencyKey,
       dto.code,
     );
+  }
+
+  // 临时禁用：当前实现仅解码 JWS、未向 Apple 验签，可被伪造交易免费开通订阅。
+  // 接入 App Store Server API 验签后再恢复此路由。
+  // @Post('apple/verify')
+  @ApiOperation({ summary: '核验 Apple StoreKit 2 订阅交易并同步美甲师订阅权益' })
+  @ApiBody({ type: VerifyAppleSubscriptionDto })
+  async verifyAppleSubscription(
+    @Req() request: { user: { technicianId: number } },
+    @Body() dto: VerifyAppleSubscriptionDto,
+  ) {
+    const result = await this.paymentsService.verifyAppleSubscription(
+      request.user.technicianId,
+      dto,
+    );
+    const subscription = await this.subscriptionsService.getCurrentForTechnician(
+      request.user.technicianId,
+    );
+    return { ...result, subscription };
   }
 
   @Post('confirm-mock')

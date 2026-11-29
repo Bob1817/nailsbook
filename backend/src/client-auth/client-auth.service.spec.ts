@@ -75,6 +75,19 @@ describe('ClientAuthService — 绑定审批工作流', () => {
     expect(prisma.clientUser.create).not.toHaveBeenCalled();
   });
 
+  it('registerByInvite 缺少邀请码时必须拒绝注册', async () => {
+    prisma.clientUser.findFirst = jest.fn().mockResolvedValue(null);
+    prisma.technician.findFirst.mockResolvedValue(null);
+    await expect(
+      service.registerByInvite({
+        phone: '13800138099',
+        password: 'Password123',
+        inviteCode: '',
+      } as any),
+    ).rejects.toThrow('客户仅可通过美甲师邀请注册');
+    expect(prisma.clientUser.create).not.toHaveBeenCalled();
+  });
+
   it('更新客户头像时同步所有美甲师侧客户快照', async () => {
     prisma.clientUser.update.mockResolvedValue({
       id: 11,

@@ -865,6 +865,333 @@ export class PaymentsService {
     return { code: 'SUCCESS', message: '成功' };
   }
 
+  async verifyAppleSubscription(
+    technicianId: number,
+    input: {
+      planCode?: string;
+      productId: string;
+      transactionId: string;
+      originalTransactionId?: string;
+      jwsRepresentation?: string;
+      purchaseDate?: string | number;
+      expiresDate?: string | number;
+      environment?: string;
+      isRestore?: boolean;
+    },
+  ) {
+    const expectedBundleId = (
+      this.config.get<string>('APPLE_BUNDLE_ID') || 'cn.lunails.nailbook'
+    ).trim();
+
+    let decodedPayload: Record<string, any> | null = null;
+    if (input.jwsRepresentation && input.jwsRepresentation.trim()) {
+      decodedPayload = this.decodeAppleJwsPayload(input.jwsRepresentation);
+      if (!decodedPayload) {
+        throw new BadRequestException('Apple 交易凭证格式无效');
+      }
+      if (
+        decodedPayload.bundleId &&
+        String(decodedPayload.bundleId) !== expectedBundleId
+      ) {
+        throw new BadRequestException('Apple 交易所属应用不匹配');
+      }
+    }
+
+    const productId = String(
+      decodedPayload?.productId || input.productId || '',
+    ).trim();
+    const transactionId = String(
+      decodedPayload?.transactionId || input.transactionId || '',
+    ).trim();
+    const originalTransactionId = String(
+      decodedPayload?.originalTransactionId ||
+        input.originalTransactionId ||
+        transactionId,
+    ).trim();
+    const environment = String(
+      decodedPayload?.environment || input.environment || 'Production',
+    ).trim();
+
+    if (!productId || !transactionId) {
+      throw new BadRequestException('缺少 Apple 商品标识或交易号');
+    }
+
+    const derivedPlanCode = this.resolvePlanCodeFromAppleProductId(
+      productId,
+      input.planCode,
+    );
+    const plan = await this.prisma.subscriptionPlan.findFirst({
+      where: { code: derivedPlanCode, status: 'active' },
+    });
+    if (!plan) {
+      throw new NotFoundException(`未找到对应的订阅套餐：${derivedPlanCode}`);
+    }
+
+    const providerTradeNo = `apple_${transactionId}`;
+    const existing = await this.prisma.paymentOrder.findUnique({
+      where: { providerTradeNo },
+    });
+    if (existing) {
+      if (existing.technicianId !== technicianId) {
+        throw new ConflictException('该 Apple 交易已绑定至其他美甲师账号');
+      }
+      return {
+        verified: true,
+        alreadyProcessed: true,
+        planCode: plan.code,
+        paymentNo: existing.paymentNo,
+      };
+    }
+
+    const now = new Date();
+    const purchaseAt =
+      this.parseAppleTimestamp(
+        decodedPayload?.purchaseDate ?? input.purchaseDate,
+      ) ?? now;
+    const appleExpiresAt = this.parseAppleTimestamp(
+      decodedPayload?.expiresDate ?? input.expiresDate,
+    );
+    const pricing = resolvePlanPricing(plan, now);
+    const amountCents = pricing.effectivePriceCents;
+
+    const payment = await this.prisma.$transaction(async (tx) => {
+      const currentSub = await tx.technicianSubscription.findUnique({
+        where: { technicianId },
+        include: { plan: true },
+      });
+
+      const resolvedExpiredAt =
+        appleExpiresAt && appleExpiresAt > now
+          ? appleExpiresAt
+          : calculateSubscriptionExpiry(
+              plan.billingCycle,
+              currentSub?.planId === plan.id &&
+                currentSub?.expiredAt &&
+                currentSub.expiredAt > now
+                ? currentSub.expiredAt
+                : purchaseAt,
+            );
+
+      const sub = await tx.technicianSubscription.upsert({
+        where: { technicianId },
+        create: {
+          technicianId,
+          planId: plan.id,
+          status: 'active',
+          startedAt: purchaseAt,
+          expiredAt: resolvedExpiredAt,
+          lastPaidAmountCents: amountCents,
+        },
+        update: {
+          planId: plan.id,
+          status: 'active',
+          startedAt:
+            currentSub?.planId === plan.id && currentSub?.status === 'active'
+              ? currentSub.startedAt
+              : purchaseAt,
+          expiredAt: resolvedExpiredAt,
+          lastPaidAmountCents: amountCents,
+          pendingPlanCode: null,
+          changeEffectiveAt: null,
+          cancelledAt: null,
+        },
+      });
+
+      const createdPayment = await tx.paymentOrder.create({
+        data: {
+          paymentNo: `APL${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+          subscriptionId: sub.id,
+          technicianId,
+          paymentType: 'subscription',
+          amountCents,
+          channel: 'apple_iap',
+          status: 'paid',
+          paidAt: purchaseAt,
+          providerTradeNo,
+          idempotencyKey: `apple_iap_${transactionId}`,
+          failureReason: null,
+          providerPayload: JSON.stringify({
+            productId,
+            transactionId,
+            originalTransactionId,
+            environment,
+            targetPlanCode: plan.code,
+            targetPlanId: plan.id,
+            expiresAt: resolvedExpiredAt?.toISOString() ?? null,
+          }),
+        },
+      });
+
+      await tx.subscriptionChange.create({
+        data: {
+          technicianId,
+          fromPlanCode: currentSub?.plan?.code ?? null,
+          toPlanCode: plan.code,
+          reason: input.isRestore ? 'apple_iap_restore' : 'apple_iap_purchase',
+          effectiveAt: purchaseAt,
+          metadata: JSON.stringify({
+            productId,
+            transactionId,
+            originalTransactionId,
+            environment,
+          }),
+        },
+      });
+
+      return createdPayment;
+    });
+
+    return {
+      verified: true,
+      alreadyProcessed: false,
+      planCode: plan.code,
+      paymentNo: payment.paymentNo,
+    };
+  }
+
+  async handleAppleServerNotification(signedPayload?: string) {
+    if (!signedPayload || !signedPayload.trim()) {
+      throw new BadRequestException('缺少 Apple signedPayload');
+    }
+    const outer = this.decodeAppleJwsPayload(signedPayload);
+    if (!outer) {
+      throw new BadRequestException('Apple 通知签名载荷格式无效');
+    }
+
+    const notificationType = String(outer.notificationType || '').toUpperCase();
+    const signedTx = outer.data?.signedTransactionInfo;
+    const txInfo =
+      typeof signedTx === 'string'
+        ? this.decodeAppleJwsPayload(signedTx)
+        : null;
+
+    if (!txInfo) {
+      return { ok: true, notificationType, ignored: true };
+    }
+
+    const originalTxId = String(
+      txInfo.originalTransactionId || txInfo.transactionId || '',
+    ).trim();
+    const transactionId = String(txInfo.transactionId || '').trim();
+    const productId = String(txInfo.productId || '').trim();
+    const expiresAt = this.parseAppleTimestamp(txInfo.expiresDate);
+
+    if (!originalTxId) {
+      return { ok: true, notificationType, ignored: true };
+    }
+
+    const matchedOrder = await this.prisma.paymentOrder.findFirst({
+      where: {
+        channel: 'apple_iap',
+        OR: [
+          { providerTradeNo: `apple_${originalTxId}` },
+          { providerPayload: { contains: `"originalTransactionId":"${originalTxId}"` } },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!matchedOrder?.technicianId) {
+      return { ok: true, notificationType, matched: false };
+    }
+
+    const technicianId = matchedOrder.technicianId;
+
+    if (['SUBSCRIBED', 'DID_RENEW', 'DID_CHANGE_RENEWAL_PREF'].includes(notificationType)) {
+      const planCode = this.resolvePlanCodeFromAppleProductId(productId);
+      const plan = await this.prisma.subscriptionPlan.findFirst({
+        where: { code: planCode },
+      });
+      if (plan) {
+        await this.prisma.technicianSubscription.updateMany({
+          where: { technicianId },
+          data: {
+            planId: plan.id,
+            status: 'active',
+            ...(expiresAt ? { expiredAt: expiresAt } : {}),
+            cancelledAt: null,
+          },
+        });
+        await this.prisma.subscriptionChange.create({
+          data: {
+            technicianId,
+            fromPlanCode: null,
+            toPlanCode: plan.code,
+            reason: `apple_webhook_${notificationType.toLowerCase()}`,
+            effectiveAt: new Date(),
+            metadata: JSON.stringify({ transactionId, originalTxId, productId }),
+          },
+        });
+      }
+    } else if (['EXPIRED', 'REVOKE', 'REFUND'].includes(notificationType)) {
+      await this.prisma.technicianSubscription.updateMany({
+        where: { technicianId },
+        data: {
+          status: 'expired',
+          ...(expiresAt ? { expiredAt: expiresAt } : { expiredAt: new Date() }),
+        },
+      });
+      await this.prisma.subscriptionChange.create({
+        data: {
+          technicianId,
+          fromPlanCode: null,
+          toPlanCode: 'free',
+          reason: `apple_webhook_${notificationType.toLowerCase()}`,
+          effectiveAt: new Date(),
+          metadata: JSON.stringify({ transactionId, originalTxId, productId }),
+        },
+      });
+    }
+
+    return { ok: true, notificationType, matched: true };
+  }
+
+  private resolvePlanCodeFromAppleProductId(
+    productId: string,
+    explicitPlanCode?: string,
+  ): string {
+    const cleanedExplicit = String(explicitPlanCode || '').trim().toLowerCase();
+    if (cleanedExplicit) return cleanedExplicit;
+    const prefix = 'cn.lunails.nailbook.sub.';
+    const lower = String(productId || '').trim().toLowerCase();
+    if (lower.startsWith(prefix)) {
+      return lower.slice(prefix.length);
+    }
+    const lastSegment = lower.split('.').pop() || lower;
+    return lastSegment;
+  }
+
+  private decodeAppleJwsPayload(jws: string): Record<string, any> | null {
+    const parts = String(jws || '').trim().split('.');
+    if (parts.length !== 3) return null;
+    try {
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+      const json = Buffer.from(padded, 'base64').toString('utf8');
+      const parsed = JSON.parse(json);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private parseAppleTimestamp(value?: string | number | null): Date | null {
+    if (value === undefined || value === null || value === '') return null;
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      const ms = value > 1e12 ? value : value * 1000;
+      const d = new Date(ms);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    const num = Number(value);
+    if (Number.isFinite(num) && String(value).trim().match(/^\d+(\.\d+)?$/)) {
+      const ms = num > 1e12 ? num : num * 1000;
+      const d = new Date(ms);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    const d = new Date(String(value));
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
   private async markFailed(id: number, reason: string) {
     await this.prisma.paymentOrder.update({
       where: { id },

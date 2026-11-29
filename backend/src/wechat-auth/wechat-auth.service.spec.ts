@@ -296,9 +296,45 @@ describe('WechatAuthService', () => {
     ).resolves.toMatchObject({
       authenticated: false,
       needsRegistration: true,
+      registrationToken: expect.any(String),
       phone: '13900139000',
     });
     expect(prisma.clientUser.create).not.toHaveBeenCalled();
+  });
+
+  it('completeTechnician registers new technician directly via registrationToken with random password and logs in', async () => {
+    jest.spyOn(service, 'verifySessionToken').mockResolvedValue({ appId: 'wx-test', openId: 'openid-1' });
+    jwt.verify.mockReturnValueOnce({
+      tokenType: 'wechat-tech-register',
+      phone: '13900139000',
+      openId: 'openid-1',
+    });
+    technicianAuth.register = jest.fn().mockResolvedValue({ technician: { id: 88 } });
+    prisma.technician.findUnique.mockResolvedValueOnce(null).mockResolvedValue({
+      id: 88,
+      phone: '13900139000',
+      status: 'active',
+    });
+
+    await expect(
+      service.completeTechnician({
+        wechatSessionToken: 'session',
+        registrationToken: 'reg-token',
+      }),
+    ).resolves.toMatchObject({
+      authenticated: true,
+      role: 'technician',
+      accessToken: 'technician-jwt',
+    });
+
+    expect(technicianAuth.register).toHaveBeenCalledWith(
+      expect.objectContaining({
+        phone: '13900139000',
+        name: '美甲师_9000',
+        password: expect.any(String),
+      }),
+      expect.objectContaining({ openId: 'openid-1' }),
+    );
   });
   it('invitation registration binds through the invite flow and logs in without password setup', async () => {
     jest.spyOn(service, 'verifySessionToken').mockResolvedValue({ appId: 'wx-test', openId: 'openid-1' });

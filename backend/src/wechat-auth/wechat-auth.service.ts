@@ -191,12 +191,21 @@ export class WechatAuthService {
 
     if (!client) {
       if (!resolvedInviteCode && !dto.confirmTechnicianConversion) {
-        // 手机号已由微信侧验证，但账号未注册：返回可识别状态，由前端提示并跳转注册
+        const registrationToken = this.jwt.sign(
+          {
+            tokenType: 'wechat-tech-register',
+            phone,
+            openId: session.openId,
+          },
+          { expiresIn: '5m' },
+        );
+        // 手机号已由微信侧验证，但账号未注册：返回可识别状态和短效注册凭证，由前端弹窗确认后直接注册美甲师
         return {
           authenticated: false,
           needsRegistration: true,
+          registrationToken,
           phone,
-          message: '该手机号尚未注册，请先完成注册',
+          message: '该手机号码还未注册，是否注册 OnlyNail 美甲师工作台账号？',
         };
       }
       if (!resolvedInviteCode && dto.confirmTechnicianConversion) {
@@ -258,7 +267,25 @@ export class WechatAuthService {
 
   async completeTechnician(dto: WechatTechnicianCompleteDto) {
     const session = await this.verifySessionToken(dto.wechatSessionToken);
-    const phone = await this.exchangePhoneCode(dto.phoneCode || '');
+    let phone: string;
+    if (dto.registrationToken) {
+      let payload: any;
+      try {
+        payload = this.jwt.verify(dto.registrationToken);
+      } catch {
+        throw new UnauthorizedException('注册确认已过期，请重新授权');
+      }
+      if (
+        payload?.tokenType !== 'wechat-tech-register' ||
+        payload.openId !== session.openId ||
+        !payload.phone
+      ) {
+        throw new UnauthorizedException('注册凭证无效，请重试');
+      }
+      phone = payload.phone;
+    } else {
+      phone = await this.exchangePhoneCode(dto.phoneCode || '');
+    }
     const account = await resolvePhoneRole(this.prisma, phone);
     if (account.client) {
       const result = await this.clientAuth.loginByWechat(account.client.id);
@@ -269,15 +296,16 @@ export class WechatAuthService {
     const isNewTechnician = !technician;
 
     if (!technician) {
-      if (!dto.name) {
+      const resolvedName = String(dto.name || '').trim() || (dto.registrationToken ? `美甲师_${phone.slice(-4)}` : '');
+      if (!resolvedName) {
         throw new BadRequestException('请输入美甲师姓名');
       }
-      // 密码可选：不填则生成随机密码，用户后续通过微信免密登录
+      // 密码可选：不填则生成随机密码，用户后续可在项目中更改密码或通过微信免密登录
       const password = dto.password || this.generateRandomPassword();
       const registered = await this.technicianAuth.register(
         {
           inviteKey: dto.inviteKey,
-          name: dto.name,
+          name: resolvedName,
           phone,
           password,
         },

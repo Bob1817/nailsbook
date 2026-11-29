@@ -53,3 +53,13 @@ export class WechatPaymentNotificationController {
     );
   }
 }
+
+@Controller('payments/apple')
+export class ApplePaymentNotificationController {
+  constructor(private readonly payments: PaymentsService) {}
+
+  @Post('notifications')
+  notify(@Body() body: { signedPayload?: string }) {
+    return this.payments.handleAppleServerNotification(body?.signedPayload);
+  }
+}

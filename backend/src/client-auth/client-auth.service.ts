@@ -379,16 +379,18 @@ export class ClientAuthService {
       });
     }
 
+    const normalizedInviteCode = String(dto.inviteCode || '').trim();
+    if (!normalizedInviteCode) {
+      throw new BadRequestException('客户仅可通过美甲师邀请注册');
+    }
+
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const registrationSource = dto.source || 'invite';
 
-    let technician: any = null;
-    if (dto.inviteCode && dto.inviteCode.trim()) {
-      technician = await this.findActiveTechnicianByInviteCode(
-        dto.inviteCode.trim(),
-        '该邀请码无效，请跟您的美甲师确认后再注册',
-      );
-    }
+    const technician = await this.findActiveTechnicianByInviteCode(
+      normalizedInviteCode,
+      '该邀请码无效，请跟您的美甲师确认后再注册',
+    );
 
     const client = await this.prisma.$transaction(async (tx) => {
       if (existing.technician && dto.confirmTechnicianConversion) {

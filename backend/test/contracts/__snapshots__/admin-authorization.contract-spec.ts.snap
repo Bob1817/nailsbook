@@ -123,6 +123,13 @@ exports[`Admin authorization HTTP contract covers every admin business route wit
   },
   {
     "method": "GET",
+    "path": "/api/admin/customers/accounts",
+    "permissions": [
+      "customer:view",
+    ],
+  },
+  {
+    "method": "GET",
     "path": "/api/admin/dashboard/business-stats",
     "permissions": [
       "dashboard:view",

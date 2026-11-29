@@ -76,6 +76,25 @@ export class CustomersController {
     );
   }
 
+  @Get('accounts')
+  @Permissions('customer:view')
+  @ApiOperation({ summary: '获取已注册客户账号列表（含未绑定美甲师的账号）' })
+  @ApiQuery({ name: 'page', type: String, required: false })
+  @ApiQuery({ name: 'limit', type: String, required: false })
+  @ApiQuery({ name: 'search', type: String, required: false })
+  @ApiResponse({ status: 200, description: '返回已注册客户账号列表' })
+  findRegisteredAccounts(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.customersService.findRegisteredAccounts(
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 20,
+      search,
+    );
+  }
+
   @Get(':id')
   @Permissions('customer:view')
   @ApiOperation({ summary: '获取客户详情' })
