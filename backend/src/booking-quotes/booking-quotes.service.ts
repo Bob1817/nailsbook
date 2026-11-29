@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { WechatSubscribeMessagesService } from '../wechat-subscribe-messages/wechat-subscribe-messages.service';
+import { ChatGateway } from '../chat/chat.gateway';
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,6 +39,18 @@ function toAbsoluteUrl(url: string | null): string | null {
   return url.startsWith('http') ? url : `${UPLOAD_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
+function formatYuan(fen: number): string {
+  return (Number(fen || 0) / 100).toFixed(2).replace(/\.00$/, '');
+}
+
+function formatShortDateTime(value: Date | string | null | undefined): string {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 @Injectable()
 export class BookingQuotesService {
   constructor(
@@ -45,6 +58,7 @@ export class BookingQuotesService {
     private readonly clientOrders: ClientOrdersService,
     private readonly shareCode: WorkShareCodeService,
     @Optional() private readonly wechatSubscribe?: WechatSubscribeMessagesService,
+    @Optional() private readonly chatGateway?: ChatGateway,
   ) {}
 
   async create(technicianId: number, dto: CreateBookingQuoteDto) {
@@ -167,7 +181,8 @@ export class BookingQuotesService {
       include: {
         lines: { orderBy: { sortOrder: 'asc' } },
         order: true,
-        customer: { select: { name: true, phone: true } },
+        customer: { select: { name: true, phone: true, avatarUrl: true } },
+        clientUser: { select: { nickname: true, phone: true, avatarUrl: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -178,7 +193,12 @@ export class BookingQuotesService {
   async detail(technicianId: number, id: number) {
     const quote = await this.prisma.bookingQuote.findFirst({
       where: { id, technicianId },
-      include: { lines: { orderBy: { sortOrder: 'asc' } }, order: true },
+      include: {
+        lines: { orderBy: { sortOrder: 'asc' } },
+        order: true,
+        customer: { select: { name: true, phone: true, avatarUrl: true } },
+        clientUser: { select: { nickname: true, phone: true, avatarUrl: true } },
+      },
     });
     if (!quote) throw new NotFoundException('报价不存在');
     return this.mapQuote(quote, true);
@@ -428,17 +448,53 @@ export class BookingQuotesService {
   }
 
   async decline(token: string, reason: string) {
+    const trimmedReason = String(reason || '').trim();
+    if (!trimmedReason) throw new BadRequestException('请选择或填写原因');
     const quote = await this.refreshState(await this.findByToken(token));
-    const result = await this.prisma.bookingQuote.updateMany({
-      where: {
-        id: quote.id,
-        status: { in: ['issued', 'viewed'] },
-        clientUserId: null,
-      },
-      data: { declineReason: `访客暂缓反馈：${reason}` },
+    const now = new Date();
+    const applyDecline = async (tx: any) => {
+      const result = await tx.bookingQuote.updateMany({
+        where: {
+          id: quote.id,
+          status: { in: ['issued', 'viewed', 'accepted_pending_schedule'] },
+          orderId: null,
+        },
+        data: {
+          status: 'declined',
+          declinedAt: now,
+          declineReason: trimmedReason,
+        },
+      });
+      if (!result.count) throw new BadRequestException('当前报价已失效或不可提交反馈');
+      await this.createQuoteNotificationEvent(tx, {
+        eventKey: `booking-quote-declined-${quote.id}`,
+        eventType: 'booking_quote_declined',
+        technicianId: quote.technicianId,
+        priority: 'normal',
+        payload: {
+          quoteId: quote.id,
+          quoteNo: quote.quoteNo,
+          clientName: quote.clientName || '客户',
+          declineReason: trimmedReason,
+          finalPriceFen: quote.finalPriceFen,
+          title: '客户暂未接受报价',
+          summary: `报价单 ${quote.quoteNo}（¥${formatYuan(quote.finalPriceFen)}）已失效，客户反馈：${trimmedReason}`,
+          categoryLabel: '报价反馈',
+          actionType: 'internal_link',
+          actionUrl: '/pages/technician/quote-records/index?tab=declined',
+        },
+      });
+    };
+    if (typeof this.prisma.$transaction === 'function') {
+      await this.prisma.$transaction(applyDecline);
+    } else {
+      await applyDecline(this.prisma);
+    }
+    this.chatGateway?.broadcastBookingChanged?.({
+      id: quote.id,
+      technicianId: quote.technicianId,
     });
-    if (!result.count) throw new BadRequestException('当前报价不能提交反馈');
-    return { saved: true, status: quote.status };
+    return { saved: true, status: 'declined', declineReason: trimmedReason };
   }
 
   async clientDetail(clientUserId: number, token: string) {
@@ -450,17 +506,42 @@ export class BookingQuotesService {
   }
 
   async declineOwned(clientUserId: number, token: string, reason: string) {
+    const trimmedReason = String(reason || '').trim();
+    if (!trimmedReason) throw new BadRequestException('请选择或填写原因');
     const quote = await this.findByToken(token);
+    const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { applicationKey: `booking-quote-${quote.id}` } });
       if (order) throw new BadRequestException('预约已创建，不能放弃报价');
       const changed = await tx.bookingQuote.updateMany({
         where: { id: quote.id, clientUserId, status: 'accepted_pending_schedule', version: quote.version },
-        data: { status: 'declined', declinedAt: new Date(), declineReason: reason },
+        data: { status: 'declined', declinedAt: now, declineReason: trimmedReason },
       });
       if (changed.count !== 1) throw new ForbiddenException('只能放弃本人已确认且尚未预约的报价');
+      await this.createQuoteNotificationEvent(tx, {
+        eventKey: `booking-quote-declined-${quote.id}`,
+        eventType: 'booking_quote_declined',
+        technicianId: quote.technicianId,
+        priority: 'normal',
+        payload: {
+          quoteId: quote.id,
+          quoteNo: quote.quoteNo,
+          clientName: quote.clientName || '客户',
+          declineReason: trimmedReason,
+          finalPriceFen: quote.finalPriceFen,
+          title: '客户暂未接受报价',
+          summary: `报价单 ${quote.quoteNo}（¥${formatYuan(quote.finalPriceFen)}）已失效，客户反馈：${trimmedReason}`,
+          categoryLabel: '报价反馈',
+          actionType: 'internal_link',
+          actionUrl: '/pages/technician/quote-records/index?tab=declined',
+        },
+      });
     });
-    return { saved: true, status: 'declined' };
+    this.chatGateway?.broadcastBookingChanged?.({
+      id: quote.id,
+      technicianId: quote.technicianId,
+    });
+    return { saved: true, status: 'declined', declineReason: trimmedReason };
   }
 
   async book(clientUserId: number, token: string, dto: BookBookingQuoteDto) {
@@ -527,6 +608,7 @@ export class BookingQuotesService {
       },
     );
 
+    const targetStatus = quote.serviceType === '上门美甲' ? 'pending_home' : 'pending_shop';
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.order.update({
         where: { id: order.id },
@@ -537,7 +619,7 @@ export class BookingQuotesService {
             materialSubtotalFen: quote.materialSubtotalFen,
             surchargeSubtotalFen: quote.surchargeSubtotalFen,
           }),
-          status: 'pending_shop',
+          status: targetStatus,
           bookingPhase: 'booking',
           confirmedAt: new Date(),
           confirmedStartTime: order.startTime,
@@ -549,11 +631,39 @@ export class BookingQuotesService {
         data: { status: 'booked', orderId: order.id, bookedAt: new Date() },
         include: { lines: { orderBy: { sortOrder: 'asc' } }, order: { include: { customer: true } } },
       });
+      const customerName =
+        booked.order?.customer?.name || quote.clientName || '客户';
+      const bookedTimeText = formatShortDateTime(booked.order?.startTime);
+      await this.createQuoteNotificationEvent(tx, {
+        eventKey: `booking-quote-booked-${quote.id}`,
+        eventType: 'booking_quote_booked',
+        technicianId: quote.technicianId,
+        orderId: order.id,
+        priority: 'high',
+        payload: {
+          quoteId: quote.id,
+          quoteNo: quote.quoteNo,
+          orderId: order.id,
+          orderNo: booked.order?.orderNo || null,
+          clientName: customerName,
+          serviceType: quote.serviceType,
+          startTime: booked.order?.startTime || null,
+          finalPriceFen: quote.finalPriceFen,
+          title: '客户已同意报价并完成预约',
+          summary: `${customerName} 已同意报价单 ${quote.quoteNo}（¥${formatYuan(quote.finalPriceFen)}）并预约 ${bookedTimeText || '新档期'}（${quote.serviceType}）`,
+          categoryLabel: '报价成单',
+          actionType: 'internal_link',
+          actionUrl: `/pages/technician/order-detail/index?id=${order.id}`,
+        },
+      });
       const notificationOrder = { ...booked.order, shopName: quote.shopNameSnapshot };
       await this.wechatSubscribe?.enqueueBookingEvent(tx, notificationOrder, 'client_success');
       await this.wechatSubscribe?.enqueueBookingEvent(tx, notificationOrder, 'technician_new');
       return booked;
     });
+    if (updated.order) {
+      this.chatGateway?.broadcastBookingChanged?.(updated.order);
+    }
     return this.mapQuote(updated, false);
   }
 
@@ -654,22 +764,84 @@ export class BookingQuotesService {
     }
   }
 
+  private async createQuoteNotificationEvent(
+    tx: any,
+    input: {
+      eventKey: string;
+      eventType: 'booking_quote_booked' | 'booking_quote_declined';
+      technicianId: number;
+      orderId?: number;
+      priority: 'normal' | 'high';
+      payload: Record<string, unknown>;
+    },
+  ) {
+    if (!tx?.notificationEvent?.upsert) return;
+    await tx.notificationEvent.upsert({
+      where: { eventKey: input.eventKey },
+      create: {
+        eventKey: input.eventKey,
+        eventType: input.eventType,
+        recipientRole: 'technician',
+        recipientId: input.technicianId,
+        orderId: input.orderId ?? null,
+        priority: input.priority,
+        status: 'pending',
+        payloadSnapshot: JSON.stringify(input.payload),
+      },
+      update: {
+        orderId: input.orderId ?? null,
+        priority: input.priority,
+        status: 'pending',
+        resolvedAt: null,
+        payloadSnapshot: JSON.stringify(input.payload),
+      },
+    });
+  }
+
   private mapQuote(quote: any, includeShareToken: boolean) {
+    const cleanDeclineReason = quote.declineReason
+      ? String(quote.declineReason).replace(/^访客暂缓反馈：/, '').trim()
+      : null;
+    const effectiveStatus =
+      quote.status === 'booked'
+        ? 'booked'
+        : quote.status === 'declined' || quote.declinedAt || cleanDeclineReason
+          ? 'declined'
+          : quote.status;
+    const isBooked = effectiveStatus === 'booked';
+    const bookedClientInfo =
+      isBooked && (quote.clientUser || quote.customer)
+        ? {
+            nickname:
+              quote.clientUser?.nickname ||
+              quote.customer?.name ||
+              quote.clientName ||
+              '客户',
+            avatarUrl: toAbsoluteUrl(
+              quote.clientUser?.avatarUrl || quote.customer?.avatarUrl || null,
+            ),
+            phone: quote.clientUser?.phone || quote.customer?.phone || null,
+          }
+        : null;
     return {
       id: quote.id,
       quoteNo: quote.quoteNo,
       ...(includeShareToken ? { publicToken: quote.publicToken } : {}),
-      ...(includeShareToken
-        ? { declineReason: quote.declineReason, declinedAt: quote.declinedAt }
-        : {}),
+      declineReason: cleanDeclineReason,
+      declinedAt: quote.declinedAt ?? null,
       ...(includeShareToken
         ? {
-            customer: quote.customer
-              ? { name: quote.customer.name, phone: quote.customer.phone }
+            customer: isBooked && quote.customer
+              ? {
+                  name: quote.customer.name,
+                  phone: quote.customer.phone,
+                  avatarUrl: toAbsoluteUrl(quote.customer.avatarUrl || null),
+                }
               : null,
+            clientInfo: bookedClientInfo,
           }
         : {}),
-      status: quote.status,
+      status: effectiveStatus,
       clientUserId: quote.clientUserId,
       version: quote.version,
       clientName: quote.clientName,
@@ -703,6 +875,8 @@ export class BookingQuotesService {
             id: quote.order.id,
             orderNo: quote.order.orderNo,
             status: quote.order.status,
+            serviceType: quote.order.serviceType ?? quote.serviceType,
+            address: quote.order.address ?? null,
             startTime: quote.order.startTime,
             endTime: quote.order.endTime,
           }

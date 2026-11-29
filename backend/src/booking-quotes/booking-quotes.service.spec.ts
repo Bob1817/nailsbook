@@ -86,30 +86,58 @@ describe('BookingQuotesService', () => {
     expect(result.sharePath).toContain('invite=ABCD1234');
   });
 
-  it('records anonymous postponement without ending or claiming the quote', async () => {
+  it('invalidates the quote and notifies technician when customer declines', async () => {
+    const tx: any = {
+      bookingQuote: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      notificationEvent: {
+        upsert: jest.fn().mockResolvedValue({ id: 101 }),
+      },
+    };
     const prisma: any = {
       bookingQuote: {
         findUnique: jest.fn().mockResolvedValue({
           id: 1,
+          quoteNo: 'ONQ1',
+          technicianId: 7,
+          finalPriceFen: 19800,
           clientUserId: null,
           status: 'viewed',
           expiresAt: new Date(Date.now() + 60000),
           lines: [],
         }),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      $transaction: jest.fn((fn) => fn(tx)),
     };
-    const service = new BookingQuotesService(prisma, {} as never, {} as never);
+    const chatGateway: any = { broadcastBookingChanged: jest.fn() };
+    const service = new BookingQuotesService(prisma, {} as never, {} as never, undefined, chatGateway);
     await expect(service.decline('c'.repeat(48), '最近没空')).resolves.toEqual({
       saved: true,
-      status: 'viewed',
+      status: 'declined',
+      declineReason: '最近没空',
     });
-    expect(prisma.bookingQuote.updateMany).toHaveBeenCalledWith(
+    expect(tx.bookingQuote.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ id: 1, clientUserId: null }),
-        data: { declineReason: '访客暂缓反馈：最近没空' },
+        where: expect.objectContaining({ id: 1, orderId: null }),
+        data: expect.objectContaining({
+          status: 'declined',
+          declineReason: '最近没空',
+          declinedAt: expect.any(Date),
+        }),
       }),
     );
+    expect(tx.notificationEvent.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { eventKey: 'booking-quote-declined-1' },
+        create: expect.objectContaining({
+          eventType: 'booking_quote_declined',
+          recipientRole: 'technician',
+          recipientId: 7,
+        }),
+      }),
+    );
+    expect(chatGateway.broadcastBookingChanged).toHaveBeenCalled();
   });
 
   it('binds the authenticated client to the quote technician when accepting', async () => {
@@ -229,12 +257,13 @@ describe('BookingQuotesService', () => {
     };
     const tx: any = {
       order: { update: jest.fn() },
+      notificationEvent: { upsert: jest.fn().mockResolvedValue({ id: 201 }) },
       bookingQuote: {
         update: jest.fn().mockResolvedValue({
           ...quote,
           status: 'booked',
           orderId: 33,
-          order: { id: 33, orderNo: 'O1' },
+          order: { id: 33, orderNo: 'O1', startTime: new Date('2099-01-01T10:00:00+08:00') },
         }),
       },
     };
@@ -246,7 +275,8 @@ describe('BookingQuotesService', () => {
       create: jest.fn().mockResolvedValue({ id: 33 }),
     };
     const notifications = { enqueueBookingEvent: jest.fn().mockResolvedValue({ sent: 1 }) };
-    const service = new BookingQuotesService(prisma, clientOrders, {} as never, notifications as never);
+    const chatGateway: any = { broadcastBookingChanged: jest.fn() };
+    const service = new BookingQuotesService(prisma, clientOrders, {} as never, notifications as never, chatGateway);
     await service.book(8, 'b'.repeat(48), {
       version: 1,
       serviceDate: '2099-01-01',
@@ -254,6 +284,18 @@ describe('BookingQuotesService', () => {
     });
     expect(notifications.enqueueBookingEvent).toHaveBeenCalledWith(tx, expect.objectContaining({ id: 33 }), 'client_success');
     expect(notifications.enqueueBookingEvent).toHaveBeenCalledWith(tx, expect.objectContaining({ id: 33 }), 'technician_new');
+    expect(tx.notificationEvent.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { eventKey: 'booking-quote-booked-5' },
+        create: expect.objectContaining({
+          eventType: 'booking_quote_booked',
+          recipientRole: 'technician',
+          recipientId: 7,
+          orderId: 33,
+        }),
+      }),
+    );
+    expect(chatGateway.broadcastBookingChanged).toHaveBeenCalledWith(expect.objectContaining({ id: 33 }));
     expect(clientOrders.create).toHaveBeenCalledWith(
       8,
       expect.objectContaining({

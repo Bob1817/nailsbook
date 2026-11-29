@@ -566,7 +566,9 @@ export class ClientOrdersService {
           : serviceLines.length > 0
             ? serviceLines.map((line) => line.nameSnapshot).join('、')
             : '到店/上门预约';
-        const preview = `新的预约申请：${previewContent} · ${dto.serviceType}`;
+        const preview = quoteOverride
+          ? `客户已同意报价并完成预约（报价单 ${quoteOverride.quoteNo}）· ${dto.serviceType}`
+          : `新的预约申请：${previewContent} · ${dto.serviceType}`;
         const conversation = await tx.conversation.upsert({
           where: {
             clientId_techId: {
@@ -593,7 +595,7 @@ export class ClientOrdersService {
             senderId: clientUserId,
             receiverType: 'technician',
             receiverId: dto.techId,
-            messageType: 'order',
+            messageType: quoteOverride ? 'quote' : 'order',
             content: preview,
             relatedType: 'order',
             relatedId: createdOrder.id,

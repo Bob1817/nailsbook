@@ -14,6 +14,7 @@ import { ReviewsController } from './reviews.controller';
 import { WorkShareCodeService } from './work-share-code.service';
 import { PublicBrandController } from './public-brand.controller';
 import { PublicBrandService } from './public-brand.service';
+import { PublicMiniprogramController } from './public-miniprogram.controller';
 import { ClientArtistHomepageInteractionsController } from './client-artist-homepage-interactions.controller';
 
 @Module({
@@ -29,6 +30,7 @@ import { ClientArtistHomepageInteractionsController } from './client-artist-home
     QualificationsController,
     ReviewsController,
     PublicBrandController,
+    PublicMiniprogramController,
   ],
   providers: [TechnicianWorksService, WorkShareCodeService, PublicBrandService],
   exports: [WorkShareCodeService],

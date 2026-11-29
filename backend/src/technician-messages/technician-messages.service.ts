@@ -110,7 +110,13 @@ export class TechnicianMessagesService {
       where: {
         recipientRole: 'technician',
         recipientId: technicianId,
-        eventType: 'platform_campaign',
+        eventType: {
+          in: [
+            'platform_campaign',
+            'booking_quote_booked',
+            'booking_quote_declined',
+          ],
+        },
       },
       orderBy: { createdAt: 'desc' },
       take: 50,
@@ -123,15 +129,33 @@ export class TechnicianMessagesService {
       } catch {
         payload = {};
       }
+      const defaultCategory =
+        event.eventType === 'booking_quote_booked'
+          ? '报价成单'
+          : event.eventType === 'booking_quote_declined'
+            ? '报价反馈'
+            : '活动通知';
+      const defaultTitle =
+        event.eventType === 'booking_quote_booked'
+          ? '客户已同意报价并完成预约'
+          : event.eventType === 'booking_quote_declined'
+            ? '客户暂未接受报价'
+            : '官方活动通知';
       return {
         id: event.id,
         eventType: event.eventType,
-        type: 'system',
-        categoryLabel: '活动通知',
+        type: event.eventType === 'booking_quote_booked' ? 'booking' : 'system',
+        categoryLabel: payload.categoryLabel || defaultCategory,
         campaignId: payload.campaignId ?? null,
-        title: payload.title || '官方活动通知',
-        summary: payload.summary || '点击查看官方活动详情',
-        badgeText: payload.badgeText || '活动通知',
+        quoteId: payload.quoteId ?? null,
+        quoteNo: payload.quoteNo ?? null,
+        orderId: payload.orderId ?? event.orderId ?? null,
+        orderNo: payload.orderNo ?? null,
+        declineReason: payload.declineReason ?? null,
+        clientName: payload.clientName ?? null,
+        title: payload.title || defaultTitle,
+        summary: payload.summary || '点击查看详情',
+        badgeText: payload.badgeText || payload.categoryLabel || defaultCategory,
         coverUrl: payload.coverUrl || '',
         actionType: payload.actionType || 'page',
         actionUrl: payload.actionUrl || '',
@@ -149,7 +173,13 @@ export class TechnicianMessagesService {
     const where: any = {
       recipientRole: 'technician',
       recipientId: technicianId,
-      eventType: 'platform_campaign',
+      eventType: {
+        in: [
+          'platform_campaign',
+          'booking_quote_booked',
+          'booking_quote_declined',
+        ],
+      },
       status: 'pending',
     };
     if (!all) {

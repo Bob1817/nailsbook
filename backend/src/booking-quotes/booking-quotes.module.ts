@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ChatModule } from '../chat/chat.module';
 import { PrismaModule } from '../common/prisma/prisma.module';
 import { OrdersModule } from '../orders/orders.module';
 import { TechnicianWorksModule } from '../technician-works/technician-works.module';
@@ -12,7 +13,7 @@ import { PublicQuickQuotesController } from './quick-quotes.controller';
 import { QuickQuotesService } from './quick-quotes.service';
 
 @Module({
-  imports: [PrismaModule, OrdersModule, TechnicianWorksModule],
+  imports: [PrismaModule, ChatModule, OrdersModule, TechnicianWorksModule],
   controllers: [
     TechnicianBookingQuotesController,
     PublicBookingQuotesController,

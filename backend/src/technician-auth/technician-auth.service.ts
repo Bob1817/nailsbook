@@ -142,13 +142,6 @@ export class TechnicianAuthService {
   ) {
     // ── 无密钥直接注册 ──
     if (!dto.inviteKey) {
-      if (dto.code) {
-        await this.verificationCode.validate(
-          dto.phone,
-          dto.code,
-          TechnicianAuthService.REGISTER_CODE_PURPOSE,
-        );
-      }
       return this.registerWithoutKey(dto, wechatIdentity);
     }
 

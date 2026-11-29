@@ -7,6 +7,15 @@ export class WorkShareCodeService {
   private pendingToken?: Promise<string>;
   private readonly codes = new Map<string, string>();
   private readonly pendingCodes = new Map<string, Promise<{ imageBase64: string }>>();
+  private readonly launchLinks = new Map<string, { url: string; expiresAt: number }>();
+  private readonly pendingLaunchLinks = new Map<string, Promise<{ url: string; expiresAt: number } | null>>();
+
+  private static readonly ALLOWED_LAUNCH_PATHS = new Set([
+    'pages/login/index',
+    'pages/client/artist-home/index',
+    'pages/technician/home/index',
+  ]);
+  private static readonly LAUNCH_LINK_CACHE_MS = 25 * 24 * 60 * 60 * 1000;
 
   constructor(private readonly platform: WechatPlatformConfigService) {}
 
@@ -76,6 +85,109 @@ export class WorkShareCodeService {
     } catch {
       throw new BadGatewayException('邀请链接暂时无法生成，请确认小程序已开通链接能力，或使用发送给微信好友');
     }
+  }
+
+  /**
+   * 为官网 / 网页后台移动端提供拉起小程序的自适应链接：
+   * - schemeUrl：明文 URL Scheme（外部浏览器零中转拉起）
+   * - urlLink：加密 URL Link（微信内与外部浏览器全场景通吃，按 25 天缓存复用）
+   */
+  async generateLaunchLink(options?: { path?: string; query?: string }) {
+    const rawPath = String(options?.path || '').trim().replace(/^\/+/, '');
+    const path = WorkShareCodeService.ALLOWED_LAUNCH_PATHS.has(rawPath)
+      ? rawPath
+      : 'pages/login/index';
+    const query = String(options?.query || '').trim().slice(0, 256);
+    const configured = process.env.WECHAT_SHARE_CODE_ENV;
+    const envVersion = configured === 'trial' || configured === 'develop' ? configured : 'release';
+
+    let appId: string | null = null;
+    try {
+      const credentials = await this.platform.getLoginCredentials();
+      appId = credentials.appId || null;
+    } catch {
+      appId = null;
+    }
+
+    let schemeUrl: string | null = null;
+    if (appId) {
+      const params = new URLSearchParams({ appid: appId, path });
+      if (query) params.set('query', query);
+      if (envVersion !== 'release') params.set('env_version', envVersion);
+      schemeUrl = `weixin://dl/business/?${params.toString()}`;
+    }
+
+    const cachedBase = await this.getCachedBaseLaunchLink(envVersion, path);
+    let urlLink: string | null = cachedBase?.url ?? null;
+    if (urlLink && query) {
+      const sep = urlLink.includes('?') ? '&' : '?';
+      urlLink = `${urlLink}${sep}cq=${encodeURIComponent(query)}`;
+    }
+
+    return {
+      appId,
+      path,
+      urlLink,
+      schemeUrl,
+      expiresAt: cachedBase ? new Date(cachedBase.expiresAt).toISOString() : null,
+    };
+  }
+
+  private async getCachedBaseLaunchLink(
+    envVersion: string,
+    path: string,
+  ): Promise<{ url: string; expiresAt: number } | null> {
+    const cacheKey = `${envVersion}:${path}`;
+    const cached = this.launchLinks.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached;
+
+    const pending = this.pendingLaunchLinks.get(cacheKey);
+    if (pending) return pending;
+
+    const request = (async () => {
+      try {
+        const token = await this.accessToken();
+        const response = await fetch(
+          `https://api.weixin.qq.com/wxa/generate_urllink?access_token=${encodeURIComponent(token)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              path,
+              env_version: envVersion,
+              expire_type: 1,
+              expire_interval: 30,
+            }),
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+        const result = await response.json();
+        if (
+          !response.ok ||
+          result.errcode ||
+          typeof result.url_link !== 'string' ||
+          !result.url_link.startsWith('https://')
+        ) {
+          if (result?.errcode === 40001 || result?.errcode === 42001) {
+            this.token = undefined;
+          }
+          return null;
+        }
+        const entry = {
+          url: result.url_link,
+          expiresAt: Date.now() + WorkShareCodeService.LAUNCH_LINK_CACHE_MS,
+        };
+        this.launchLinks.set(cacheKey, entry);
+        return entry;
+      } catch {
+        return null;
+      }
+    })().finally(() => {
+      this.pendingLaunchLinks.delete(cacheKey);
+    });
+
+    this.pendingLaunchLinks.set(cacheKey, request);
+    return request;
   }
 
   private async generateCode(scene: string, key: string, envVersion: string, page: string) {
