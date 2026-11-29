@@ -23,4 +23,10 @@ export class TechnicianRegisterDto {
   @IsString()
   @IsStrongPassword()
   password: string;
+
+  @ApiPropertyOptional({ description: '短信验证码（网页端自助注册校验）', example: '123456' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4,6}$/, { message: '验证码格式不正确' })
+  code?: string;
 }

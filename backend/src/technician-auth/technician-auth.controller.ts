@@ -166,12 +166,21 @@ export class TechnicianAuthController {
     return this.technicianAuthService.sendInitialPasswordCode(body.phone);
   }
 
+  @Post('register/send-code')
+  @Throttle({ default: { ttl: 60000, limit: 3 } })
+  @ApiOperation({ summary: '美甲师网页自助注册：发送短信验证码' })
+  @ApiBody({ type: ForgotSendCodeDto })
+  @ApiResponse({ status: 200, description: '已发送（统一响应）' })
+  async sendRegisterCode(@Body() body: ForgotSendCodeDto) {
+    return this.technicianAuthService.sendRegisterCode(body.phone);
+  }
+
   @Post('register')
   @Throttle({ default: { ttl: 60000, limit: 5 } })
-  @ApiOperation({ summary: '美甲师注册（使用邀请密钥）' })
+  @ApiOperation({ summary: '美甲师注册（支持免邀请码自助注册或邀请密钥注册）' })
   @ApiBody({ type: TechnicianRegisterDto })
   @ApiResponse({ status: 201, description: '注册成功，返回 token' })
-  @ApiResponse({ status: 400, description: '密钥无效或已被使用' })
+  @ApiResponse({ status: 400, description: '验证码或密钥无效' })
   @ApiResponse({ status: 409, description: '手机号已注册' })
   async register(@Body() body: TechnicianRegisterDto) {
     return this.technicianAuthService.register(body);

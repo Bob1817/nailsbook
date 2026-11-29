@@ -36,6 +36,7 @@ export class TechnicianAuthService {
     'technician:reset-password';
   private static readonly INITIAL_PASSWORD_CODE_PURPOSE =
     'technician:initial-password';
+  private static readonly REGISTER_CODE_PURPOSE = 'technician:register';
 
   constructor(
     private readonly prisma: PrismaService,
@@ -115,9 +116,23 @@ export class TechnicianAuthService {
     };
   }
 
+  async sendRegisterCode(phone: string) {
+    const { client, technician } = await phoneAccounts(this.prisma, phone);
+    if (client || technician) {
+      throw new ConflictException('该手机号已被注册，请直接登录');
+    }
+    const code = await this.verificationCode.generate(
+      phone,
+      TechnicianAuthService.REGISTER_CODE_PURPOSE,
+    );
+    void this.sms.sendVerificationCode(phone, code, '注册账号').catch(() => {});
+    return { sent: true, devCode: this.verificationCode.getDevCode() };
+  }
+
   async register(
     dto: {
       inviteKey?: string;
+      code?: string;
       name: string;
       phone: string;
       password: string;
@@ -127,6 +142,13 @@ export class TechnicianAuthService {
   ) {
     // ── 无密钥直接注册 ──
     if (!dto.inviteKey) {
+      if (dto.code) {
+        await this.verificationCode.validate(
+          dto.phone,
+          dto.code,
+          TechnicianAuthService.REGISTER_CODE_PURPOSE,
+        );
+      }
       return this.registerWithoutKey(dto, wechatIdentity);
     }
 

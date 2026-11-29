@@ -84,6 +84,51 @@ export class WechatPayService {
     };
   }
 
+  async createNativePayment(input: {
+    paymentNo: string;
+    amountCents: number;
+    description: string;
+  }) {
+    const credentials = await this.platformConfig.getPaymentCredentials({
+      allowInLaunchMode: true,
+    });
+    const path = '/v3/pay/transactions/native';
+    const body = JSON.stringify({
+      appid: credentials.appId,
+      mchid: credentials.merchantId,
+      description: input.description.slice(0, 127),
+      out_trade_no: input.paymentNo,
+      notify_url: credentials.paymentNotifyUrl,
+      amount: { total: input.amountCents, currency: 'CNY' },
+    });
+    const response = await fetch(`https://api.mch.weixin.qq.com${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: this.authorization('POST', path, body, credentials),
+        Accept: 'application/json',
+        'Accept-Language': 'zh-CN',
+        'Content-Type': 'application/json',
+        'User-Agent': 'Luanails-Backend/1.0',
+      },
+      body,
+      signal: AbortSignal.timeout(8000),
+    });
+    const result = (await response.json()) as {
+      code_url?: string;
+      code?: string;
+      message?: string;
+    };
+    if (!response.ok || !result.code_url) {
+      throw new ServiceUnavailableException(
+        `微信扫码支付下单失败：${result.message || result.code || response.status}`,
+      );
+    }
+    return {
+      tradeType: 'native' as const,
+      codeUrl: result.code_url,
+    };
+  }
+
   async queryTransactionByOutTradeNo(paymentNo: string) {
     const credentials = await this.platformConfig.getPaymentCredentials({
       allowInLaunchMode: true,

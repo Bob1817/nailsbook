@@ -205,7 +205,9 @@ export class PaymentsService {
     idempotencyKey?: string,
     wechatCode?: string,
     durationMonths?: number,
+    tradeType: 'jsapi' | 'native' = 'jsapi',
   ) {
+    const resolvedTradeType = tradeType === 'native' ? 'native' : 'jsapi';
     const normalizedPlanCode = String(planCode || '').trim().toLowerCase();
     if (!normalizedPlanCode) {
       throw new BadRequestException('请选择有效的套餐');
@@ -358,7 +360,7 @@ export class PaymentsService {
     }
 
     let openId: string | null = null;
-    if (!mockEnabled) {
+    if (!mockEnabled && resolvedTradeType === 'jsapi') {
       const credentials = await this.platformConfig!.getPaymentCredentials({
         allowInLaunchMode: true,
       });
@@ -394,9 +396,15 @@ export class PaymentsService {
       }
     }
 
+    const generatedPaymentNo = `SUB${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const mockCodeUrl =
+      resolvedTradeType === 'native'
+        ? `weixin://wxpay/bizpayurl?pr=MOCK_${generatedPaymentNo}`
+        : undefined;
+
     const payment = await this.prisma.paymentOrder.create({
       data: {
-        paymentNo: `SUB${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+        paymentNo: generatedPaymentNo,
         subscriptionId: currentSub?.id ?? null,
         technicianId,
         paymentType: 'subscription',
@@ -409,6 +417,8 @@ export class PaymentsService {
           mockEnabled
             ? {
                 mock: true,
+                tradeType: resolvedTradeType,
+                ...(mockCodeUrl ? { codeUrl: mockCodeUrl } : {}),
                 targetPlanCode: plan.code,
                 targetPlanId: plan.id,
                 deductionCents: proration.deductionCents,
@@ -416,6 +426,7 @@ export class PaymentsService {
                 ...durationPayloadMeta,
               }
             : {
+                tradeType: resolvedTradeType,
                 targetPlanCode: plan.code,
                 targetPlanId: plan.id,
                 deductionCents: proration.deductionCents,
@@ -429,6 +440,8 @@ export class PaymentsService {
     if (mockEnabled) {
       return {
         ...this.mapPayment(payment),
+        tradeType: resolvedTradeType,
+        ...(mockCodeUrl ? { codeUrl: mockCodeUrl } : {}),
         durationMonths: resolvedDurationMonths,
         deductionAmount: proration.deductionAmount,
       };
@@ -439,14 +452,23 @@ export class PaymentsService {
         String(plan.billingCycle || '').toLowerCase() === 'monthly'
           ? `(${resolvedDurationMonths}个月)`
           : '';
-      const jsapiPayload = await this.wechatPay!.createJsapiPayment({
-        paymentNo: payment.paymentNo,
-        amountCents,
-        description: `OnlyNail美甲师工作台-${plan.name}${durationSuffix}`,
-        openId: openId!,
-      });
+      const description = `OnlyNail美甲师工作台-${plan.name}${durationSuffix}`;
+      const gatewayPayload =
+        resolvedTradeType === 'native'
+          ? await this.wechatPay!.createNativePayment({
+              paymentNo: payment.paymentNo,
+              amountCents,
+              description,
+            })
+          : await this.wechatPay!.createJsapiPayment({
+              paymentNo: payment.paymentNo,
+              amountCents,
+              description,
+              openId: openId!,
+            });
       const providerPayload = {
-        ...jsapiPayload,
+        ...gatewayPayload,
+        tradeType: resolvedTradeType,
         targetPlanCode: plan.code,
         targetPlanId: plan.id,
         deductionCents: proration.deductionCents,
@@ -459,6 +481,8 @@ export class PaymentsService {
       });
       return {
         ...this.mapPayment(ready),
+        tradeType: resolvedTradeType,
+        ...('codeUrl' in gatewayPayload ? { codeUrl: gatewayPayload.codeUrl } : {}),
         durationMonths: resolvedDurationMonths,
         deductionAmount: proration.deductionAmount,
       };

@@ -63,6 +63,15 @@ export class CreateSubscriptionPaymentDto {
   @IsOptional()
   @IsString()
   code?: string;
+
+  @ApiPropertyOptional({
+    description: '微信支付下单模式：jsapi（小程序）或 native（网页扫码）',
+    enum: ['jsapi', 'native'],
+    default: 'jsapi',
+  })
+  @IsOptional()
+  @IsIn(['jsapi', 'native'])
+  tradeType?: 'jsapi' | 'native';
 }
 
 export class ConfirmMockSubscriptionPaymentDto {
@@ -152,6 +161,7 @@ export class TechnicianSubscriptionsPublicController {
       dto.idempotencyKey,
       dto.code,
       dto.durationMonths,
+      dto.tradeType,
     );
   }
 
