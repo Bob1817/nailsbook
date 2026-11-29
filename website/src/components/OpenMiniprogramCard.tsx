@@ -65,10 +65,10 @@ export default function OpenMiniprogramCard({
 
   const primaryHref = env.isWeChat
     ? links?.urlLink || null
-    : links?.schemeUrl || links?.urlLink || null
+    : links?.urlLink || links?.schemeUrl || null
 
   const fallbackOfficialUrl =
-    !env.isWeChat && links?.schemeUrl && links?.urlLink ? links.urlLink : null
+    !env.isWeChat && links?.urlLink && links?.schemeUrl ? links.schemeUrl : null
 
   const handleCopyName = async () => {
     try {

@@ -70,7 +70,7 @@ export default function ScanQrModal({
           if (!data) return
           const preferred = nextEnv.isWeChat
             ? data.urlLink || null
-            : data.schemeUrl || data.urlLink || null
+            : data.urlLink || data.schemeUrl || null
           setLaunchUrl(preferred)
         })
         .catch(() => {})
