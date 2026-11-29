@@ -79,7 +79,7 @@ const AboutPage = lazy(() => import('./pages/AboutPage'));
 function RouteFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--nb-page)] px-5">
-      <div className="rounded-full bg-white px-4 py-2 text-sm text-[var(--nb-secondary)] shadow-[0_8px_24px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04]">
+      <div className="rounded-full bg-[var(--nb-surface)] px-4 py-2 text-sm text-[var(--nb-secondary)] shadow-[0_8px_24px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04]">
         页面加载中...
       </div>
     </div>

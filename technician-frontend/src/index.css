@@ -37,6 +37,18 @@ html {
 @tailwind utilities;
 
 :root {
+  /* Ant Design Mobile 主题变量映射到 OnlyNail 语义色（自动适配浅色与深色模式） */
+  --adm-color-primary: var(--nb-action);
+  --adm-color-text: var(--nb-ink);
+  --adm-color-text-secondary: var(--nb-secondary);
+  --adm-color-weak: var(--nb-muted);
+  --adm-color-light: var(--nb-control);
+  --adm-color-border: var(--nb-line);
+  --adm-color-box: var(--nb-page);
+  --adm-color-background: var(--nb-surface);
+  --adm-color-white: var(--nb-inverse);
+  --adm-font-family: 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+
   --color-primary: var(--nb-action);
   --color-primary-hover: var(--nb-action-pressed);
   --color-primary-light: var(--nb-page);
@@ -208,7 +220,7 @@ body {
     height: 48px;
     border-radius: var(--radius-button);
     background: var(--color-primary);
-    color: var(--nb-surface);
+    color: var(--nb-inverse);
     font-size: 16px;
     font-weight: 600;
   }

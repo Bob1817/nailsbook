@@ -74,7 +74,7 @@ interface UpdateStatusApiResponse {
 }
 
 export interface RegisterCredentials {
-  inviteKey: string;
+  inviteKey?: string;
   name: string;
   phone: string;
   password: string;

@@ -1,17 +1,37 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Popup, SafeArea } from 'antd-mobile';
+import { QRCodeCanvas } from 'qrcode.react';
 import { useAuth } from '../hooks/useAuth';
 import { Card } from '../components/base/Card';
 import {
+  detectMobileEnv,
+  fetchMiniprogramLaunchLinks,
+  pickLaunchUrl,
+} from '../utils/openMiniprogram';
+import {
+  computeDurationOptions,
+  formatFen,
   getCurrentPlan,
   getSubscriptionStatusLabel,
   subscriptionService,
+  type CurrentSubscriptionDetail,
+  type DurationOption,
   type PlanDefinition,
+  type SubscriptionPaymentOrder,
 } from '../services/subscription';
 
-function formatPrice(price: number) {
-  if (price === 0) return '免费';
-  return `¥${price}`;
+function formatPlanPrice(plan: PlanDefinition) {
+  if (plan.effectivePrice <= 0) return '免费';
+  return `¥${formatFen(Math.round(plan.effectivePrice * 100))}`;
+}
+
+function getCycleUnit(billingCycle: string) {
+  const lower = String(billingCycle || '').toLowerCase();
+  if (lower === 'monthly') return '/月';
+  if (lower === 'yearly') return '/年';
+  if (lower === 'lifetime') return '永久';
+  return '';
 }
 
 function PlanCard({
@@ -23,48 +43,73 @@ function PlanCard({
   isCurrent: boolean;
   onSelect: () => void;
 }) {
-  const isPopular = plan.code === 'starter';
+  const isPopular = plan.code === 'advanced';
+  const canPay = plan.effectivePrice > 0;
+  const deductionCents =
+    !isCurrent && plan.upgradePreview
+      ? Math.max(
+          0,
+          Math.round(
+            plan.upgradePreview.deductionCents ??
+              (plan.upgradePreview.deductionAmount ? plan.upgradePreview.deductionAmount * 100 : 0),
+          ),
+        )
+      : 0;
 
   return (
     <div
       className={`relative rounded-[24px] p-5 transition-all ${
         isCurrent
           ? 'bg-[var(--nb-page)] ring-2 ring-[var(--nb-control)]'
-          : 'bg-white ring-1 ring-[var(--nb-line)]'
+          : 'bg-[var(--nb-surface)] ring-1 ring-[var(--nb-line)]'
       } shadow-[0_12px_28px_rgba(0,0,0,0.06)]`}
     >
-      {isPopular && (
-        <span className="absolute -top-2.5 right-5 rounded-full bg-[var(--nb-action)] px-3 py-1 text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(0,0,0,0.3)]">
-          最受欢迎
+      {isPopular && !isCurrent && (
+        <span className="absolute -top-2.5 right-5 rounded-full bg-[var(--nb-action)] px-3 py-1 text-[11px] font-semibold text-[var(--nb-inverse)] shadow-[0_4px_12px_rgba(0,0,0,0.2)]">
+          推荐版本
         </span>
       )}
       {isCurrent && (
-        <span className="absolute -top-2.5 left-5 rounded-full bg-[var(--nb-action)] px-3 py-1 text-[11px] font-semibold text-white">
-          当前套餐
+        <span className="absolute -top-2.5 left-5 rounded-full bg-[var(--nb-action)] px-3 py-1 text-[11px] font-semibold text-[var(--nb-inverse)]">
+          当前使用中
         </span>
       )}
 
       <div className="mt-2 mb-4">
-        <h3 className="text-[18px] font-bold text-[var(--nb-ink)]">{plan.name}</h3>
-        <div className="mt-2 flex items-end gap-1">
-          <span className="text-[2.2rem] font-bold tracking-[-0.04em] text-[var(--nb-ink)]">
-            {formatPrice(plan.price)}
-          </span>
-          {plan.price > 0 && (
-            <span className="pb-1.5 text-[14px] text-[var(--nb-secondary)]">/月</span>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[18px] font-bold text-[var(--nb-ink)]">{plan.name}</h3>
+          {plan.hasDiscount && (
+            <span className="rounded-full bg-[var(--nb-page)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--nb-ink)] ring-1 ring-[var(--nb-line)]">
+              限时优惠
+            </span>
           )}
         </div>
-        {plan.maxCustomers !== null && (
-          <p className="mt-1 text-[13px] text-[var(--nb-muted)]">
-            客户上限 {plan.maxCustomers} · 月单上限 {plan.maxMonthlyBookings}
-          </p>
+        {plan.targetStage && (
+          <p className="mt-1 text-[12px] text-[var(--nb-secondary)]">适合：{plan.targetStage}</p>
         )}
-        {plan.maxCustomers === null && (
-          <p className="mt-1 text-[13px] text-[var(--nb-ink)] font-medium">不限客户数和预约量</p>
+        <div className="mt-2 flex items-end gap-1.5">
+          <span className="text-[2.1rem] font-bold tracking-[-0.04em] text-[var(--nb-ink)]">
+            {formatPlanPrice(plan)}
+          </span>
+          {canPay && (
+            <span className="pb-1.5 text-[14px] text-[var(--nb-secondary)]">
+              {getCycleUnit(plan.billingCycle)}
+            </span>
+          )}
+          {plan.hasDiscount && (
+            <span className="pb-1.5 text-[13px] text-[var(--nb-muted)] line-through">
+              ¥{formatFen(Math.round(plan.originalPrice * 100))}
+            </span>
+          )}
+        </div>
+        {plan.description && (
+          <p className="mt-1.5 text-[12px] text-[var(--nb-secondary)] leading-relaxed">
+            {plan.description}
+          </p>
         )}
       </div>
 
-      <div className="space-y-2.5 mb-5">
+      <div className="space-y-2 mb-5">
         {plan.highlights.map((highlight) => (
           <div key={highlight} className="flex items-start gap-2.5">
             <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--nb-page)]">
@@ -77,22 +122,27 @@ function PlanCard({
         ))}
       </div>
 
-      {!isCurrent && (
+      {deductionCents > 0 && (
+        <div className="mb-4 rounded-[14px] bg-[var(--nb-page)] px-3.5 py-2.5 text-[12px] text-[var(--nb-secondary)] ring-1 ring-[var(--nb-line)]">
+          当前余期可自动折抵 <strong className="text-[var(--nb-ink)]">¥{formatFen(deductionCents)}</strong>
+        </div>
+      )}
+
+      {canPay ? (
         <button
           type="button"
           onClick={onSelect}
           className={`w-full min-h-[48px] rounded-[16px] text-[14px] font-semibold transition-all active:scale-[0.98] ${
-            isPopular
-              ? 'bg-[var(--nb-action)] text-white shadow-[0_8px_20px_rgba(0,0,0,0.25)]'
+            isCurrent || isPopular
+              ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)] shadow-[0_8px_20px_rgba(0,0,0,0.2)]'
               : 'bg-[var(--nb-page)] text-[var(--nb-ink)] ring-1 ring-[var(--nb-line)]'
           }`}
         >
-          {plan.price === 0 ? '切换到免费版' : '立即订阅'}
+          {isCurrent ? '立即续费（多月享折扣）' : '立即开通 / 升级'}
         </button>
-      )}
-      {isCurrent && (
-        <div className="w-full min-h-[48px] rounded-[16px] bg-[var(--nb-page)] text-center text-[14px] font-semibold text-[var(--nb-ink)] flex items-center justify-center">
-          当前使用中
+      ) : (
+        <div className="w-full min-h-[48px] rounded-[16px] bg-[var(--nb-page)] text-center text-[14px] font-semibold text-[var(--nb-secondary)] flex items-center justify-center">
+          {isCurrent ? '当前使用中' : '默认基础版本'}
         </div>
       )}
     </div>
@@ -102,218 +152,477 @@ function PlanCard({
 export const SubscriptionPage: React.FC = () => {
   const navigate = useNavigate();
   const { technician } = useAuth();
-  const [showContactModal, setShowContactModal] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<PlanDefinition | null>(null);
   const [plans, setPlans] = useState<PlanDefinition[]>([]);
+  const [currentSub, setCurrentSub] = useState<CurrentSubscriptionDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const subscription = technician?.subscription;
-  const currentPlan = getCurrentPlan(subscription);
-  const statusLabel = getSubscriptionStatusLabel(subscription);
+  // Duration selection modal state
+  const [checkoutPlan, setCheckoutPlan] = useState<PlanDefinition | null>(null);
+  const [selectedMonths, setSelectedMonths] = useState<number>(1);
+  const [creatingOrder, setCreatingOrder] = useState(false);
+
+  // Native QR payment modal state
+  const [activeOrder, setActiveOrder] = useState<SubscriptionPaymentOrder | null>(null);
+  const [checkingPayment, setCheckingPayment] = useState(false);
+  const pollTimerRef = useRef<number | null>(null);
+  const [mobileMpUrl, setMobileMpUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    subscriptionService.getPlans().then(setPlans).catch(() => setPlans([]));
+    const env = detectMobileEnv();
+    if (!env.isMobile) return;
+    let cancelled = false;
+    fetchMiniprogramLaunchLinks({ target: 'home', phone: technician?.phone }).then((links) => {
+      if (!cancelled) setMobileMpUrl(pickLaunchUrl(links, env));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [technician?.phone]);
+
+  const loadSubscriptionData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [currentData, planList] = await Promise.all([
+        subscriptionService.getCurrent().catch(() => null),
+        subscriptionService.getPlans().catch(() => []),
+      ]);
+      setCurrentSub(currentData);
+      setPlans(planList);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  function handleSelectPlan(plan: PlanDefinition) {
-    setSelectedPlan(plan);
-    setShowContactModal(true);
+  useEffect(() => {
+    loadSubscriptionData();
+  }, [loadSubscriptionData]);
+
+  const stopPolling = useCallback(() => {
+    if (pollTimerRef.current !== null) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => stopPolling(), [stopPolling]);
+
+  const handlePaymentConfirmed = useCallback(async () => {
+    stopPolling();
+    setActiveOrder(null);
+    setCheckoutPlan(null);
+    await loadSubscriptionData();
+    setNotice({
+      type: 'success',
+      text: '支付成功！套餐权益已实时生效，微信小程序端已自动同步。',
+    });
+  }, [loadSubscriptionData, stopPolling]);
+
+  const checkPaymentOnce = useCallback(
+    async (paymentNo: string, manual = false) => {
+      if (manual) setCheckingPayment(true);
+      try {
+        const res = await subscriptionService.getPaymentStatus(paymentNo);
+        if (res.paid || res.payment?.status === 'paid') {
+          await handlePaymentConfirmed();
+          return;
+        }
+        if (res.payment?.status === 'failed' || res.payment?.status === 'cancelled') {
+          stopPolling();
+          setActiveOrder(null);
+          setNotice({
+            type: 'error',
+            text: res.payment.unavailableReason || '订单已关闭或支付失败，请重新发起支付',
+          });
+        } else if (manual) {
+          setNotice({
+            type: 'error',
+            text: '暂未查询到支付完成记录，如刚付款请稍候 2 秒再试',
+          });
+        }
+      } catch {
+        if (manual) {
+          setNotice({ type: 'error', text: '查询支付状态失败，请稍后重试' });
+        }
+      } finally {
+        if (manual) setCheckingPayment(false);
+      }
+    },
+    [handlePaymentConfirmed, stopPolling],
+  );
+
+  // Start polling when activeOrder has a pending QR code
+  useEffect(() => {
+    if (!activeOrder || activeOrder.status === 'paid') {
+      stopPolling();
+      return;
+    }
+    stopPolling();
+    pollTimerRef.current = window.setInterval(() => {
+      checkPaymentOnce(activeOrder.paymentNo, false);
+    }, 2000);
+    return () => stopPolling();
+  }, [activeOrder, checkPaymentOnce, stopPolling]);
+
+  const fallbackPlan = getCurrentPlan(technician?.subscription);
+  const displayPlanCode = currentSub?.planCode || fallbackPlan.code;
+  const displayPlanName = currentSub?.planName || fallbackPlan.name;
+  const statusLabel = currentSub
+    ? currentSub.status === 'active'
+      ? currentSub.planName
+      : '已过期'
+    : getSubscriptionStatusLabel(technician?.subscription);
+
+  const durationOptions: DurationOption[] = useMemo(() => {
+    if (!checkoutPlan) return [];
+    return computeDurationOptions(checkoutPlan, currentSub);
+  }, [checkoutPlan, currentSub]);
+
+  const activeDuration = useMemo(() => {
+    if (!durationOptions.length) return null;
+    return durationOptions.find((item) => item.months === selectedMonths) || durationOptions[0];
+  }, [durationOptions, selectedMonths]);
+
+  function openPlanCheckout(plan: PlanDefinition) {
+    setNotice(null);
+    setCheckoutPlan(plan);
+    setSelectedMonths(1);
   }
 
+  async function handleStartNativePay() {
+    if (!checkoutPlan || !activeDuration || creatingOrder) return;
+    setCreatingOrder(true);
+    setNotice(null);
+    try {
+      const order = await subscriptionService.createNativePayment({
+        planCode: checkoutPlan.code,
+        durationMonths: activeDuration.months,
+      });
+      if (order.zeroPayUpgraded || order.paid) {
+        await handlePaymentConfirmed();
+        return;
+      }
+      const codeUrl = order.codeUrl || order.providerPayload?.codeUrl || '';
+      if (!codeUrl) {
+        throw new Error('未获取到微信扫码链接，请确认商户号已开通微信 Native 支付');
+      }
+      setActiveOrder({ ...order, codeUrl });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        '创建微信扫码订单失败，请稍后重试';
+      setNotice({
+        type: 'error',
+        text: Array.isArray(msg) ? msg.join('；') : String(msg),
+      });
+    } finally {
+      setCreatingOrder(false);
+    }
+  }
+
+  async function handleCloseQrModal() {
+    stopPolling();
+    const pendingNo = activeOrder?.paymentNo;
+    setActiveOrder(null);
+    if (pendingNo) {
+      subscriptionService.cancelPayment(pendingNo).catch(() => {});
+    }
+  }
+
+  const qrCodeUrl = activeOrder?.codeUrl || activeOrder?.providerPayload?.codeUrl || '';
+
   return (
-    <div className="min-h-full bg-[var(--nb-page)] pb-8">
-      <div className="sticky top-0 z-30 flex items-center gap-3 bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+    <div className="min-h-full bg-[var(--nb-page)] pb-10">
+      <div className="sticky top-0 z-30 flex items-center gap-3 bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)] md:hidden">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--nb-page)] transition-colors active:bg-[var(--nb-page)]"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--nb-page)] transition-colors"
         >
           <svg className="h-5 w-5 text-[var(--nb-ink)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <h1 className="text-[17px] font-semibold text-[var(--nb-ink)]">我的订阅</h1>
+        <h1 className="text-[17px] font-semibold text-[var(--nb-ink)]">订阅套餐</h1>
       </div>
 
-      <div className="px-5 pt-5 space-y-4">
-        {/* Current subscription status card */}
+      <div className="mx-auto max-w-2xl px-5 pt-5 space-y-4">
+        {notice && (
+          <div
+            className={`rounded-[16px] px-4 py-3 text-[13px] font-medium ${
+              notice.type === 'success'
+                ? 'bg-[var(--nb-surface)] text-[var(--nb-ink)] ring-1 ring-[var(--nb-control)]'
+                : 'bg-[var(--nb-page)] text-[var(--nb-ink)] ring-1 ring-[var(--nb-ink)]'
+            }`}
+          >
+            <p>{notice.text}</p>
+            {notice.type === 'success' && mobileMpUrl && (
+              <a
+                href={mobileMpUrl}
+                className="mt-2.5 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[var(--nb-action)] px-4 text-xs font-semibold text-[var(--nb-inverse)]"
+              >
+                一键打开 OnlyNail 小程序继续使用
+              </a>
+            )}
+          </div>
+        )}
+
+        {mobileMpUrl && !notice && (
+          <a
+            href={mobileMpUrl}
+            className="flex min-h-[46px] w-full items-center justify-between rounded-[16px] border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-2.5 text-[13px] font-semibold text-[var(--nb-ink)]"
+          >
+            <span>手机端日常接单请使用微信小程序</span>
+            <span className="shrink-0 rounded-full bg-[var(--nb-action)] px-3 py-1 text-[12px] text-[var(--nb-inverse)]">
+              一键打开
+            </span>
+          </a>
+        )}
+
+        {/* Current subscription status & live usage */}
         <Card className="p-0 overflow-hidden shadow-[0_14px_32px_rgba(0,0,0,0.08)]">
-          <div className="bg-[var(--nb-action)] px-5 py-5 text-white">
+          <div className="bg-[var(--nb-action)] px-5 py-5 text-[var(--nb-inverse)]">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[12px] text-white/70">当前套餐</p>
-                <p className="mt-1 text-[22px] font-bold">{currentPlan.name}</p>
+                <p className="text-[12px] opacity-75">当前生效版本（网页与小程序权益互通）</p>
+                <p className="mt-1 text-[22px] font-bold">{displayPlanName}</p>
               </div>
-              <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-white/15 backdrop-blur">
-                <span className="text-[26px]">
-                  {currentPlan.code === 'ultimate' ? '团队' : currentPlan.code === 'advanced' ? '高阶' : currentPlan.code === 'starter' ? '入门' : '免费'}
-                </span>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center gap-3">
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${
-                currentPlan.code === 'free'
-                    ? 'bg-white/15 text-white/80'
-                    : 'bg-white/20 text-white'
-              }`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${
-                  currentPlan.code !== 'free' ? 'bg-[var(--nb-action)]' : 'bg-white/60'
-                }`} />
-                {statusLabel}
+              <span className="rounded-full bg-[var(--nb-inverse)]/15 px-3 py-1 text-[12px] font-semibold text-[var(--nb-inverse)]">
+                {currentSub?.remainingDays !== null && currentSub?.remainingDays !== undefined && displayPlanCode !== 'free'
+                  ? `剩余 ${currentSub.remainingDays} 天`
+                  : statusLabel}
               </span>
             </div>
+            {currentSub?.expiredAt && displayPlanCode !== 'free' && (
+              <p className="mt-2.5 text-[12px] opacity-80">
+                有效期至 {new Date(currentSub.expiredAt).toLocaleDateString('zh-CN')} · 续费将自动顺延有效期
+              </p>
+            )}
           </div>
 
-          {subscription?.expiredAt && currentPlan.code !== 'free' && (
-            <div className="px-5 py-3 bg-[var(--nb-page)] border-t border-[var(--nb-line)]">
-              <div className="flex items-center gap-2">
-                <span className="text-[14px]">📅</span>
-                <p className="text-[13px] text-[var(--nb-ink)]">
-                  有效期至 {new Date(subscription.expiredAt).toLocaleDateString('zh-CN')}
-                </p>
-              </div>
+          {currentSub && currentSub.usageItems.length > 0 && (
+            <div className="grid grid-cols-2 gap-3 bg-[var(--nb-surface)] p-4">
+              {currentSub.usageItems.map((item) => (
+                <div key={item.key} className="rounded-[14px] bg-[var(--nb-page)] p-3">
+                  <div className="flex items-center justify-between text-[12px]">
+                    <span className="text-[var(--nb-secondary)]">{item.label}</span>
+                    <span className="font-semibold text-[var(--nb-ink)]">
+                      {item.usedText} / {item.limitText}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--nb-line)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--nb-action)] transition-all"
+                      style={{ width: `${item.limit == null ? 18 : item.percent}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </Card>
 
-        {/* Contact admin for subscription */}
-        <Card className="p-4 shadow-[0_12px_28px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-[var(--nb-page)]">
-              <span className="text-[22px]">💬</span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[14px] font-semibold text-[var(--nb-ink)]">订阅或续费</p>
-              <p className="mt-0.5 text-[12px] text-[var(--nb-secondary)]">
-                添加管理员微信，咨询套餐详情并完成订阅
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowContactModal(true)}
-              className="shrink-0 min-h-[40px] rounded-[14px] bg-[var(--nb-action)] px-4 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(0,0,0,0.25)] active:scale-[0.97]"
-            >
-              联系管理员
-            </button>
-          </div>
-        </Card>
-
-        {/* Plan comparison */}
+        {/* Plan cards */}
         <div>
-          <h2 className="text-[16px] font-semibold text-[var(--nb-ink)] mb-3">套餐对比</h2>
-          <div className="space-y-4">
-            {plans.map((plan) => (
-              <PlanCard
-                key={plan.code}
-                plan={plan}
-                isCurrent={currentPlan.code === plan.code}
-                onSelect={() => handleSelectPlan(plan)}
-              />
-            ))}
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold text-[var(--nb-ink)]">选择套餐</h2>
+            <span className="text-[12px] text-[var(--nb-secondary)]">支持微信扫码支付 · 3/6/12 个月享折上折</span>
           </div>
+
+          {loading ? (
+            <Card className="p-8 text-center text-[13px] text-[var(--nb-secondary)]">
+              正在加载套餐信息...
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {plans.map((plan) => (
+                <PlanCard
+                  key={plan.code}
+                  plan={plan}
+                  isCurrent={displayPlanCode === plan.code}
+                  onSelect={() => openPlanCheckout(plan)}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* FAQ */}
         <Card className="p-5 shadow-[0_12px_28px_rgba(0,0,0,0.05)]">
-          <h3 className="text-[15px] font-semibold text-[var(--nb-ink)] mb-3">常见问题</h3>
-          <div className="space-y-3">
-            <details className="group">
-              <summary className="flex cursor-pointer items-center justify-between py-2 text-[13px] font-medium text-[var(--nb-ink)]">
-                免费版可以完成完整经营流程吗？
-                <svg className="h-4 w-4 text-[var(--nb-muted)] transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </summary>
-              <p className="pb-2 text-[12px] text-[var(--nb-secondary)] leading-relaxed">
-                可以。免费版支持客户、服务价格、排期、预约、作品和基础经营数据，通过经营规模额度控制成本。
-              </p>
-            </details>
-            <details className="group">
-              <summary className="flex cursor-pointer items-center justify-between py-2 text-[13px] font-medium text-[var(--nb-ink)]">
-                如何订阅或续费？
-                <svg className="h-4 w-4 text-[var(--nb-muted)] transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </summary>
-              <p className="pb-2 text-[12px] text-[var(--nb-secondary)] leading-relaxed">
-                目前暂不支持在线支付，请点击"联系管理员"添加微信，由管理员协助您完成订阅或续费。
-              </p>
-            </details>
-            <details className="group">
-              <summary className="flex cursor-pointer items-center justify-between py-2 text-[13px] font-medium text-[var(--nb-ink)]">
-                到期后数据会丢失吗？
-                <svg className="h-4 w-4 text-[var(--nb-muted)] transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </summary>
-              <p className="pb-2 text-[12px] text-[var(--nb-secondary)] leading-relaxed">
-                不会。降级后您的客户数据、预约记录等均会保留，只是部分高级功能将受限。升级套餐后即可恢复全部功能。
-              </p>
-            </details>
+          <h3 className="text-[15px] font-semibold text-[var(--nb-ink)] mb-3">订阅说明</h3>
+          <div className="space-y-2.5 text-[12px] text-[var(--nb-secondary)] leading-relaxed">
+            <p>1. 网页端使用微信扫码完成支付后，套餐权益立即生效，微信小程序端自动同步。</p>
+            <p>2. 升级更高版本时，当前付费套餐剩余天数将自动按比例折抵，仅需补差价。</p>
+            <p>3. 同版本续费将从当前到期日自动顺延，不会损失任何剩余时长；到期后已有客户与预约数据均会完整保留。</p>
           </div>
         </Card>
       </div>
 
-      {/* Contact admin modal */}
-      {showContactModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm"
-          onClick={() => setShowContactModal(false)}
-        >
-          <div
-            className="w-full max-w-lg rounded-t-[28px] bg-white px-6 pb-8 pt-5 shadow-[0_-12px_40px_rgba(0,0,0,0.12)]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-5 flex items-center justify-between">
-              <h3 className="text-[17px] font-semibold text-[var(--nb-ink)]">联系管理员</h3>
+      {/* Duration selection bottom sheet (Ant Design Mobile Popup) */}
+      <Popup
+        visible={Boolean(checkoutPlan && !activeOrder)}
+        onMaskClick={() => !creatingOrder && setCheckoutPlan(null)}
+        onClose={() => !creatingOrder && setCheckoutPlan(null)}
+        position="bottom"
+        bodyStyle={{
+          borderTopLeftRadius: '24px',
+          borderTopRightRadius: '24px',
+          backgroundColor: 'var(--nb-surface)',
+          maxWidth: '520px',
+          margin: '0 auto',
+        }}
+      >
+        {checkoutPlan && (
+          <div className="px-5 pb-6 pt-5">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-[17px] font-semibold text-[var(--nb-ink)]">
+                  {displayPlanCode === checkoutPlan.code ? '续费' : '开通'} {checkoutPlan.name}
+                </h3>
+                {activeDuration && (
+                  <p className="mt-0.5 text-[12px] text-[var(--nb-secondary)]">
+                    预计有效至 {activeDuration.estimatedExpiryText}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
-                onClick={() => setShowContactModal(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--nb-page)] active:bg-[var(--nb-page)]"
+                disabled={creatingOrder}
+                onClick={() => setCheckoutPlan(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--nb-page)] text-[var(--nb-secondary)]"
               >
-                <svg className="h-4 w-4 text-[var(--nb-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                ×
               </button>
             </div>
 
-            {selectedPlan && (
-              <div className="mb-4 rounded-[18px] bg-[var(--nb-page)] px-4 py-3 ring-1 ring-[var(--nb-line)]">
-                <p className="text-[13px] text-[var(--nb-secondary)]">
-                  咨询套餐：<span className="font-semibold text-[var(--nb-ink)]">{selectedPlan.name}</span>
-                  {selectedPlan.price > 0 && <span className="text-[var(--nb-secondary)]"> · ¥{selectedPlan.price}/月</span>}
-                </p>
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              {durationOptions.map((opt) => {
+                const selected = activeDuration?.months === opt.months;
+                return (
+                  <button
+                    key={opt.months}
+                    type="button"
+                    onClick={() => setSelectedMonths(opt.months)}
+                    className={`rounded-[18px] p-3.5 text-left transition-all ${
+                      selected
+                        ? 'bg-[var(--nb-page)] ring-2 ring-[var(--nb-action)]'
+                        : 'bg-[var(--nb-surface)] ring-1 ring-[var(--nb-line)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[14px] font-semibold text-[var(--nb-ink)]">{opt.label}</span>
+                      {opt.discountLabel && (
+                        <span className="rounded-full bg-[var(--nb-action)] px-2 py-0.5 text-[10px] font-semibold text-[var(--nb-inverse)]">
+                          {opt.discountLabel}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1.5 flex items-baseline gap-1.5">
+                      <span className="text-[20px] font-bold text-[var(--nb-ink)]">¥{opt.totalText}</span>
+                      {opt.savingsCents > 0 && (
+                        <span className="text-[12px] text-[var(--nb-muted)] line-through">
+                          ¥{opt.originalTotalText}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] text-[var(--nb-secondary)]">
+                      {opt.savingsCents > 0
+                        ? `约 ¥${opt.monthlyAvgText}/月 · 立省 ¥${opt.savingsText}`
+                        : '按月灵活开通'}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeDuration && activeDuration.deductionCents > 0 && (
+              <div className="mb-4 rounded-[14px] bg-[var(--nb-page)] px-4 py-2.5 text-[12px] text-[var(--nb-secondary)] ring-1 ring-[var(--nb-line)]">
+                当前余期已自动折抵 ¥{formatFen(activeDuration.deductionCents)}，本次实付{' '}
+                <strong className="text-[var(--nb-ink)]">¥{activeDuration.payableText}</strong>
               </div>
             )}
 
-            <div className="rounded-[18px] bg-[var(--nb-page)] p-4 mb-5">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--nb-action)]">
-                  <svg className="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 01.213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.295.295a.326.326 0 00.167-.054l1.903-1.114a.864.864 0 01.717-.098 10.16 10.16 0 002.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 01-1.162 1.178A1.17 1.17 0 014.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 01-1.162 1.178 1.17 1.17 0 01-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 01.598.082l1.584.926a.272.272 0 00.14.045c.134 0 .246-.11.246-.245 0-.06-.024-.12-.04-.178l-.325-1.233a.49.49 0 01.177-.554C23.017 18.512 24 16.708 24 14.652c0-3.32-2.76-5.792-7.062-5.792v-.002z" />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-[14px] font-semibold text-[var(--nb-ink)]">官方微信</p>
-                  <p className="text-[12px] text-[var(--nb-secondary)]">OnlyNail 管理员</p>
-                </div>
-              </div>
-              <div className="flex items-center justify-between rounded-[14px] bg-white px-4 py-3 ring-1 ring-[var(--nb-line)]">
-                <span className="text-[15px] font-mono font-semibold text-[var(--nb-ink)] tracking-wide">OnlyNail_Admin</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText('OnlyNail_Admin');
-                  }}
-                  className="min-h-[36px] rounded-[10px] bg-[var(--nb-page)] px-3 text-[12px] font-semibold text-[var(--nb-ink)] active:bg-[var(--nb-page)]"
-                >
-                  复制
-                </button>
-              </div>
+            <button
+              type="button"
+              disabled={creatingOrder || !activeDuration}
+              onClick={handleStartNativePay}
+              className="w-full min-h-[50px] rounded-[16px] bg-[var(--nb-action)] text-[15px] font-semibold text-[var(--nb-inverse)] shadow-[0_8px_20px_rgba(0,0,0,0.22)] disabled:opacity-60"
+            >
+              {creatingOrder
+                ? '正在生成微信付款码...'
+                : activeDuration && activeDuration.payableCents === 0
+                  ? '余期全额抵扣 · 立即免费升级'
+                  : `微信扫码支付 ¥${activeDuration?.payableText || '0'}`}
+            </button>
+            <SafeArea position="bottom" />
+          </div>
+        )}
+      </Popup>
+
+      {/* WeChat Native QR code modal */}
+      {activeOrder && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          onClick={handleCloseQrModal}
+        >
+          <div
+            className="w-full max-w-sm rounded-[28px] bg-[var(--nb-surface)] px-6 py-6 text-center shadow-[0_20px_50px_rgba(0,0,0,0.22)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-[16px] font-semibold text-[var(--nb-ink)]">微信扫码支付</h3>
+              <button
+                type="button"
+                onClick={handleCloseQrModal}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--nb-page)] text-[var(--nb-secondary)]"
+              >
+                ×
+              </button>
             </div>
 
-            <p className="text-center text-[12px] text-[var(--nb-muted)] leading-relaxed">
-              添加微信后请发送"订阅咨询"，管理员将在工作时间为您服务
+            <p className="text-[13px] text-[var(--nb-secondary)]">
+              {checkoutPlan?.name}
+              {activeOrder.durationMonths ? ` · ${activeOrder.durationMonths}个月` : ''}
             </p>
+            <p className="mt-1 text-[28px] font-bold tracking-tight text-[var(--nb-ink)]">
+              ¥{formatFen(activeOrder.amountCents)}
+            </p>
+
+            <div className="my-4 inline-flex flex-col items-center rounded-[20px] bg-white p-4 ring-1 ring-[var(--nb-line)]">
+              {qrCodeUrl ? (
+                <QRCodeCanvas value={qrCodeUrl} size={208} includeMargin />
+              ) : (
+                <div className="flex h-[208px] w-[208px] items-center justify-center text-[12px] text-[var(--nb-secondary)]">
+                  二维码生成中...
+                </div>
+              )}
+            </div>
+
+            <p className="text-[12px] text-[var(--nb-secondary)] leading-relaxed">
+              请使用微信「扫一扫」完成支付；手机浏览可截屏后在微信中识别二维码。支付成功后页面将自动刷新。
+            </p>
+            <p className="mt-1.5 text-[11px] font-mono text-[var(--nb-muted)]">
+              订单号：{activeOrder.paymentNo}
+            </p>
+
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={handleCloseQrModal}
+                className="flex-1 min-h-[44px] rounded-[14px] bg-[var(--nb-page)] text-[13px] font-semibold text-[var(--nb-secondary)]"
+              >
+                取消支付
+              </button>
+              <button
+                type="button"
+                disabled={checkingPayment}
+                onClick={() => checkPaymentOnce(activeOrder.paymentNo, true)}
+                className="flex-1 min-h-[44px] rounded-[14px] bg-[var(--nb-action)] text-[13px] font-semibold text-[var(--nb-inverse)] disabled:opacity-60"
+              >
+                {checkingPayment ? '查询中...' : '我已完成支付'}
+              </button>
+            </div>
           </div>
         </div>
       )}

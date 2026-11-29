@@ -235,7 +235,7 @@ const WorkScheduleModal: React.FC<WorkScheduleModalProps> = ({ onClose, technici
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="w-full min-h-[52px] rounded-[18px] bg-[var(--nb-action)] text-[15px] font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.25)] active:bg-[var(--nb-action-pressed)] disabled:opacity-60"
+            className="w-full min-h-[52px] rounded-[18px] bg-[var(--nb-action)] text-[15px] font-semibold text-[var(--nb-inverse)] shadow-[0_8px_20px_rgba(0,0,0,0.25)] active:bg-[var(--nb-action-pressed)] disabled:opacity-60"
           >
             {saving ? '保存中...' : '保存工作时间'}
           </button>
@@ -541,7 +541,7 @@ export const MePage: React.FC = () => {
                 <div className="relative flex h-10 w-10 items-center justify-center rounded-[14px] bg-white text-lg shadow-[0_6px_14px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.03]">
                   <span>{item.icon}</span>
                   {item.value > 0 && (
-                    <span className="absolute -right-2 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--nb-action)] text-[10px] text-white">
+                    <span className="absolute -right-2 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--nb-action)] text-[10px] text-[var(--nb-inverse)]">
                       {item.value}
                     </span>
                   )}
@@ -669,7 +669,7 @@ export const MePage: React.FC = () => {
 
         <button
           onClick={logout}
-          className="w-full rounded-[24px] bg-white py-3 font-medium text-[var(--nb-secondary)] shadow-[0_8px_24px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04] transition-colors active:bg-[var(--nb-page)] min-h-[48px]"
+          className="w-full rounded-[24px] bg-[var(--nb-surface)] py-3 font-medium text-[var(--nb-secondary)] shadow-[0_8px_24px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04] transition-colors active:bg-[var(--nb-page)] min-h-[48px]"
         >
           退出登录
         </button>

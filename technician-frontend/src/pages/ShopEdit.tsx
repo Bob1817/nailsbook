@@ -353,11 +353,11 @@ const ShopEdit: React.FC = () => {
                 onChange={(e) => setFormData((current) => ({ ...current, qualifications: (current.qualifications || []).map((item, i) => i === index ? { ...item, name: e.target.value } : item) }))}
                 placeholder="资质名称"
                 maxLength={50}
-                className="min-h-11 w-full rounded-xl bg-white px-4 text-sm text-[var(--nb-ink)] outline-none focus:ring-2 focus:ring-[var(--nb-control)]/20"
+                className="min-h-11 w-full rounded-xl bg-[var(--nb-surface)] px-4 text-sm text-[var(--nb-ink)] outline-none focus:ring-2 focus:ring-[var(--nb-control)]/20"
               />
               <div className="flex items-center gap-3">
                 {qualification.imageUrl && <img src={qualification.imageUrl} alt={qualification.name || '资质图片'} className="h-16 w-16 rounded-lg object-cover" />}
-                <label className="flex min-h-11 cursor-pointer items-center rounded-full bg-white px-4 text-sm text-[var(--nb-secondary)] active:bg-[var(--nb-pressed)]">
+                <label className="flex min-h-11 cursor-pointer items-center rounded-full bg-[var(--nb-surface)] px-4 text-sm text-[var(--nb-secondary)] active:bg-[var(--nb-pressed)]">
                   {qualification.imageUrl ? '更换图片' : '上传图片'}
                   <input type="file" accept="image/*" className="hidden" onChange={(event) => handleQualificationImage(index, event)} disabled={uploading} />
                 </label>
@@ -406,14 +406,14 @@ const ShopEdit: React.FC = () => {
                   value={hour.start}
                   disabled={hour.closed}
                   onChange={(e) => updateBusinessHour(hour.weekday, { start: e.target.value })}
-                  className="min-h-11 w-full rounded-xl bg-white px-3 py-2.5 text-sm text-[var(--nb-ink)] outline-none focus:ring-2 focus:ring-[var(--nb-control)]/20 disabled:cursor-not-allowed disabled:bg-[var(--nb-page)] disabled:text-[var(--nb-muted)]"
+                  className="min-h-11 w-full rounded-xl bg-[var(--nb-surface)] px-3 py-2.5 text-sm text-[var(--nb-ink)] outline-none focus:ring-2 focus:ring-[var(--nb-control)]/20 disabled:cursor-not-allowed disabled:bg-[var(--nb-page)] disabled:text-[var(--nb-muted)]"
                 />
                 <input
                   type="time"
                   value={hour.end}
                   disabled={hour.closed}
                   onChange={(e) => updateBusinessHour(hour.weekday, { end: e.target.value })}
-                  className="min-h-11 w-full rounded-xl bg-white px-3 py-2.5 text-sm text-[var(--nb-ink)] outline-none focus:ring-2 focus:ring-[var(--nb-control)]/20 disabled:cursor-not-allowed disabled:bg-[var(--nb-page)] disabled:text-[var(--nb-muted)]"
+                  className="min-h-11 w-full rounded-xl bg-[var(--nb-surface)] px-3 py-2.5 text-sm text-[var(--nb-ink)] outline-none focus:ring-2 focus:ring-[var(--nb-control)]/20 disabled:cursor-not-allowed disabled:bg-[var(--nb-page)] disabled:text-[var(--nb-muted)]"
                 />
               </div>
             </div>
@@ -426,7 +426,7 @@ const ShopEdit: React.FC = () => {
             <button
               type="submit"
               disabled={saving || uploading}
-              className="w-full rounded-full bg-[var(--nb-action)] py-3.5 font-medium text-white shadow-lg active:scale-95 transition-transform disabled:opacity-50"
+              className="w-full rounded-full bg-[var(--nb-action)] py-3.5 font-medium text-[var(--nb-inverse)] shadow-lg active:scale-95 transition-transform disabled:opacity-50"
             >
               {saving ? '保存中...' : '保存'}
             </button>

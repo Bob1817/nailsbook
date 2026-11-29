@@ -292,7 +292,7 @@ export const OrdersPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowCreateSheet(true)}
-            className="shrink-0 whitespace-nowrap rounded-full bg-[var(--nb-action)] px-4 py-2 text-[13px] font-semibold text-white min-h-[36px] active:scale-[0.97]"
+            className="shrink-0 whitespace-nowrap rounded-full bg-[var(--nb-action)] px-4 py-2 text-[13px] font-semibold text-[var(--nb-inverse)] min-h-[36px] active:scale-[0.97]"
           >
             新建预约
           </button>
@@ -305,7 +305,7 @@ export const OrdersPage: React.FC = () => {
                 key={tab.value}
                 onClick={() => setActiveTab(tab.value)}
                 className={`flex-shrink-0 rounded-full px-4 py-2 text-sm font-medium min-h-[44px] ${
-                  activeTab === tab.value ? 'bg-[var(--nb-action)] text-white' : 'bg-[var(--nb-page)] text-[var(--nb-secondary)]'
+                  activeTab === tab.value ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)]' : 'bg-[var(--nb-page)] text-[var(--nb-secondary)]'
                 }`}
               >
                 {tab.label}
@@ -356,7 +356,7 @@ export const OrdersPage: React.FC = () => {
             </button>
           ))
         ) : (
-          <div className="rounded-2xl bg-white p-6 text-center text-sm text-[var(--nb-muted)] shadow-sm">当前筛选下暂无预约</div>
+          <div className="rounded-2xl bg-[var(--nb-surface)] p-6 text-center text-sm text-[var(--nb-muted)] shadow-sm">当前筛选下暂无预约</div>
         )}
       </div>
 
@@ -424,7 +424,7 @@ export const OrdersPage: React.FC = () => {
               if (allowedActions.includes('pending_agree')) {
                 statusBtns.push(
                   <button key="pa" type="button" onClick={openReviewSheet} disabled={isUpdatingStatus || isReviewing}
-                    className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none disabled:opacity-50 active:opacity-80">
+                    className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none disabled:opacity-50 active:opacity-80">
                     提交报价
                   </button>
                 );
@@ -448,7 +448,7 @@ export const OrdersPage: React.FC = () => {
               if (allowedActions.includes('pending_confirm')) {
                 statusBtns.push(
                   <button key="pc" type="button" onClick={() => requestStatusChange('pending_confirm')} disabled={isUpdatingStatus}
-                    className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none disabled:opacity-50 active:opacity-80">
+                    className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none disabled:opacity-50 active:opacity-80">
                     {isUpdatingStatus ? '处理中...' : '确认预约'}
                   </button>
                 );
@@ -460,7 +460,7 @@ export const OrdersPage: React.FC = () => {
                     onClick={() => { const ns: OrderStatus = selectedOrder.serviceType === 'home' ? 'pending_home' : 'pending_shop'; requestStatusChange(ns); }}
                     disabled={isUpdatingStatus || needsDeposit}
                     title={needsDeposit ? '客户尚未确认支付定金' : undefined}
-                    className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none disabled:opacity-50 active:opacity-80">
+                    className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none disabled:opacity-50 active:opacity-80">
                     {isUpdatingStatus ? '处理中...' : needsDeposit ? '等待客户付定金' : '确认预约'}
                   </button>
                 );
@@ -468,7 +468,7 @@ export const OrdersPage: React.FC = () => {
               if (allowedActions.includes('completed')) {
                 statusBtns.push(
                   <button key="comp" type="button" onClick={() => requestStatusChange('completed')} disabled={isUpdatingStatus}
-                    className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none disabled:opacity-50 active:opacity-80">
+                    className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none disabled:opacity-50 active:opacity-80">
                     {isUpdatingStatus ? '处理中...' : '确认完成'}
                   </button>
                 );
@@ -476,7 +476,7 @@ export const OrdersPage: React.FC = () => {
               if (allowedActions.includes('cancelled')) {
                 statusBtns.push(
                   <button key="cancel" type="button" onClick={() => requestStatusChange('cancelled')} disabled={isUpdatingStatus}
-                    className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-white text-[15px] font-medium text-[var(--nb-secondary)] disabled:opacity-50 active:opacity-80">
+                    className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-[var(--nb-surface)] text-[15px] font-medium text-[var(--nb-secondary)] disabled:opacity-50 active:opacity-80">
                     {isUpdatingStatus ? '处理中...' : '取消预约'}
                   </button>
                 );
@@ -490,7 +490,7 @@ export const OrdersPage: React.FC = () => {
                       if (result.conversationId) { setShowDetailSheet(false); navigate(`/chat?conversation_id=${result.conversationId}`); }
                     } catch (err: unknown) { toast.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || '发送失败，请重试'); }
                   }}
-                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-semibold text-white shadow-none active:opacity-80">
+                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-semibold text-[var(--nb-inverse)] shadow-none active:opacity-80">
                   发给 {selectedOrder.customerName}
                 </button>
               );
@@ -503,7 +503,7 @@ export const OrdersPage: React.FC = () => {
                   <div className="flex gap-2">
                     {allBtns[0]}{allBtns[1]}
                     <button type="button" onClick={() => setShowMoreActions(!showMoreActions)}
-                      className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-white text-[15px] font-medium text-[var(--nb-secondary)] active:opacity-80">
+                      className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-[var(--nb-surface)] text-[15px] font-medium text-[var(--nb-secondary)] active:opacity-80">
                       {showMoreActions ? '收起操作 ↑' : '更多操作 ↓'}
                     </button>
                   </div>
@@ -571,7 +571,7 @@ export const OrdersPage: React.FC = () => {
               <button
                 onClick={requestReviewSubmit}
                 disabled={isReviewing}
-                className="w-full rounded-xl bg-[var(--nb-action)] py-3 text-sm font-medium text-white min-h-[48px] disabled:opacity-60"
+                className="w-full rounded-xl bg-[var(--nb-action)] py-3 text-sm font-medium text-[var(--nb-inverse)] min-h-[48px] disabled:opacity-60"
               >
                 {isReviewing ? '提交中...' : '提交核实结果'}
               </button>

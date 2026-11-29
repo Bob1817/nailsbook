@@ -1,5 +1,16 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { ActionSheet, NavBar, SafeArea, TabBar } from 'antd-mobile';
+import type { Action } from 'antd-mobile/es/components/action-sheet';
+import {
+  AddOutline,
+  AppOutline,
+  BillOutline,
+  MoreOutline,
+  PictureOutline,
+  TeamOutline,
+  UserOutline,
+} from 'antd-mobile-icons';
 import { useAuth } from '../hooks/useAuth';
 
 interface NavItem {
@@ -15,32 +26,111 @@ const CREATOR_NAV: NavItem[] = [
   { path: '/hero-recommendations', label: '主推推荐' },
   { path: '/customers', label: '客户档案' },
   { path: '/services', label: '主页与服务' },
+  { path: '/subscription', label: '订阅套餐' },
+];
+
+const MOBILE_TABS = [
+  { key: '/', title: '首页', icon: <AppOutline /> },
+  { key: '/works', title: '作品', icon: <PictureOutline /> },
+  { key: '/customers', title: '客户', icon: <TeamOutline /> },
+  { key: '/subscription', title: '套餐', icon: <BillOutline /> },
+  { key: '/me', title: '我的', icon: <UserOutline /> },
 ];
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': '创作首页概览',
+  '/': 'OnlyNail 工作台',
   '/works': '作品工坊',
+  '/works/new': '发布新作品',
   '/analytics': '数据中心',
   '/hero-recommendations': '主页主推推荐',
-  '/customers': '客户档案工作台',
-  '/services': '主页与服务规则',
+  '/customers': '客户档案',
+  '/services': '主页与服务',
+  '/subscription': '订阅套餐',
+  '/me': '我的工作台',
   '/profile-settings': '个人资料设置',
+  '/help-feedback': '帮助与反馈',
 };
 
 export const MainLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { technician, logout } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [actionSheetVisible, setActionSheetVisible] = useState(false);
 
   const pageTitle =
     ROUTE_TITLES[location.pathname] ||
-    (location.pathname.startsWith('/works') ? '作品工坊' : 'OnlyNail 美甲师管理后台');
+    (location.pathname.startsWith('/works')
+      ? '作品工坊'
+      : location.pathname.startsWith('/customers')
+        ? '客户档案'
+        : 'OnlyNail 美甲师工作台');
+
+  const activeMobileTab = useMemo(() => {
+    if (location.pathname === '/') return '/';
+    if (location.pathname.startsWith('/works')) return '/works';
+    if (location.pathname.startsWith('/customers')) return '/customers';
+    if (location.pathname.startsWith('/subscription')) return '/subscription';
+    if (
+      location.pathname.startsWith('/me') ||
+      location.pathname.startsWith('/profile') ||
+      location.pathname.startsWith('/account') ||
+      location.pathname.startsWith('/help')
+    ) {
+      return '/me';
+    }
+    return '';
+  }, [location.pathname]);
+
+  const isTopLevelTab = MOBILE_TABS.some((t) => t.key === location.pathname);
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
+
+  const mobileMoreActions: Action[] = [
+    {
+      key: 'new-work',
+      text: '发布新作品',
+      onClick: () => {
+        setActionSheetVisible(false);
+        navigate('/works/new');
+      },
+    },
+    {
+      key: 'analytics',
+      text: '数据中心',
+      onClick: () => {
+        setActionSheetVisible(false);
+        navigate('/analytics');
+      },
+    },
+    {
+      key: 'hero',
+      text: '主推推荐',
+      onClick: () => {
+        setActionSheetVisible(false);
+        navigate('/hero-recommendations');
+      },
+    },
+    {
+      key: 'services',
+      text: '主页与服务规则',
+      onClick: () => {
+        setActionSheetVisible(false);
+        navigate('/services');
+      },
+    },
+    {
+      key: 'logout',
+      text: '退出登录',
+      danger: true,
+      onClick: () => {
+        setActionSheetVisible(false);
+        handleLogout();
+      },
+    },
+  ];
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col justify-between px-4 py-5">
@@ -57,10 +147,7 @@ export const MainLayout: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            navigate('/works/new');
-          }}
+          onClick={() => navigate('/works/new')}
           className="mb-5 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[var(--nb-action)] px-4 text-sm font-medium text-[var(--nb-inverse)] transition active:bg-[var(--nb-action-pressed)]"
         >
           + 发布新作品
@@ -72,7 +159,6 @@ export const MainLayout: React.FC = () => {
               key={item.path}
               to={item.path}
               end={item.exact}
-              onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
                 `flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium transition ${
                   isActive
@@ -100,37 +186,45 @@ export const MainLayout: React.FC = () => {
         <div className="sticky top-0 h-[100dvh]">{renderSidebarContent()}</div>
       </aside>
 
-      {/* Mobile drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
-          <div
-            className="fixed inset-0 bg-black/30"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 w-64 bg-[var(--nb-surface)] shadow-xl">
-            {renderSidebarContent()}
-          </aside>
-        </div>
-      )}
-
       {/* Main workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 lg:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--nb-line)] text-sm text-[var(--nb-ink)] md:hidden"
-              aria-label="打开菜单"
-            >
-              菜单
-            </button>
-            <h1 className="text-base font-semibold text-[var(--nb-ink)]">{pageTitle}</h1>
-          </div>
+        {/* Mobile native-like NavBar (Ant Design Mobile) */}
+        <div className="sticky top-0 z-30 border-b border-[var(--nb-line)] bg-[var(--nb-surface)] md:hidden">
+          <SafeArea position="top" />
+          <NavBar
+            backIcon={!isTopLevelTab}
+            onBack={() => navigate(-1)}
+            right={
+              <div className="flex items-center justify-end gap-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('/works/new')}
+                  aria-label="发布新作品"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--nb-ink)] active:bg-[var(--nb-page)]"
+                >
+                  <AddOutline fontSize={20} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActionSheetVisible(true)}
+                  aria-label="更多功能"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--nb-ink)] active:bg-[var(--nb-page)]"
+                >
+                  <MoreOutline fontSize={20} />
+                </button>
+              </div>
+            }
+          >
+            <span className="text-[16px] font-semibold text-[var(--nb-ink)]">{pageTitle}</span>
+          </NavBar>
+        </div>
+
+        {/* Desktop header */}
+        <header className="sticky top-0 z-30 hidden h-14 shrink-0 items-center justify-between border-b border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 md:flex lg:px-6">
+          <h1 className="text-base font-semibold text-[var(--nb-ink)]">{pageTitle}</h1>
 
           <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2 sm:flex">
+            <div className="flex items-center gap-2">
               {technician?.avatar ? (
                 <img
                   src={technician.avatar}
@@ -156,9 +250,33 @@ export const MainLayout: React.FC = () => {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 p-4 lg:p-6">
+        <main className="mx-auto w-full max-w-[1360px] flex-1 p-3.5 pb-24 md:p-6 md:pb-8">
           <Outlet />
         </main>
+
+        {/* Mobile bottom TabBar (Ant Design Mobile) */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--nb-line)] bg-[var(--nb-surface)]/95 backdrop-blur-md md:hidden">
+          <TabBar
+            activeKey={activeMobileTab}
+            onChange={(key) => {
+              if (key && key !== location.pathname) {
+                navigate(key);
+              }
+            }}
+          >
+            {MOBILE_TABS.map((item) => (
+              <TabBar.Item key={item.key} icon={item.icon} title={item.title} />
+            ))}
+          </TabBar>
+          <SafeArea position="bottom" />
+        </div>
+
+        <ActionSheet
+          visible={actionSheetVisible}
+          actions={mobileMoreActions}
+          cancelText="取消"
+          onClose={() => setActionSheetVisible(false)}
+        />
       </div>
     </div>
   );

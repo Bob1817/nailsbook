@@ -34,7 +34,7 @@ const ProfileCompletionPage: React.FC = () => {
         <button
           onClick={submit}
           disabled={saving}
-          className="min-h-[48px] w-full rounded-xl bg-[var(--nb-action)] text-sm font-medium text-white disabled:opacity-60"
+          className="min-h-[48px] w-full rounded-xl bg-[var(--nb-action)] text-sm font-medium text-[var(--nb-inverse)] disabled:opacity-60"
         >
           {saving ? '保存中…' : '保存并继续'}
         </button>

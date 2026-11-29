@@ -50,7 +50,7 @@ const PublicWorkDetail: React.FC = () => {
   // Dynamic SEO meta tags injection
   useEffect(() => {
     if (work) {
-      document.title = `${work.title || '美甲款式'} | NailBook`;
+      document.title = `${work.title || '美甲款式'} | OnlyNail`;
       
       // Update description meta tag
       let descMeta = document.querySelector('meta[name="description"]');

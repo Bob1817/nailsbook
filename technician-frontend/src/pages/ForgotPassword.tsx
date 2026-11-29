@@ -95,7 +95,7 @@ const ForgotPassword: React.FC = () => {
         <button
           type="submit"
           disabled={submitting}
-          className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-white shadow-lg active:scale-[0.99] disabled:opacity-50"
+          className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-[var(--nb-inverse)] shadow-lg active:scale-[0.99] disabled:opacity-50"
         >
           {submitting ? '提交中...' : '重置密码'}
         </button>

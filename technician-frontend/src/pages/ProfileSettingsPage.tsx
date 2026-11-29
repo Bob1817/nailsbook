@@ -108,7 +108,7 @@ const ProfileSettingsPage: React.FC = () => {
   const sectionTitleClassName = 'text-[18px] font-semibold text-[var(--nb-ink)]';
   const labelClassName = 'mb-2 block text-[13px] font-medium text-[var(--nb-ink)]';
   const inputClassName =
-    'w-full rounded-[16px] border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-3 text-[15px] text-[var(--nb-ink)] outline-none transition focus:border-[var(--nb-control)] focus:bg-white focus:ring-4 focus:ring-[var(--nb-line)]';
+    'w-full rounded-[16px] border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-3 text-[15px] text-[var(--nb-ink)] outline-none transition focus:border-[var(--nb-control)] focus:bg-[var(--nb-surface)] focus:ring-4 focus:ring-[var(--nb-line)]';
 
   return (
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">

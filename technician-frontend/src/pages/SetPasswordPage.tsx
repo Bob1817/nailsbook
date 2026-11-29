@@ -71,7 +71,7 @@ export const SetPasswordPage: React.FC = () => {
         <div className="relative z-10 mx-auto flex max-w-[420px] flex-col px-5 pb-12 pt-12">
           {/* Brand —— 与登录/注册页保持一致 */}
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--nb-action)] text-xl font-bold text-white shadow-lg">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--nb-action)] text-xl font-bold text-[var(--nb-inverse)] shadow-lg">
               N
             </div>
             <div>
@@ -118,7 +118,7 @@ export const SetPasswordPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-white shadow-lg active:scale-[0.99] disabled:opacity-50"
+              className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-[var(--nb-inverse)] shadow-lg active:scale-[0.99] disabled:opacity-50"
             >
               {loading ? '设置中...' : '确认设置并登录'}
             </button>

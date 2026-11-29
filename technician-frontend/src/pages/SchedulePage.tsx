@@ -273,23 +273,23 @@ export const SchedulePage: React.FC = () => {
           onClick={resetToToday}
           className={`shrink-0 w-[56px] text-center rounded-[14px] cursor-pointer transition-colors ${
             isTodayActive
-              ? 'bg-primary text-white py-2.5'
+              ? 'bg-primary text-[var(--nb-inverse)] py-2.5'
               : 'bg-[var(--nb-page)] text-text-primary py-2.5'
           }`}
         >
-          <div className={`text-[11px] ${isTodayActive ? 'text-white/80' : 'text-text-tertiary'}`}>
+          <div className={`text-[11px] ${isTodayActive ? 'text-[var(--nb-inverse)] opacity-80' : 'text-text-tertiary'}`}>
             今天
           </div>
-          <div className={`text-[20px] font-bold leading-tight mt-0.5 ${isTodayActive ? 'text-white' : 'text-text-primary'}`}>
+          <div className={`text-[20px] font-bold leading-tight mt-0.5 ${isTodayActive ? 'text-[var(--nb-inverse)]' : 'text-text-primary'}`}>
             {todayDate.getDate()}
           </div>
-          <div className={`text-[11px] ${isTodayActive ? 'text-white/80' : 'text-text-tertiary'}`}>
+          <div className={`text-[11px] ${isTodayActive ? 'text-[var(--nb-inverse)] opacity-80' : 'text-text-tertiary'}`}>
             {todayDate.getMonth() + 1}月
           </div>
           <div
             className={`w-1 h-1 rounded-full mx-auto mt-1 ${
               isTodayActive
-                ? 'bg-white'
+                ? 'bg-[var(--nb-inverse)]'
                 : todayHasOrders
                   ? 'bg-[var(--nb-action)]'
                   : 'bg-transparent'
@@ -315,23 +315,23 @@ export const SchedulePage: React.FC = () => {
                 onClick={() => setActiveDate(date)}
                 className={`shrink-0 w-[56px] text-center rounded-[14px] cursor-pointer transition-colors ${
                   isActive
-                    ? 'bg-primary text-white py-2.5'
+                    ? 'bg-primary text-[var(--nb-inverse)] py-2.5'
                     : 'bg-[var(--nb-page)] text-text-primary py-2.5'
                 }`}
               >
-                <div className={`text-[11px] ${isActive ? 'text-white/80' : 'text-text-tertiary'}`}>
+                <div className={`text-[11px] ${isActive ? 'text-[var(--nb-inverse)] opacity-80' : 'text-text-tertiary'}`}>
                   {relativeLabel || weekday}
                 </div>
-                <div className={`text-[20px] font-bold leading-tight mt-0.5 ${isActive ? 'text-white' : 'text-text-primary'}`}>
+                <div className={`text-[20px] font-bold leading-tight mt-0.5 ${isActive ? 'text-[var(--nb-inverse)]' : 'text-text-primary'}`}>
                   {date.getDate()}
                 </div>
-                <div className={`text-[11px] ${isActive ? 'text-white/80' : 'text-text-tertiary'}`}>
+                <div className={`text-[11px] ${isActive ? 'text-[var(--nb-inverse)] opacity-80' : 'text-text-tertiary'}`}>
                   {date.getMonth() + 1}月
                 </div>
                 <div
                   className={`w-1 h-1 rounded-full mx-auto mt-1 ${
                     isActive
-                      ? 'bg-white'
+                      ? 'bg-[var(--nb-inverse)]'
                       : hasOrders
                         ? 'bg-[var(--nb-action)]'
                         : 'bg-transparent'
@@ -425,7 +425,7 @@ export const SchedulePage: React.FC = () => {
               <div className="flex gap-2 mt-3">
                 <button
                   type="button"
-                  className="flex-1 flex items-center justify-center gap-1.5 bg-primary text-white rounded-lg py-2 text-[13px] min-h-[44px]"
+                  className="flex-1 flex items-center justify-center gap-1.5 bg-primary text-[var(--nb-inverse)] rounded-lg py-2 text-[13px] min-h-[44px]"
                   onClick={(e) => { e.stopPropagation(); handleNavigateToAddress(order.address); }}
                 >
                   <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -124,7 +124,7 @@ const CustomerDetailPage: React.FC = () => {
           <h1 className="text-lg font-semibold text-[var(--nb-ink)]">客户详情</h1>
         </div>
         <div className="flex-1 flex items-center justify-center">
-          <div className="rounded-full bg-white px-4 py-2 text-sm text-[var(--nb-secondary)] shadow-sm">加载中...</div>
+          <div className="rounded-full bg-[var(--nb-surface)] px-4 py-2 text-sm text-[var(--nb-secondary)] shadow-sm">加载中...</div>
         </div>
       </div>
     );
@@ -148,15 +148,15 @@ const CustomerDetailPage: React.FC = () => {
 
   const actionBtns: React.ReactNode[] = [
     <button key="order" type="button" onClick={handleCreateOrder}
-      className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-[0_8px_18px_rgba(0,0,0,0.16)] active:bg-[var(--nb-action-pressed)]">
+      className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-[0_8px_18px_rgba(0,0,0,0.16)] active:bg-[var(--nb-action-pressed)]">
       新建预约
     </button>,
     <button key="active" type="button" onClick={handleViewActiveOrders}
-      className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-white text-[15px] font-medium text-[var(--nb-secondary)] active:bg-[var(--nb-page)]">
+      className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-[var(--nb-surface)] text-[15px] font-medium text-[var(--nb-secondary)] active:bg-[var(--nb-page)]">
       查看预约
     </button>,
     <button key="history" type="button" onClick={handleViewAllOrders}
-      className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-white text-[15px] font-medium text-[var(--nb-secondary)] active:bg-[var(--nb-page)]">
+      className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-[var(--nb-surface)] text-[15px] font-medium text-[var(--nb-secondary)] active:bg-[var(--nb-page)]">
       历史预约
     </button>,
   ];
@@ -294,7 +294,7 @@ const CustomerDetailPage: React.FC = () => {
             </div>
             <button
               onClick={handleViewAllOrders}
-              className="min-h-[44px] rounded-full border border-[var(--nb-line)] bg-white px-4 py-2 text-xs font-medium text-[var(--nb-secondary)] transition-colors active:bg-[var(--nb-page)]"
+              className="min-h-[44px] rounded-full border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-2 text-xs font-medium text-[var(--nb-secondary)] transition-colors active:bg-[var(--nb-page)]"
             >
               查看预约
             </button>
@@ -338,7 +338,7 @@ const CustomerDetailPage: React.FC = () => {
             <div className="flex gap-2">
               {actionBtns[0]}{actionBtns[1]}
               <button type="button" onClick={() => setShowMoreActions(!showMoreActions)}
-                className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-white text-[15px] font-medium text-[var(--nb-secondary)] active:opacity-80">
+                className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-[var(--nb-surface)] text-[15px] font-medium text-[var(--nb-secondary)] active:opacity-80">
                 {showMoreActions ? '收起操作 ↑' : '更多操作 ↓'}
               </button>
             </div>
@@ -423,7 +423,7 @@ const CustomerDetailPage: React.FC = () => {
                 type="text"
                 placeholder="输入新标签名称"
                 maxLength={10}
-                className="flex-1 rounded-[12px] border border-[var(--nb-line)] bg-white px-3.5 py-2 text-[13px] text-[var(--nb-ink)] placeholder:text-[var(--nb-muted)] min-h-[40px]"
+                className="flex-1 rounded-[12px] border border-[var(--nb-line)] bg-[var(--nb-surface)] px-3.5 py-2 text-[13px] text-[var(--nb-ink)] placeholder:text-[var(--nb-muted)] min-h-[40px]"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     const input = e.currentTarget;
@@ -445,7 +445,7 @@ const CustomerDetailPage: React.FC = () => {
                     input.value = '';
                   }
                 }}
-                className="shrink-0 min-h-[40px] rounded-[12px] bg-[var(--nb-action)] px-4 text-[13px] font-semibold text-white active:bg-[var(--nb-action-pressed)]"
+                className="shrink-0 min-h-[40px] rounded-[12px] bg-[var(--nb-action)] px-4 text-[13px] font-semibold text-[var(--nb-inverse)] active:bg-[var(--nb-action-pressed)]"
               >
                 添加
               </button>
@@ -455,7 +455,7 @@ const CustomerDetailPage: React.FC = () => {
               type="button"
               disabled={savingTags}
               onClick={handleSaveTags}
-              className="w-full min-h-[48px] rounded-[16px] bg-[var(--nb-action)] text-[14px] font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.25)] active:bg-[var(--nb-action-pressed)] disabled:opacity-60"
+              className="w-full min-h-[48px] rounded-[16px] bg-[var(--nb-action)] text-[14px] font-semibold text-[var(--nb-inverse)] shadow-[0_8px_20px_rgba(0,0,0,0.25)] active:bg-[var(--nb-action-pressed)] disabled:opacity-60"
             >
               {savingTags ? '保存中...' : '保存标签'}
             </button>

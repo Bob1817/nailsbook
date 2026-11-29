@@ -43,7 +43,7 @@ const SetupGuidePage: React.FC = () => {
             >
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                  s.done ? 'bg-[var(--nb-action)] text-white' : 'bg-[var(--nb-page)] text-[var(--nb-secondary)]'
+                  s.done ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)]' : 'bg-[var(--nb-page)] text-[var(--nb-secondary)]'
                 }`}
               >
                 {s.done ? '✓' : s.n}
@@ -66,7 +66,7 @@ const SetupGuidePage: React.FC = () => {
             type="button"
             disabled={!ready}
             onClick={() => navigate('/', { replace: true })}
-            className="w-full min-h-[48px] rounded-xl bg-[var(--nb-action)] text-sm font-medium text-white disabled:opacity-50"
+            className="w-full min-h-[48px] rounded-xl bg-[var(--nb-action)] text-sm font-medium text-[var(--nb-inverse)] disabled:opacity-50"
           >
             {ready ? '完成，进入工作台' : '请先开启一种服务类型'}
           </button>

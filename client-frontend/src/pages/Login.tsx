@@ -125,7 +125,7 @@ const Login: React.FC = () => {
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--nb-action)] text-2xl font-bold text-white shadow-lg">
               N
             </div>
-            <h1 className="text-2xl font-extrabold text-[var(--nb-ink)]">NailBook</h1>
+            <h1 className="text-2xl font-extrabold text-[var(--nb-ink)]">OnlyNail</h1>
             <p className="mt-1 text-sm text-[var(--nb-secondary)]">美甲预约，让美丽更简单</p>
           </div>
 

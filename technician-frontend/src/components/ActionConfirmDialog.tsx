@@ -42,7 +42,7 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-t-3xl bg-white p-6 sm:rounded-3xl"
+        className="w-full max-w-md rounded-t-3xl bg-[var(--nb-surface)] p-6 sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
         style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
       >
@@ -52,8 +52,8 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
         )}
 
         {price != null && (
-          <div className="mt-4 rounded-2xl bg-[var(--nb-action)] px-5 py-5 text-white shadow-md">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-white/72">
+          <div className="mt-4 rounded-2xl bg-[var(--nb-action)] px-5 py-5 text-[var(--nb-inverse)] shadow-md">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--nb-inverse)] opacity-75">
               {variant === 'danger' ? '预约金额' : '报价金额'}
             </p>
             <p className="mt-1 text-[2rem] font-bold leading-none">¥{price}</p>
@@ -84,7 +84,7 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`flex-1 rounded-full px-4 py-3 text-sm font-semibold text-white shadow-md active:scale-[0.98] disabled:opacity-60 ${confirmBg}`}
+            className={`flex-1 rounded-full px-4 py-3 text-sm font-semibold text-[var(--nb-inverse)] shadow-md active:scale-[0.98] disabled:opacity-60 ${confirmBg}`}
           >
             {loading ? '处理中...' : confirmText}
           </button>

@@ -102,7 +102,7 @@ const HomepageSettingsPage: React.FC = () => {
 
   const sectionTitleClassName = 'text-[18px] font-semibold text-[var(--nb-ink)]';
   const inputClassName =
-    'w-full rounded-[16px] border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-3 text-[15px] text-[var(--nb-ink)] outline-none transition focus:border-[var(--nb-control)] focus:bg-white focus:ring-4 focus:ring-[var(--nb-line)]';
+    'w-full rounded-[16px] border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-3 text-[15px] text-[var(--nb-ink)] outline-none transition focus:border-[var(--nb-control)] focus:bg-[var(--nb-surface)] focus:ring-4 focus:ring-[var(--nb-line)]';
 
   return (
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
@@ -142,7 +142,7 @@ const HomepageSettingsPage: React.FC = () => {
                 </div>
               )}
               <div className="absolute bottom-3 right-3 flex gap-2">
-                <label className="inline-flex cursor-pointer items-center rounded-full bg-white/90 px-4 py-2 text-[13px] font-medium text-[var(--nb-ink)] shadow-sm transition hover:bg-white">
+                <label className="inline-flex cursor-pointer items-center rounded-full bg-[var(--nb-surface)]/90 px-4 py-2 text-[13px] font-medium text-[var(--nb-ink)] shadow-sm transition hover:bg-[var(--nb-surface)]">
                   {uploadingCover ? '上传中...' : '更换封面'}
                   <input
                     type="file"
@@ -156,7 +156,7 @@ const HomepageSettingsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setFormData((prev) => ({ ...prev, coverImageUrl: '' }))}
-                    className="rounded-full bg-white/90 px-4 py-2 text-[13px] font-medium text-[var(--nb-secondary)] shadow-sm transition hover:bg-white"
+                    className="rounded-full bg-[var(--nb-surface)]/90 px-4 py-2 text-[13px] font-medium text-[var(--nb-secondary)] shadow-sm transition hover:bg-[var(--nb-surface)]"
                   >
                     移除
                   </button>
@@ -278,7 +278,7 @@ const HomepageSettingsPage: React.FC = () => {
                     key={tag}
                     type="button"
                     onClick={() => handleAddTag(tag)}
-                    className="rounded-full border border-[var(--nb-line)] bg-white px-3 py-1 text-[12px] text-[var(--nb-secondary)] transition-colors active:bg-[var(--nb-page)]"
+                    className="rounded-full border border-[var(--nb-line)] bg-[var(--nb-surface)] px-3 py-1 text-[12px] text-[var(--nb-secondary)] transition-colors active:bg-[var(--nb-page)]"
                   >
                     + {tag}
                   </button>

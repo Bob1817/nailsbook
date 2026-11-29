@@ -305,7 +305,7 @@ export const CreateBookingSheet: React.FC<CreateBookingSheetProps> = ({
           isDisabled
             ? 'text-[var(--nb-muted)] cursor-not-allowed'
             : isSelected
-            ? 'bg-[var(--nb-action)] text-white'
+            ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)]'
             : 'text-[var(--nb-ink)] hover:bg-[var(--nb-page)] active:bg-[var(--nb-pressed)]'
         }`}
       >
@@ -418,8 +418,8 @@ export const CreateBookingSheet: React.FC<CreateBookingSheetProps> = ({
                           occupied
                             ? 'cursor-not-allowed bg-[var(--nb-page)] text-[var(--nb-muted)]'
                             : startClock === slot
-                            ? 'bg-[var(--nb-action)] text-white'
-                            : 'bg-white border border-[var(--nb-line)] text-[var(--nb-ink)] hover:bg-[var(--nb-page)] active:bg-[var(--nb-page)]'
+                            ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)]'
+                            : 'bg-[var(--nb-surface)] border border-[var(--nb-line)] text-[var(--nb-ink)] hover:bg-[var(--nb-page)] active:bg-[var(--nb-page)]'
                         }`}
                       >
                         <span className={occupied ? 'text-xs leading-none line-through' : ''}>{slot}</span>
@@ -474,7 +474,7 @@ export const CreateBookingSheet: React.FC<CreateBookingSheetProps> = ({
           <button
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-[var(--nb-action)] py-3 text-sm font-medium text-white min-h-[48px] disabled:opacity-60"
+            className="w-full rounded-xl bg-[var(--nb-action)] py-3 text-sm font-medium text-[var(--nb-inverse)] min-h-[48px] disabled:opacity-60"
           >
             {isSubmitting ? '创建中...' : '创建预约'}
           </button>

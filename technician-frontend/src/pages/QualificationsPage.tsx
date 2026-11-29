@@ -98,7 +98,7 @@ const QualificationsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowAddModal(true)}
-          className="rounded-full bg-[var(--nb-action)] px-4 py-2 text-[13px] font-medium text-white active:bg-[var(--nb-action-pressed)]"
+          className="rounded-full bg-[var(--nb-action)] px-4 py-2 text-[13px] font-medium text-[var(--nb-inverse)] active:bg-[var(--nb-action-pressed)]"
         >
           + 添加资质
         </button>
@@ -153,14 +153,14 @@ const QualificationsPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setEditingQual(item)}
-                              className="rounded-full bg-white px-3 py-1.5 text-[12px] text-[var(--nb-secondary)] ring-1 ring-[var(--nb-line)] active:bg-[var(--nb-page)]"
+                              className="rounded-full bg-[var(--nb-surface)] px-3 py-1.5 text-[12px] text-[var(--nb-secondary)] ring-1 ring-[var(--nb-line)] active:bg-[var(--nb-page)]"
                             >
                               编辑
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDelete(item.id)}
-                              className="rounded-full bg-white px-3 py-1.5 text-[12px] text-[var(--nb-secondary)] ring-1 ring-[var(--nb-line)] active:bg-[var(--nb-page)]"
+                              className="rounded-full bg-[var(--nb-surface)] px-3 py-1.5 text-[12px] text-[var(--nb-secondary)] ring-1 ring-[var(--nb-line)] active:bg-[var(--nb-page)]"
                             >
                               删除
                             </button>
@@ -259,7 +259,7 @@ const QualificationFormModal: React.FC<QualificationFormModalProps> = ({ qualifi
   };
 
   const inputClassName =
-    'w-full rounded-[14px] border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-3 text-[15px] text-[var(--nb-ink)] outline-none transition focus:border-[var(--nb-control)] focus:bg-white focus:ring-4 focus:ring-[var(--nb-line)]';
+    'w-full rounded-[14px] border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-3 text-[15px] text-[var(--nb-ink)] outline-none transition focus:border-[var(--nb-control)] focus:bg-[var(--nb-surface)] focus:ring-4 focus:ring-[var(--nb-line)]';
 
   return (
     <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/50" onClick={onClose}>
@@ -292,7 +292,7 @@ const QualificationFormModal: React.FC<QualificationFormModalProps> = ({ qualifi
                   onClick={() => setFormData({ ...formData, type: type.value })}
                   className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
                     formData.type === type.value
-                      ? 'bg-[var(--nb-action)] text-white'
+                      ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)]'
                       : 'bg-[var(--nb-page)] text-[var(--nb-secondary)] active:bg-[var(--nb-pressed)]'
                   }`}
                 >
@@ -384,7 +384,7 @@ const QualificationFormModal: React.FC<QualificationFormModalProps> = ({ qualifi
               type="button"
               disabled={loading}
               onClick={handleSubmit}
-              className="flex-1 min-h-[48px] rounded-[16px] bg-[var(--nb-action)] text-[15px] font-semibold text-white shadow-sm active:bg-[var(--nb-action-pressed)] disabled:opacity-60"
+              className="flex-1 min-h-[48px] rounded-[16px] bg-[var(--nb-action)] text-[15px] font-semibold text-[var(--nb-inverse)] shadow-sm active:bg-[var(--nb-action-pressed)] disabled:opacity-60"
             >
               {loading ? '保存中...' : '保存'}
             </button>

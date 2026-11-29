@@ -402,11 +402,11 @@ export const MessagesPage: React.FC = () => {
               className={`flex min-h-[44px] flex-shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
                 activeTab === tab.value
                   ? 'border-[var(--nb-line)] bg-[var(--nb-page)] text-[var(--nb-secondary)]'
-                  : 'border-[var(--nb-line)] bg-white text-[var(--nb-secondary)] active:bg-[var(--nb-page)]'
+                  : 'border-[var(--nb-line)] bg-[var(--nb-surface)] text-[var(--nb-secondary)] active:bg-[var(--nb-page)]'
               }`}
             >
               <span>{tab.label}</span>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] ${activeTab === tab.value ? 'bg-white text-[var(--nb-secondary)]' : 'bg-[var(--nb-page)] text-[var(--nb-secondary)]'}`}>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] ${activeTab === tab.value ? 'bg-[var(--nb-surface)] text-[var(--nb-secondary)]' : 'bg-[var(--nb-page)] text-[var(--nb-secondary)]'}`}>
                 {tab.count}
               </span>
             </button>
@@ -456,7 +456,7 @@ export const MessagesPage: React.FC = () => {
                         ) : null}
                         {message.unread > 0 ? (
                           message.unread > 1 ? (
-                            <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-[var(--nb-action)] px-1.5 py-0.5 text-[11px] font-medium text-white">
+                            <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-[var(--nb-action)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--nb-inverse)]">
                               {message.unread}
                             </span>
                           ) : (
@@ -491,7 +491,7 @@ export const MessagesPage: React.FC = () => {
               </div>
               <button
                 onClick={() => setShowNewChatModal(false)}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--nb-line)] bg-white text-[var(--nb-secondary)] transition-colors active:bg-[var(--nb-page)]"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--nb-line)] bg-[var(--nb-surface)] text-[var(--nb-secondary)] transition-colors active:bg-[var(--nb-page)]"
               >
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -525,7 +525,7 @@ export const MessagesPage: React.FC = () => {
                       onClick={() => handleStartNewChat(customer.id)}
                       className="flex min-h-[72px] w-full items-center gap-3 rounded-[18px] bg-[var(--nb-page)] px-4 py-3 text-left transition-colors active:bg-[var(--nb-page)]"
                     >
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-base font-semibold text-[var(--nb-secondary)]">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--nb-surface)] text-base font-semibold text-[var(--nb-secondary)]">
                         {customer.name.charAt(0)}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -595,7 +595,7 @@ export const MessagesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleModalAction(selectedMessage)}
-                  className="flex-1 rounded-full bg-[var(--nb-action)] px-4 py-3 text-sm font-semibold text-white shadow-md"
+                  className="flex-1 rounded-full bg-[var(--nb-action)] px-4 py-3 text-sm font-semibold text-[var(--nb-inverse)] shadow-md"
                 >
                   {selectedMessage.actionLabel}
                 </button>

@@ -160,12 +160,9 @@ export const Login: React.FC = () => {
       setError('请阅读并同意用户协议和隐私政策');
       return;
     }
-    if (!/^[A-Z0-9]{16}$/.test(inviteKey)) {
-      setError('邀请密钥格式为 16 位大写字母+数字');
-      return;
-    }
-    if (!name.trim()) {
-      setError('请输入姓名');
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2 || trimmedName.length > 20) {
+      setError('请输入 2–20 字称呼或姓名');
       return;
     }
     const pwdErr = validatePassword(password);
@@ -177,12 +174,22 @@ export const Login: React.FC = () => {
       setError('两次密码不一致');
       return;
     }
+    const normalizedInvite = inviteKey.trim().toUpperCase();
+    if (normalizedInvite && !/^[A-Z0-9]{16}$/.test(normalizedInvite)) {
+      setError('推荐码/激活密钥应为 16 位大写字母和数字（选填，可留空）');
+      return;
+    }
     setLoading(true);
     try {
-      await register({ inviteKey, name: name.trim(), phone, password });
+      await register({
+        ...(normalizedInvite ? { inviteKey: normalizedInvite } : {}),
+        name: trimmedName,
+        phone,
+        password,
+      });
       setShowServiceTypeModal(true);
     } catch (err) {
-      setError(getErrorMessage(err, '注册失败，请检查邀请密钥'));
+      setError(getErrorMessage(err, '注册失败，请检查填写信息后重试'));
     } finally {
       setLoading(false);
     }
@@ -195,11 +202,11 @@ export const Login: React.FC = () => {
         <div className="relative z-10 mx-auto flex max-w-[420px] flex-col px-5 pb-12 pt-12">
           {/* Brand */}
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--nb-action)] text-xl font-bold text-white shadow-lg">
-              N
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--nb-action)] text-xl font-bold text-[var(--nb-inverse)] shadow-lg">
+              O
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-[var(--nb-ink)]">NailArt 美甲师工具</h1>
+              <h1 className="text-xl font-extrabold text-[var(--nb-ink)]">OnlyNail 美甲师工作台</h1>
               <p className="text-xs text-[var(--nb-muted)]">更专业的服务，更高效的管理</p>
             </div>
           </div>
@@ -209,16 +216,16 @@ export const Login: React.FC = () => {
             <h2 className="text-3xl font-extrabold text-[var(--nb-ink)]">
               {step === 'phone' && '欢迎使用'}
               {step === 'login' && '欢迎回来'}
-              {step === 'register' && '完成注册'}
+              {step === 'register' && '免费注册'}
             </h2>
             <p className="mt-2 text-sm text-[var(--nb-secondary)]">
               {loginMode === 'qr'
                 ? '使用微信「扫一扫」授权登录美甲师管理后台'
                 : step === 'phone'
-                  ? '输入手机号以登录或注册美甲师账号'
+                  ? '输入手机号以登录或免费注册美甲师账号'
                   : step === 'login'
                     ? '该手机号已注册，请输入密码登录'
-                    : '使用邀请密钥完成账号创建'}
+                    : '填写称呼并设置密码，注册即享 30 天高阶版体验'}
             </p>
           </div>
 
@@ -343,7 +350,7 @@ export const Login: React.FC = () => {
               <button
                 onClick={handlePhoneNext}
                 disabled={loading}
-                className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-white shadow-lg active:scale-[0.99] disabled:opacity-50"
+                className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-[var(--nb-inverse)] shadow-lg active:scale-[0.99] disabled:opacity-50"
               >
                 {loading ? '检查中...' : '下一步'}
               </button>
@@ -377,7 +384,7 @@ export const Login: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-white shadow-lg active:scale-[0.99] disabled:opacity-50"
+                className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-[var(--nb-inverse)] shadow-lg active:scale-[0.99] disabled:opacity-50"
               >
                 {loading ? '登录中...' : '登录'}
               </button>
@@ -397,13 +404,17 @@ export const Login: React.FC = () => {
           {step === 'register' && (
             <form onSubmit={handleRegister} className="mt-8 space-y-4">
               <div className="rounded-xl bg-[var(--nb-page)] px-4 py-3 text-sm text-[var(--nb-ink)]">
-                该手机号未注册，请使用邀请密钥完成注册
+                该手机号未注册，填写信息即可免费开通账号（赠 30 天高阶版体验）
               </div>
               <div className="rounded-2xl bg-[var(--nb-page)] px-4 py-4 text-sm text-[var(--nb-secondary)]">
                 手机号：{phone}
                 <button
                   type="button"
-                  onClick={() => setStep('phone')}
+                  onClick={() => {
+                    setStep('phone');
+                    setInviteKey('');
+                    setError('');
+                  }}
                   className="float-right text-[var(--nb-ink)]"
                 >
                   换个号
@@ -411,19 +422,10 @@ export const Login: React.FC = () => {
               </div>
               <input
                 type="text"
-                placeholder="邀请密钥（16 位大写字母+数字）"
-                value={inviteKey}
-                onChange={(e) =>
-                  setInviteKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16))
-                }
-                maxLength={16}
-                className="h-14 w-full rounded-2xl border border-[var(--nb-line)] bg-white px-4 text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
-              />
-              <input
-                type="text"
-                placeholder="姓名"
+                maxLength={20}
+                placeholder="美甲师称呼 / 姓名（2–20 字）"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => setName(e.target.value.slice(0, 20))}
                 className="h-14 w-full rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 text-base text-[var(--nb-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
               />
               <input
@@ -440,13 +442,23 @@ export const Login: React.FC = () => {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="h-14 w-full rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 text-base text-[var(--nb-ink)] focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
               />
+              <input
+                type="text"
+                maxLength={16}
+                placeholder="推荐码 / 激活密钥（选填，16 位字母数字）"
+                value={inviteKey}
+                onChange={(e) =>
+                  setInviteKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16))
+                }
+                className="h-14 w-full rounded-2xl border border-dashed border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 text-base tracking-widest text-[var(--nb-ink)] placeholder:tracking-normal placeholder:text-[var(--nb-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
+              />
               <AgreementCheckbox agreed={agreed} setAgreed={setAgreed} />
               <button
                 type="submit"
                 disabled={loading}
-                className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-white shadow-lg active:scale-[0.99] disabled:opacity-50"
+                className="h-14 w-full rounded-2xl bg-[var(--nb-action)] text-base font-semibold text-[var(--nb-inverse)] shadow-lg active:scale-[0.99] disabled:opacity-50"
               >
-                {loading ? '注册中...' : '注册并登录'}
+                {loading ? '注册中...' : '免费注册并登录'}
               </button>
             </form>
           )}
@@ -473,7 +485,7 @@ export const Login: React.FC = () => {
       {/* Step 2: Work Time Prompt */}
       {showWorkTimePrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-5">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-sm rounded-3xl bg-[var(--nb-surface)] p-6 shadow-2xl">
             <h3 className="mb-3 text-lg font-bold text-[var(--nb-ink)]">设置工作时间</h3>
             <p className="mb-6 text-sm text-[var(--nb-secondary)]">
               服务类型已设置。建议现在设置工作时间，方便客户预约。
@@ -481,13 +493,13 @@ export const Login: React.FC = () => {
             <div className="flex gap-3">
               <button
                 onClick={() => navigate('/')}
-                className="flex-1 min-h-[44px] rounded-2xl border border-[var(--nb-line)] bg-white px-4 py-3 text-sm font-medium text-[var(--nb-secondary)] hover:bg-[var(--nb-page)] active:bg-[var(--nb-page)]"
+                className="flex-1 min-h-[44px] rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-3 text-sm font-medium text-[var(--nb-secondary)] hover:bg-[var(--nb-page)] active:bg-[var(--nb-page)]"
               >
                 暂不设置
               </button>
               <button
                 onClick={() => navigate('/me?setup=worktime')}
-                className="flex-1 min-h-[44px] rounded-2xl bg-[var(--nb-action)] px-4 py-3 text-sm font-semibold text-white shadow-lg active:scale-[0.99]"
+                className="flex-1 min-h-[44px] rounded-2xl bg-[var(--nb-action)] px-4 py-3 text-sm font-semibold text-[var(--nb-inverse)] shadow-lg active:scale-[0.99]"
               >
                 去设置工作时间
               </button>

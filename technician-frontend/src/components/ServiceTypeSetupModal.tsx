@@ -220,7 +220,7 @@ export const ServiceTypeSetupModal: React.FC<ServiceTypeSetupModalProps> = ({
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className="w-full py-3.5 bg-[var(--nb-action)] text-white font-medium rounded-xl active:scale-95 transition-transform disabled:opacity-50"
+            className="w-full py-3.5 bg-[var(--nb-action)] text-[var(--nb-inverse)] font-medium rounded-xl active:scale-95 transition-transform disabled:opacity-50"
           >
             {loading ? '保存中...' : '保存设置'}
           </button>
@@ -254,7 +254,7 @@ export const ServiceTypeSetupModal: React.FC<ServiceTypeSetupModalProps> = ({
                       onClose?.();
                       onNavigateToShop();
                     }}
-                    className="w-full py-3 bg-[var(--nb-action)] text-white font-medium rounded-xl active:scale-95 transition-transform"
+                    className="w-full py-3 bg-[var(--nb-action)] text-[var(--nb-inverse)] font-medium rounded-xl active:scale-95 transition-transform"
                   >
                     前往店铺管理
                   </button>

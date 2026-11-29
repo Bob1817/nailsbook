@@ -389,7 +389,7 @@ const ServicesPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSubmit}
-                className="w-full py-3.5 bg-[var(--nb-action)] text-white font-medium rounded-xl active:scale-95 transition-transform"
+                className="w-full py-3.5 bg-[var(--nb-action)] text-[var(--nb-inverse)] font-medium rounded-xl active:scale-95 transition-transform"
               >
                 {editingService ? '保存修改' : '创建服务'}
               </button>

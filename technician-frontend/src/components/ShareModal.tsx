@@ -397,7 +397,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               onClick={handleCopyLink}
               className="flex flex-col items-center gap-2 rounded-2xl bg-[var(--nb-page)]/50 p-4 transition active:bg-[var(--nb-page)] min-h-[44px]"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--nb-action)] text-2xl text-white">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--nb-action)] text-2xl text-[var(--nb-inverse)]">
                 💬
               </div>
               <span className="text-xs font-semibold text-[var(--nb-ink)]">发送到聊天</span>
@@ -409,7 +409,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               onClick={handleGeneratePoster}
               className="flex flex-col items-center gap-2 rounded-2xl bg-[var(--nb-page)]/50 p-4 transition active:bg-[var(--nb-page)] min-h-[44px]"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--nb-action)] text-2xl text-white">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--nb-action)] text-2xl text-[var(--nb-inverse)]">
                 🖼️
               </div>
               <span className="text-xs font-semibold text-[var(--nb-ink)]">朋友圈海报</span>
@@ -421,7 +421,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               onClick={handleXiaohongshuAssist}
               className="flex flex-col items-center gap-2 rounded-2xl bg-[var(--nb-page)]/50 p-4 transition active:bg-[var(--nb-page)] min-h-[44px]"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--nb-action)] text-2xl text-white">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--nb-action)] text-2xl text-[var(--nb-inverse)]">
                 📕
               </div>
               <span className="text-xs font-semibold text-[var(--nb-ink)]">同步小红书</span>
@@ -464,7 +464,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   <button
                     onClick={handleDownloadPoster}
                     disabled={!posterUrl}
-                    className="flex-1 rounded-xl bg-[var(--nb-action)] py-3 text-sm font-semibold text-white min-h-[44px] shadow-sm active:bg-[var(--nb-action-pressed)] disabled:opacity-50"
+                    className="flex-1 rounded-xl bg-[var(--nb-action)] py-3 text-sm font-semibold text-[var(--nb-inverse)] min-h-[44px] shadow-sm active:bg-[var(--nb-action-pressed)] disabled:opacity-50"
                   >
                     下载海报
                   </button>
@@ -490,7 +490,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
             <div className="rounded-2xl bg-[var(--nb-page)] p-3.5 border border-[var(--nb-line)] text-xs">
               <p className="font-bold text-[var(--nb-secondary)] mb-1">复制的内容预览：</p>
-              <div className="max-h-24 overflow-y-auto font-mono text-[var(--nb-ink)] whitespace-pre-wrap break-all p-2 bg-white rounded-lg">
+              <div className="max-h-24 overflow-y-auto font-mono text-[var(--nb-ink)] whitespace-pre-wrap break-all p-2 bg-[var(--nb-surface)] rounded-lg">
                 {work.title || '今日美甲分享'}{'\n'}
                 {work.description || ''}{'\n'}
                 {work.tags.map(t => `#${t.trim()}`).join(' ')} #美甲分享 #预约美甲
@@ -506,7 +506,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               </button>
               <button
                 onClick={handleLaunchXiaohongshu}
-                className="flex-1 rounded-xl bg-[var(--nb-action)] py-3 text-sm font-semibold text-white min-h-[44px] active:bg-[var(--nb-action-pressed)] shadow-md"
+                className="flex-1 rounded-xl bg-[var(--nb-action)] py-3 text-sm font-semibold text-[var(--nb-inverse)] min-h-[44px] active:bg-[var(--nb-action-pressed)] shadow-md"
               >
                 去小红书发帖
               </button>

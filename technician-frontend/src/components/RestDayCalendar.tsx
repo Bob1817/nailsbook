@@ -93,7 +93,7 @@ export const RestDayCalendar: React.FC<RestDayCalendarProps> = ({
           isPast
             ? 'text-[var(--nb-muted)] cursor-not-allowed'
             : isSelected
-            ? 'bg-[var(--nb-action)] text-white'
+            ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)]'
             : 'text-[var(--nb-ink)] hover:bg-[var(--nb-page)] active:bg-[var(--nb-pressed)]'
         }`}
       >
@@ -156,7 +156,7 @@ export const RestDayCalendar: React.FC<RestDayCalendarProps> = ({
             </button>
             <button
               onClick={() => onConfirm(selected)}
-              className="flex-1 min-h-[44px] rounded-xl bg-[var(--nb-action)] text-white text-sm font-medium hover:bg-[var(--nb-action)] active:bg-[var(--nb-action-pressed)]"
+              className="flex-1 min-h-[44px] rounded-xl bg-[var(--nb-action)] text-[var(--nb-inverse)] text-sm font-medium hover:bg-[var(--nb-action)] active:bg-[var(--nb-action-pressed)]"
             >
               设置为休息日
             </button>

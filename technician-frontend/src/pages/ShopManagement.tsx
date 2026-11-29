@@ -204,7 +204,7 @@ const ShopManagement: React.FC = () => {
         <div className="mx-auto max-w-md">
           <button
             onClick={() => navigate('/shops/edit')}
-            className="w-full rounded-full bg-[var(--nb-action)] py-3.5 font-medium text-white shadow-lg"
+            className="w-full rounded-full bg-[var(--nb-action)] py-3.5 font-medium text-[var(--nb-inverse)] shadow-lg"
           >
             + 新增店铺
           </button>

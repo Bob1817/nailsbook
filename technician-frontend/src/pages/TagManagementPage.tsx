@@ -122,7 +122,7 @@ export const TagManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAdd(true)}
-            className="w-full min-h-[48px] rounded-[16px] bg-white text-[14px] font-semibold text-[var(--nb-ink)] shadow-[0_8px_20px_rgba(0,0,0,0.05)] ring-1 ring-[var(--nb-line)] active:bg-[var(--nb-page)] flex items-center justify-center gap-2"
+            className="w-full min-h-[48px] rounded-[16px] bg-[var(--nb-surface)] text-[14px] font-semibold text-[var(--nb-ink)] shadow-[0_8px_20px_rgba(0,0,0,0.05)] ring-1 ring-[var(--nb-line)] active:bg-[var(--nb-page)] flex items-center justify-center gap-2"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -138,7 +138,7 @@ export const TagManagementPage: React.FC = () => {
               onChange={(e) => setNewTagName(e.target.value)}
               placeholder="输入标签名称"
               maxLength={10}
-              className="w-full rounded-[12px] border border-[var(--nb-line)] bg-white px-3.5 py-2.5 text-[14px] text-[var(--nb-ink)] placeholder:text-[var(--nb-muted)] min-h-[44px]"
+              className="w-full rounded-[12px] border border-[var(--nb-line)] bg-[var(--nb-surface)] px-3.5 py-2.5 text-[14px] text-[var(--nb-ink)] placeholder:text-[var(--nb-muted)] min-h-[44px]"
             />
             <p className="mt-3 mb-2 text-[12px] text-[var(--nb-secondary)]">选择颜色</p>
             <div className="flex flex-wrap gap-2">
@@ -179,7 +179,7 @@ export const TagManagementPage: React.FC = () => {
                 type="button"
                 disabled={!newTagName.trim() || saving}
                 onClick={handleAdd}
-                className="flex-1 min-h-[40px] rounded-[12px] bg-[var(--nb-action)] text-[13px] font-semibold text-white active:bg-[var(--nb-action-pressed)] disabled:opacity-50"
+                className="flex-1 min-h-[40px] rounded-[12px] bg-[var(--nb-action)] text-[13px] font-semibold text-[var(--nb-inverse)] active:bg-[var(--nb-action-pressed)] disabled:opacity-50"
               >
                 添加
               </button>

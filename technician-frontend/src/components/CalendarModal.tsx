@@ -118,7 +118,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors ${
                     isSelected
-                      ? 'bg-[var(--nb-action)] font-semibold text-white'
+                      ? 'bg-[var(--nb-action)] font-semibold text-[var(--nb-inverse)]'
                       : isToday
                         ? 'font-semibold text-[var(--nb-ink)] ring-1 ring-[var(--nb-line)]'
                         : 'text-[var(--nb-ink)] active:bg-[var(--nb-page)]'

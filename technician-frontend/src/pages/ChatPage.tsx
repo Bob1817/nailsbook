@@ -423,7 +423,7 @@ const ChatPage: React.FC = () => {
                       </div>
 
                       {/* Message Content */}
-                      <div className={`${isTechnician ? 'bg-[var(--nb-action)] text-white' : 'bg-white text-[var(--nb-ink)]'} rounded-2xl px-4 py-2.5 shadow-sm`}>
+                      <div className={`${isTechnician ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)]' : 'bg-[var(--nb-surface)] text-[var(--nb-ink)]'} rounded-2xl px-4 py-2.5 shadow-sm`}>
                         {message.messageType === 'image' && message.imageUrl ? (
                           <img
                             src={message.imageUrl}
@@ -518,7 +518,7 @@ const ChatPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setDetailOrderId(message.relatedId!)}
-                                    className={`mt-2.5 w-full rounded-lg py-1.5 text-xs font-medium active:opacity-80 ${isTechnician ? 'bg-white/20 text-white' : 'bg-[var(--nb-page)] text-[var(--nb-secondary)]'}`}
+                                    className={`mt-2.5 w-full rounded-lg py-1.5 text-xs font-medium active:opacity-80 ${isTechnician ? 'bg-[var(--nb-surface)]/20 text-white' : 'bg-[var(--nb-page)] text-[var(--nb-secondary)]'}`}
                                   >
                                     查看预约详情 →
                                   </button>
@@ -609,7 +609,7 @@ const ChatPage: React.FC = () => {
             disabled={!inputText.trim() || sending || !currentClient}
             className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
               inputText.trim() && !sending && currentClient
-                ? 'bg-[var(--nb-action)] text-white'
+                ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)]'
                 : 'bg-[var(--nb-page)] text-[var(--nb-muted)]'
             }`}
           >
@@ -727,7 +727,7 @@ const ChatPage: React.FC = () => {
                       setShowSocialShare(false);
                       navigate('/profile-settings');
                     }}
-                    className="px-6 py-2 bg-[var(--nb-action)] text-white rounded-full text-sm font-medium"
+                    className="px-6 py-2 bg-[var(--nb-action)] text-[var(--nb-inverse)] rounded-full text-sm font-medium"
                   >
                     去设置
                   </button>
@@ -775,7 +775,7 @@ const ChatPage: React.FC = () => {
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate font-medium text-[var(--nb-ink)]">{conv.client.nickname || conv.client.phone || '未知客户'}</p>
                       {!!conv.unreadCount && conv.unreadCount > 0 && (
-                        <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--nb-action)] px-1.5 text-[10px] font-semibold text-white">
+                        <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--nb-action)] px-1.5 text-[10px] font-semibold text-[var(--nb-inverse)]">
                           {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
                         </span>
                       )}

@@ -10,7 +10,8 @@ COPY . .
 # "/api/client" path, which the edge nginx proxies to the backend (same-origin,
 # no CORS). Override with a build arg only if serving the API cross-origin.
 ARG VITE_API_URL
-RUN npm run build
+# prebuild 钩子依赖仓库根 scripts/，不在镜像构建上下文中；跳过它，颜色门禁在 CI/本地执行。
+RUN npm run build --ignore-scripts
 
 # ---- production stage ----
 FROM nginx:alpine AS runner

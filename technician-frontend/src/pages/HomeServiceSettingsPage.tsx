@@ -203,7 +203,7 @@ const HomeServiceSettingsPage: React.FC = () => {
                 onClick={() => setActiveTab('basic')}
                 className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${
                   activeTab === 'basic'
-                    ? 'bg-white text-[var(--nb-ink)] shadow-sm'
+                    ? 'bg-[var(--nb-surface)] text-[var(--nb-ink)] shadow-sm'
                     : 'text-[var(--nb-secondary)]'
                 }`}
               >
@@ -213,7 +213,7 @@ const HomeServiceSettingsPage: React.FC = () => {
                 onClick={() => setActiveTab('fee')}
                 className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${
                   activeTab === 'fee'
-                    ? 'bg-white text-[var(--nb-ink)] shadow-sm'
+                    ? 'bg-[var(--nb-surface)] text-[var(--nb-ink)] shadow-sm'
                     : 'text-[var(--nb-secondary)]'
                 }`}
               >
@@ -513,7 +513,7 @@ const HomeServiceSettingsPage: React.FC = () => {
                   }
                   setShowAddressForm(false);
                 }}
-                className="w-full py-3.5 bg-[var(--nb-action)] text-white font-medium rounded-xl active:scale-95 transition-transform"
+                className="w-full py-3.5 bg-[var(--nb-action)] text-[var(--nb-inverse)] font-medium rounded-xl active:scale-95 transition-transform"
               >
                 确认地址
               </button>
@@ -529,7 +529,7 @@ const HomeServiceSettingsPage: React.FC = () => {
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="w-full rounded-full bg-[var(--nb-action)] py-3.5 font-medium text-white shadow-lg disabled:opacity-50"
+              className="w-full rounded-full bg-[var(--nb-action)] py-3.5 font-medium text-[var(--nb-inverse)] shadow-lg disabled:opacity-50"
             >
               {loading ? '保存中...' : '保存设置'}
             </button>

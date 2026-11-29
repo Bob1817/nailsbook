@@ -662,7 +662,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
             <button
               type="button"
               onClick={() => setIsEditing(false)}
-              className="flex-1 h-12 rounded-[18px] border border-[var(--nb-line)] bg-white text-[15px] font-medium text-[var(--nb-ink)] active:opacity-80"
+              className="flex-1 h-12 rounded-[18px] border border-[var(--nb-line)] bg-[var(--nb-surface)] text-[15px] font-medium text-[var(--nb-ink)] active:opacity-80"
             >
               取消
             </button>
@@ -670,7 +670,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
               type="button"
               onClick={handleSaveEdit}
               disabled={isSubmitting}
-              className="flex-1 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none disabled:opacity-50 active:opacity-80"
+              className="flex-1 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none disabled:opacity-50 active:opacity-80"
             >
               {isSubmitting ? '保存中...' : '保存修改'}
             </button>
@@ -680,7 +680,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
             <button
               type="button"
               onClick={() => setShowReinit(true)}
-              className="w-full h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none active:opacity-80"
+              className="w-full h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none active:opacity-80"
             >
               重新发起预约
             </button>
@@ -690,7 +690,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
             if (allowedActions.includes('pending_agree')) {
               statusBtns.push(
                 <button key="pa" type="button" onClick={() => handleStatusChange('pending_agree')} disabled={isSubmitting}
-                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none disabled:opacity-50 active:opacity-80">
+                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none disabled:opacity-50 active:opacity-80">
                   {isSubmitting ? '处理中...' : '提交报价'}
                 </button>
               );
@@ -714,7 +714,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
             if (allowedActions.includes('pending_confirm')) {
               statusBtns.push(
                 <button key="pc" type="button" onClick={() => handleStatusChange('pending_confirm')} disabled={isSubmitting}
-                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none disabled:opacity-50 active:opacity-80">
+                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none disabled:opacity-50 active:opacity-80">
                   {isSubmitting ? '处理中...' : '确认预约'}
                 </button>
               );
@@ -726,7 +726,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
                   onClick={() => { const ns: OrderStatus = order.serviceType === 'home' ? 'pending_home' : 'pending_shop'; handleStatusChange(ns); }}
                   disabled={isSubmitting || needsDeposit}
                   title={needsDeposit ? '客户尚未确认支付定金' : undefined}
-                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none disabled:opacity-50 active:opacity-80">
+                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none disabled:opacity-50 active:opacity-80">
                   {isSubmitting ? '处理中...' : needsDeposit ? '等待客户付定金' : '确认预约'}
                 </button>
               );
@@ -734,7 +734,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
             if (allowedActions.includes('completed')) {
               statusBtns.push(
                 <button key="comp" type="button" onClick={() => handleStatusChange('completed')} disabled={isSubmitting}
-                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-white shadow-none disabled:opacity-50 active:opacity-80">
+                  className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-medium text-[var(--nb-inverse)] shadow-none disabled:opacity-50 active:opacity-80">
                   {isSubmitting ? '处理中...' : '确认完成'}
                 </button>
               );
@@ -742,7 +742,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
             if (allowedActions.includes('cancelled')) {
               statusBtns.push(
                 <button key="cancel" type="button" onClick={() => handleStatusChange('cancelled')} disabled={isSubmitting}
-                  className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-white text-[15px] font-medium text-[var(--nb-secondary)] disabled:opacity-50 active:opacity-80">
+                  className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-[var(--nb-surface)] text-[15px] font-medium text-[var(--nb-secondary)] disabled:opacity-50 active:opacity-80">
                   {isSubmitting ? '处理中...' : '取消预约'}
                 </button>
               );
@@ -756,7 +756,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
                     if (result.conversationId) { if (onClose) onClose(); navigate(`/chat?conversation_id=${result.conversationId}`); }
                   } catch (error: unknown) { toast.error(getErrorMessage(error, '发送失败，请重试')); }
                 }}
-                className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-semibold text-white shadow-none active:opacity-80">
+                className="flex-1 min-w-0 h-12 rounded-[18px] bg-[var(--nb-action)] text-[15px] font-semibold text-[var(--nb-inverse)] shadow-none active:opacity-80">
                 发给 {order.customerName}
               </button>
             );
@@ -769,7 +769,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
                 <div className="flex gap-2">
                   {allBtns[0]}{allBtns[1]}
                   <button type="button" onClick={() => setShowMoreActions(!showMoreActions)}
-                    className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-white text-[15px] font-medium text-[var(--nb-secondary)] active:opacity-80">
+                    className="flex-1 min-w-0 h-12 rounded-[18px] border border-[var(--nb-line)] bg-[var(--nb-surface)] text-[15px] font-medium text-[var(--nb-secondary)] active:opacity-80">
                     {showMoreActions ? '收起操作 ↑' : '更多操作 ↓'}
                   </button>
                 </div>
@@ -815,7 +815,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
                   value={reinitDate}
                   min={new Date().toISOString().slice(0, 10)}
                   onChange={(e) => setReinitDate(e.target.value)}
-                  className="w-full rounded-2xl bg-white px-4 py-3 text-[var(--nb-ink)] outline-none ring-1 ring-[var(--nb-line)] focus:ring-[var(--nb-control)]/30"
+                  className="w-full rounded-2xl bg-[var(--nb-surface)] px-4 py-3 text-[var(--nb-ink)] outline-none ring-1 ring-[var(--nb-line)] focus:ring-[var(--nb-control)]/30"
                 />
               </div>
               <div className="rounded-3xl bg-[var(--nb-page)] p-4">
@@ -828,8 +828,8 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
                       onClick={() => setReinitTime(time)}
                       className={`rounded-2xl py-2.5 text-sm font-medium transition ${
                         reinitTime === time
-                          ? 'bg-[var(--nb-action)] text-white shadow'
-                          : 'bg-white text-[var(--nb-secondary)]'
+                          ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)] shadow'
+                          : 'bg-[var(--nb-surface)] text-[var(--nb-secondary)]'
                       }`}
                     >
                       {time}
@@ -843,7 +843,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
                 type="button"
                 onClick={handleReinitiate}
                 disabled={isReinitiating}
-                className="w-full rounded-full bg-[var(--nb-action)] py-4 font-medium text-white shadow disabled:opacity-50"
+                className="w-full rounded-full bg-[var(--nb-action)] py-4 font-medium text-[var(--nb-inverse)] shadow disabled:opacity-50"
               >
                 {isReinitiating ? '提交中...' : '确认重新发起'}
               </button>

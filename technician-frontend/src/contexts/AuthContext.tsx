@@ -13,6 +13,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     let cancelled = false;
 
     async function initializeAuth() {
+      // 支持官网注册完成后通过 URL hash (#auth_token=...) 无感自动登录后台
+      if (typeof window !== 'undefined' && window.location.hash.startsWith('#auth_token=')) {
+        const rawHashToken = decodeURIComponent(
+          window.location.hash.slice('#auth_token='.length).split('&')[0] || '',
+        ).trim();
+        if (rawHashToken) {
+          localStorage.setItem('technician_token', rawHashToken);
+          localStorage.removeItem('technician_info');
+        }
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      }
+
       const storedToken = localStorage.getItem('technician_token');
       const storedTechnician = localStorage.getItem('technician_info');
       let parsedTechnician: Technician | null = null;
@@ -91,7 +103,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const register = async (params: {
-    inviteKey: string;
+    inviteKey?: string;
     name: string;
     phone: string;
     password: string;

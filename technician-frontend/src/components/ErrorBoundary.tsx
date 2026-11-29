@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 this.setState({ hasError: false, error: null });
                 window.location.href = '/';
               }}
-              className="px-4 py-2 bg-[var(--nb-action)] text-white rounded-lg text-sm"
+              className="px-4 py-2 bg-[var(--nb-action)] text-[var(--nb-inverse)] rounded-lg text-sm"
             >
               返回首页
             </button>

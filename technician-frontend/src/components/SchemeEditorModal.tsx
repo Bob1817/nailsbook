@@ -89,7 +89,7 @@ export const SchemeEditorModal: React.FC<SchemeEditorModalProps> = ({
                 <select
                   value={localScheme.startTime}
                   onChange={(e) => setLocalScheme(prev => ({ ...prev, startTime: e.target.value }))}
-                  className="w-full min-h-[44px] rounded-xl border border-[var(--nb-line)] bg-white px-3 py-2 text-sm font-medium text-[var(--nb-ink)] focus:border-[var(--nb-control)] focus:outline-none"
+                  className="w-full min-h-[44px] rounded-xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-3 py-2 text-sm font-medium text-[var(--nb-ink)] focus:border-[var(--nb-control)] focus:outline-none"
                 >
                   {TIME_OPTIONS.map((t) => (
                     <option key={t} value={t}>{t}</option>
@@ -102,7 +102,7 @@ export const SchemeEditorModal: React.FC<SchemeEditorModalProps> = ({
                 <select
                   value={localScheme.endTime}
                   onChange={(e) => setLocalScheme(prev => ({ ...prev, endTime: e.target.value }))}
-                  className="w-full min-h-[44px] rounded-xl border border-[var(--nb-line)] bg-white px-3 py-2 text-sm font-medium text-[var(--nb-ink)] focus:border-[var(--nb-control)] focus:outline-none"
+                  className="w-full min-h-[44px] rounded-xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-3 py-2 text-sm font-medium text-[var(--nb-ink)] focus:border-[var(--nb-control)] focus:outline-none"
                 >
                   {TIME_OPTIONS.map((t) => (
                     <option key={t} value={t}>{t}</option>
@@ -125,7 +125,7 @@ export const SchemeEditorModal: React.FC<SchemeEditorModalProps> = ({
                   onClick={() => toggleDay(dayKey)}
                   className={`min-h-[44px] rounded-xl text-xs font-medium transition-colors ${
                     localScheme.days.includes(dayKey)
-                      ? 'bg-[var(--nb-action)] text-white'
+                      ? 'bg-[var(--nb-action)] text-[var(--nb-inverse)]'
                       : 'bg-[var(--nb-page)] text-[var(--nb-secondary)] hover:bg-[var(--nb-pressed)]'
                   }`}
                 >
@@ -145,7 +145,7 @@ export const SchemeEditorModal: React.FC<SchemeEditorModalProps> = ({
               value={localScheme.label}
               onChange={(e) => setLocalScheme(prev => ({ ...prev, label: e.target.value }))}
               placeholder="如：日常、周末"
-              className="w-full min-h-[44px] rounded-xl border border-[var(--nb-line)] bg-white px-4 py-3 text-sm text-[var(--nb-ink)] placeholder-[var(--nb-muted)] focus:border-[var(--nb-control)] focus:outline-none"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-3 text-sm text-[var(--nb-ink)] placeholder-[var(--nb-muted)] focus:border-[var(--nb-control)] focus:outline-none"
             />
           </div>
         </div>
@@ -168,7 +168,7 @@ export const SchemeEditorModal: React.FC<SchemeEditorModalProps> = ({
               </button>
               <button
                 onClick={handleSave}
-                className="min-h-[44px] px-6 rounded-xl bg-[var(--nb-action)] text-white text-sm font-medium hover:bg-[var(--nb-action)] active:bg-[var(--nb-action-pressed)]"
+                className="min-h-[44px] px-6 rounded-xl bg-[var(--nb-action)] text-[var(--nb-inverse)] text-sm font-medium hover:bg-[var(--nb-action)] active:bg-[var(--nb-action-pressed)]"
               >
                 保存
               </button>

@@ -47,7 +47,7 @@ const AccountSecurityPage: React.FC = () => {
   };
 
   const inputClassName =
-    'h-12 w-full rounded-[16px] border border-[var(--nb-line)] bg-[var(--nb-page)] px-4 text-sm text-[var(--nb-ink)] placeholder-[var(--nb-muted)] focus:border-[var(--nb-control)] focus:bg-white focus:outline-none';
+    'h-12 w-full rounded-[16px] border border-[var(--nb-line)] bg-[var(--nb-page)] px-4 text-sm text-[var(--nb-ink)] placeholder-[var(--nb-muted)] focus:border-[var(--nb-control)] focus:bg-[var(--nb-surface)] focus:outline-none';
 
   return (
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
@@ -96,7 +96,7 @@ const AccountSecurityPage: React.FC = () => {
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className="mt-5 min-h-[48px] w-full rounded-[16px] bg-[var(--nb-action)] text-sm font-semibold text-white transition-colors active:bg-[var(--nb-action-pressed)] disabled:opacity-50"
+            className="mt-5 min-h-[48px] w-full rounded-[16px] bg-[var(--nb-action)] text-sm font-semibold text-[var(--nb-inverse)] transition-colors active:bg-[var(--nb-action-pressed)] disabled:opacity-50"
           >
             {submitting ? '提交中…' : '确认修改'}
           </button>

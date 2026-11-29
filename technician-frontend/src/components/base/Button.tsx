@@ -4,9 +4,9 @@ type ButtonVariant = 'primary' | 'secondary' | 'outline';
 
 const buttonClassName: Record<ButtonVariant, string> = {
   primary:
-    'h-12 rounded-button bg-primary px-lg text-title-sm font-semibold text-white active:bg-primary-hover',
+    'h-12 rounded-button bg-primary px-lg text-title-sm font-semibold text-[var(--nb-inverse)] active:bg-primary-hover',
   secondary: 'h-11 rounded-button bg-primary-light px-lg text-body font-medium text-text-secondary active:bg-[var(--nb-pressed)]',
-  outline: 'h-11 rounded-button border border-[var(--nb-control)] bg-white px-lg text-body font-medium text-text-secondary active:bg-[var(--nb-pressed)]',
+  outline: 'h-11 rounded-button border border-[var(--nb-control)] bg-[var(--nb-surface)] px-lg text-body font-medium text-text-secondary active:bg-[var(--nb-pressed)]',
 };
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

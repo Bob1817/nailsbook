@@ -38,6 +38,9 @@ const Chat: React.FC = () => {
   const [detailOrderId, setDetailOrderId] = useState<number | null>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [tabReadDropdown, setTabReadDropdown] = useState<{ tab: MessageTab; label: string; unreadCount: number } | null>(null);
+  const lastTabTapRef = React.useRef<{ tab: MessageTab; time: number } | null>(null);
+  const tabInitializedRef = React.useRef(false);
   const { isOnline } = usePresence();
   const { socket } = useSocket();
 
@@ -88,6 +91,11 @@ const Chat: React.FC = () => {
       );
 
       setNotifications(sysNotifs);
+      if (!tabInitializedRef.current) {
+        const hasUnread = data.some((c) => (c.unreadCount || 0) > 0) || sysNotifs.some((n) => n.unread);
+        setActiveTab(hasUnread ? 'unread' : 'all');
+        tabInitializedRef.current = true;
+      }
     } catch {
       console.error('Failed to load inbox');
     } finally {
@@ -187,12 +195,63 @@ const Chat: React.FC = () => {
 
   const tabs: { label: string; value: MessageTab; count: number; show: boolean }[] = [
     { label: '未读', value: 'unread', count: unreadCount, show: unreadCount > 0 },
-    { label: '全部', value: 'all', count: allItems.length, show: true },
-    { label: '聊天', value: 'chat', count: chatItems.length, show: true },
-    { label: '预约提醒', value: 'booking', count: allItems.filter((i) => i.type === 'booking').length, show: allItems.some((i) => i.type === 'booking') },
-    { label: '服务提醒', value: 'service', count: allItems.filter((i) => i.type === 'service').length, show: allItems.some((i) => i.type === 'service') },
-    { label: '系统通知', value: 'system', count: allItems.filter((i) => i.type === 'system').length, show: allItems.some((i) => i.type === 'system') },
+    { label: '全部', value: 'all', count: unreadCount, show: true },
+    { label: '聊天', value: 'chat', count: chatItems.filter((i) => i.unread).length, show: true },
+    { label: '预约提醒', value: 'booking', count: allItems.filter((i) => i.type === 'booking' && i.unread).length, show: allItems.some((i) => i.type === 'booking') },
+    { label: '服务提醒', value: 'service', count: allItems.filter((i) => i.type === 'service' && i.unread).length, show: allItems.some((i) => i.type === 'service') },
+    { label: '系统通知', value: 'system', count: allItems.filter((i) => i.type === 'system' && i.unread).length, show: allItems.some((i) => i.type === 'system') },
   ];
+
+  const isItemInTab = (item: UnifiedItem, tab: MessageTab) => {
+    if (tab === 'unread') return item.unread;
+    if (tab === 'all') return true;
+    return item.type === tab;
+  };
+
+  const handleTabClick = (tab: { label: string; value: MessageTab; count: number }) => {
+    const now = Date.now();
+    const last = lastTabTapRef.current;
+    const isDoubleTap = Boolean(last && last.tab === tab.value && now - last.time <= 350);
+
+    if (isDoubleTap) {
+      lastTabTapRef.current = null;
+      if (tab.count > 0) {
+        setActiveTab(tab.value);
+        setTabReadDropdown({ tab: tab.value, label: tab.label, unreadCount: tab.count });
+      } else {
+        setTabReadDropdown(null);
+      }
+      return;
+    }
+
+    lastTabTapRef.current = { tab: tab.value, time: now };
+    setTabReadDropdown(null);
+    setActiveTab(tab.value);
+  };
+
+  const handleMarkTabAllRead = () => {
+    if (!tabReadDropdown) return;
+    const targetTab = tabReadDropdown.tab;
+    const matching = allItems.filter((item) => item.unread && isItemInTab(item, targetTab));
+    const convIds = Array.from(new Set(matching.map((item) => item.conversationId)));
+
+    if (targetTab === 'all' || targetTab === 'unread' || targetTab === 'chat') {
+      setConversations((prev) =>
+        prev.map((c) => (convIds.includes(c.id) ? { ...c, unreadCount: 0 } : c)),
+      );
+    }
+    setNotifications((prev) =>
+      prev.map((n) => (n.unread && isItemInTab(n, targetTab) ? { ...n, unread: false } : n)),
+    );
+
+    const remainingUnread = allItems.filter((item) => item.unread && !isItemInTab(item, targetTab)).length;
+    if (activeTab === 'unread' && remainingUnread <= 0) {
+      setActiveTab('all');
+    }
+    setTabReadDropdown(null);
+
+    void Promise.all(convIds.map((cid) => messageService.markAsRead(cid).catch(() => {})));
+  };
 
   const handleItemClick = (item: UnifiedItem) => {
     if (item.type === 'chat') {
@@ -294,26 +353,58 @@ const Chat: React.FC = () => {
 
       <div className="px-5 pb-24 pt-4">
         {/* Tabs */}
-        <div className="mb-5 flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-          {tabs
-            .filter((t) => t.show)
-            .map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => setActiveTab(tab.value)}
-                className={`flex min-h-[40px] flex-shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-                  activeTab === tab.value
-                    ? 'border-[var(--nb-line)] bg-[var(--nb-page)] text-[var(--color-primary)]'
-                    : 'border-[var(--nb-line)] bg-white text-[var(--nb-secondary)] active:bg-[var(--nb-page)]'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] ${activeTab === tab.value ? 'bg-white text-[var(--color-primary)]' : 'bg-[var(--nb-page)] text-[var(--nb-secondary)]'}`}>
-                  {tab.count}
-                </span>
-              </button>
-            ))}
+        <div className="relative z-30 mb-5">
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            {tabs
+              .filter((t) => t.show)
+              .map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => handleTabClick(tab)}
+                  className={`flex min-h-[40px] flex-shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+                    activeTab === tab.value
+                      ? 'border-[var(--nb-action)] bg-[var(--nb-action)] text-white'
+                      : 'border-[var(--nb-line)] bg-white text-[var(--nb-secondary)] active:bg-[var(--nb-page)]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {tab.count > 0 && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        activeTab === tab.value
+                          ? 'bg-white text-[var(--nb-danger)]'
+                          : 'bg-[var(--nb-danger-surface)] text-[var(--nb-danger)]'
+                      }`}
+                    >
+                      {tab.count > 99 ? '99+' : tab.count}
+                    </span>
+                  )}
+                </button>
+              ))}
+          </div>
+
+          {tabReadDropdown && (
+            <>
+              <div
+                className="fixed inset-0 z-20 bg-black/15"
+                onClick={() => setTabReadDropdown(null)}
+              />
+              <div className="absolute left-0 right-0 top-full z-30 mt-2 flex items-center justify-between gap-4 rounded-[20px] border border-[var(--nb-line)] bg-white px-4 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.12)]">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[var(--nb-ink)]">{tabReadDropdown.label}</p>
+                  <p className="text-xs text-[var(--nb-muted)]">{tabReadDropdown.unreadCount} 条未读消息</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleMarkTabAllRead}
+                  className="inline-flex min-h-[44px] flex-shrink-0 items-center justify-center rounded-full bg-[var(--nb-action)] px-4 text-xs font-semibold text-white active:opacity-90"
+                >
+                  标记为全部已读
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Unified list */}
@@ -351,7 +442,7 @@ const Chat: React.FC = () => {
 
                 <div className="flex flex-shrink-0 flex-col items-end gap-1.5 pt-0.5">
                   <span className="text-xs text-[var(--nb-muted)]">{formatListTime(item.time)}</span>
-                  {item.unread && <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-primary)]" />}
+                  {item.unread && <span className="h-2.5 w-2.5 rounded-full bg-[var(--nb-danger)]" />}
                 </div>
               </button>
             ))}

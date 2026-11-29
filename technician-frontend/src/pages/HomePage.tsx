@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { PullToRefresh } from 'antd-mobile';
 import { insightsService, type InsightsOverview } from '../services/insights';
 import { worksService, type Work } from '../services/works';
 import { useAuth } from '../hooks/useAuth';
+import { OfficialEntriesSection } from '../components/OfficialEntriesSection';
 
 function formatMoney(amount: number | null | undefined): string {
   if (amount == null || Number.isNaN(amount)) return '¥0';
@@ -16,29 +18,35 @@ function formatRate(numerator: number, denominator: number): string {
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { technician } = useAuth();
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [overview, setOverview] = useState<InsightsOverview | null>(null);
   const [works, setWorks] = useState<Work[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
+  const isWelcome = searchParams.get('welcome') === '1';
 
-  useEffect(() => {
-    let cancelled = false;
+  const dismissWelcome = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('welcome');
+    setSearchParams(next, { replace: true });
+  };
+
+  const loadData = useCallback(async () => {
     setLoading(true);
-    Promise.all([
+    const [overviewData, worksData] = await Promise.all([
       insightsService.getOverview(month).catch(() => null),
       worksService.list().catch(() => []),
-    ]).then(([overviewData, worksData]) => {
-      if (cancelled) return;
-      setOverview(overviewData);
-      setWorks(worksData);
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
+    ]);
+    setOverview(overviewData);
+    setWorks(worksData);
+    setLoading(false);
   }, [month]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const draftCount = works.filter((w) => w.publicationStatus === 'draft').length;
   const visibleCount = works.filter((w) => w.isVisible && w.publicationStatus !== 'draft').length;
@@ -55,111 +63,122 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* 顶部快捷创作区 */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={() => setIsDragging(false)}
-        onDrop={handleDropFiles}
-        className={`flex flex-col justify-between gap-4 rounded-2xl border p-6 transition sm:flex-row sm:items-center ${
-          isDragging
-            ? 'border-[var(--nb-ink)] bg-[var(--nb-active-surface)]'
-            : 'border-[var(--nb-line)] bg-[var(--nb-surface)]'
-        }`}
-      >
-        <div>
-          <h2 className="text-lg font-semibold text-[var(--nb-ink)]">
-            你好，{technician?.name || '美甲主理人'}
-          </h2>
-          <p className="mt-1 text-sm text-[var(--nb-muted)]">
-            将修好的美甲图片直接拖拽到此处，即可快速进入双栏作品发布器；当前已上架 {visibleCount} 组作品，草稿箱 {draftCount} 组。
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          {draftCount > 0 && (
+    <PullToRefresh onRefresh={loadData}>
+      <div className="space-y-4 md:space-y-6">
+        {/* 新注册欢迎与官方入口（官方公众号、官方客服、微信小程序） */}
+        <OfficialEntriesSection
+          phone={technician?.phone}
+          isWelcome={isWelcome}
+          onDismissWelcome={dismissWelcome}
+        />
+
+        {/* 顶部快捷创作区 */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDropFiles}
+          className={`flex flex-col justify-between gap-3.5 rounded-2xl border p-4 transition sm:flex-row sm:items-center md:p-6 ${
+            isDragging
+              ? 'border-[var(--nb-ink)] bg-[var(--nb-active-surface)]'
+              : 'border-[var(--nb-line)] bg-[var(--nb-surface)]'
+          }`}
+        >
+          <div>
+            <h2 className="text-base font-semibold text-[var(--nb-ink)] md:text-lg">
+              你好，{technician?.name || '美甲主理人'}
+            </h2>
+            <p className="mt-1 hidden text-sm text-[var(--nb-muted)] md:block">
+              将修好的美甲图片直接拖拽到此处，即可快速进入双栏作品发布器；当前已上架 {visibleCount} 组作品，草稿箱 {draftCount} 组。
+            </p>
+            <p className="mt-1 text-xs text-[var(--nb-muted)] md:hidden">
+              当前已上架 {visibleCount} 组作品 · 草稿箱 {draftCount} 组
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2.5">
+            {draftCount > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('/works?tab=draft')}
+                className="min-h-[42px] flex-1 rounded-xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-3.5 text-xs font-medium text-[var(--nb-ink)] transition hover:bg-[var(--nb-page)] sm:flex-none md:min-h-[44px] md:px-4 md:text-sm"
+              >
+                草稿 ({draftCount})
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => navigate('/works?tab=draft')}
-              className="min-h-[44px] rounded-xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 text-sm font-medium text-[var(--nb-ink)] transition hover:bg-[var(--nb-page)]"
+              onClick={() => navigate('/works/new')}
+              className="min-h-[42px] flex-1 rounded-xl bg-[var(--nb-action)] px-4 text-xs font-semibold text-[var(--nb-inverse)] transition active:bg-[var(--nb-action-pressed)] sm:flex-none md:min-h-[44px] md:px-5 md:text-sm"
             >
-              继续编辑草稿 ({draftCount})
+              + 发布新作品
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => navigate('/works/new')}
-            className="min-h-[44px] rounded-xl bg-[var(--nb-action)] px-5 text-sm font-medium text-[var(--nb-inverse)] transition active:bg-[var(--nb-action-pressed)]"
-          >
-            + 发布新作品
-          </button>
-        </div>
-      </div>
-
-      {/* 月份筛选 */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-[var(--nb-ink)]">核心经营与作品数据</h3>
-        <label className="flex items-center gap-2 text-sm text-[var(--nb-secondary)]">
-          <span>统计月份</span>
-          <input
-            type="month"
-            value={month}
-            max={new Date().toISOString().slice(0, 7)}
-            onChange={(e) => setMonth(e.target.value)}
-            className="min-h-[38px] rounded-lg border border-[var(--nb-line)] bg-[var(--nb-surface)] px-3 text-sm text-[var(--nb-ink)]"
-          />
-        </label>
-      </div>
-
-      {/* 核心指标卡片 */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5">
-          <div className="text-xs font-medium text-[var(--nb-muted)]">本月确认营收</div>
-          <div className="mt-2 text-2xl font-semibold text-[var(--nb-ink)]">
-            {loading ? '--' : formatMoney(overview?.revenue.monthConfirmed)}
-          </div>
-          <div className="mt-2 text-xs text-[var(--nb-secondary)]">
-            平均客单价 {loading ? '--' : formatMoney(overview?.revenue.averageTicket)}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5">
-          <div className="text-xs font-medium text-[var(--nb-muted)]">老客复购率</div>
-          <div className="mt-2 text-2xl font-semibold text-[var(--nb-ink)]">
-            {loading
-              ? '--'
-              : overview?.customers.repeatRate != null
-                ? `${Math.round(overview.customers.repeatRate * 100)}%`
-                : '0%'}
-          </div>
-          <div className="mt-2 text-xs text-[var(--nb-secondary)]">
-            累计客户 {overview?.customers.total ?? 0} 位 · 本月新增 {overview?.customers.newThisMonth ?? 0} 位
-          </div>
+        {/* 月份筛选 */}
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[var(--nb-ink)] md:text-base">核心经营与作品数据</h3>
+          <label className="flex items-center gap-1.5 text-xs text-[var(--nb-secondary)] md:text-sm">
+            <span className="hidden sm:inline">统计月份</span>
+            <input
+              type="month"
+              value={month}
+              max={new Date().toISOString().slice(0, 7)}
+              onChange={(e) => setMonth(e.target.value)}
+              className="min-h-[36px] rounded-lg border border-[var(--nb-line)] bg-[var(--nb-surface)] px-2.5 text-xs text-[var(--nb-ink)] md:min-h-[38px] md:px-3 md:text-sm"
+            />
+          </label>
         </div>
 
-        <div className="rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5">
-          <div className="text-xs font-medium text-[var(--nb-muted)]">作品浏览量（近 {overview?.conversion.periodDays ?? 30} 天）</div>
-          <div className="mt-2 text-2xl font-semibold text-[var(--nb-ink)]">
-            {loading ? '--' : overview?.conversion.works.views ?? 0}
+        {/* 核心指标卡片：移动端 2×2 紧凑网格，桌面端 4 列 */}
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 md:gap-4">
+          <div className="rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-4 md:p-5">
+            <div className="text-[11px] font-medium text-[var(--nb-muted)] md:text-xs">本月确认营收</div>
+            <div className="mt-1.5 text-xl font-semibold text-[var(--nb-ink)] md:mt-2 md:text-2xl">
+              {loading ? '--' : formatMoney(overview?.revenue.monthConfirmed)}
+            </div>
+            <div className="mt-1.5 text-[11px] text-[var(--nb-secondary)] md:mt-2 md:text-xs">
+              客单价 {loading ? '--' : formatMoney(overview?.revenue.averageTicket)}
+            </div>
           </div>
-          <div className="mt-2 text-xs text-[var(--nb-secondary)]">
-            分享意向 {overview?.conversion.works.shares ?? 0} 次 · 在架作品 {visibleCount} 组
-          </div>
-        </div>
 
-        <div className="rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5">
-          <div className="text-xs font-medium text-[var(--nb-muted)]">作品引流成交</div>
-          <div className="mt-2 text-2xl font-semibold text-[var(--nb-ink)]">
-            {loading ? '--' : overview?.conversion.works.orders ?? 0} 单
+          <div className="rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-4 md:p-5">
+            <div className="text-[11px] font-medium text-[var(--nb-muted)] md:text-xs">老客复购率</div>
+            <div className="mt-1.5 text-xl font-semibold text-[var(--nb-ink)] md:mt-2 md:text-2xl">
+              {loading
+                ? '--'
+                : overview?.customers.repeatRate != null
+                  ? `${Math.round(overview.customers.repeatRate * 100)}%`
+                  : '0%'}
+            </div>
+            <div className="mt-1.5 text-[11px] text-[var(--nb-secondary)] md:mt-2 md:text-xs">
+              客户 {overview?.customers.total ?? 0} 位 · 新增 {overview?.customers.newThisMonth ?? 0}
+            </div>
           </div>
-          <div className="mt-2 text-xs text-[var(--nb-secondary)]">
-            预约意向 {overview?.conversion.works.bookingIntents ?? 0} 次 · 浏览转预约{' '}
-            {formatRate(overview?.conversion.works.bookingIntents ?? 0, overview?.conversion.works.views ?? 0)}
+
+          <div className="rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-4 md:p-5">
+            <div className="text-[11px] font-medium text-[var(--nb-muted)] md:text-xs">作品浏览量</div>
+            <div className="mt-1.5 text-xl font-semibold text-[var(--nb-ink)] md:mt-2 md:text-2xl">
+              {loading ? '--' : overview?.conversion.works.views ?? 0}
+            </div>
+            <div className="mt-1.5 text-[11px] text-[var(--nb-secondary)] md:mt-2 md:text-xs">
+              分享 {overview?.conversion.works.shares ?? 0} 次 · 在架 {visibleCount} 组
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-4 md:p-5">
+            <div className="text-[11px] font-medium text-[var(--nb-muted)] md:text-xs">作品引流成交</div>
+            <div className="mt-1.5 text-xl font-semibold text-[var(--nb-ink)] md:mt-2 md:text-2xl">
+              {loading ? '--' : overview?.conversion.works.orders ?? 0} 单
+            </div>
+            <div className="mt-1.5 text-[11px] text-[var(--nb-secondary)] md:mt-2 md:text-xs">
+              预约意向 {overview?.conversion.works.bookingIntents ?? 0} · 转化{' '}
+              {formatRate(overview?.conversion.works.bookingIntents ?? 0, overview?.conversion.works.views ?? 0)}
+            </div>
           </div>
         </div>
-      </div>
 
       {/* 趋势图 + 转化漏斗 */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -264,6 +283,7 @@ export const HomePage: React.FC = () => {
           <p className="mt-3 text-sm text-[var(--nb-muted)]">暂无待唤醒或高价值回访提醒</p>
         )}
       </div>
-    </div>
+      </div>
+    </PullToRefresh>
   );
 };
