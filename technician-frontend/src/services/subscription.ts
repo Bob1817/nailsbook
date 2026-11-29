@@ -411,4 +411,11 @@ export const subscriptionService = {
   async cancelPayment(paymentNo: string): Promise<void> {
     await api.post(`/subscriptions/payments/${encodeURIComponent(paymentNo)}/cancel`);
   },
+
+  async confirmMockPayment(paymentNo: string): Promise<SubscriptionPaymentOrder> {
+    const response = await api.post<SubscriptionPaymentOrder>('/subscriptions/confirm-mock', {
+      paymentNo,
+    });
+    return response.data;
+  },
 };

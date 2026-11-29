@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Popup, SafeArea } from 'antd-mobile';
+import { Popup, SafeArea, Toast } from 'antd-mobile';
 import { QRCodeCanvas } from 'qrcode.react';
 import { useAuth } from '../hooks/useAuth';
 import { Card } from '../components/base/Card';
@@ -161,10 +161,12 @@ export const SubscriptionPage: React.FC = () => {
   const [checkoutPlan, setCheckoutPlan] = useState<PlanDefinition | null>(null);
   const [selectedMonths, setSelectedMonths] = useState<number>(1);
   const [creatingOrder, setCreatingOrder] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   // Native QR payment modal state
   const [activeOrder, setActiveOrder] = useState<SubscriptionPaymentOrder | null>(null);
   const [checkingPayment, setCheckingPayment] = useState(false);
+  const [confirmingMock, setConfirmingMock] = useState(false);
   const pollTimerRef = useRef<number | null>(null);
   const [mobileMpUrl, setMobileMpUrl] = useState<string | null>(null);
 
@@ -211,7 +213,9 @@ export const SubscriptionPage: React.FC = () => {
     stopPolling();
     setActiveOrder(null);
     setCheckoutPlan(null);
+    setCheckoutError(null);
     await loadSubscriptionData();
+    Toast.show({ icon: 'success', content: '支付成功，套餐权益已生效' });
     setNotice({
       type: 'success',
       text: '支付成功！套餐权益已实时生效，微信小程序端已自动同步。',
@@ -230,19 +234,19 @@ export const SubscriptionPage: React.FC = () => {
         if (res.payment?.status === 'failed' || res.payment?.status === 'cancelled') {
           stopPolling();
           setActiveOrder(null);
-          setNotice({
-            type: 'error',
-            text: res.payment.unavailableReason || '订单已关闭或支付失败，请重新发起支付',
-          });
+          const text = res.payment.unavailableReason || '订单已关闭或支付失败，请重新发起支付';
+          Toast.show({ content: text, duration: 3000 });
+          setNotice({ type: 'error', text });
         } else if (manual) {
-          setNotice({
-            type: 'error',
-            text: '暂未查询到支付完成记录，如刚付款请稍候 2 秒再试',
-          });
+          const text = '暂未查询到支付完成记录，如刚付款请稍候 2 秒再试';
+          Toast.show({ content: text, duration: 2500 });
+          setNotice({ type: 'error', text });
         }
       } catch {
         if (manual) {
-          setNotice({ type: 'error', text: '查询支付状态失败，请稍后重试' });
+          const text = '查询支付状态失败，请稍后重试';
+          Toast.show({ content: text, duration: 2500 });
+          setNotice({ type: 'error', text });
         }
       } finally {
         if (manual) setCheckingPayment(false);
@@ -285,6 +289,7 @@ export const SubscriptionPage: React.FC = () => {
 
   function openPlanCheckout(plan: PlanDefinition) {
     setNotice(null);
+    setCheckoutError(null);
     setCheckoutPlan(plan);
     setSelectedMonths(1);
   }
@@ -293,6 +298,7 @@ export const SubscriptionPage: React.FC = () => {
     if (!checkoutPlan || !activeDuration || creatingOrder) return;
     setCreatingOrder(true);
     setNotice(null);
+    setCheckoutError(null);
     try {
       const order = await subscriptionService.createNativePayment({
         planCode: checkoutPlan.code,
@@ -308,16 +314,30 @@ export const SubscriptionPage: React.FC = () => {
       }
       setActiveOrder({ ...order, codeUrl });
     } catch (err: any) {
-      const msg =
+      const rawMsg =
         err?.response?.data?.message ||
         err?.message ||
         '创建微信扫码订单失败，请稍后重试';
-      setNotice({
-        type: 'error',
-        text: Array.isArray(msg) ? msg.join('；') : String(msg),
-      });
+      const errorText = Array.isArray(rawMsg) ? rawMsg.join('；') : String(rawMsg);
+      setCheckoutError(errorText);
+      setNotice({ type: 'error', text: errorText });
+      Toast.show({ content: errorText, duration: 3500 });
     } finally {
       setCreatingOrder(false);
+    }
+  }
+
+  async function handleConfirmMockPay() {
+    if (!activeOrder || confirmingMock) return;
+    setConfirmingMock(true);
+    try {
+      await subscriptionService.confirmMockPayment(activeOrder.paymentNo);
+      await handlePaymentConfirmed();
+    } catch (err: any) {
+      const rawMsg = err?.response?.data?.message || err?.message || '模拟支付确认失败';
+      Toast.show({ content: Array.isArray(rawMsg) ? rawMsg.join('；') : String(rawMsg), duration: 3000 });
+    } finally {
+      setConfirmingMock(false);
     }
   }
 
@@ -331,6 +351,7 @@ export const SubscriptionPage: React.FC = () => {
   }
 
   const qrCodeUrl = activeOrder?.codeUrl || activeOrder?.providerPayload?.codeUrl || '';
+  const isMockOrder = Boolean(activeOrder?.providerPayload?.mock);
 
   return (
     <div className="min-h-full bg-[var(--nb-page)] pb-10">
@@ -503,7 +524,10 @@ export const SubscriptionPage: React.FC = () => {
                   <button
                     key={opt.months}
                     type="button"
-                    onClick={() => setSelectedMonths(opt.months)}
+                    onClick={() => {
+                      setSelectedMonths(opt.months);
+                      setCheckoutError(null);
+                    }}
                     className={`rounded-[18px] p-3.5 text-left transition-all ${
                       selected
                         ? 'bg-[var(--nb-page)] ring-2 ring-[var(--nb-action)]'
@@ -543,6 +567,12 @@ export const SubscriptionPage: React.FC = () => {
               </div>
             )}
 
+            {checkoutError && (
+              <div className="mb-4 rounded-[14px] bg-[var(--nb-page)] px-4 py-3 text-[12px] leading-relaxed text-[var(--nb-ink)] ring-1 ring-[var(--nb-ink)]">
+                {checkoutError}
+              </div>
+            )}
+
             <button
               type="button"
               disabled={creatingOrder || !activeDuration}
@@ -560,18 +590,26 @@ export const SubscriptionPage: React.FC = () => {
         )}
       </Popup>
 
-      {/* WeChat Native QR code modal */}
-      {activeOrder && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-          onClick={handleCloseQrModal}
-        >
-          <div
-            className="w-full max-w-sm rounded-[28px] bg-[var(--nb-surface)] px-6 py-6 text-center shadow-[0_20px_50px_rgba(0,0,0,0.22)]"
-            onClick={(e) => e.stopPropagation()}
-          >
+      {/* WeChat Native QR code bottom sheet (Ant Design Mobile Popup) */}
+      <Popup
+        visible={Boolean(activeOrder)}
+        onMaskClick={handleCloseQrModal}
+        onClose={handleCloseQrModal}
+        position="bottom"
+        bodyStyle={{
+          borderTopLeftRadius: '24px',
+          borderTopRightRadius: '24px',
+          backgroundColor: 'var(--nb-surface)',
+          maxWidth: '480px',
+          margin: '0 auto',
+        }}
+      >
+        {activeOrder && (
+          <div className="px-6 pb-6 pt-5 text-center">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[16px] font-semibold text-[var(--nb-ink)]">微信扫码支付</h3>
+              <h3 className="text-[16px] font-semibold text-[var(--nb-ink)]">
+                {isMockOrder ? '模拟微信扫码支付（开发环境）' : '微信扫码支付'}
+              </h3>
               <button
                 type="button"
                 onClick={handleCloseQrModal}
@@ -600,13 +638,26 @@ export const SubscriptionPage: React.FC = () => {
             </div>
 
             <p className="text-[12px] text-[var(--nb-secondary)] leading-relaxed">
-              请使用微信「扫一扫」完成支付；手机浏览可截屏后在微信中识别二维码。支付成功后页面将自动刷新。
+              {isMockOrder
+                ? '当前后端处于本地模拟支付模式（PAYMENT_PROVIDER=mock），可点击下方按钮直接模拟付款成功。'
+                : '请使用微信「扫一扫」完成支付；手机浏览可截屏后在微信中识别二维码。支付成功后页面将自动刷新。'}
             </p>
             <p className="mt-1.5 text-[11px] font-mono text-[var(--nb-muted)]">
               订单号：{activeOrder.paymentNo}
             </p>
 
-            <div className="mt-5 flex gap-3">
+            {isMockOrder && (
+              <button
+                type="button"
+                disabled={confirmingMock}
+                onClick={handleConfirmMockPay}
+                className="mt-4 w-full min-h-[46px] rounded-[14px] bg-[var(--nb-action)] text-[14px] font-semibold text-[var(--nb-inverse)] disabled:opacity-60"
+              >
+                {confirmingMock ? '正在模拟确认...' : '模拟确认支付（仅本地开发环境）'}
+              </button>
+            )}
+
+            <div className="mt-4 flex gap-3">
               <button
                 type="button"
                 onClick={handleCloseQrModal}
@@ -618,14 +669,19 @@ export const SubscriptionPage: React.FC = () => {
                 type="button"
                 disabled={checkingPayment}
                 onClick={() => checkPaymentOnce(activeOrder.paymentNo, true)}
-                className="flex-1 min-h-[44px] rounded-[14px] bg-[var(--nb-action)] text-[13px] font-semibold text-[var(--nb-inverse)] disabled:opacity-60"
+                className={`flex-1 min-h-[44px] rounded-[14px] text-[13px] font-semibold disabled:opacity-60 ${
+                  isMockOrder
+                    ? 'bg-[var(--nb-page)] text-[var(--nb-ink)] ring-1 ring-[var(--nb-line)]'
+                    : 'bg-[var(--nb-action)] text-[var(--nb-inverse)]'
+                }`}
               >
                 {checkingPayment ? '查询中...' : '我已完成支付'}
               </button>
             </div>
+            <SafeArea position="bottom" />
           </div>
-        </div>
-      )}
+        )}
+      </Popup>
     </div>
   );
 };

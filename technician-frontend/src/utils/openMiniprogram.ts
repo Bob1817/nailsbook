@@ -44,5 +44,5 @@ export function pickLaunchUrl(
 ): string | null {
   if (!links) return null;
   if (env.isWeChat) return links.urlLink || null;
-  return links.schemeUrl || links.urlLink || null;
+  return links.urlLink || links.schemeUrl || null;
 }
