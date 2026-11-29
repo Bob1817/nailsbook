@@ -13,6 +13,7 @@ export interface AdminWork {
   isFeatured: boolean;
   publicationStatus: 'draft' | 'pending' | 'approved' | 'rejected';
   reviewNote: string | null;
+  reviewedAt: string | null;
   publishedAt: string | null;
   viewCount: number;
   likeCount: number;

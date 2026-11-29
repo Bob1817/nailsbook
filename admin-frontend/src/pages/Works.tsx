@@ -194,8 +194,11 @@ const Works: React.FC = () => {
     {
       title: '发布状态',
       key: 'publicationStatus',
-      width: 96,
+      width: 120,
       render: (_, record) => {
+        if (record.publicationStatus === 'approved' && !record.reviewedAt) {
+          return <Tag color="processing">已发布(待巡检)</Tag>;
+        }
         const conf = publicationConfig[record.publicationStatus];
         return <Tag color={conf?.color || 'default'}>{conf?.label || record.publicationStatus}</Tag>;
       },
@@ -237,10 +240,10 @@ const Works: React.FC = () => {
             onClick: () => setDrawerWork(record),
           },
         ];
-        if (record.publicationStatus !== 'approved' && record.publicationStatus !== 'draft') {
+        if (record.publicationStatus !== 'draft' && (record.publicationStatus !== 'approved' || !record.reviewedAt)) {
           actionItems.push({
             key: 'approve',
-            label: '通过',
+            label: record.publicationStatus === 'approved' ? '巡检通过' : '通过',
             icon: <CheckOutlined />,
             onClick: () => handleApprove(record),
           });
@@ -248,7 +251,7 @@ const Works: React.FC = () => {
         if (record.publicationStatus !== 'rejected' && record.publicationStatus !== 'draft') {
           actionItems.push({
             key: 'reject',
-            label: '驳回',
+            label: record.publicationStatus === 'approved' ? '驳回下架' : '驳回',
             danger: true,
             icon: <CloseOutlined />,
             onClick: () => handleReject(record),
@@ -309,6 +312,7 @@ const Works: React.FC = () => {
                 setPage(1);
               }}
               options={[
+                { value: 'unreviewed', label: '待巡检' },
                 { value: 'pending', label: '待审核' },
                 { value: 'approved', label: '已通过' },
                 { value: 'rejected', label: '已驳回' },
@@ -381,7 +385,11 @@ const Works: React.FC = () => {
 
             <div style={{ marginTop: 12 }}>
               <strong>发布状态：</strong>
-              <Tag style={{ marginLeft: 8 }}>{publicationLabels[drawerWork.publicationStatus] || drawerWork.publicationStatus}</Tag>
+              <Tag style={{ marginLeft: 8 }} color={drawerWork.publicationStatus === 'approved' && !drawerWork.reviewedAt ? 'processing' : undefined}>
+                {drawerWork.publicationStatus === 'approved' && !drawerWork.reviewedAt
+                  ? '已发布(待巡检)'
+                  : (publicationLabels[drawerWork.publicationStatus] || drawerWork.publicationStatus)}
+              </Tag>
             </div>
 
             {drawerWork.reviewNote && (
@@ -407,11 +415,15 @@ const Works: React.FC = () => {
 
             {drawerWork.publicationStatus !== 'draft' && (
               <Space style={{ marginTop: 20 }}>
-                {drawerWork.publicationStatus !== 'approved' && (
-                  <Button icon={<CheckOutlined />} onClick={() => handleApprove(drawerWork)}>审核通过</Button>
+                {(drawerWork.publicationStatus !== 'approved' || !drawerWork.reviewedAt) && (
+                  <Button icon={<CheckOutlined />} onClick={() => handleApprove(drawerWork)}>
+                    {drawerWork.publicationStatus === 'approved' ? '标记已巡检' : '审核通过'}
+                  </Button>
                 )}
                 {drawerWork.publicationStatus !== 'rejected' && (
-                  <Button danger icon={<CloseOutlined />} onClick={() => handleReject(drawerWork)}>驳回</Button>
+                  <Button danger icon={<CloseOutlined />} onClick={() => handleReject(drawerWork)}>
+                    {drawerWork.publicationStatus === 'approved' ? '驳回下架' : '驳回'}
+                  </Button>
                 )}
               </Space>
             )}
