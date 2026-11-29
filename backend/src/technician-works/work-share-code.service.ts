@@ -9,6 +9,8 @@ export class WorkShareCodeService {
   private readonly pendingCodes = new Map<string, Promise<{ imageBase64: string }>>();
   private readonly launchLinks = new Map<string, { url: string; expiresAt: number }>();
   private readonly pendingLaunchLinks = new Map<string, Promise<{ url: string; expiresAt: number } | null>>();
+  private readonly launchSchemes = new Map<string, { url: string; expiresAt: number }>();
+  private readonly pendingLaunchSchemes = new Map<string, Promise<{ url: string; expiresAt: number } | null>>();
 
   private static readonly ALLOWED_LAUNCH_PATHS = new Set([
     'pages/login/index',
@@ -89,8 +91,8 @@ export class WorkShareCodeService {
 
   /**
    * 为官网 / 网页后台移动端提供拉起小程序的自适应链接：
-   * - schemeUrl：明文 URL Scheme（外部浏览器零中转拉起）
-   * - urlLink：加密 URL Link（微信内与外部浏览器全场景通吃，按 25 天缓存复用）
+   * - urlLink：微信服务端签发的加密 URL Link（微信内与外部浏览器全场景通吃，按 25 天缓存复用）
+   * - schemeUrl：微信服务端签发的加密 URL Scheme（weixin://dl/business/?t=TICKET，无需在公众平台手动声明明文白名单）
    */
   async generateLaunchLink(options?: { path?: string; query?: string }) {
     const rawPath = String(options?.path || '').trim().replace(/^\/+/, '');
@@ -109,28 +111,92 @@ export class WorkShareCodeService {
       appId = null;
     }
 
-    let schemeUrl: string | null = null;
-    if (appId) {
-      const params = new URLSearchParams({ appid: appId, path });
-      if (query) params.set('query', query);
-      if (envVersion !== 'release') params.set('env_version', envVersion);
-      schemeUrl = `weixin://dl/business/?${params.toString()}`;
-    }
+    const [cachedBaseLink, cachedBaseScheme] = await Promise.all([
+      this.getCachedBaseLaunchLink(envVersion, path),
+      this.getCachedBaseLaunchScheme(envVersion, path),
+    ]);
 
-    const cachedBase = await this.getCachedBaseLaunchLink(envVersion, path);
-    let urlLink: string | null = cachedBase?.url ?? null;
+    let urlLink: string | null = cachedBaseLink?.url ?? null;
     if (urlLink && query) {
       const sep = urlLink.includes('?') ? '&' : '?';
       urlLink = `${urlLink}${sep}cq=${encodeURIComponent(query)}`;
     }
 
+    let schemeUrl: string | null = cachedBaseScheme?.url ?? null;
+    if (schemeUrl && query) {
+      const sep = schemeUrl.includes('?') ? '&' : '?';
+      schemeUrl = `${schemeUrl}${sep}cq=${encodeURIComponent(query)}`;
+    }
+
+    const expiresAtMs = cachedBaseLink?.expiresAt ?? cachedBaseScheme?.expiresAt ?? null;
     return {
       appId,
       path,
       urlLink,
       schemeUrl,
-      expiresAt: cachedBase ? new Date(cachedBase.expiresAt).toISOString() : null,
+      expiresAt: expiresAtMs ? new Date(expiresAtMs).toISOString() : null,
     };
+  }
+
+  private async getCachedBaseLaunchScheme(
+    envVersion: string,
+    path: string,
+  ): Promise<{ url: string; expiresAt: number } | null> {
+    const cacheKey = `${envVersion}:${path}`;
+    const cached = this.launchSchemes.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached;
+
+    const pending = this.pendingLaunchSchemes.get(cacheKey);
+    if (pending) return pending;
+
+    const request = (async () => {
+      try {
+        const token = await this.accessToken();
+        const response = await fetch(
+          `https://api.weixin.qq.com/wxa/generatescheme?access_token=${encodeURIComponent(token)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              jump_wxa: {
+                path,
+                query: '',
+                env_version: envVersion,
+              },
+              is_expire: true,
+              expire_type: 1,
+              expire_interval: 30,
+            }),
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+        const result = await response.json();
+        if (
+          !response.ok ||
+          result.errcode ||
+          typeof result.openlink !== 'string' ||
+          !result.openlink.startsWith('weixin://')
+        ) {
+          if (result?.errcode === 40001 || result?.errcode === 42001) {
+            this.token = undefined;
+          }
+          return null;
+        }
+        const entry = {
+          url: result.openlink,
+          expiresAt: Date.now() + WorkShareCodeService.LAUNCH_LINK_CACHE_MS,
+        };
+        this.launchSchemes.set(cacheKey, entry);
+        return entry;
+      } catch {
+        return null;
+      }
+    })().finally(() => {
+      this.pendingLaunchSchemes.delete(cacheKey);
+    });
+
+    this.pendingLaunchSchemes.set(cacheKey, request);
+    return request;
   }
 
   private async getCachedBaseLaunchLink(
