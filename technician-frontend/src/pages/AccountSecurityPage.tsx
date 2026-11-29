@@ -54,7 +54,7 @@ const AccountSecurityPage: React.FC = () => {
       <SubPageHeader title="账号与安全" />
       <div className="flex-1 overflow-y-auto px-5 py-4">
         {/* 账号信息 */}
-        <section className="rounded-[24px] bg-white p-5 shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
+        <section className="rounded-[24px] bg-[var(--nb-surface)] p-5 shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
           <div className="flex items-center justify-between">
             <span className="text-sm text-[var(--nb-secondary)]">登录手机号</span>
             <span className="text-sm font-medium text-[var(--nb-ink)]">{maskPhone(technician?.phone)}</span>
@@ -63,7 +63,7 @@ const AccountSecurityPage: React.FC = () => {
         </section>
 
         {/* 修改密码 */}
-        <section className="mt-4 rounded-[24px] bg-white p-5 shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
+        <section className="mt-4 rounded-[24px] bg-[var(--nb-surface)] p-5 shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
           <h2 className="text-[16px] font-semibold text-[var(--nb-ink)]">修改密码</h2>
           <p className="mt-1 text-xs text-[var(--nb-muted)]">密码至少 8 位，需同时包含字母和数字</p>
           <div className="mt-4 space-y-3">

@@ -259,7 +259,7 @@ export const OrdersPage: React.FC = () => {
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
       {/* Fixed header + tabs */}
       <div className="shrink-0">
-        <div className="flex items-center justify-between bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+        <div className="flex items-center justify-between bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -298,7 +298,7 @@ export const OrdersPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="bg-white px-5 py-3 border-b border-[var(--nb-line)]">
+        <div className="bg-[var(--nb-surface)] px-5 py-3 border-b border-[var(--nb-line)]">
           <div className="flex gap-2 overflow-x-auto scrollbar-hide">
             {orderTabs.map((tab) => (
               <button
@@ -328,7 +328,7 @@ export const OrdersPage: React.FC = () => {
             <button
               key={order.id}
               onClick={() => { setSelectedOrder(order); setShowDetailSheet(true); }}
-              className="w-full rounded-2xl bg-white p-4 text-left shadow-sm transition min-h-[44px]"
+              className="w-full rounded-2xl bg-[var(--nb-surface)] p-4 text-left shadow-sm transition min-h-[44px]"
             >
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
@@ -366,7 +366,7 @@ export const OrdersPage: React.FC = () => {
           onClick={() => setShowDetailSheet(false)}
         >
           <div
-            className="w-full max-w-lg rounded-t-[28px] bg-white shadow-[0_-12px_40px_rgba(0,0,0,0.12)] max-h-[85vh] flex flex-col"
+            className="w-full max-w-lg rounded-t-[28px] bg-[var(--nb-surface)] shadow-[0_-12px_40px_rgba(0,0,0,0.12)] max-h-[85vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 pt-5 pb-4 flex items-center justify-between">
@@ -518,7 +518,7 @@ export const OrdersPage: React.FC = () => {
 
       {showReviewSheet && selectedOrder ? (
         <div className="fixed inset-0 z-[110] bg-black/30">
-          <div className="absolute bottom-0 left-0 right-0 rounded-t-3xl bg-white px-5 pb-8 pt-5">
+          <div className="absolute bottom-0 left-0 right-0 rounded-t-3xl bg-[var(--nb-surface)] px-5 pb-8 pt-5">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-[var(--nb-ink)]">核实预约</h2>

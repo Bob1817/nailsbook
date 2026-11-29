@@ -72,7 +72,7 @@ export const ServiceTypeSetupModal: React.FC<ServiceTypeSetupModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-[200] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="w-full max-w-md bg-[var(--nb-surface)] rounded-3xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-6 py-5 border-b border-[var(--nb-line)]">
           <h2 className="text-lg font-bold text-[var(--nb-ink)]">
@@ -238,7 +238,7 @@ export const ServiceTypeSetupModal: React.FC<ServiceTypeSetupModalProps> = ({
       {/* Shop Required Modal */}
       {showShopRequiredModal && (
         <div className="absolute inset-0 bg-black/60 z-20 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white rounded-2xl p-6">
+          <div className="w-full max-w-sm bg-[var(--nb-surface)] rounded-2xl p-6">
             <div className="text-center">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--nb-page)]">
                 <span className="text-2xl">🏪</span>

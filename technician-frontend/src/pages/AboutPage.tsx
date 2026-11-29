@@ -37,7 +37,7 @@ const AboutPage: React.FC = () => {
         </p>
 
         {/* 协议文档 */}
-        <section className="mt-6 overflow-hidden rounded-[24px] bg-white shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
+        <section className="mt-6 overflow-hidden rounded-[24px] bg-[var(--nb-surface)] shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
           {DOCS.map((doc, index) => {
             const open = openKey === doc.key;
             return (

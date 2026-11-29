@@ -109,11 +109,11 @@ const WorkScheduleModal: React.FC<WorkScheduleModalProps> = ({ onClose, technici
   return (
     <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/50" onClick={onClose}>
       <div
-        className="max-h-[90dvh] w-full max-w-md flex flex-col rounded-t-[20px] bg-white"
+        className="max-h-[90dvh] w-full max-w-md flex flex-col rounded-t-[20px] bg-[var(--nb-surface)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="shrink-0 flex items-center justify-between border-b border-[var(--nb-line)] bg-white px-5 py-3.5">
+        <div className="shrink-0 flex items-center justify-between border-b border-[var(--nb-line)] bg-[var(--nb-surface)] px-5 py-3.5">
           <h2 className="text-lg font-bold text-[var(--nb-ink)]">工作时间设置</h2>
           <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--nb-page)]">
             <svg className="h-4 w-4 text-[var(--nb-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -228,7 +228,7 @@ const WorkScheduleModal: React.FC<WorkScheduleModalProps> = ({ onClose, technici
 
         {/* Sticky Footer Save Button */}
         <div
-          className="shrink-0 px-5 pt-3 border-t border-[var(--nb-line)] bg-white"
+          className="shrink-0 px-5 pt-3 border-t border-[var(--nb-line)] bg-[var(--nb-surface)]"
           style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom, 20px))' }}
         >
           <button
@@ -538,7 +538,7 @@ export const MePage: React.FC = () => {
                 onClick={() => navigate(`/orders?status=${item.status}`)}
                 className="relative flex flex-col items-center gap-1.5 rounded-[18px] bg-[var(--nb-page)] px-1 py-3 ring-1 ring-[var(--nb-line)] transition-colors active:bg-[var(--nb-page)] min-h-[44px]"
               >
-                <div className="relative flex h-10 w-10 items-center justify-center rounded-[14px] bg-white text-lg shadow-[0_6px_14px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.03]">
+                <div className="relative flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--nb-surface)] text-lg shadow-[0_6px_14px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.03]">
                   <span>{item.icon}</span>
                   {item.value > 0 && (
                     <span className="absolute -right-2 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--nb-action)] text-[10px] text-[var(--nb-inverse)]">
@@ -594,7 +594,7 @@ export const MePage: React.FC = () => {
             </div>
           ) : (
           <div className="rounded-[20px] bg-[var(--nb-page)] p-3.5">
-            <div className="flex items-center justify-between gap-3 rounded-[16px] bg-white px-3.5 py-3">
+            <div className="flex items-center justify-between gap-3 rounded-[16px] bg-[var(--nb-surface)] px-3.5 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-[var(--nb-muted)]">邀请码</p>
                 <p className="mt-1 text-[1.1rem] font-bold tracking-[0.18em] text-[var(--nb-ink)]">
@@ -613,7 +613,7 @@ export const MePage: React.FC = () => {
                 </button>
               )}
             </div>
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-[16px] bg-white px-3.5 py-3">
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-[16px] bg-[var(--nb-surface)] px-3.5 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-[var(--nb-muted)]">分享链接</p>
                 {inviteLink ? (

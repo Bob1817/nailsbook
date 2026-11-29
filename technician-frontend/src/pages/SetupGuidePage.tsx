@@ -38,7 +38,7 @@ const SetupGuidePage: React.FC = () => {
               key={`${s.title}-${i}`}
               type="button"
               onClick={() => navigate(s.path)}
-              className="flex w-full items-center gap-3.5 rounded-2xl border bg-white p-4 text-left transition-colors active:bg-[var(--nb-page)]"
+              className="flex w-full items-center gap-3.5 rounded-2xl border bg-[var(--nb-surface)] p-4 text-left transition-colors active:bg-[var(--nb-page)]"
               style={{ borderColor: s.done ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.06)' }}
             >
               <span
@@ -60,7 +60,7 @@ const SetupGuidePage: React.FC = () => {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-[var(--nb-line)] bg-white px-5 py-3">
+      <div className="fixed inset-x-0 bottom-0 border-t border-[var(--nb-line)] bg-[var(--nb-surface)] px-5 py-3">
         <div className="mx-auto w-full max-w-sm">
           <button
             type="button"

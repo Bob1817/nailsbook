@@ -8,7 +8,7 @@ interface SubPageHeaderProps {
 export const SubPageHeader: React.FC<SubPageHeaderProps> = ({ title }) => {
   const navigate = useNavigate();
   return (
-    <div className="shrink-0 flex items-center gap-3 bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+    <div className="shrink-0 flex items-center gap-3 bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
       <button
         type="button"
         onClick={() => navigate(-1)}

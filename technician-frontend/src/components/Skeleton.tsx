@@ -44,7 +44,7 @@ export function Skeleton({ className = '', variant = 'text', width, height, coun
 
 export function CardSkeleton() {
   return (
-    <div className="bg-white rounded-xl p-4 shadow-sm">
+    <div className="bg-[var(--nb-surface)] rounded-xl p-4 shadow-sm">
       <div className="flex items-center gap-3 mb-3">
         <Skeleton variant="circular" width="40px" height="40px" />
         <div className="flex-1">
@@ -73,7 +73,7 @@ export function ListItemSkeleton() {
 
 export function TripCardSkeleton() {
   return (
-    <div className="bg-white rounded-xl p-4 shadow-sm">
+    <div className="bg-[var(--nb-surface)] rounded-xl p-4 shadow-sm">
       <div className="flex items-center justify-between mb-3">
         <Skeleton className="h-5 w-20" />
         <Skeleton className="h-5 w-16 rounded-full" />
@@ -102,7 +102,7 @@ export function GridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid grid-cols-2 gap-3">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="bg-white rounded-xl overflow-hidden shadow-sm">
+        <div key={i} className="bg-[var(--nb-surface)] rounded-xl overflow-hidden shadow-sm">
           <Skeleton variant="rectangular" className="aspect-[3/4]" />
           <div className="p-2">
             <Skeleton className="h-3 w-full mb-1" />

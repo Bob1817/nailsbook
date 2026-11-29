@@ -319,7 +319,7 @@ export const CreateBookingSheet: React.FC<CreateBookingSheetProps> = ({
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/30">
-      <div className="absolute bottom-0 left-0 right-0 flex max-h-[90vh] flex-col rounded-t-3xl bg-white">
+      <div className="absolute bottom-0 left-0 right-0 flex max-h-[90vh] flex-col rounded-t-3xl bg-[var(--nb-surface)]">
         {/* 固定标题栏（不随内容滚动） */}
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--nb-line)] px-5 pb-3 pt-5">
           <div>

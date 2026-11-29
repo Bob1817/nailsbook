@@ -348,7 +348,7 @@ const ChatPage: React.FC = () => {
   return (
     <div className="flex h-full flex-col bg-[var(--nb-page)]">
       {/* Header */}
-      <div className="shrink-0 z-10 flex items-center gap-3 bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+      <div className="shrink-0 z-10 flex items-center gap-3 bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -560,7 +560,7 @@ const ChatPage: React.FC = () => {
       )}
 
       {/* Input Area */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--nb-line)] bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-[0_-6px_18px_rgba(0,0,0,0.06)]">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--nb-line)] bg-[var(--nb-surface)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-[0_-6px_18px_rgba(0,0,0,0.06)]">
         <div className="mx-auto flex max-w-[32rem] items-center gap-3">
           {/* Image Button */}
           <button
@@ -627,7 +627,7 @@ const ChatPage: React.FC = () => {
       {/* Social Media Share Modal */}
       {showSocialShare && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 sm:items-center">
-          <div className="w-full max-w-md rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] animate-slide-up sm:rounded-3xl">
+          <div className="w-full max-w-md rounded-t-3xl bg-[var(--nb-surface)] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] animate-slide-up sm:rounded-3xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-[var(--nb-ink)]">分享社交媒体</h3>
               <button
@@ -741,7 +741,7 @@ const ChatPage: React.FC = () => {
       {/* Client Selector Modal */}
       {showClientSelector && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 sm:items-center">
-          <div className="w-full max-w-md rounded-t-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] animate-slide-up sm:rounded-3xl">
+          <div className="w-full max-w-md rounded-t-3xl bg-[var(--nb-surface)] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] animate-slide-up sm:rounded-3xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-[var(--nb-ink)]">选择客户</h3>
               <button
@@ -762,7 +762,7 @@ const ChatPage: React.FC = () => {
                     currentClient?.id === conv.client.id ? 'bg-[var(--nb-page)] border border-[var(--nb-ink)]' : 'bg-[var(--nb-page)]'
                   }`}
                 >
-                  <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center overflow-hidden">
+                  <div className="w-12 h-12 rounded-full bg-[var(--nb-surface)] flex items-center justify-center overflow-hidden">
                     {conv.client.avatarUrl ? (
                       <img src={conv.client.avatarUrl} alt="" className="w-full h-full object-cover" />
                     ) : (

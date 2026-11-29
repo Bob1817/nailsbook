@@ -91,7 +91,7 @@ export const TagManagementPage: React.FC = () => {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-x-hidden bg-[var(--nb-page)]">
-      <div className="shrink-0 flex items-center gap-3 bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+      <div className="shrink-0 flex items-center gap-3 bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -225,7 +225,7 @@ export const TagManagementPage: React.FC = () => {
             })}
           </Card>
         ) : (
-          <div className="rounded-[22px] bg-white px-4 py-8 text-center shadow-[0_8px_20px_rgba(0,0,0,0.04)]">
+          <div className="rounded-[22px] bg-[var(--nb-surface)] px-4 py-8 text-center shadow-[0_8px_20px_rgba(0,0,0,0.04)]">
             <p className="text-[28px] mb-2">🏷️</p>
             <p className="text-[14px] text-[var(--nb-muted)]">暂无自定义标签</p>
             <p className="mt-1 text-[12px] text-[var(--nb-muted)]">点击上方"新增标签"开始创建</p>

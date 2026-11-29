@@ -66,7 +66,7 @@ export const CalendarModal: React.FC<CalendarModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full rounded-t-[28px] bg-white px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_40px_rgba(0,0,0,0.12)] animate-slide-up sm:max-w-sm sm:rounded-[28px] sm:pb-5"
+        className="w-full rounded-t-[28px] bg-[var(--nb-surface)] px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_40px_rgba(0,0,0,0.12)] animate-slide-up sm:max-w-sm sm:rounded-[28px] sm:pb-5"
       >
         {/* 头部：月份导航 */}
         <div className="mb-4 flex items-center justify-between">

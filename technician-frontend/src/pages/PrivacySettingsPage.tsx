@@ -54,7 +54,7 @@ const PrivacySettingsPage: React.FC = () => {
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
       <SubPageHeader title="隐私设置" />
       <div className="flex-1 overflow-y-auto px-5 py-4">
-        <section className="overflow-hidden rounded-[24px] bg-white shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
+        <section className="overflow-hidden rounded-[24px] bg-[var(--nb-surface)] shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
           {ITEMS.map((item, index) => (
             <ToggleRow
               key={item.key}

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/auth';
 
 const inputClass =
-  'h-14 w-full rounded-2xl border border-[var(--nb-line)] bg-white px-4 text-base focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30';
+  'h-14 w-full rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 text-base focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30';
 
 const ForgotPassword: React.FC = () => {
   const navigate = useNavigate();
@@ -64,7 +64,7 @@ const ForgotPassword: React.FC = () => {
 
   return (
     <div className="min-h-[100dvh] bg-[var(--nb-page)] px-6 pt-[max(3rem,env(safe-area-inset-top)+1rem)]">
-      <button onClick={() => navigate(-1)} className="mb-6 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-black/5" aria-label="返回">
+      <button onClick={() => navigate(-1)} className="mb-6 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--nb-surface)] shadow-sm ring-1 ring-black/5" aria-label="返回">
         <svg className="h-5 w-5 text-[var(--nb-ink)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
         </svg>

@@ -87,7 +87,7 @@ const tabs: TabItem[] = [
 
 export const TabBar: React.FC = () => {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[var(--nb-line)] bg-white/95 pb-safe backdrop-blur-lg">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[var(--nb-line)] bg-[var(--nb-surface)]/95 pb-safe backdrop-blur-lg">
       <div className="mx-auto flex h-14 max-w-[32rem] items-center justify-around">
         {tabs.map((tab) => (
           <NavLink

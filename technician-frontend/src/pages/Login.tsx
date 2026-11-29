@@ -287,7 +287,7 @@ export const Login: React.FC = () => {
                       <img src={qrImageUrl} alt="微信扫码登录" className="h-[180px] w-[180px] object-contain" />
                     )}
                     {qrStatus === 'expired' && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-white/95">
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-[var(--nb-surface)]/95">
                         <span className="text-sm font-medium text-[var(--nb-ink)]">二维码已过期</span>
                         <button
                           type="button"

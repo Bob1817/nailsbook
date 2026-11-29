@@ -91,7 +91,7 @@ const ShopManagement: React.FC = () => {
   return (
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
       {/* Header */}
-      <div className="shrink-0 flex items-center gap-3 bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+      <div className="shrink-0 flex items-center gap-3 bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -128,7 +128,7 @@ const ShopManagement: React.FC = () => {
           shops.map((shop, index) => (
             <div
               key={index}
-              className="rounded-2xl bg-white p-5 shadow-sm border border-[var(--nb-line)]"
+              className="rounded-2xl bg-[var(--nb-surface)] p-5 shadow-sm border border-[var(--nb-line)]"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
@@ -189,7 +189,7 @@ const ShopManagement: React.FC = () => {
             </div>
           ))
         ) : (
-          <div className="rounded-2xl bg-white px-6 py-12 text-center shadow-sm border border-[var(--nb-line)]">
+          <div className="rounded-2xl bg-[var(--nb-surface)] px-6 py-12 text-center shadow-sm border border-[var(--nb-line)]">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--nb-page)]">
               <span className="text-3xl">🏪</span>
             </div>
@@ -200,7 +200,7 @@ const ShopManagement: React.FC = () => {
       </div>
 
       {/* Add Button */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[var(--nb-line)] px-5 py-4 safe-area-bottom">
+      <div className="fixed bottom-0 left-0 right-0 bg-[var(--nb-surface)] border-t border-[var(--nb-line)] px-5 py-4 safe-area-bottom">
         <div className="mx-auto max-w-md">
           <button
             onClick={() => navigate('/shops/edit')}

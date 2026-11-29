@@ -82,7 +82,7 @@ const QualificationsPage: React.FC = () => {
   return (
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
       {/* Header */}
-      <div className="shrink-0 flex items-center justify-between bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+      <div className="shrink-0 flex items-center justify-between bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -264,11 +264,11 @@ const QualificationFormModal: React.FC<QualificationFormModalProps> = ({ qualifi
   return (
     <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/50" onClick={onClose}>
       <div
-        className="max-h-[90dvh] w-full max-w-md flex flex-col rounded-t-[20px] bg-white"
+        className="max-h-[90dvh] w-full max-w-md flex flex-col rounded-t-[20px] bg-[var(--nb-surface)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="shrink-0 flex items-center justify-between border-b border-[var(--nb-line)] bg-white px-5 py-3.5">
+        <div className="shrink-0 flex items-center justify-between border-b border-[var(--nb-line)] bg-[var(--nb-surface)] px-5 py-3.5">
           <h2 className="text-lg font-bold text-[var(--nb-ink)]">
             {qualification ? '编辑资质' : '添加资质'}
           </h2>
@@ -369,7 +369,7 @@ const QualificationFormModal: React.FC<QualificationFormModalProps> = ({ qualifi
 
         {/* Footer */}
         <div
-          className="shrink-0 px-5 pt-3 border-t border-[var(--nb-line)] bg-white"
+          className="shrink-0 px-5 pt-3 border-t border-[var(--nb-line)] bg-[var(--nb-surface)]"
           style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom, 20px))' }}
         >
           <div className="flex gap-3">

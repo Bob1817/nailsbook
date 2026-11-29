@@ -482,7 +482,7 @@ export const MessagesPage: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white px-5 pt-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_40px_rgba(0,0,0,0.12)] animate-slide-up sm:max-w-md sm:rounded-[28px] sm:pb-5"
+            className="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-[var(--nb-surface)] px-5 pt-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_40px_rgba(0,0,0,0.12)] animate-slide-up sm:max-w-md sm:rounded-[28px] sm:pb-5"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
@@ -557,7 +557,7 @@ export const MessagesPage: React.FC = () => {
           onClick={() => setSelectedMessage(null)}
         >
           <div
-            className="w-full max-w-md rounded-t-[32px] bg-white p-6 sm:rounded-[32px]"
+            className="w-full max-w-md rounded-t-[32px] bg-[var(--nb-surface)] p-6 sm:rounded-[32px]"
             onClick={(e) => e.stopPropagation()}
             style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
           >

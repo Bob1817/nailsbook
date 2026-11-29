@@ -116,7 +116,7 @@ const CustomerDetailPage: React.FC = () => {
     return (
       <div className="flex h-full flex-col bg-[var(--nb-page)]">
         <div className="shrink-0 flex items-center gap-3 px-5 pt-5 pb-3">
-          <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80">
+          <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--nb-surface)]/80">
             <svg className="h-5 w-5 text-[var(--nb-ink)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
@@ -134,7 +134,7 @@ const CustomerDetailPage: React.FC = () => {
     return (
       <div className="flex h-full flex-col bg-[var(--nb-page)]">
         <div className="shrink-0 flex items-center gap-3 px-5 pt-5 pb-3">
-          <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80">
+          <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--nb-surface)]/80">
             <svg className="h-5 w-5 text-[var(--nb-ink)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
@@ -165,7 +165,7 @@ const CustomerDetailPage: React.FC = () => {
     <div className="flex h-full flex-col bg-[var(--nb-page)]">
       {/* 固定头部 */}
       <div className="shrink-0 flex items-center gap-3 px-5 pt-5 pb-3">
-        <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80">
+        <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--nb-surface)]/80">
           <svg className="h-5 w-5 text-[var(--nb-ink)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
@@ -176,7 +176,7 @@ const CustomerDetailPage: React.FC = () => {
       {/* 可滚动内容 */}
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-24 space-y-5">
         {/* 客户基本信息卡片 */}
-        <div className="rounded-[24px] border border-[var(--nb-line)] bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
+        <div className="rounded-[24px] border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
           <div className="flex items-start gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--nb-page)] text-lg font-semibold text-[var(--nb-ink)]">
               {getCustomerAvatar(customer.name)}
@@ -226,7 +226,7 @@ const CustomerDetailPage: React.FC = () => {
         </div>
 
         {/* 基础信息 */}
-        <div className="rounded-[24px] border border-[var(--nb-line)] bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
+        <div className="rounded-[24px] border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
           <div className="mb-4">
             <h2 className="text-base font-semibold text-[var(--nb-ink)]">基础信息</h2>
             <p className="mt-1 text-xs text-[var(--nb-muted)]">客户资料与最近沟通备注</p>
@@ -258,7 +258,7 @@ const CustomerDetailPage: React.FC = () => {
         </div>
 
         {/* 偏好信息 */}
-        <div className="rounded-[24px] border border-[var(--nb-line)] bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
+        <div className="rounded-[24px] border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
           <div className="mb-4">
             <h2 className="text-base font-semibold text-[var(--nb-ink)]">偏好信息</h2>
             <p className="mt-1 text-xs text-[var(--nb-muted)]">风格、颜色与风险提醒</p>
@@ -286,7 +286,7 @@ const CustomerDetailPage: React.FC = () => {
         </div>
 
         {/* 历史记录 */}
-        <div className="rounded-[24px] border border-[var(--nb-line)] bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
+        <div className="rounded-[24px] border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
           <div className="mb-3 flex flex-col gap-3 min-[391px]:flex-row min-[391px]:items-center min-[391px]:justify-between">
             <div>
               <h2 className="text-base font-semibold text-[var(--nb-ink)]">历史记录</h2>
@@ -330,7 +330,7 @@ const CustomerDetailPage: React.FC = () => {
       </div>
 
       {/* 固定底部操作栏 */}
-      <div className="shrink-0 border-t border-[var(--nb-line)] bg-white/95 px-5 py-4 backdrop-blur-xl" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
+      <div className="shrink-0 border-t border-[var(--nb-line)] bg-[var(--nb-surface)]/95 px-5 py-4 backdrop-blur-xl" style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
         {actionBtns.length <= 3 ? (
           <div className="flex gap-2">{actionBtns}</div>
         ) : (
@@ -354,7 +354,7 @@ const CustomerDetailPage: React.FC = () => {
           onClick={() => setShowTagEditor(false)}
         >
           <div
-            className="w-full max-w-lg rounded-t-[28px] bg-white px-6 pb-8 pt-5 shadow-[0_-12px_40px_rgba(0,0,0,0.12)]"
+            className="w-full max-w-lg rounded-t-[28px] bg-[var(--nb-surface)] px-6 pb-8 pt-5 shadow-[0_-12px_40px_rgba(0,0,0,0.12)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">

@@ -287,8 +287,8 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
     <div className={isModal ? 'flex flex-col h-full bg-[var(--nb-page)]' : 'min-h-full bg-[var(--nb-page)] pb-28'}>
       {/* Header */}
       <div className={isModal
-        ? 'shrink-0 z-10 flex items-center justify-between bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]'
-        : 'sticky top-0 z-10 flex items-center justify-between bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]'
+        ? 'shrink-0 z-10 flex items-center justify-between bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]'
+        : 'sticky top-0 z-10 flex items-center justify-between bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]'
       }>
         <div className="flex items-center gap-3">
           <button
@@ -320,7 +320,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
 
       <div className={isModal ? 'flex-1 min-h-0 overflow-y-auto space-y-5 px-5 py-5' : 'space-y-5 px-5 py-5'}>
         {/* 状态卡片 */}
-        <div className="rounded-[24px] border border-[var(--nb-line)] bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
+        <div className="rounded-[24px] border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
           <div className="flex items-center justify-between">
             <div>
               <p className="mb-2 text-[12px] text-[var(--nb-muted)]">当前状态</p>
@@ -343,7 +343,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
         </div>
 
         {/* 客户信息 */}
-        <div className="rounded-[24px] border border-[var(--nb-line)] bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
+        <div className="rounded-[24px] border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
           <h2 className="mb-4 text-[18px] font-semibold text-[var(--nb-ink)]">客户信息</h2>
           <div className="space-y-3">
             <div className="flex items-center gap-3">
@@ -370,7 +370,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
         </div>
 
         {/* 服务信息 */}
-        <div className="rounded-[24px] border border-[var(--nb-line)] bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
+        <div className="rounded-[24px] border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
           <h2 className="mb-4 text-[18px] font-semibold text-[var(--nb-ink)]">服务信息</h2>
           {isEditing ? (
             <div className="space-y-4">
@@ -515,7 +515,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
         </div>
 
         {/* 价格明细 */}
-        <div className="rounded-[24px] border border-[var(--nb-line)] bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
+        <div className="rounded-[24px] border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
           <h2 className="mb-4 text-[18px] font-semibold text-[var(--nb-ink)]">价格明细</h2>
           {isEditing ? (
             <div className="space-y-4">
@@ -633,7 +633,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
 
         {/* 服务作品 */}
         {order.serviceItems && order.serviceItems.length > 0 && (
-          <div className="rounded-[24px] border border-[var(--nb-line)] bg-white p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
+          <div className="rounded-[24px] border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.04)]">
             <h2 className="mb-4 text-[18px] font-semibold text-[var(--nb-ink)]">服务作品</h2>
             <div className="grid grid-cols-3 gap-3">
               {order.serviceItems.map((item) => (
@@ -654,8 +654,8 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
 
       {/* 底部操作栏 */}
       <div className={isModal
-        ? 'shrink-0 border-t border-[var(--nb-line)] bg-white/95 px-5 py-4 backdrop-blur-xl'
-        : 'fixed bottom-0 left-0 right-0 border-t border-[var(--nb-line)] bg-white/95 px-5 py-4 backdrop-blur-xl'
+        ? 'shrink-0 border-t border-[var(--nb-line)] bg-[var(--nb-surface)]/95 px-5 py-4 backdrop-blur-xl'
+        : 'fixed bottom-0 left-0 right-0 border-t border-[var(--nb-line)] bg-[var(--nb-surface)]/95 px-5 py-4 backdrop-blur-xl'
       } style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
         {isEditing ? (
           <div className="flex gap-3">
@@ -788,7 +788,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
           onClick={() => !isReinitiating && setShowReinit(false)}
         >
           <div
-            className="w-full max-w-md max-h-[90vh] rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl flex flex-col overflow-hidden"
+            className="w-full max-w-md max-h-[90vh] rounded-t-3xl bg-[var(--nb-surface)] shadow-2xl sm:rounded-3xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="shrink-0 px-6 pt-6 pb-4 flex items-center justify-between">
@@ -859,7 +859,7 @@ const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ orderIdProp, onClose,
   return (
     <div className="fixed inset-0 z-[150] flex items-end justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="w-full max-w-md h-[92vh] rounded-t-3xl bg-white overflow-hidden shadow-[0_-20px_50px_rgba(0,0,0,0.18)]"
+        className="w-full max-w-md h-[92vh] rounded-t-3xl bg-[var(--nb-surface)] overflow-hidden shadow-[0_-20px_50px_rgba(0,0,0,0.18)]"
         onClick={(e) => e.stopPropagation()}
         style={{ paddingBottom: 'max(0px, env(safe-area-inset-bottom))' }}
       >

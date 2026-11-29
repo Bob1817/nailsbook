@@ -371,7 +371,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       />
 
       <div 
-        className="max-h-[85vh] w-full rounded-t-[24px] bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="max-h-[85vh] w-full rounded-t-[24px] bg-[var(--nb-surface)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         style={{ touchAction: 'pan-y' }}
       >
         {/* Header */}

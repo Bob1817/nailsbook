@@ -64,7 +64,7 @@ export const SchemeEditorModal: React.FC<SchemeEditorModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-[200] flex items-end sm:items-center justify-center">
-      <div className="w-full max-w-md bg-white sm:rounded-3xl rounded-t-3xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="w-full max-w-md bg-[var(--nb-surface)] sm:rounded-3xl rounded-t-3xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-6 py-5 border-b border-[var(--nb-line)]">
           <h2 className="text-lg font-bold text-[var(--nb-ink)]">工作时间方案</h2>

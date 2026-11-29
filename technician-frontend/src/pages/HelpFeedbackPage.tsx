@@ -42,7 +42,7 @@ const HelpFeedbackPage: React.FC = () => {
       <div className="flex-1 overflow-y-auto px-5 py-4">
         {/* 常见问题 */}
         <h2 className="px-1 text-[15px] font-semibold text-[var(--nb-ink)]">常见问题</h2>
-        <section className="mt-3 overflow-hidden rounded-[24px] bg-white shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
+        <section className="mt-3 overflow-hidden rounded-[24px] bg-[var(--nb-surface)] shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
           {FAQS.map((faq, index) => {
             const open = openIndex === index;
             return (
@@ -70,7 +70,7 @@ const HelpFeedbackPage: React.FC = () => {
 
         {/* 联系客服 */}
         <h2 className="mt-6 px-1 text-[15px] font-semibold text-[var(--nb-ink)]">联系客服</h2>
-        <section className="mt-3 overflow-hidden rounded-[24px] bg-white shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
+        <section className="mt-3 overflow-hidden rounded-[24px] bg-[var(--nb-surface)] shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
           <a
             href={`tel:${SUPPORT_PHONE}`}
             className="flex items-center justify-between gap-3 border-b border-[var(--nb-line)] px-5 py-4 active:bg-[var(--nb-page)]"

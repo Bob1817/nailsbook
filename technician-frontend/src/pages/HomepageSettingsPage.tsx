@@ -107,7 +107,7 @@ const HomepageSettingsPage: React.FC = () => {
   return (
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
       {/* Header */}
-      <div className="shrink-0 flex items-center gap-3 bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+      <div className="shrink-0 flex items-center gap-3 bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -290,7 +290,7 @@ const HomepageSettingsPage: React.FC = () => {
       </div>
 
       {/* Save Button */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-[var(--nb-line)] bg-white/92 px-5 py-4 backdrop-blur-xl safe-area-bottom">
+      <div className="fixed bottom-0 left-0 right-0 border-t border-[var(--nb-line)] bg-[var(--nb-surface)]/92 px-5 py-4 backdrop-blur-xl safe-area-bottom">
         <div className="mx-auto max-w-md">
           <Button
             onClick={handleSubmit}

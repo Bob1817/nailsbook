@@ -155,7 +155,7 @@ const HomeServiceSettingsPage: React.FC = () => {
   return (
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
       {/* Header */}
-      <div className="shrink-0 flex items-center gap-3 bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+      <div className="shrink-0 flex items-center gap-3 bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -171,7 +171,7 @@ const HomeServiceSettingsPage: React.FC = () => {
       {/* Enable Toggle */}
       <div className="flex-1 overflow-y-auto pb-32">
       <div className="px-5 py-4">
-        <div className="rounded-2xl bg-white p-4 shadow-sm border border-[var(--nb-line)]">
+        <div className="rounded-2xl bg-[var(--nb-surface)] p-4 shadow-sm border border-[var(--nb-line)]">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-semibold text-[var(--nb-ink)]">开启上门服务</h3>
@@ -226,7 +226,7 @@ const HomeServiceSettingsPage: React.FC = () => {
           {activeTab === 'basic' && (
             <div className="px-5 space-y-4">
               {/* Base Address */}
-              <div className="rounded-2xl bg-white p-4 shadow-sm border border-[var(--nb-line)]">
+              <div className="rounded-2xl bg-[var(--nb-surface)] p-4 shadow-sm border border-[var(--nb-line)]">
                 <h3 className="font-semibold text-[var(--nb-ink)] mb-3">服务起点地址</h3>
                 <p className="text-sm text-[var(--nb-secondary)] mb-4">用户预约时将基于该地址计算距离</p>
 
@@ -266,7 +266,7 @@ const HomeServiceSettingsPage: React.FC = () => {
               </div>
 
               {/* Service Radius */}
-              <div className="rounded-2xl bg-white p-4 shadow-sm border border-[var(--nb-line)]">
+              <div className="rounded-2xl bg-[var(--nb-surface)] p-4 shadow-sm border border-[var(--nb-line)]">
                 <h3 className="font-semibold text-[var(--nb-ink)] mb-3">服务范围</h3>
                 <div className="flex items-center gap-4">
                   <input
@@ -290,7 +290,7 @@ const HomeServiceSettingsPage: React.FC = () => {
           {activeTab === 'fee' && (
             <div className="px-5 space-y-4">
               {/* Distance-based Fees */}
-              <div className="rounded-2xl bg-white p-4 shadow-sm border border-[var(--nb-line)]">
+              <div className="rounded-2xl bg-[var(--nb-surface)] p-4 shadow-sm border border-[var(--nb-line)]">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold text-[var(--nb-ink)]">距离费用</h3>
                   <button
@@ -339,7 +339,7 @@ const HomeServiceSettingsPage: React.FC = () => {
               </div>
 
               {/* Time-based Fees */}
-              <div className="rounded-2xl bg-white p-4 shadow-sm border border-[var(--nb-line)]">
+              <div className="rounded-2xl bg-[var(--nb-surface)] p-4 shadow-sm border border-[var(--nb-line)]">
                 <h3 className="font-semibold text-[var(--nb-ink)] mb-4">时段费用</h3>
 
                 <div className="space-y-4">
@@ -398,7 +398,7 @@ const HomeServiceSettingsPage: React.FC = () => {
               </div>
 
               {/* Holiday Fee */}
-              <div className="rounded-2xl bg-white p-4 shadow-sm border border-[var(--nb-line)]">
+              <div className="rounded-2xl bg-[var(--nb-surface)] p-4 shadow-sm border border-[var(--nb-line)]">
                 <h3 className="font-semibold text-[var(--nb-ink)] mb-3">节假日费用</h3>
                 <div className="flex items-center justify-between">
                   <p className="text-sm text-[var(--nb-secondary)]">节假日额外费用</p>
@@ -421,7 +421,7 @@ const HomeServiceSettingsPage: React.FC = () => {
       {/* Address Form Modal */}
       {showAddressForm && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-hidden flex flex-col">
+          <div className="w-full max-w-md bg-[var(--nb-surface)] rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-hidden flex flex-col">
             <div className="px-6 py-5 border-b border-[var(--nb-line)] flex items-center justify-between">
               <h2 className="text-lg font-bold text-[var(--nb-ink)]">设置服务起点地址</h2>
               <button
@@ -524,7 +524,7 @@ const HomeServiceSettingsPage: React.FC = () => {
 
       {/* Save Button */}
       {settings.enabled && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[var(--nb-line)] px-5 py-4 safe-area-bottom">
+        <div className="fixed bottom-0 left-0 right-0 bg-[var(--nb-surface)] border-t border-[var(--nb-line)] px-5 py-4 safe-area-bottom">
           <div className="mx-auto max-w-md">
             <button
               onClick={handleSubmit}

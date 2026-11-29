@@ -106,14 +106,14 @@ export const SetPasswordPage: React.FC = () => {
               placeholder="设置新密码（至少 8 位，含字母和数字）"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="h-14 w-full rounded-2xl border border-[var(--nb-line)] bg-white px-4 text-base focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
+              className="h-14 w-full rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 text-base focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
             />
             <input
               type="password"
               placeholder="确认新密码"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="h-14 w-full rounded-2xl border border-[var(--nb-line)] bg-white px-4 text-base focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
+              className="h-14 w-full rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 text-base focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
             />
             <button
               type="submit"

@@ -197,7 +197,7 @@ const ShopEdit: React.FC = () => {
   return (
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
       {/* Header */}
-      <div className="shrink-0 flex items-center gap-3 bg-white/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
+      <div className="shrink-0 flex items-center gap-3 bg-[var(--nb-surface)]/95 px-5 py-3.5 backdrop-blur border-b border-[var(--nb-line)]">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -213,7 +213,7 @@ const ShopEdit: React.FC = () => {
       {/* Form */}
       <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto space-y-4 px-5 pb-32 pt-6">
         {/* Shop Name */}
-        <div className="rounded-2xl bg-white p-5 shadow-sm border border-[var(--nb-line)] space-y-4">
+        <div className="rounded-2xl bg-[var(--nb-surface)] p-5 shadow-sm border border-[var(--nb-line)] space-y-4">
           <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-[var(--nb-page)] px-4 py-3">
             <div>
               <p className="text-sm font-medium text-[var(--nb-ink)]">店铺状态</p>
@@ -254,7 +254,7 @@ const ShopEdit: React.FC = () => {
         </div>
 
         {/* Address Info */}
-        <div className="rounded-2xl bg-white p-5 shadow-sm border border-[var(--nb-line)] space-y-4">
+        <div className="rounded-2xl bg-[var(--nb-surface)] p-5 shadow-sm border border-[var(--nb-line)] space-y-4">
           <div>
             <h3 className="text-sm font-medium text-[var(--nb-ink)] mb-3">店铺地址</h3>
             <div className="grid grid-cols-3 gap-3">
@@ -312,7 +312,7 @@ const ShopEdit: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-[var(--nb-line)] bg-white p-5 shadow-sm">
+        <div className="space-y-4 rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-sm">
           <div>
             <h3 className="text-sm font-medium text-[var(--nb-ink)]">店铺照片</h3>
             <p className="mt-1 text-xs text-[var(--nb-secondary)]">展示门头和真实环境，最多 6 张</p>
@@ -338,7 +338,7 @@ const ShopEdit: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-[var(--nb-line)] bg-white p-5 shadow-sm">
+        <div className="space-y-4 rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-medium text-[var(--nb-ink)]">店铺资质</h3>
@@ -368,7 +368,7 @@ const ShopEdit: React.FC = () => {
         </div>
 
         {/* Contact Info */}
-        <div className="rounded-2xl bg-white p-5 shadow-sm border border-[var(--nb-line)] space-y-4">
+        <div className="rounded-2xl bg-[var(--nb-surface)] p-5 shadow-sm border border-[var(--nb-line)] space-y-4">
           <div>
             <label className="block text-sm font-medium text-[var(--nb-ink)] mb-2">店铺电话（选填）</label>
             <input
@@ -381,7 +381,7 @@ const ShopEdit: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white p-5 shadow-sm border border-[var(--nb-line)] space-y-3">
+        <div className="rounded-2xl bg-[var(--nb-surface)] p-5 shadow-sm border border-[var(--nb-line)] space-y-3">
           <div>
             <h3 className="text-sm font-medium text-[var(--nb-ink)]">营业时间</h3>
             <p className="mt-1 text-xs text-[var(--nb-secondary)]">按周设置，未勾选表示当天休息</p>
@@ -421,7 +421,7 @@ const ShopEdit: React.FC = () => {
         </div>
 
         {/* Submit Button - fixed at bottom */}
-        <div className="fixed left-0 right-0 bottom-0 z-40 px-5 py-4 bg-white border-t border-[var(--nb-line)] safe-area-bottom">
+        <div className="fixed left-0 right-0 bottom-0 z-40 px-5 py-4 bg-[var(--nb-surface)] border-t border-[var(--nb-line)] safe-area-bottom">
           <div className="mx-auto max-w-md">
             <button
               type="submit"
