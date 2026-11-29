@@ -91,13 +91,85 @@ export const BILLING_CYCLE_DAYS: Record<string, number | null> = {
   permanent: null,
 };
 
+export const SUBSCRIPTION_DURATION_TIERS = [
+  { months: 1, discountRate: 1, discountLabel: '' },
+  { months: 3, discountRate: 0.95, discountLabel: '9.5折' },
+  { months: 6, discountRate: 0.9, discountLabel: '9折' },
+  { months: 12, discountRate: 0.85, discountLabel: '8.5折' },
+] as const;
+
+export const ALLOWED_DURATION_MONTHS = [1, 3, 6, 12] as const;
+export type SubscriptionDurationMonths =
+  (typeof ALLOWED_DURATION_MONTHS)[number];
+
+export function isAllowedDurationMonths(
+  value: unknown,
+): value is SubscriptionDurationMonths {
+  const num = Number(value);
+  return (
+    Number.isInteger(num) &&
+    (ALLOWED_DURATION_MONTHS as readonly number[]).includes(num)
+  );
+}
+
+export function normalizeDurationMonths(
+  durationMonths?: number | null,
+  billingCycle?: string,
+): SubscriptionDurationMonths {
+  if (
+    billingCycle &&
+    String(billingCycle).trim().toLowerCase() !== 'monthly'
+  ) {
+    return 1;
+  }
+  if (durationMonths == null) return 1;
+  if (isAllowedDurationMonths(durationMonths)) {
+    return Number(durationMonths) as SubscriptionDurationMonths;
+  }
+  return 1;
+}
+
+export function calculateMultiMonthPricing(
+  monthlyPriceCents: number,
+  durationMonths?: number | null,
+  billingCycle?: string,
+) {
+  const months = normalizeDurationMonths(durationMonths, billingCycle);
+  const tier =
+    SUBSCRIPTION_DURATION_TIERS.find((item) => item.months === months) ||
+    SUBSCRIPTION_DURATION_TIERS[0];
+  const unitCents = Math.max(0, Math.round(Number(monthlyPriceCents) || 0));
+  const originalTotalCents = unitCents * months;
+  const rawDiscountedCents = Math.round(originalTotalCents * tier.discountRate);
+  const discountedTotalCents =
+    months > 1 && rawDiscountedCents >= 100
+      ? Math.floor(rawDiscountedCents / 100) * 100
+      : rawDiscountedCents;
+  const savingsCents = Math.max(0, originalTotalCents - discountedTotalCents);
+  return {
+    durationMonths: months,
+    discountRate: tier.discountRate,
+    discountLabel: tier.discountLabel,
+    originalTotalCents,
+    discountedTotalCents,
+    savingsCents,
+    effectiveMonthlyPriceCents: Math.round(discountedTotalCents / months),
+  };
+}
+
 export function calculateSubscriptionExpiry(
   billingCycle: string,
   baseDate: Date,
+  durationMonths?: number | null,
 ): Date | null {
-  const days = BILLING_CYCLE_DAYS[String(billingCycle || '').toLowerCase()];
+  const normalizedCycle = String(billingCycle || '').toLowerCase();
+  const days = BILLING_CYCLE_DAYS[normalizedCycle];
   if (days == null) return null;
-  return new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
+  const multiplier =
+    normalizedCycle === 'monthly'
+      ? normalizeDurationMonths(durationMonths, normalizedCycle)
+      : 1;
+  return new Date(baseDate.getTime() + days * multiplier * 24 * 60 * 60 * 1000);
 }
 
 export function isPlanCurrentlyEffective(
@@ -158,9 +230,15 @@ export function calculateUpgradeProration(
   targetPlan: any,
   now = new Date(),
   fallbackPaidCents?: number,
+  durationMonths?: number | null,
 ) {
   const targetPricing = resolvePlanPricing(targetPlan, now);
-  const targetPriceCents = targetPricing.effectivePriceCents;
+  const multiMonth = calculateMultiMonthPricing(
+    targetPricing.effectivePriceCents,
+    durationMonths,
+    targetPlan?.billingCycle,
+  );
+  const targetPriceCents = multiMonth.discountedTotalCents;
 
   const isSamePlan =
     currentSub?.planId === targetPlan.id ||
@@ -177,6 +255,11 @@ export function calculateUpgradeProration(
     return {
       isUpgrade: Boolean(currentSub && !isSamePlan && targetPriceCents > 0),
       isRenewal: isSamePlan,
+      durationMonths: multiMonth.durationMonths,
+      discountRate: multiMonth.discountRate,
+      originalTotalCents: multiMonth.originalTotalCents,
+      discountedTotalCents: multiMonth.discountedTotalCents,
+      savingsCents: multiMonth.savingsCents,
       deductionCents: 0,
       deductionAmount: 0,
       payableCents: targetPriceCents,
@@ -186,8 +269,10 @@ export function calculateUpgradeProration(
     };
   }
 
-  const basePaidCents =
-    Number(currentSub.lastPaidAmountCents || 0) > 0
+  const hasExplicitZeroPaid = currentSub.lastPaidAmountCents === 0;
+  const basePaidCents = hasExplicitZeroPaid
+    ? 0
+    : Number(currentSub.lastPaidAmountCents || 0) > 0
       ? Number(currentSub.lastPaidAmountCents)
       : typeof fallbackPaidCents === 'number' && fallbackPaidCents > 0
         ? fallbackPaidCents
@@ -220,6 +305,11 @@ export function calculateUpgradeProration(
   return {
     isUpgrade: true,
     isRenewal: false,
+    durationMonths: multiMonth.durationMonths,
+    discountRate: multiMonth.discountRate,
+    originalTotalCents: multiMonth.originalTotalCents,
+    discountedTotalCents: multiMonth.discountedTotalCents,
+    savingsCents: multiMonth.savingsCents,
     deductionCents: appliedDeductionCents,
     deductionAmount: Math.round(appliedDeductionCents) / 100,
     payableCents,

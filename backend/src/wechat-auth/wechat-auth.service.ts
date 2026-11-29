@@ -300,7 +300,7 @@ export class WechatAuthService {
       if (!resolvedName) {
         throw new BadRequestException('请输入美甲师姓名');
       }
-      // 密码可选：不填则生成随机密码，用户后续可在项目中更改密码或通过微信免密登录
+      // 密码可选：不填则生成随机密码，并标记 mustChangePassword=true 以便在待处理事项中引导修改
       const password = dto.password || this.generateRandomPassword();
       const registered = await this.technicianAuth.register(
         {
@@ -308,6 +308,7 @@ export class WechatAuthService {
           name: resolvedName,
           phone,
           password,
+          mustChangePassword: !dto.password,
         },
         session,
       );

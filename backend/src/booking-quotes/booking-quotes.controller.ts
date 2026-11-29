@@ -7,8 +7,10 @@ import {
   Patch,
   Post,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ClientJwtAuthGuard } from '../client-auth/client-jwt-auth.guard';
 import { TechnicianJwtAuthGuard } from '../technician-auth/technician-jwt-auth.guard';
 import { TouristGuard } from '../technician-auth/tourist.guard';
@@ -58,6 +60,13 @@ export class PublicBookingQuotesController {
   }
   @Get(':token/invitation') invitationImage(@Param('token') token: string) {
     return this.quotes.renderInvitationImage(token);
+  }
+  @Get(':token/share-card.png')
+  async shareCardImage(@Param('token') token: string, @Res() res: Response) {
+    const png = await this.quotes.renderShareCardImage(token);
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(png);
   }
   @Post(':token/decline') decline(
     @Param('token') token: string,

@@ -35,13 +35,24 @@ import {
   assertMiniProgramFeatureDisabled,
   isMiniProgramLaunchMode,
 } from '../common/miniprogram-launch-mode';
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { ALLOWED_DURATION_MONTHS } from './subscription-pricing.util';
 
 export class CreateSubscriptionPaymentDto {
   @ApiProperty({ description: '套餐代码', example: 'starter' })
   @IsString()
   @IsNotEmpty()
   planCode: string;
+
+  @ApiPropertyOptional({
+    description: '购买月数（仅按月套餐支持，固定 1 / 3 / 6 / 12 个月）',
+    enum: [1, 3, 6, 12],
+    default: 1,
+  })
+  @IsOptional()
+  @IsInt()
+  @IsIn([...ALLOWED_DURATION_MONTHS])
+  durationMonths?: number;
 
   @ApiPropertyOptional({ description: '幂等键' })
   @IsOptional()
@@ -140,6 +151,7 @@ export class TechnicianSubscriptionsPublicController {
       dto.planCode,
       dto.idempotencyKey,
       dto.code,
+      dto.durationMonths,
     );
   }
 

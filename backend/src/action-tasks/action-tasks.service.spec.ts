@@ -117,6 +117,36 @@ describe('ActionTasksService', () => {
     expect(prisma.lead.findMany).toHaveBeenCalledTimes(1);
   });
 
+  it('generates setup_password task when technician has mustChangePassword and resolves it once cleared', async () => {
+    const tx: any = {
+      actionTask: { upsert: jest.fn(), updateMany: jest.fn() },
+    };
+    const prisma: any = {
+      lead: { findMany: jest.fn().mockResolvedValue([]) },
+      order: { findMany: jest.fn().mockResolvedValue([]) },
+      customer: { findMany: jest.fn().mockResolvedValue([]) },
+      technician: {
+        findUnique: jest.fn().mockResolvedValue({ id: 7, mustChangePassword: true }),
+      },
+      actionTask: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      $transaction: jest.fn((fn: any) => fn(tx)),
+    };
+    const service = new ActionTasksService(prisma);
+    await service.today(7);
+    expect(tx.actionTask.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { taskKey: '7:setup_password:technician:7' },
+        create: expect.objectContaining({
+          type: 'setup_password',
+          title: '修改登录密码',
+          actionPath: '/pages/technician/set-password/index',
+        }),
+      }),
+    );
+  });
+
   it('requires reminder time when snoozing', async () => {
     const prisma: any = {
       actionTask: { findFirst: jest.fn().mockResolvedValue({ id: 1 }) },

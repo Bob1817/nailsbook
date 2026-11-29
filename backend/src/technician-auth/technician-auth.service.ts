@@ -121,6 +121,7 @@ export class TechnicianAuthService {
       name: string;
       phone: string;
       password: string;
+      mustChangePassword?: boolean;
     },
     wechatIdentity?: { appId: string; openId: string; unionId?: string },
   ) {
@@ -208,6 +209,7 @@ export class TechnicianAuthService {
           passwordHash,
           invitationCode,
           status: 'active',
+          mustChangePassword: Boolean(dto.mustChangePassword),
         },
       });
 
@@ -245,7 +247,12 @@ export class TechnicianAuthService {
    * 无密钥注册：直接创建免费版美甲师账号并初始化默认免费版订阅。
    */
   private async registerWithoutKey(
-    dto: { name: string; phone: string; password: string },
+    dto: {
+      name: string;
+      phone: string;
+      password: string;
+      mustChangePassword?: boolean;
+    },
     wechatIdentity?: { appId: string; openId: string; unionId?: string },
   ) {
     await assertPhoneAvailable(this.prisma, dto.phone);
@@ -262,6 +269,7 @@ export class TechnicianAuthService {
           passwordHash,
           invitationCode,
           status: 'active',
+          mustChangePassword: Boolean(dto.mustChangePassword),
         },
       });
 
@@ -432,6 +440,7 @@ export class TechnicianAuthService {
       shopService: technician.shopService,
       // 是否已通过激活密钥认证
       isActivated: !!technician.passwordHash,
+      mustChangePassword: Boolean(technician.mustChangePassword),
       isTourist: false,
       // 接单就绪：至少开启一种服务类型；未就绪则锁定邀请码/邀请链接
       bookingReady: bookingReadiness(technician).ready,
@@ -531,6 +540,7 @@ export class TechnicianAuthService {
       data: {
         passwordHash,
         managedPasswordCiphertext: null,
+        mustChangePassword: false,
         tokenVersion: { increment: 1 },
       },
     });
@@ -662,6 +672,7 @@ export class TechnicianAuthService {
       shopService: technician.shopService,
       // 是否已通过激活密钥认证
       isActivated: !!technician.passwordHash,
+      mustChangePassword: Boolean(technician.mustChangePassword),
       isTourist: false,
       // 接单就绪：至少开启一种服务类型；未就绪则锁定邀请码/邀请链接
       bookingReady: technician.homeService || technician.shopService,

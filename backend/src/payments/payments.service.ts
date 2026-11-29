@@ -23,7 +23,9 @@ import {
 import {
   calculateSubscriptionExpiry,
   calculateUpgradeProration,
+  isAllowedDurationMonths,
   isPlanCurrentlyEffective,
+  normalizeDurationMonths,
   resolvePlanPricing,
 } from '../subscriptions/subscription-pricing.util';
 
@@ -202,15 +204,15 @@ export class PaymentsService {
     planCode: string,
     idempotencyKey?: string,
     wechatCode?: string,
+    durationMonths?: number,
   ) {
     const normalizedPlanCode = String(planCode || '').trim().toLowerCase();
     if (!normalizedPlanCode) {
       throw new BadRequestException('请选择有效的套餐');
     }
-
-    const normalizedKey = (
-      idempotencyKey || `SUB_${technicianId}_${normalizedPlanCode}_${Date.now()}`
-    ).trim();
+    if (durationMonths != null && !isAllowedDurationMonths(durationMonths)) {
+      throw new BadRequestException('仅支持选择 1、3、6、12 个月');
+    }
 
     const plan = await this.prisma.subscriptionPlan.findFirst({
       where: { code: normalizedPlanCode, status: 'active' },
@@ -224,6 +226,15 @@ export class PaymentsService {
     if (pricing.effectivePrice <= 0) {
       throw new BadRequestException('免费套餐无需在线支付');
     }
+
+    const resolvedDurationMonths = normalizeDurationMonths(
+      durationMonths,
+      plan.billingCycle,
+    );
+    const normalizedKey = (
+      idempotencyKey ||
+      `SUB_${technicianId}_${normalizedPlanCode}_${resolvedDurationMonths}M_${Date.now()}`
+    ).trim();
 
     const existing = await this.prisma.paymentOrder.findUnique({
       where: { idempotencyKey: normalizedKey },
@@ -239,12 +250,28 @@ export class PaymentsService {
       where: { technicianId },
       include: { plan: true },
     });
-    const proration = calculateUpgradeProration(currentSub, plan, now);
+    const proration = calculateUpgradeProration(
+      currentSub,
+      plan,
+      now,
+      undefined,
+      resolvedDurationMonths,
+    );
     const amountCents = proration.payableCents;
+    const durationPayloadMeta = {
+      durationMonths: resolvedDurationMonths,
+      discountRate: proration.discountRate,
+      originalTotalCents: proration.originalTotalCents,
+      discountedTotalCents: proration.discountedTotalCents,
+    };
 
     if (amountCents === 0) {
       const zeroPaymentNo = `SUB${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-      const zeroExpiredAt = calculateSubscriptionExpiry(plan.billingCycle, now);
+      const zeroExpiredAt = calculateSubscriptionExpiry(
+        plan.billingCycle,
+        now,
+        resolvedDurationMonths,
+      );
       const paidOrder = await this.prisma.$transaction(async (tx) => {
         const order = await tx.paymentOrder.create({
           data: {
@@ -264,6 +291,7 @@ export class PaymentsService {
               targetPlanId: plan.id,
               deductionCents: proration.deductionCents,
               effectivePriceCents: pricing.effectivePriceCents,
+              ...durationPayloadMeta,
               zeroPayUpgraded: true,
             }),
           },
@@ -304,6 +332,7 @@ export class PaymentsService {
         ...this.mapPayment(paidOrder),
         zeroPayUpgraded: true,
         paid: true,
+        durationMonths: resolvedDurationMonths,
         deductionAmount: proration.deductionAmount,
       };
     }
@@ -384,12 +413,14 @@ export class PaymentsService {
                 targetPlanId: plan.id,
                 deductionCents: proration.deductionCents,
                 effectivePriceCents: pricing.effectivePriceCents,
+                ...durationPayloadMeta,
               }
             : {
                 targetPlanCode: plan.code,
                 targetPlanId: plan.id,
                 deductionCents: proration.deductionCents,
                 effectivePriceCents: pricing.effectivePriceCents,
+                ...durationPayloadMeta,
               },
         ),
       },
@@ -398,15 +429,20 @@ export class PaymentsService {
     if (mockEnabled) {
       return {
         ...this.mapPayment(payment),
+        durationMonths: resolvedDurationMonths,
         deductionAmount: proration.deductionAmount,
       };
     }
 
     try {
+      const durationSuffix =
+        String(plan.billingCycle || '').toLowerCase() === 'monthly'
+          ? `(${resolvedDurationMonths}个月)`
+          : '';
       const jsapiPayload = await this.wechatPay!.createJsapiPayment({
         paymentNo: payment.paymentNo,
         amountCents,
-        description: `OnlyNail美甲师工作台-${plan.name}`,
+        description: `OnlyNail美甲师工作台-${plan.name}${durationSuffix}`,
         openId: openId!,
       });
       const providerPayload = {
@@ -415,6 +451,7 @@ export class PaymentsService {
         targetPlanId: plan.id,
         deductionCents: proration.deductionCents,
         effectivePriceCents: pricing.effectivePriceCents,
+        ...durationPayloadMeta,
       };
       const ready = await this.prisma.paymentOrder.update({
         where: { id: payment.id },
@@ -422,6 +459,7 @@ export class PaymentsService {
       });
       return {
         ...this.mapPayment(ready),
+        durationMonths: resolvedDurationMonths,
         deductionAmount: proration.deductionAmount,
       };
     } catch (error) {
@@ -785,9 +823,11 @@ export class PaymentsService {
               currentSub.expiredAt > now,
           );
           const baseDate = isRenewal ? currentSub!.expiredAt! : now;
+          const durationMonths = Number(payload?.durationMonths) || 1;
           const newExpiredAt = calculateSubscriptionExpiry(
             plan.billingCycle,
             baseDate,
+            durationMonths,
           );
           const totalValueCents =
             resolvedPaidCents + (Number(payload?.deductionCents) || 0);

@@ -28,6 +28,7 @@ export const DYNAMIC_ACTION_TASK_TYPES = [
   'allergy_risk',
   'booking_preparation',
   'deposit_pending',
+  'setup_password',
 ];
 @Injectable()
 export class ActionTasksService {
@@ -53,7 +54,7 @@ export class ActionTasksService {
     start.setHours(0, 0, 0, 0);
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
-    const [leads, orders, repurchaseCustomers] = await Promise.all([
+    const [leads, orders, repurchaseCustomers, technician] = await Promise.all([
       this.prisma.lead.findMany({
         where: {
           technicianId,
@@ -105,8 +106,26 @@ export class ActionTasksService {
           lastServiceAt: true,
         },
       }),
+      this.prisma.technician?.findUnique
+        ? this.prisma.technician.findUnique({
+            where: { id: technicianId },
+            select: { id: true, mustChangePassword: true },
+          })
+        : Promise.resolve(null),
     ]);
     const candidates: Candidate[] = [];
+    if (technician?.mustChangePassword) {
+      candidates.push({
+        taskKey: `${technicianId}:setup_password:technician:${technicianId}`,
+        type: 'setup_password',
+        title: '修改登录密码',
+        description: '微信快捷注册后建议设置自定义密码，方便多端登录与找回',
+        priority: 'high',
+        relatedType: 'technician',
+        relatedId: technicianId,
+        actionPath: '/pages/technician/set-password/index',
+      });
+    }
     for (const lead of leads) {
       if (lead.status === 'new')
         candidates.push(

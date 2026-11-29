@@ -254,15 +254,76 @@ export class BookingQuotesService {
       .join('');
     const codeTop = metaTop + rows.length * 46 + 56;
     const height = codeTop + codeSize + 50;
-    const headline = `${quote.technicianNameSnapshot || '美甲师'}${
-      quote.shopNameSnapshot ? ` · ${quote.shopNameSnapshot}` : ''
-    }`;
+    const headline = String(quote.technicianNameSnapshot || '美甲师').trim();
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${SVG_FONT_STYLE}<rect width="${width}" height="${height}" fill="#F4F2EF"/><rect x="36" y="36" width="678" height="${height - 72}" rx="36" fill="#FFFFFF"/><text x="375" y="118" text-anchor="middle" fill="#A8A29E" font-size="22" letter-spacing="6">ONLYNAIL</text><text x="375" y="180" text-anchor="middle" fill="#1D1D1F" font-size="46" font-weight="700">专属美甲方案</text><text x="375" y="234" text-anchor="middle" fill="#6E6E73" font-size="28">${this.escapeXml(
       headline,
     )}</text><line x1="84" y1="282" x2="666" y2="282" stroke="#EDEBE8" stroke-width="2"/><text x="84" y="332" fill="#A8A29E" font-size="24">报价明细</text>${lineSvg}<line x1="84" y1="${dividerY}" x2="666" y2="${dividerY}" stroke="#EDEBE8" stroke-width="2"/><text x="84" y="${totalY}" fill="#6E6E73" font-size="28">合计</text><text x="666" y="${totalY}" text-anchor="end" fill="#1D1D1F" font-size="42" font-weight="700">¥${money(
       quote.finalPriceFen,
     )}</text>${metaSvg}<text x="375" y="${codeTop - 28}" text-anchor="middle" fill="#6E6E73" font-size="26">微信扫码查看报价单 · 确认后可直接预约</text></svg>`;
     return { svg, codeTop };
+  }
+
+  // 微信聊天分享卡片图（固定 5:4 比例 1000x800），避免拿美甲师头像直接铺满卡片。
+  async renderShareCardImage(token: string): Promise<Buffer> {
+    const quote = await this.findByToken(token);
+    const svg = this.renderShareCardSvg(quote);
+    return sharp(Buffer.from(svg)).png().toBuffer();
+  }
+
+  private renderShareCardSvg(quote: any): string {
+    const width = 1000;
+    const height = 800;
+    const money = (fen: number) =>
+      (Number(fen || 0) / 100).toFixed(2).replace(/\.00$/, '');
+    const short = (value: string, max: number) =>
+      value.length > max ? `${value.slice(0, max)}…` : value;
+    const minutes = Number(quote.totalDurationMinutes || 0);
+    const durationText =
+      minutes > 0
+        ? minutes % 60 === 0
+          ? `${minutes / 60}小时`
+          : `${minutes}分钟`
+        : '待沟通';
+    const isBooked = quote.status === 'booked';
+    const badgeText = isBooked ? '✓ 预约已确认' : '1对1 专属报价';
+    const techName = String(quote.technicianNameSnapshot || '美甲师').trim();
+    const headline = techName;
+    const serviceType = String(quote.serviceType || '到店美甲').trim();
+    const lines = Array.isArray(quote.lines) ? quote.lines : [];
+    const displayLines = lines.slice(0, 2);
+    const extraCount = Math.max(0, lines.length - displayLines.length);
+
+    const linesSvg = displayLines
+      .map((line: any, idx: number) => {
+        const y = 516 + idx * 54;
+        const qty = Number(line.quantity || 1);
+        const name = short(String(line.nameSnapshot || '美甲服务'), 18);
+        const label = `${name}${qty > 1 ? ` × ${qty}` : ''}`;
+        return `<circle cx="102" cy="${y - 9}" r="5" fill="#B91C1C"/><text x="122" y="${y}" fill="#292524" font-size="28" font-weight="500">${this.escapeXml(label)}</text><text x="898" y="${y}" text-anchor="end" fill="#57534E" font-size="28" font-weight="600">¥${money(line.subtotalFen)}</text>`;
+      })
+      .join('');
+
+    const moreHintSvg =
+      extraCount > 0
+        ? `<text x="122" y="618" fill="#A8A29E" font-size="24">另有 ${extraCount} 项服务明细，点击查看完整方案</text>`
+        : displayLines.length === 0
+          ? `<text x="102" y="534" fill="#78716C" font-size="26">已为你定制专属美甲方案与透明报价明细</text>`
+          : '';
+
+    const originalPriceFen =
+      Number(quote.finalPriceFen || 0) + Number(quote.discountAmountFen || 0);
+    const hasDiscount = Number(quote.discountAmountFen || 0) > 0;
+    const priceText = `¥${money(quote.finalPriceFen)}`;
+    const originalPriceSvg = hasDiscount
+      ? `<text x="${132 + priceText.length * 52}" y="400" fill="#A8A29E" font-size="28" text-decoration="line-through">¥${money(originalPriceFen)}</text>`
+      : '';
+
+    const footerHint = isBooked
+      ? '已锁定专属档期 · 点击查看预约详情'
+      : '透明明细 · 点击查看详情并预约时间';
+    const ctaText = isBooked ? '查看预约 ›' : '查看报价 ›';
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${SVG_FONT_STYLE}<rect width="${width}" height="${height}" fill="#F4F1EC"/><rect x="36" y="36" width="928" height="728" rx="40" fill="#FFFFFF" stroke="#EAE4DC" stroke-width="2"/><rect x="84" y="88" width="212" height="48" rx="24" fill="#1D1D1F"/><text x="190" y="120" text-anchor="middle" fill="#FFFFFF" font-size="23" font-weight="600">${this.escapeXml(badgeText)}</text><rect x="310" y="88" width="132" height="48" rx="24" fill="#F4F1EC"/><text x="376" y="120" text-anchor="middle" fill="#57534E" font-size="22" font-weight="500">${this.escapeXml(serviceType)}</text><text x="916" y="120" text-anchor="end" fill="#A8A29E" font-size="22" letter-spacing="4" font-weight="600">ONLYNAIL</text><text x="84" y="206" fill="#1D1D1F" font-size="40" font-weight="700">${this.escapeXml(short(headline, 18))}</text><rect x="84" y="242" width="832" height="206" rx="28" fill="#FAF8F5" stroke="#EFEAE2" stroke-width="2"/><text x="124" y="294" fill="#78716C" font-size="24" font-weight="500">${isBooked ? '确认方案总价' : '本次专属报价'}</text><text x="124" y="402" fill="#B91C1C" font-size="88" font-weight="700">${this.escapeXml(priceText)}</text>${originalPriceSvg}<line x1="654" y1="286" x2="654" y2="404" stroke="#E7E2DA" stroke-width="2"/><text x="785" y="328" text-anchor="middle" fill="#78716C" font-size="24">预计服务时长</text><text x="785" y="388" text-anchor="middle" fill="#1D1D1F" font-size="40" font-weight="700">${this.escapeXml(durationText)}</text>${linesSvg}${moreHintSvg}<line x1="84" y1="656" x2="916" y2="656" stroke="#EFECE7" stroke-width="2"/><text x="84" y="716" fill="#78716C" font-size="25">${this.escapeXml(footerHint)}</text><rect x="748" y="680" width="168" height="54" rx="27" fill="#1D1D1F"/><text x="832" y="715" text-anchor="middle" fill="#FFFFFF" font-size="24" font-weight="600">${this.escapeXml(ctaText)}</text></svg>`;
   }
 
   async withdraw(technicianId: number, id: number) {
