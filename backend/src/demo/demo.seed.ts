@@ -345,9 +345,30 @@ export async function seedDemoTenant(
     },
   ]);
 
-  let tech = await prisma.technician.findUnique({
+  const normalizedPhone = options.phone.startsWith('+86')
+    ? options.phone.slice(3)
+    : options.phone;
+  await prisma.clientUser.updateMany({
+    where: {
+      phone: { in: [normalizedPhone, `+86${normalizedPhone}`] },
+      status: { not: 'deleted' },
+    },
+    data: { status: 'deleted' },
+  });
+
+  const techByPhone = await prisma.technician.findUnique({
     where: { phone: options.phone },
   });
+  const techByCode = await prisma.technician.findUnique({
+    where: { invitationCode: options.invitationCode },
+  });
+  if (techByPhone && techByCode && techByCode.id !== techByPhone.id) {
+    await prisma.technician.update({
+      where: { id: techByCode.id },
+      data: { invitationCode: null },
+    });
+  }
+  let tech = techByPhone ?? techByCode;
 
   const techData = {
     name: options.name,
@@ -396,7 +417,7 @@ export async function seedDemoTenant(
     tech = await prisma.technician.create({ data: techData });
   }
 
-  // Clean existing tenant child records before re-seeding
+  // Clean existing tenant child records before re-seeding (respecting Restrict FK constraints)
   await prisma.message.deleteMany({ where: { conversation: { techId: tech.id } } });
   await prisma.conversation.deleteMany({ where: { techId: tech.id } });
   await prisma.bookingQuoteLine.deleteMany({ where: { bookingQuote: { technicianId: tech.id } } });
@@ -410,8 +431,24 @@ export async function seedDemoTenant(
   await prisma.brandProfile.deleteMany({ where: { technicianId: tech.id } });
   await prisma.serviceRecord.deleteMany({ where: { technicianId: tech.id } });
   await prisma.reviewInvitation.deleteMany({ where: { technicianId: tech.id } });
+  await prisma.referralQualification.deleteMany({ where: { order: { technicianId: tech.id } } });
+  await prisma.paymentOrder.deleteMany({
+    where: {
+      OR: [{ technicianId: tech.id }, { order: { technicianId: tech.id } }],
+    },
+  });
+  await prisma.bookingTradeOrder.deleteMany({
+    where: {
+      OR: [{ technicianId: tech.id }, { booking: { technicianId: tech.id } }],
+    },
+  });
+  await prisma.orderIntentWork.deleteMany({ where: { order: { technicianId: tech.id } } });
   await prisma.orderServiceLine.deleteMany({ where: { order: { technicianId: tech.id } } });
   await prisma.revenue.deleteMany({ where: { technicianId: tech.id } });
+  await prisma.nailWork.updateMany({
+    where: { techId: tech.id, sourceOrderId: { not: null } },
+    data: { sourceOrderId: null },
+  });
   await prisma.order.deleteMany({ where: { technicianId: tech.id } });
   await prisma.nailWork.deleteMany({ where: { techId: tech.id } });
   await prisma.service.deleteMany({ where: { technicianId: tech.id } });
@@ -898,6 +935,16 @@ export async function seedDemoTenant(
 }
 
 export async function ensureDemoClientUser(prisma: PrismaService) {
+  const normalizedClientPhone = DEMO_CLIENT_PHONE.startsWith('+86')
+    ? DEMO_CLIENT_PHONE.slice(3)
+    : DEMO_CLIENT_PHONE;
+  await prisma.technician.updateMany({
+    where: {
+      phone: { in: [normalizedClientPhone, `+86${normalizedClientPhone}`] },
+      status: { not: 'deleted' },
+    },
+    data: { status: 'deleted' },
+  });
   const passwordHash = await bcrypt.hash('OnlyNailDemoClient#2026', 10);
   const existing = await prisma.clientUser.findUnique({
     where: { phone: DEMO_CLIENT_PHONE },

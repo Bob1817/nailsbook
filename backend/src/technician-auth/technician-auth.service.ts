@@ -180,7 +180,12 @@ export class TechnicianAuthService {
         });
         if (wechatIdentity) {
           await tx.wechatIdentity.create({
-            data: { ...wechatIdentity, technicianId: t.id },
+            data: {
+              appId: wechatIdentity.appId,
+              openId: wechatIdentity.openId,
+              ...(wechatIdentity.unionId !== undefined ? { unionId: wechatIdentity.unionId } : {}),
+              technicianId: t.id,
+            },
           });
         }
         return t;
@@ -225,7 +230,12 @@ export class TechnicianAuthService {
 
       if (wechatIdentity) {
         await tx.wechatIdentity.create({
-          data: { ...wechatIdentity, technicianId: created.id },
+          data: {
+            appId: wechatIdentity.appId,
+            openId: wechatIdentity.openId,
+            ...(wechatIdentity.unionId !== undefined ? { unionId: wechatIdentity.unionId } : {}),
+            technicianId: created.id,
+          },
         });
       }
 
@@ -277,7 +287,12 @@ export class TechnicianAuthService {
 
       if (wechatIdentity) {
         await tx.wechatIdentity.create({
-          data: { ...wechatIdentity, technicianId: created.id },
+          data: {
+            appId: wechatIdentity.appId,
+            openId: wechatIdentity.openId,
+            ...(wechatIdentity.unionId !== undefined ? { unionId: wechatIdentity.unionId } : {}),
+            technicianId: created.id,
+          },
         });
       }
 

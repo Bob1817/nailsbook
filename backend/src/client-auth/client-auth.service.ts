@@ -434,7 +434,12 @@ export class ClientAuthService {
 
       if (wechatIdentity) {
         await tx.wechatIdentity.create({
-          data: { ...wechatIdentity, clientUserId: created.id },
+          data: {
+            appId: wechatIdentity.appId,
+            openId: wechatIdentity.openId,
+            ...(wechatIdentity.unionId !== undefined ? { unionId: wechatIdentity.unionId } : {}),
+            clientUserId: created.id,
+          },
         });
       }
 

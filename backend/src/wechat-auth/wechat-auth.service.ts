@@ -109,7 +109,11 @@ export class WechatAuthService {
       if (payload.appId !== credentials.appId) {
         throw new Error('invalid app id');
       }
-      return payload as { appId: string; openId: string; unionId?: string };
+      return {
+        appId: payload.appId as string,
+        openId: payload.openId as string,
+        ...(payload.unionId !== undefined ? { unionId: payload.unionId as string } : {}),
+      };
     } catch {
       throw new UnauthorizedException('微信登录状态已过期，请重试');
     }
