@@ -46,9 +46,36 @@ export default function ScanQrModal({
   const dialog = useRef<HTMLDivElement>(null)
   const [copyFailed, setCopyFailed] = useState(false)
   const [artistQrSrc, setArtistQrSrc] = useState<string | null>(null)
+  const [mobileEnv, setMobileEnv] = useState({ isMobile: false, isWeChat: false })
+  const [launchUrl, setLaunchUrl] = useState<string | null>(null)
 
   const isArtist = type === 'artist'
+  const isMiniProgram = type === 'try' || type === 'artist'
   const code = scanCodes[type]
+
+  useEffect(() => {
+    const ua = navigator.userAgent || ''
+    const nextEnv = {
+      isMobile: /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua),
+      isWeChat: /MicroMessenger/i.test(ua),
+    }
+    setMobileEnv(nextEnv)
+
+    if (isMiniProgram && nextEnv.isMobile) {
+      const params = new URLSearchParams({ target: isArtist ? 'artist' : 'login' })
+      if (isArtist && artistId) params.set('artistId', String(artistId))
+      fetch(`/api/public/miniprogram/launch-link?${params.toString()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data) return
+          const preferred = nextEnv.isWeChat
+            ? data.urlLink || null
+            : data.schemeUrl || data.urlLink || null
+          setLaunchUrl(preferred)
+        })
+        .catch(() => {})
+    }
+  }, [isMiniProgram, isArtist, artistId])
 
   useEffect(() => {
     if (isArtist && artistId) {
@@ -174,6 +201,17 @@ export default function ScanQrModal({
             {artistName} · 中国美院本硕毕业 · 杭州西湖区
           </p>
         )}
+        {isMiniProgram && mobileEnv.isMobile && launchUrl && (
+          <div className="mt-4">
+            <a
+              href={launchUrl}
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-ink text-[13px] font-bold text-inverse transition hover:bg-action-pressed"
+            >
+              {isZh ? '一键打开 OnlyNail 小程序' : 'Open OnlyNail Mini Program'}
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </div>
+        )}
         <div className="mt-4 rounded-2xl border border-line bg-white p-3">
           <img
             src={qrSrc}
@@ -183,7 +221,13 @@ export default function ScanQrModal({
             className="mx-auto rounded-xl object-contain"
           />
         </div>
-        <p className="mt-4 text-[13px] text-ink-muted">{hint}</p>
+        <p className="mt-4 text-[13px] text-ink-muted">
+          {isMiniProgram && mobileEnv.isWeChat
+            ? isZh
+              ? '点上方按钮一键打开，或长按小程序码直接进入。'
+              : 'Tap the button above or long-press the QR code to open.'
+            : hint}
+        </p>
         {type === 'try' && (
           <div className="mt-4 rounded-2xl border border-line bg-brand-bg p-3 text-left">
             <p className="text-xs font-bold text-ink">

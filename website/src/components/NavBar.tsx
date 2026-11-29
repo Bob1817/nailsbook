@@ -3,7 +3,6 @@ import { Menu, X, Globe } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { recruitment } from '../content/recruitment'
-import ScanQrModal from './ScanQrModal'
 
 const SECTION_IDS = ['features', 'interactive-demo', 'flagship', 'pricing']
 const HEADER_OFFSET = 120
@@ -20,7 +19,6 @@ export default function NavBar() {
   const c = recruitment[lang]
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  const [scan, setScan] = useState(false)
   const [activeSection, setActiveSection] = useState<string>('')
 
   const links: NavLinkItem[] = [
@@ -150,20 +148,12 @@ export default function NavBar() {
           >
             {isZh ? '美甲师后台' : 'Console'}
           </a>
-          <button
-            type="button"
-            className="site-button small nav-apply"
-            onClick={() => setScan(true)}
-          >
+          <Link to="/register" className="site-button small nav-apply">
             {c.apply}
-          </button>
-          <button
-            type="button"
-            className="site-button small mobile-nav-cta"
-            onClick={() => setScan(true)}
-          >
+          </Link>
+          <Link to="/register" className="site-button small mobile-nav-cta">
             {c.apply}
-          </button>
+          </Link>
           <button
             type="button"
             className="icon-button"
@@ -184,7 +174,6 @@ export default function NavBar() {
           </button>
         </div>
       </nav>
-      {scan && <ScanQrModal type="try" onClose={() => setScan(false)} />}
       {open && (
         <div
           id="mobile-navigation"
@@ -226,16 +215,9 @@ export default function NavBar() {
           >
             {isZh ? '美甲师管理后台' : 'Artist Console'}
           </a>
-          <button
-            type="button"
-            className="site-button"
-            onClick={() => {
-              setOpen(false)
-              setScan(true)
-            }}
-          >
+          <Link to="/register" className="site-button" onClick={() => setOpen(false)}>
             {c.apply}
-          </button>
+          </Link>
         </div>
       )}
     </header>

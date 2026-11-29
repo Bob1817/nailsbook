@@ -117,7 +117,7 @@ export default function ReadOnlyShowcaseSection(_props: ReadOnlyShowcaseSectionP
       <div className="mb-10 rounded-3xl border border-line bg-surface p-6 sm:p-8 shadow-sm">
         <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
               <Smartphone size={14} />
               {isZh ? '微信小程序真实工作台 · 免密体验' : 'WeChat Mini Program Live Demo'}
             </span>
@@ -147,7 +147,7 @@ export default function ReadOnlyShowcaseSection(_props: ReadOnlyShowcaseSectionP
             </ol>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
-                to="/apply"
+                to="/register"
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 py-2 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
               >
                 {isZh ? '免费开通我的工作台' : 'Create My Studio'}
@@ -155,7 +155,7 @@ export default function ReadOnlyShowcaseSection(_props: ReadOnlyShowcaseSectionP
               </Link>
               <a
                 href="#real-screens-gallery"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-5 py-2 text-xs font-semibold text-ink transition hover:bg-neutral-100"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-5 py-2 text-xs font-semibold text-ink transition hover:bg-active-surface"
               >
                 <QrCode size={14} />
                 {isZh ? '先看各模块真实截图 ↓' : 'View Real Screenshots ↓'}
@@ -163,7 +163,7 @@ export default function ReadOnlyShowcaseSection(_props: ReadOnlyShowcaseSectionP
             </div>
           </div>
 
-          <div className="flex flex-col items-center rounded-2xl border border-line bg-neutral-50 p-4 text-center">
+          <div className="flex flex-col items-center rounded-2xl border border-line bg-brand-bg p-4 text-center">
             <img
               src="/miniprogram-code.jpg"
               alt="OnlyNail 小程序 Demo 二维码"
@@ -200,7 +200,7 @@ export default function ReadOnlyShowcaseSection(_props: ReadOnlyShowcaseSectionP
                   className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold transition ${
                     active
                       ? 'bg-ink text-inverse'
-                      : 'border border-line bg-surface text-ink hover:bg-neutral-100'
+                      : 'border border-line bg-surface text-ink hover:bg-active-surface'
                   }`}
                 >
                   {isZh ? cat.labelZh : cat.labelEn}
@@ -218,7 +218,7 @@ export default function ReadOnlyShowcaseSection(_props: ReadOnlyShowcaseSectionP
               onClick={() => setPreviewItem(item)}
               className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface text-left transition hover:border-ink/40"
             >
-              <div className="aspect-[9/16] w-full overflow-hidden bg-neutral-100 border-b border-line">
+              <div className="aspect-[9/16] w-full overflow-hidden bg-brand-bg border-b border-line">
                 <img
                   src={item.src}
                   alt={isZh ? item.titleZh : item.titleEn}
@@ -265,7 +265,7 @@ export default function ReadOnlyShowcaseSection(_props: ReadOnlyShowcaseSectionP
             <p className="mt-1 text-xs text-ink-muted">
               {isZh ? previewItem.descZh : previewItem.descEn}
             </p>
-            <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-neutral-100">
+            <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-brand-bg">
               <img
                 src={previewItem.src}
                 alt={isZh ? previewItem.titleZh : previewItem.titleEn}

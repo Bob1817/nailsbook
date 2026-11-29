@@ -10,6 +10,7 @@ import AboutPage from './pages/AboutPage'
 import ApplicationInfoPage from './pages/ApplicationInfoPage'
 import ModelArtistCampaignPage from './pages/ModelArtistCampaignPage'
 import DemoPage from './pages/DemoPage'
+import RegisterPage from './pages/RegisterPage'
 import GuidesListPage from './pages/GuidesListPage'
 import GuideCategoryPage from './pages/GuideCategoryPage'
 import GuideDetailPage from './pages/GuideDetailPage'
@@ -41,6 +42,7 @@ export function AppRoutes() {
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="/demo" element={<DemoPage />} />
         <Route path="/apply" element={<ModelArtistCampaignPage />} />
         <Route path="/model-artists" element={<ModelArtistCampaignPage />} />

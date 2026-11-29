@@ -6,7 +6,6 @@ import {
   Check,
   Flower2,
   NotebookPen,
-  QrCode,
   ReceiptText,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -72,17 +71,10 @@ export default function HomePage() {
             </h1>
             <p className="hero-intro">{c.intro}</p>
             <div className="button-row">
-              <button
-                type="button"
-                className="site-button"
-                onClick={() => {
-                  setScanMeta(null)
-                  setScan('try')
-                }}
-              >
-                <QrCode size={17} />
-                {c.scanTryBtn}
-              </button>
+              <Link to="/register" className="site-button">
+                {isZh ? '免费注册使用' : 'Register Free'}
+                <ArrowRight size={17} />
+              </Link>
               <Link to="/demo" className="site-button secondary">
                 {isZh ? '在线看演示' : 'View Demo'}
                 <ArrowUpRight size={17} />
@@ -183,16 +175,9 @@ export default function HomePage() {
                 ) : null}
                 <div className="pricing-card-cta">
                   {tier.price === '¥0' ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setScanMeta(null)
-                        setScan('try')
-                      }}
-                      className="site-button small w-full"
-                    >
+                    <Link to="/register" className="site-button small w-full">
                       {isZh ? '免费注册' : 'Register Free'}
-                    </button>
+                    </Link>
                   ) : (
                     <a
                       href={CREATOR_SUBSCRIPTION_URL}
@@ -258,17 +243,10 @@ export default function HomePage() {
               <p>{c.finalIntro}</p>
             </div>
             <div className="flow-cta-actions">
-              <button
-                type="button"
-                className="site-button"
-                onClick={() => {
-                  setScanMeta(null)
-                  setScan('try')
-                }}
-              >
-                <QrCode size={17} />
-                {c.scanTryBtn}
-              </button>
+              <Link to="/register" className="site-button">
+                {isZh ? '免费注册使用' : 'Register Free'}
+                <ArrowRight size={17} />
+              </Link>
               <a
                 href={CREATOR_SUBSCRIPTION_URL}
                 target="_blank"
@@ -288,17 +266,10 @@ export default function HomePage() {
           <Link to="/demo" className="site-button secondary mobile-btn-half">
             <span>{isZh ? '在线看演示' : 'Demo'}</span>
           </Link>
-          <button
-            type="button"
-            className="site-button mobile-btn-half"
-            onClick={() => {
-              setScanMeta(null)
-              setScan('try')
-            }}
-          >
+          <Link to="/register" className="site-button mobile-btn-half">
             {isZh ? '免费注册' : 'Register Free'}
-            <ArrowUpRight size={16} />
-          </button>
+            <ArrowRight size={16} />
+          </Link>
         </div>
       )}
       {scan && (

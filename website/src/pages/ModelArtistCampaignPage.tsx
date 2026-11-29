@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
-  ArrowRight,
   CheckCircle2,
   Gift,
   Settings,
@@ -11,96 +9,17 @@ import {
   Eye,
   Check,
   X,
-  Loader2,
-  ShieldCheck,
 } from 'lucide-react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
 import ScanQrModal from '../components/ScanQrModal'
+import { ArtistRegisterFormSection } from './RegisterPage'
 import { Meta } from '../components/Meta'
-import { submitArtistApplication } from '../services/api'
-
-const formSchema = z.object({
-  name: z.string().trim().min(1, '请输入您的称呼或姓名').max(30, '姓名过长'),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^1\d{10}$/, '请输入正确的11位手机号码'),
-  wechat: z.string().trim().min(1, '请输入您的微信号便于对接').max(50, '微信号过长'),
-  city: z.string().trim().min(1, '请输入所在城市').max(50, '城市过长'),
-  shopName: z.string().trim().min(1, '请输入工作室或店铺名称/独立上门').max(50, '名称过长'),
-  experience: z.string().trim().max(50, '年限过长').optional().or(z.literal('')),
-  note: z.string().trim().max(300, '备注过长').optional().or(z.literal('')),
-})
-
-type FormData = z.infer<typeof formSchema>
 
 export default function ModelArtistCampaignPage() {
-  const [submitting, setSubmitting] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
-  const [errorMsg, setErrorMsg] = useState('')
   const [activeCaseTab, setActiveCaseTab] = useState(0)
   const [previewImage, setPreviewImage] = useState<string | null>(null)
   const [scan, setScan] = useState<'try' | 'follow' | 'artist' | null>(null)
-  // 活动申请前置：官网无法直接校验小程序注册状态，这里用显式确认门——
-  // 未勾选“我已完成免费注册”时提交按钮不可用；点“去免费注册”打开扫码弹窗。
-  const [registered, setRegistered] = useState(false)
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<FormData>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: '',
-      phone: '',
-      wechat: '',
-      city: '',
-      shopName: '',
-      experience: '',
-      note: '',
-    },
-  })
-
-  const onSubmit = async (values: FormData) => {
-    if (!registered) return
-    if (submitting) return
-    setSubmitting(true)
-    setErrorMsg('')
-    try {
-      const combinedNote = [
-        '【前期 1 对 1 指导活动申请】',
-        `工作室/品牌: ${values.shopName}`,
-        values.experience ? `从业年限: ${values.experience}` : null,
-        values.note ? `申请理由/痛点: ${values.note}` : null,
-      ]
-        .filter(Boolean)
-        .join(' | ')
-
-      await submitArtistApplication({
-        name: values.name,
-        phone: values.phone,
-        wechat: values.wechat || '',
-        city: values.city,
-        serviceMode: 'model_artist',
-        experience: values.experience || undefined,
-        specialty: values.shopName,
-        note: combinedNote,
-      })
-
-      setSubmitted(true)
-    } catch (err: unknown) {
-      const errRes = err as { response?: { data?: { message?: string } } }
-      const msg = errRes?.response?.data?.message || '提交失败，请稍后重试或直接联系客服微信'
-      setErrorMsg(msg)
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   const perks = [
     {
@@ -463,178 +382,17 @@ export default function ModelArtistCampaignPage() {
           </div>
         </section>
 
-        {/* 申请表单区域 */}
+        {/* 免费注册美甲师账号区域 */}
         <section id="apply-form" className="model-campaign-form-section site-container">
           <div className="form-card-container">
             <div className="form-card-header">
-              <span className="form-badge">前期活动 · 本批限 10 席</span>
-              <h2>申请官方 1 对 1 指导</h2>
-              <p>申请前请先完成免费注册；注册后回到本页即可继续申请。名额有限（本批仅限 10 席），我们将按提交时间先后及匹配度安排 1 对 1 指导时间，入选即赠首年高阶版（价值 ¥948/年）。</p>
-            </div>
-
-            {/* 注册前置确认：活动只面向已注册美甲师 */}
-            <div className="rounded-2xl border border-line bg-brand-bg p-4 sm:p-5 mb-5 text-left">
-              <label className="flex items-start gap-2.5 text-sm font-bold text-ink cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={registered}
-                  onChange={(e) => setRegistered(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-black"
-                />
-                <span>我已完成免费注册</span>
-              </label>
-              <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-                申请前请先完成免费注册；注册后回到本页即可继续申请。不参加活动也能正常免费使用基础版。
+              <span className="form-badge">免费注册 · 赠 30 天高阶版体验</span>
+              <h2>免费创建美甲师账号</h2>
+              <p>
+                无需等待审核，30 秒完成注册后将自动进入美甲师管理后台，并展示官方公众号、官方客服与微信小程序入口，账号全端互通。
               </p>
-              {!registered && (
-                <button
-                  type="button"
-                  className="site-button small mt-3"
-                  onClick={() => setScan('try')}
-                >
-                  还没注册？去免费注册
-                </button>
-              )}
             </div>
-
-            {submitted ? (
-              <div className="form-success-state">
-                <div className="success-icon-wrap">
-                  <CheckCircle2 size={48} />
-                </div>
-                <h3>活动申请已提交！</h3>
-                <p>
-                  专属运营将在 <strong>1 个工作日内</strong> 与您电话或微信取得联系，确认指导安排。
-                  <br />
-                  等待期间也可以直接使用工作台：基础版永久免费，不需要等确认结果。
-                </p>
-                <div className="success-actions">
-                  <Link to="/demo" className="site-button">
-                    先看看样板间
-                  </Link>
-                  <Link to="/" className="site-button secondary">
-                    返回官网首页
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit(onSubmit)} className="model-campaign-form">
-                {errorMsg && <div className="form-error-banner">{errorMsg}</div>}
-
-                <div className="form-row two-col">
-                  <div className="form-group">
-                    <label>
-                      称呼 / 姓名 <span className="req-star">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="如何称呼您，如：林苏 / 张美甲师"
-                      {...register('name')}
-                    />
-                    {errors.name && <span className="field-error">{errors.name.message}</span>}
-                  </div>
-
-                  <div className="form-group">
-                    <label>
-                      联系手机号码 <span className="req-star">*</span>
-                    </label>
-                    <input
-                      type="tel"
-                      placeholder="11位手机号（用于联系与确认指导安排）"
-                      {...register('phone')}
-                    />
-                    {errors.phone && <span className="field-error">{errors.phone.message}</span>}
-                  </div>
-                </div>
-
-                <div className="form-row two-col">
-                  <div className="form-group">
-                    <label>
-                      所在城市 <span className="req-star">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="如：杭州市 西湖区"
-                      {...register('city')}
-                    />
-                    {errors.city && <span className="field-error">{errors.city.message}</span>}
-                  </div>
-
-                  <div className="form-group">
-                    <label>
-                      微信号 <span className="req-star">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="便于专员加微信对接指导"
-                      {...register('wechat')}
-                    />
-                    {errors.wechat && <span className="field-error">{errors.wechat.message}</span>}
-                  </div>
-                </div>
-
-                <div className="form-row two-col">
-                  <div className="form-group">
-                    <label>
-                      工作室/店铺名称或服务形式 <span className="req-star">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="如：你的工作室名称 / 个人独立上门"
-                      {...register('shopName')}
-                    />
-                    {errors.shopName && (
-                      <span className="field-error">{errors.shopName.message}</span>
-                    )}
-                  </div>
-
-                  <div className="form-group">
-                    <label>从业年限（选填）</label>
-                    <input
-                      type="text"
-                      placeholder="如：3年 / 5年以上"
-                      {...register('experience')}
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group full-width">
-                  <label>现有预约方式 / 您期望解决的痛点（选填）</label>
-                  <textarea
-                    rows={3}
-                    placeholder="如：目前全靠微信手动记录，经常撞档期，希望有系统自动排期和报价；或者您对系统的任何期待..."
-                    {...register('note')}
-                  />
-                  {errors.note && <span className="field-error">{errors.note.message}</span>}
-                </div>
-
-                <div className="form-submit-wrap">
-                  <button
-                    type="submit"
-                    disabled={!registered || submitting}
-                    className="site-button submit-btn"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 size={18} className="spinner" />
-                        正在提交申请...
-                      </>
-                    ) : (
-                      <>
-                        提交申请 · 申请官方 1 对 1 指导
-                        <ArrowRight size={18} />
-                      </>
-                    )}
-                  </button>
-                  {!registered && (
-                    <p className="privacy-hint">请先勾选“我已完成免费注册”再提交活动申请。</p>
-                  )}
-                  <p className="privacy-hint">
-                    <ShieldCheck size={14} /> 您的个人隐私与联系信息受到严格保护，仅用于本次前期 1 对 1 指导活动对接。
-                  </p>
-                </div>
-              </form>
-            )}
+            <ArtistRegisterFormSection />
           </div>
         </section>
       </main>
