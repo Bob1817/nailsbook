@@ -8,7 +8,6 @@ import {
   NotebookPen,
   QrCode,
   ReceiptText,
-  Sparkles,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
@@ -16,13 +15,12 @@ import SiteFooter from '../components/SiteFooter'
 import AppPreview from '../components/AppPreview'
 import ScanQrModal from '../components/ScanQrModal'
 import FlagshipShowcaseSection from '../components/FlagshipShowcaseSection'
-import InteractiveDemoSection from '../components/demo/InteractiveDemoSection'
 import { Meta } from '../components/Meta'
-import { getFeaturedP0Guides, GUIDE_CATEGORY_MAP } from '../content/guides'
 import { useLang } from '../i18n/LanguageContext'
 import { recruitment } from '../content/recruitment'
 
 const icons = [Flower2, ReceiptText, CalendarDays, NotebookPen]
+const CREATOR_SUBSCRIPTION_URL = `${import.meta.env.VITE_CREATOR_URL || 'https://tech.lunails.cn'}/subscription`
 
 export default function HomePage() {
   const { lang, isZh } = useLang()
@@ -63,20 +61,9 @@ export default function HomePage() {
       </a>
       <NavBar />
       <main id="main">
+        {/* Hero 首屏：一句话讲清工具价值 + 双按钮 + 真实界面 */}
         <section ref={hero} className="site-container hero-section">
           <div className="hero-copy">
-            <Link to="/model-artists" className="hero-campaign-banner" role="banner">
-              <span className="hero-campaign-badge">
-                <Sparkles size={13} />
-                {isZh ? '前期活动 · 已注册可申请' : 'Early Program · Registered Artists'}
-              </span>
-              <span className="hero-campaign-text">
-                {isZh ? '官方 1 对 1 指导 · 本批限 10 席' : '1-on-1 Guidance · 10 spots this round'}
-              </span>
-              <span className="hero-campaign-arrow">
-                {isZh ? '了解详情' : 'Details'} <ArrowUpRight size={14} />
-              </span>
-            </Link>
             <p className="eyebrow">{c.eyebrow}</p>
             <h1>
               {c.title[0]}
@@ -97,8 +84,8 @@ export default function HomePage() {
                 {c.scanTryBtn}
               </button>
               <Link to="/demo" className="site-button secondary">
-                {isZh ? '查看 demo 样板间（免登录）' : 'View Demo (No Sign-in)'}
-                <ArrowUpRight size={18} />
+                {isZh ? '在线看演示' : 'View Demo'}
+                <ArrowUpRight size={17} />
               </Link>
             </div>
             <div className="invitation-note">
@@ -111,24 +98,15 @@ export default function HomePage() {
           </div>
           <div className="hero-visual">
             <p className="visual-overline">
-              {isZh ? 'REAL PRODUCT SCREENS · 真实工作台界面' : 'REAL PRODUCT SCREENS'}
+              {isZh ? '真实小程序工作台界面' : 'REAL PRODUCT SCREENS'}
             </p>
             <AppPreview />
-            <div className="mt-3 flex justify-center">
-              <Link
-                to="/demo"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-1.5 text-xs font-semibold text-ink shadow-xs transition hover:bg-[var(--nb-pressed)]"
-              >
-                <Sparkles size={13} />
-                {isZh ? '查看样板间（免登录直达）→' : 'View Demo Showcase →'}
-              </Link>
-            </div>
           </div>
         </section>
 
-        {/* 01 / 四大核心能力（先讲解决什么痛点） */}
+        {/* 01 / 4 个核心功能 */}
         <section id="features" className="site-section site-container">
-          <p className="eyebrow">01 / {isZh ? '核心能力' : 'CORE CAPABILITIES'}</p>
+          <p className="eyebrow">01 / {isZh ? '核心功能' : 'CORE FEATURES'}</p>
           <h2>{c.scenarioTitle}</h2>
           <p className="section-intro">{c.scenarioIntro}</p>
           <div className="scenario-grid">
@@ -136,10 +114,12 @@ export default function HomePage() {
               const Icon = icons[i % icons.length]
               return (
                 <article key={item.title} className="scenario-card">
-                  <div className="scenario-icon">
-                    <Icon size={28} strokeWidth={1.3} />
+                  <div className="scenario-head-row">
+                    <div className="scenario-icon">
+                      <Icon size={24} strokeWidth={1.5} />
+                    </div>
+                    <span className="scenario-index">0{i + 1}</span>
                   </div>
-                  <span className="scenario-index">0{i + 1}</span>
                   <h3>{item.title}</h3>
                   <p>{item.desc}</p>
                   <div className="scenario-tags">
@@ -153,15 +133,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 在线双端联动演示（30秒亲手体验核心闭环） */}
-        <InteractiveDemoSection
-          onOpenScan={(type, meta) => {
-            setScanMeta(meta || null)
-            setScan(type)
-          }}
-        />
-
-        {/* 02 / 主页配置效果预览（作为工具落地效果证明） */}
+        {/* 02 / 主页效果预览 */}
         <FlagshipShowcaseSection
           onOpenScan={(type, meta) => {
             setScanMeta(meta || null)
@@ -169,7 +141,7 @@ export default function HomePage() {
           }}
         />
 
-        {/* 03 / 透明版本方案（免费版 + 按额度阶梯付费） */}
+        {/* 03 / 版本与价格 */}
         <section id="pricing" className="site-section site-container">
           <p className="eyebrow">{c.pricingEyebrow}</p>
           <h2>{c.pricingTitle}</h2>
@@ -222,16 +194,15 @@ export default function HomePage() {
                       {isZh ? '免费注册' : 'Register Free'}
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setScanMeta(null)
-                        setScan('try')
-                      }}
+                    <a
+                      href={CREATOR_SUBSCRIPTION_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className={`site-button small w-full ${tier.featured ? '' : 'secondary'}`}
                     >
-                      {isZh ? `选择${tier.name}` : `Choose ${tier.name}`}
-                    </button>
+                      {isZh ? `网页后台开通${tier.name}` : `Choose ${tier.name}`}
+                      <ArrowUpRight size={15} />
+                    </a>
                   )}
                 </div>
               </article>
@@ -240,7 +211,7 @@ export default function HomePage() {
           <p className="pricing-footnote">{c.pricingNote}</p>
         </section>
 
-        {/* 04 / 快速开启与常见问题 */}
+        {/* 04 / 3 步上手与常见问题 */}
         <section id="flow" className="site-section site-container flow-faq-section">
           <div className="flow-heading">
             <p className="eyebrow">04 / {isZh ? '开始使用' : 'GETTING STARTED'}</p>
@@ -257,51 +228,18 @@ export default function HomePage() {
             ))}
           </ol>
 
-          <p className="mt-4 text-xs text-ink-muted">
-            {isZh ? '已经注册，想有人带一把？' : 'Already registered and want a hand? '}
-            <Link to="/model-artists" className="font-semibold text-ink hover:underline">
-              {isZh
-                ? '可申请前期 1 对 1 指导活动（名额有限）'
-                : 'Apply for the early 1-on-1 guidance program (limited spots)'}
-            </Link>
-          </p>
-
-          <div className="flow-cta-banner">
-            <div>
-              <h3>{c.finalTitle}</h3>
-              <p>{c.finalIntro}</p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
-              <button
-                type="button"
-                className="site-button"
-                onClick={() => {
-                  setScanMeta(null)
-                  setScan('try')
-                }}
-              >
-                <QrCode size={17} />
-                {c.scanTryBtn}
-              </button>
-              <Link to="/demo" className="site-button secondary">
-                {isZh ? '查看 demo 样板间（免登录）' : 'View Demo (No Sign-in)'}
-                <ArrowUpRight size={18} />
-              </Link>
-            </div>
-          </div>
-
           <div className="compact-faq-block">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-ink">{c.faqTitle}</h3>
               <Link
                 to="/faq"
-                className="text-xs text-ink-muted hover:text-ink flex items-center gap-1"
+                className="text-xs text-ink-muted hover:text-ink flex items-center gap-1 min-h-[44px]"
               >
                 {c.allFaq}
                 <ArrowRight size={14} />
               </Link>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-2">
               {c.faqs.slice(0, 4).map((item) => (
                 <details key={item.q} className="faq-item">
                   <summary>
@@ -314,44 +252,32 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="mt-10 pt-8 border-t border-line">
-            <div className="flex items-center justify-between mb-4 gap-2">
-              <div>
-                <h3 className="text-base font-bold text-ink">
-                  {isZh ? '独立美甲师接单与经营指南' : 'Guides for Independent Nail Artists'}
-                </h3>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  {isZh
-                    ? '没有店怎么接单、客户怎么管、报价怎么定，一问一页讲透。'
-                    : 'Practical answers on orders, clients, pricing, and daily workflow.'}
-                </p>
-              </div>
-              <Link
-                to="/guides"
-                className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink shrink-0"
-              >
-                <span>{isZh ? '查看全部 40 篇指南' : 'All Guides'}</span>
-                <ArrowRight size={14} />
-              </Link>
+          <div className="flow-cta-banner">
+            <div>
+              <h3>{c.finalTitle}</h3>
+              <p>{c.finalIntro}</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {getFeaturedP0Guides(4).map((guide) => (
-                <Link
-                  key={guide.slug}
-                  to={`/guides/${guide.slug}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-line bg-surface p-4 min-h-[44px] transition hover:border-ink/40"
-                >
-                  <div>
-                    <span className="inline-block rounded-full bg-[var(--nb-pressed)] px-2 py-0.5 text-[10px] font-semibold text-ink mb-2">
-                      {GUIDE_CATEGORY_MAP[guide.category].label}
-                    </span>
-                    <div className="text-sm font-bold text-ink leading-snug group-hover:underline">
-                      {guide.title}
-                    </div>
-                    <p className="mt-1.5 text-xs text-ink-muted line-clamp-2">{guide.summary}</p>
-                  </div>
-                </Link>
-              ))}
+            <div className="flow-cta-actions">
+              <button
+                type="button"
+                className="site-button"
+                onClick={() => {
+                  setScanMeta(null)
+                  setScan('try')
+                }}
+              >
+                <QrCode size={17} />
+                {c.scanTryBtn}
+              </button>
+              <a
+                href={CREATOR_SUBSCRIPTION_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="site-button secondary"
+              >
+                {isZh ? '美甲师网页后台' : 'Artist Console'}
+                <ArrowUpRight size={17} />
+              </a>
             </div>
           </div>
         </section>
@@ -359,11 +285,8 @@ export default function HomePage() {
       <SiteFooter />
       {showMobileApply && !scan && (
         <div className="mobile-apply">
-          <Link
-            to="/demo"
-            className="site-button secondary mobile-btn-half"
-          >
-            <span>{isZh ? '查看样板间' : 'View Demo'}</span>
+          <Link to="/demo" className="site-button secondary mobile-btn-half">
+            <span>{isZh ? '在线看演示' : 'Demo'}</span>
           </Link>
           <button
             type="button"

@@ -5,6 +5,7 @@ html {
   background: var(--nb-surface);
   color: var(--nb-ink);
   line-height: 1.65;
+  overflow-x: clip;
 }
 .site-container {
   width: min(1160px, 100%);
@@ -196,7 +197,8 @@ html {
 .icon-button:active {
   background: var(--nb-pressed);
 }
-.mobile-menu-button {
+.mobile-menu-button,
+.mobile-nav-cta {
   display: none;
 }
 .mobile-navigation {
@@ -306,19 +308,30 @@ html {
 }
 .scenario-card {
   position: relative;
-  padding: 28px;
+  padding: 24px;
   border: 1px solid var(--nb-line);
   border-radius: 16px;
+  background: var(--nb-surface);
+}
+.scenario-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
 }
 .scenario-icon {
-  margin-bottom: 32px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--nb-page);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .scenario-index {
-  position: absolute;
-  right: 28px;
-  top: 30px;
   color: var(--nb-muted);
   font-size: 12px;
+  font-weight: 600;
 }
 .scenario-card p {
   margin-top: 14px;
@@ -461,18 +474,25 @@ html {
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  margin-block: 30px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 28px;
+}
+.flow-steps-grid li {
+  padding: 20px;
+  border: 1px solid var(--nb-line);
+  border-radius: 16px;
+  background: var(--nb-surface);
 }
 .flow-steps-grid li span {
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--nb-muted);
 }
 .flow-steps-grid h3 {
   font-size: 15px;
-  margin-top: 12px;
-  line-height: 1.6;
+  margin-top: 10px;
+  line-height: 1.55;
 }
 .flow-cta-banner {
   display: flex;
@@ -480,10 +500,15 @@ html {
   align-items: center;
   gap: 24px;
   flex-wrap: wrap;
-  padding: 40px;
+  padding: 36px;
   background: var(--nb-page);
   border-radius: 20px;
-  margin-top: 16px;
+  margin-top: 40px;
+}
+.flow-cta-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 .flow-cta-banner p {
   margin-top: 8px;
@@ -773,64 +798,154 @@ html {
 }
 @media (max-width: 767px) {
   .site-nav {
-    min-height: 72px;
-    gap: 12px;
+    min-height: 60px;
+    gap: 8px;
   }
   .nav-actions {
-    gap: 4px;
+    gap: 6px;
   }
   .nav-apply {
     display: none;
   }
+  .mobile-nav-cta {
+    display: inline-flex;
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 999px;
+  }
   .site-logo img {
-    width: 100px;
+    width: 92px;
+    height: 34px;
   }
   .hero-section {
     grid-template-columns: minmax(0, 1fr);
-    padding-block: 44px 48px;
-    gap: 36px;
+    padding-block: 28px 36px;
+    gap: 28px;
+  }
+  .recruitment-site .eyebrow {
+    margin-bottom: 12px;
+    font-size: 11px;
   }
   .hero-copy h1 {
-    font-size: 32px;
+    font-size: clamp(26px, 7.2vw, 34px);
+    line-height: 1.28;
   }
   .recruitment-site .hero-intro {
-    font-size: 15px;
-    margin-top: 22px;
+    font-size: 14px;
+    line-height: 1.75;
+    margin-top: 14px;
   }
   .button-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+    margin-top: 22px;
   }
   .hero-copy .button-row .site-button {
-    flex: 1;
-    padding-inline: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 10px;
+    font-size: 13px;
+    gap: 6px;
+    white-space: nowrap;
   }
   .invitation-note {
-    margin-top: 26px;
+    margin-top: 20px;
   }
   .hero-visual {
-    padding: 20px 16px;
+    padding: 16px 12px;
     border-radius: 18px;
   }
+  .recruitment-site .visual-overline {
+    margin-bottom: 12px;
+    text-align: center;
+  }
   .site-section {
-    padding-block: 52px;
+    padding-block: 36px;
+    scroll-margin-top: 68px;
+  }
+  .site-section h2 {
+    font-size: 23px;
+    line-height: 1.35;
+  }
+  .recruitment-site .section-intro {
+    font-size: 14px;
+    line-height: 1.7;
+    margin-top: 10px;
   }
   .scenario-grid {
     grid-template-columns: 1fr;
-    gap: 24px;
-    margin-top: 28px;
+    gap: 12px;
+    margin-top: 20px;
   }
   .scenario-card {
-    padding: 24px;
+    padding: 18px 16px;
   }
-  .scenario-icon {
-    margin-bottom: 22px;
+  .scenario-head-row {
+    margin-bottom: 12px;
+  }
+  .scenario-card h3 {
+    font-size: 16px;
+  }
+  .scenario-card p {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .scenario-tags {
+    margin-top: 14px;
+  }
+  .pricing-grid {
+    gap: 14px;
+    margin-top: 22px;
+  }
+  .pricing-card {
+    padding: 20px 18px;
+  }
+  .pricing-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+  .pricing-metrics li {
+    font-size: 12px;
+    gap: 6px;
   }
   .flow-steps-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 24px 14px;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-block: 20px;
+  }
+  .flow-steps-grid li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .flow-steps-grid h3 {
+    margin-top: 0;
+    font-size: 14px;
+  }
+  .compact-faq-block {
+    margin-top: 32px;
   }
   .flow-cta-banner {
-    padding: 28px 24px;
+    padding: 22px 18px;
+    margin-top: 28px;
+    gap: 16px;
+  }
+  .flow-cta-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .flow-cta-actions .site-button {
+    width: 100%;
+    padding: 10px 10px;
+    font-size: 13px;
+    gap: 6px;
   }
   .site-footer {
     flex-direction: column;

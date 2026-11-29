@@ -24,13 +24,10 @@ export default function NavBar() {
   const [activeSection, setActiveSection] = useState<string>('')
 
   const links: NavLinkItem[] = [
-    { href: '/#features', label: isZh ? '核心能力' : 'Features', sectionId: 'features' },
-    { href: '/demo', label: isZh ? '查看样板间' : 'View Demo' },
-    { href: '/guides', label: isZh ? '指南' : 'Guides' },
-    { href: '/#flagship', label: isZh ? '主页效果' : 'Preview', sectionId: 'flagship' },
-    { href: '/#pricing', label: isZh ? '版本方案' : 'Pricing', sectionId: 'pricing' },
+    { href: '/#features', label: isZh ? '核心功能' : 'Features', sectionId: 'features' },
+    { href: '/#pricing', label: isZh ? '版本价格' : 'Pricing', sectionId: 'pricing' },
+    { href: '/demo', label: isZh ? '在线演示' : 'Demo' },
     { href: '/faq', label: isZh ? '常见问题' : 'FAQ' },
-    { href: '/about', label: isZh ? '关于我们' : 'About' },
   ]
 
   useEffect(() => {
@@ -151,11 +148,18 @@ export default function NavBar() {
             rel="noopener noreferrer"
             className="site-button small secondary nav-apply"
           >
-            {isZh ? '美甲师管理后台' : 'Artist Console'}
+            {isZh ? '美甲师后台' : 'Console'}
           </a>
           <button
             type="button"
             className="site-button small nav-apply"
+            onClick={() => setScan(true)}
+          >
+            {c.apply}
+          </button>
+          <button
+            type="button"
+            className="site-button small mobile-nav-cta"
             onClick={() => setScan(true)}
           >
             {c.apply}
