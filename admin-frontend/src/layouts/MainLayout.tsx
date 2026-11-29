@@ -56,6 +56,7 @@ const navigationGroups: NavigationGroup[] = [
   {
     key: 'saas', icon: <CrownOutlined />, label: '用户与订阅', children: [
       { key: '/technicians', icon: <TeamOutlined />, label: '美甲师管理', permission: 'technician:view' },
+      { key: '/customers', icon: <UserOutlined />, label: '客户管理', permission: 'customer:view' },
       { key: '/subscriptions', icon: <DollarOutlined />, label: '订阅与收入', permission: 'subscription:view' },
     ],
   },

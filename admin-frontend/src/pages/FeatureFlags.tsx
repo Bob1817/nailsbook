@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Table, Card, Switch, Tag, Button, Modal, Form, Input, message } from 'antd';
+import { Table, Card, Switch, Tag, Button, Modal, Form, Input, Space, message } from 'antd';
 import { featureFlagService } from '../services/featureFlag';
-import type { FeatureFlag } from '../services/featureFlag';
+import type { DemoStatus, FeatureFlag } from '../services/featureFlag';
 import AdminPageHeader from '../components/AdminPageHeader';
 
 export default function FeatureFlags() {
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
+  const [demoStatus, setDemoStatus] = useState<DemoStatus | null>(null);
+  const [demoBusy, setDemoBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [editModal, setEditModal] = useState<{ open: boolean; flag: FeatureFlag | null }>({ open: false, flag: null });
   const [form] = Form.useForm();
@@ -13,12 +15,42 @@ export default function FeatureFlags() {
   const fetchFlags = async () => {
     setLoading(true);
     try {
-      const data = await featureFlagService.getAll();
+      const [data, demo] = await Promise.all([
+        featureFlagService.getAll(),
+        featureFlagService.getDemoStatus().catch(() => null),
+      ]);
       setFlags(data);
+      if (demo) setDemoStatus(demo);
     } catch {
       message.error('加载失败');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleDemo = async (enabled: boolean) => {
+    setDemoBusy(true);
+    try {
+      await featureFlagService.toggleDemo(enabled);
+      message.success(enabled ? '演示环境已开启' : '演示环境已停用（一键熔断）');
+      fetchFlags();
+    } catch {
+      message.error('切换演示开关失败');
+    } finally {
+      setDemoBusy(false);
+    }
+  };
+
+  const handleResetDemo = async (includeShowcase: boolean) => {
+    setDemoBusy(true);
+    try {
+      await featureFlagService.resetDemo(includeShowcase);
+      message.success(includeShowcase ? '已重置 Demo 工作台与只读样板间' : '已重置共享 Demo 工作台');
+      fetchFlags();
+    } catch {
+      message.error('重置 Demo 数据失败');
+    } finally {
+      setDemoBusy(false);
     }
   };
 
@@ -95,6 +127,44 @@ export default function FeatureFlags() {
         title="功能开关"
         description="基于订阅套餐或全局控制平台特性的灰度放量与功能可用性。"
       />
+      {demoStatus && (
+        <Card
+          title="演示与样板间控制台（Demo）"
+          className="admin-list-card"
+          style={{ marginBottom: 16 }}
+          extra={
+            <Space>
+              <Button loading={demoBusy} onClick={() => handleResetDemo(false)}>
+                立即重置 Demo 工作台
+              </Button>
+              <Button loading={demoBusy} onClick={() => handleResetDemo(true)}>
+                同步重置只读样板间
+              </Button>
+            </Space>
+          }
+        >
+          <Space wrap size="large">
+            <span>
+              总开关（一键停用）：
+              <Switch
+                checked={demoStatus.enabled}
+                loading={demoBusy}
+                onChange={handleToggleDemo}
+                style={{ marginLeft: 8 }}
+              />
+            </span>
+            <span>种子版本：<Tag>{demoStatus.seedVersion}</Tag></span>
+            <span>定时重置：<code>{demoStatus.scheduleCron}</code></span>
+            {demoStatus.recentLogs[0] && (
+              <span>
+                最近重置：<Tag color={demoStatus.recentLogs[0].status === 'success' ? 'green' : 'red'}>
+                  {demoStatus.recentLogs[0].trigger} · {demoStatus.recentLogs[0].status}
+                </Tag>
+              </span>
+            )}
+          </Space>
+        </Card>
+      )}
       <Card className="admin-list-card">
         <Table
           columns={columns}

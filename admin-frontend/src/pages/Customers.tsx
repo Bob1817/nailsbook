@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Table, Button, Space, Input, Select, Tag, message, Card, Modal, Descriptions, Typography } from 'antd';
+import { Table, Button, Space, Input, Select, Tag, message, Card, Modal, Descriptions, Typography, Tabs } from 'antd';
 import { CopyOutlined, EyeOutlined, KeyOutlined, SearchOutlined } from '@ant-design/icons';
 import { customerService } from '../services/customer';
-import type { Customer } from '../services/customer';
+import type { Customer, RegisteredClientAccount } from '../services/customer';
 import type { PaginatedResponse } from '../services/technician';
 import { technicianService } from '../services/technician';
 import type { Technician } from '../services/technician';
@@ -17,6 +17,9 @@ const Customers: React.FC = () => {
   const canResetPassword = hasPermission('account:reset-password');
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<PaginatedResponse<Customer> | null>(null);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [accountsData, setAccountsData] = useState<PaginatedResponse<RegisteredClientAccount> | null>(null);
+  const [accountsFilters, setAccountsFilters] = useState({ page: 1, limit: 10, search: '' });
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [detailVisible, setDetailVisible] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -40,6 +43,22 @@ const Customers: React.FC = () => {
     }
   }, [filters]);
 
+  const fetchAccounts = useCallback(async () => {
+    setAccountsLoading(true);
+    try {
+      const result = await customerService.getAccounts({
+        page: accountsFilters.page,
+        limit: accountsFilters.limit,
+        search: accountsFilters.search || undefined,
+      });
+      setAccountsData(result);
+    } catch {
+      message.error('获取注册账号失败');
+    } finally {
+      setAccountsLoading(false);
+    }
+  }, [accountsFilters]);
+
   const fetchTechnicians = async () => {
     try {
       const result = await technicianService.getAll({ limit: 1000 });
@@ -56,6 +75,10 @@ const Customers: React.FC = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    fetchAccounts();
+  }, [fetchAccounts]);
 
   const handleResetPassword = (customer: Customer) => {
     Modal.confirm({
@@ -173,44 +196,124 @@ const Customers: React.FC = () => {
     },
   ];
 
+  const accountColumns = [
+    { title: '账号ID', dataIndex: 'id', key: 'id', width: 90 },
+    {
+      title: '昵称',
+      dataIndex: 'nickname',
+      key: 'nickname',
+      render: (nickname: string | null) => nickname || <Text type="secondary">未填写</Text>,
+    },
+    { title: '手机号', dataIndex: 'phone', key: 'phone' },
+    {
+      title: '绑定美甲师',
+      dataIndex: 'bindings',
+      key: 'bindings',
+      render: (bindings: RegisteredClientAccount['bindings']) =>
+        bindings && bindings.length > 0
+          ? bindings.map((b) => (
+              <Tag key={b.id}>{b.technician?.name || `美甲师#${b.id}`}</Tag>
+            ))
+          : <Tag color="warning">未绑定美甲师</Tag>,
+    },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: string) =>
+        status === 'active' ? <Tag color="success">正常</Tag> : <Tag>{status}</Tag>,
+    },
+    {
+      title: '注册时间',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      render: (text: string) => new Date(text).toLocaleString('zh-CN'),
+    },
+  ];
+
   return (
     <div>
-      <AdminPageHeader title="客户管理" description="管理客户档案、绑定美甲师与账号安全状态。" />
+      <AdminPageHeader title="客户管理" description="管理客户档案、注册账号、绑定美甲师与账号安全状态。" />
       <Card className="admin-list-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-          <Space>
-            <Input
-              placeholder="搜索姓名/手机号"
-              prefix={<SearchOutlined />}
-              value={filters.search}
-              onChange={(e) => setFilters({ ...filters, page: 1, search: e.target.value })}
-              style={{ width: 200 }}
-            />
-            <Select
-              placeholder="选择美甲师"
-              allowClear
-              value={filters.technicianId}
-              onChange={(value) => setFilters({ ...filters, page: 1, technicianId: value })}
-              style={{ width: 150 }}
-              options={technicians.map(t => ({ value: t.id, label: t.name }))}
-            />
-          </Space>
-        </div>
+        <Tabs
+          defaultActiveKey="accounts"
+          items={[
+            {
+              key: 'accounts',
+              label: `注册客户账号${accountsData?.meta.total !== undefined ? ` (${accountsData.meta.total})` : ''}`,
+              children: (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
+                    <Input
+                      placeholder="搜索昵称/手机号"
+                      prefix={<SearchOutlined />}
+                      value={accountsFilters.search}
+                      onChange={(e) => setAccountsFilters({ ...accountsFilters, page: 1, search: e.target.value })}
+                      style={{ width: 220 }}
+                    />
+                  </div>
+                  <Table
+                    columns={accountColumns}
+                    dataSource={accountsData?.data || []}
+                    rowKey="id"
+                    loading={accountsLoading}
+                    scroll={{ x: 760 }}
+                    pagination={{
+                      current: accountsFilters.page,
+                      pageSize: accountsFilters.limit,
+                      total: accountsData?.meta.total || 0,
+                      showSizeChanger: true,
+                      showTotal: (total) => `共 ${total} 条`,
+                      onChange: (page, pageSize) => setAccountsFilters({ ...accountsFilters, page, limit: pageSize }),
+                    }}
+                  />
+                </>
+              ),
+            },
+            {
+              key: 'profiles',
+              label: `美甲师客户档案${data?.meta.total !== undefined ? ` (${data.meta.total})` : ''}`,
+              children: (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
+                    <Space>
+                      <Input
+                        placeholder="搜索姓名/手机号"
+                        prefix={<SearchOutlined />}
+                        value={filters.search}
+                        onChange={(e) => setFilters({ ...filters, page: 1, search: e.target.value })}
+                        style={{ width: 200 }}
+                      />
+                      <Select
+                        placeholder="选择美甲师"
+                        allowClear
+                        value={filters.technicianId}
+                        onChange={(value) => setFilters({ ...filters, page: 1, technicianId: value })}
+                        style={{ width: 150 }}
+                        options={technicians.map(t => ({ value: t.id, label: t.name }))}
+                      />
+                    </Space>
+                  </div>
 
-        <Table
-          columns={columns}
-          dataSource={data?.data || []}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 950 }}
-          pagination={{
-            current: filters.page,
-            pageSize: filters.limit,
-            total: data?.meta.total || 0,
-            showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, pageSize) => setFilters({ ...filters, page, limit: pageSize }),
-          }}
+                  <Table
+                    columns={columns}
+                    dataSource={data?.data || []}
+                    rowKey="id"
+                    loading={loading}
+                    scroll={{ x: 950 }}
+                    pagination={{
+                      current: filters.page,
+                      pageSize: filters.limit,
+                      total: data?.meta.total || 0,
+                      showSizeChanger: true,
+                      showTotal: (total) => `共 ${total} 条`,
+                      onChange: (page, pageSize) => setFilters({ ...filters, page, limit: pageSize }),
+                    }}
+                  />
+                </>
+              ),
+            },
+          ]}
         />
       </Card>
 
