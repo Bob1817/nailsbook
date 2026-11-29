@@ -28,7 +28,12 @@ export class AdminWorksService {
     if (params.isVisible !== undefined) where.isVisible = params.isVisible;
     if (params.isHomepageFeatured !== undefined)
       where.isHomepageFeatured = params.isHomepageFeatured;
-    where.publicationStatus = params.publicationStatus || { not: 'draft' };
+    if (params.publicationStatus === 'unreviewed') {
+      where.publicationStatus = 'approved';
+      where.reviewedAt = null;
+    } else {
+      where.publicationStatus = params.publicationStatus || { not: 'draft' };
+    }
     if (params.keyword) {
       where.OR = [
         { title: { contains: params.keyword } },
@@ -132,7 +137,7 @@ export class AdminWorksService {
             ? 'authorized'
             : 'pending',
         ...(decision === 'rejected'
-          ? { isHomepageFeatured: false, isFeatured: false }
+          ? { isHomepageFeatured: false, isFeatured: false, heroSlot: null }
           : {}),
       },
     });

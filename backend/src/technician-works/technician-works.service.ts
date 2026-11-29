@@ -275,6 +275,7 @@ export class TechnicianWorksService {
       dto.standardPrice,
       dto.serviceCustomPrices,
     );
+    const now = new Date();
     let work;
     try {
       work = await this.prisma.nailWork.create({
@@ -301,7 +302,13 @@ export class TechnicianWorksService {
           },
           isVisible: dto.isVisible ?? true,
           sortOrder: dto.sortOrder ?? 0,
-          publicationStatus: 'pending',
+          publicationStatus: 'approved',
+          publishedAt: now,
+          assetStatus: 'public',
+          publicAuthorizationStatus: 'authorized',
+          reviewedAt: null,
+          reviewedBy: null,
+          reviewNote: null,
         },
         include: {
           likes: true,
@@ -452,9 +459,18 @@ export class TechnicianWorksService {
           },
         });
       }
+      const isPublicWork = dto.visibilityScope === 'public';
       await tx.nailWork.update({
         where: { id: workId },
-        data: { visibilityScope: dto.visibilityScope },
+        data: {
+          visibilityScope: dto.visibilityScope,
+          ...(work.publicationStatus === 'approved'
+            ? {
+                assetStatus: isPublicWork ? 'public' : 'internal',
+                publicAuthorizationStatus: isPublicWork ? 'authorized' : 'pending',
+              }
+            : {}),
+        },
       });
     });
 
@@ -519,12 +535,19 @@ export class TechnicianWorksService {
           }),
           ...(dto.isVisible !== undefined && { isVisible: dto.isVisible }),
           ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
-          publicationStatus: 'pending',
+          publicationStatus: 'approved',
           reviewNote: null,
           reviewedAt: null,
           reviewedBy: null,
-          publishedAt: null,
-          isHomepageFeatured: false,
+          publishedAt: existing.publishedAt ?? new Date(),
+          assetStatus:
+            (existing.visibilityScope || 'public') === 'public'
+              ? 'public'
+              : 'internal',
+          publicAuthorizationStatus:
+            (existing.visibilityScope || 'public') === 'public'
+              ? 'authorized'
+              : 'pending',
         },
         include: {
           likes: true,
@@ -603,14 +626,17 @@ export class TechnicianWorksService {
       throw new BadRequestException('当前作品状态不能重复发布');
     }
     await this.subscriptions.assertCanCreateWork(technicianId);
+    const isPublicWork = (existing.visibilityScope || 'public') === 'public';
     const work = await this.prisma.nailWork.update({
       where: { id },
       data: {
-        publicationStatus: 'pending',
+        publicationStatus: 'approved',
         reviewNote: null,
         reviewedAt: null,
         reviewedBy: null,
-        publishedAt: null,
+        publishedAt: new Date(),
+        assetStatus: isPublicWork ? 'public' : 'internal',
+        publicAuthorizationStatus: isPublicWork ? 'authorized' : 'pending',
       },
       include: { likes: true, favorites: true, comments: true },
     });

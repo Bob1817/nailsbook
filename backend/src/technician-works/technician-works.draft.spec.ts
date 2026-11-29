@@ -115,13 +115,19 @@ describe('TechnicianWorksService draft publication flow', () => {
     );
   });
 
-  it('完整草稿发布后进入待审核状态', async () => {
+  it('完整草稿发布后直接生效进入已通过状态（先发后审）', async () => {
     const { service, prisma } = setup();
     const result = await service.publish(7, 11);
     expect(prisma.nailWork.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ publicationStatus: 'pending' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({
+          publicationStatus: 'approved',
+          reviewedAt: null,
+          publishedAt: expect.any(Date),
+        }),
+      }),
     );
-    expect(result.publicationStatus).toBe('pending');
+    expect(result.publicationStatus).toBe('approved');
   });
 
   it('拒绝发布缺少标题或封面的草稿', async () => {
