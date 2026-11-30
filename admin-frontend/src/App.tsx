@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { colors } from './colors.generated';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { ConfigProvider, theme } from 'antd';
+import { ConfigProvider, Spin, theme } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import MainLayout from './layouts/MainLayout';
+import { useViewportMode } from './hooks/useViewportMode';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Technicians from './pages/Technicians';
@@ -33,6 +34,44 @@ import BookingNotifications from './pages/BookingNotifications';
 import Releases from './pages/Releases';
 import Campaigns from './pages/Campaigns';
 import SystemErrors from './pages/SystemErrors';
+
+const MobileDashboard = lazy(() => import('./mobile/MobileDashboard'));
+const MobileTechnicians = lazy(() => import('./mobile/MobileTechnicians'));
+const MobileWorks = lazy(() => import('./mobile/MobileWorks'));
+const MobileReports = lazy(() => import('./mobile/MobileReports'));
+const MobileFeedback = lazy(() => import('./mobile/MobileFeedback'));
+const MobileSubscriptions = lazy(() => import('./mobile/MobileSubscriptions'));
+const MobileCustomers = lazy(() => import('./mobile/MobileCustomers'));
+const MobileSystemErrors = lazy(() => import('./mobile/MobileSystemErrors'));
+const MobileCampaigns = lazy(() => import('./mobile/MobileCampaigns'));
+const MobileAccountDeletions = lazy(() => import('./mobile/MobileAccountDeletions'));
+const MobileBookingNotifications = lazy(() => import('./mobile/MobileBookingNotifications'));
+const MobileFeatureFlags = lazy(() => import('./mobile/MobileFeatureFlags'));
+const MobileOperationLogs = lazy(() => import('./mobile/MobileOperationLogs'));
+const MobileComments = lazy(() => import('./mobile/MobileComments'));
+
+/**
+ * 桌面/平板端直接渲染原有 antd 页面（零改动、零 antd-mobile 开销）；
+ * 手机端（< 768px）按需懒加载 Ant Design Mobile 专属视图。
+ */
+const ResponsivePage: React.FC<{
+  desktop: React.ReactElement;
+  mobile: React.LazyExoticComponent<React.FC>;
+}> = ({ desktop, mobile: MobileComponent }) => {
+  const { isMobile } = useViewportMode();
+  if (!isMobile) return desktop;
+  return (
+    <Suspense
+      fallback={
+        <div className="admin-loading">
+          <Spin size="large" />
+        </div>
+      }
+    >
+      <MobileComponent />
+    </Suspense>
+  );
+};
 
 function useSystemDarkMode() {
   const [isDark, setIsDark] = useState(() =>
@@ -143,24 +182,122 @@ const App: React.FC = () => {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<ProtectedRoute permission="dashboard:view"><Dashboard /></ProtectedRoute>} />
-              <Route path="campaigns" element={<ProtectedRoute permission="dashboard:view"><Campaigns /></ProtectedRoute>} />
-              <Route path="technicians" element={<ProtectedRoute permission="technician:view"><Technicians /></ProtectedRoute>} />
-              <Route path="customers" element={<ProtectedRoute permission="customer:view"><Customers /></ProtectedRoute>} />
-              <Route path="booking-notifications" element={<ProtectedRoute permission="booking:view"><BookingNotifications /></ProtectedRoute>} />
+              <Route
+                index
+                element={
+                  <ProtectedRoute permission="dashboard:view">
+                    <ResponsivePage desktop={<Dashboard />} mobile={MobileDashboard} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="campaigns"
+                element={
+                  <ProtectedRoute permission="dashboard:view">
+                    <ResponsivePage desktop={<Campaigns />} mobile={MobileCampaigns} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="technicians"
+                element={
+                  <ProtectedRoute permission="technician:view">
+                    <ResponsivePage desktop={<Technicians />} mobile={MobileTechnicians} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="customers"
+                element={
+                  <ProtectedRoute permission="customer:view">
+                    <ResponsivePage desktop={<Customers />} mobile={MobileCustomers} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="booking-notifications"
+                element={
+                  <ProtectedRoute permission="booking:view">
+                    <ResponsivePage desktop={<BookingNotifications />} mobile={MobileBookingNotifications} />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="orders" element={<ProtectedRoute permission="booking:view"><Orders /></ProtectedRoute>} />
-              <Route path="works" element={<ProtectedRoute permission="work:view"><Works /></ProtectedRoute>} />
-              <Route path="comments" element={<ProtectedRoute permission="comment:view"><Comments /></ProtectedRoute>} />
-              <Route path="reports" element={<ProtectedRoute permission="report:view"><Reports /></ProtectedRoute>} />
-              <Route path="account-deletions" element={<ProtectedRoute permission="account-deletion:view"><AccountDeletions /></ProtectedRoute>} />
-              <Route path="feedback" element={<ProtectedRoute permission="feedback:view"><Feedback /></ProtectedRoute>} />
+              <Route
+                path="works"
+                element={
+                  <ProtectedRoute permission="work:view">
+                    <ResponsivePage desktop={<Works />} mobile={MobileWorks} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="comments"
+                element={
+                  <ProtectedRoute permission="comment:view">
+                    <ResponsivePage desktop={<Comments />} mobile={MobileComments} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="reports"
+                element={
+                  <ProtectedRoute permission="report:view">
+                    <ResponsivePage desktop={<Reports />} mobile={MobileReports} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="account-deletions"
+                element={
+                  <ProtectedRoute permission="account-deletion:view">
+                    <ResponsivePage desktop={<AccountDeletions />} mobile={MobileAccountDeletions} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="feedback"
+                element={
+                  <ProtectedRoute permission="feedback:view">
+                    <ResponsivePage desktop={<Feedback />} mobile={MobileFeedback} />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="applications" element={<ProtectedRoute permission="application:view"><ArtistApplications /></ProtectedRoute>} />
               <Route path="artist-applications" element={<Navigate to="/applications" replace />} />
               <Route path="revenues" element={<ProtectedRoute permission="revenue:view"><Revenues /></ProtectedRoute>} />
-              <Route path="subscriptions" element={<ProtectedRoute permission="subscription:view"><Subscriptions /></ProtectedRoute>} />
-              <Route path="logs" element={<ProtectedRoute permission="log:view"><OperationLogs /></ProtectedRoute>} />
-              <Route path="system-errors" element={<ProtectedRoute permission="log:view"><SystemErrors /></ProtectedRoute>} />
-              <Route path="feature-flags" element={<ProtectedRoute permission="feature_flag:view"><FeatureFlags /></ProtectedRoute>} />
+              <Route
+                path="subscriptions"
+                element={
+                  <ProtectedRoute permission="subscription:view">
+                    <ResponsivePage desktop={<Subscriptions />} mobile={MobileSubscriptions} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="logs"
+                element={
+                  <ProtectedRoute permission="log:view">
+                    <ResponsivePage desktop={<OperationLogs />} mobile={MobileOperationLogs} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="system-errors"
+                element={
+                  <ProtectedRoute permission="log:view">
+                    <ResponsivePage desktop={<SystemErrors />} mobile={MobileSystemErrors} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="feature-flags"
+                element={
+                  <ProtectedRoute permission="feature_flag:view">
+                    <ResponsivePage desktop={<FeatureFlags />} mobile={MobileFeatureFlags} />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="wechat-config" element={<ProtectedRoute permission="feature_flag:view"><WechatConfig /></ProtectedRoute>} />
               <Route path="wechat-official" element={<ProtectedRoute permission="feature_flag:view"><WechatOfficial /></ProtectedRoute>} />
               <Route path="wechat-messages" element={<ProtectedRoute permission="feature_flag:view"><WechatMessages /></ProtectedRoute>} />

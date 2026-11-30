@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "antd": "^6.3.7",
+    "antd-mobile": "^5.43.0",
     "axios": "^1.15.2",
     "dayjs": "^1.11.20",
     "echarts": "^6.0.0",

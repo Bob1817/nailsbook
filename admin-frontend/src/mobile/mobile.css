@@ -1,0 +1,303 @@
+/* Ant Design Mobile 主题令牌桥接（与超管后台深浅色体系保持一致） */
+:root {
+  --adm-color-primary: var(--nb-action);
+  --adm-color-background: var(--nb-surface);
+  --adm-color-box: var(--nb-page);
+  --adm-color-text: var(--nb-ink);
+  --adm-color-text-secondary: var(--nb-secondary);
+  --adm-color-weak: var(--nb-muted);
+  --adm-color-light: var(--nb-control);
+  --adm-color-border: var(--nb-line);
+  --adm-color-fill-content: var(--nb-page);
+  --adm-border-color: var(--nb-line);
+  --adm-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+html[data-theme="dark"] {
+  --adm-color-primary: #F2F2F2;
+  --adm-color-background: #1F1F1F;
+  --adm-color-box: #141414;
+  --adm-color-text: #F2F2F2;
+  --adm-color-text-secondary: #B3B3B3;
+  --adm-color-weak: #8C8C8C;
+  --adm-color-light: #737373;
+  --adm-color-border: #303030;
+  --adm-color-fill-content: #262626;
+  --adm-border-color: #303030;
+}
+
+/* 深色模式下 antd-mobile 主色实心按钮文字反色，防止白底白字 */
+html[data-theme="dark"] .adm-button-primary:not(.adm-button-fill-outline):not(.adm-button-fill-none) {
+  --text-color: #141414;
+  color: #141414;
+}
+
+html[data-theme="dark"] .adm-capsule-tabs-tab-active {
+  color: #141414;
+}
+
+/* 移动端壳子 */
+.adm-admin-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--nb-page);
+  color: var(--nb-ink);
+}
+
+.adm-admin-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--nb-surface);
+  border-bottom: 1px solid var(--nb-line);
+  --height: 48px;
+  padding-top: env(safe-area-inset-top);
+}
+
+.adm-admin-navbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--nb-ink);
+}
+
+.adm-admin-navbar-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--nb-action);
+  color: var(--nb-inverse);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-admin-body {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 12px calc(76px + env(safe-area-inset-bottom));
+}
+
+.adm-admin-tabbar-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: var(--nb-surface);
+  border-top: 1px solid var(--nb-line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.adm-admin-tabbar-wrap .adm-tab-bar-item-active {
+  color: var(--nb-ink);
+  font-weight: 600;
+}
+
+/* 移动端通用卡片与信息流 */
+.adm-m-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adm-m-card {
+  background: var(--nb-surface);
+  border: 1px solid var(--nb-line);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.adm-m-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.adm-m-card-title {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--nb-ink);
+  line-height: 1.35;
+}
+
+.adm-m-card-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--nb-muted);
+  line-height: 1.45;
+}
+
+.adm-m-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.adm-m-kpi-card {
+  background: var(--nb-surface);
+  border: 1px solid var(--nb-line);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.adm-m-kpi-card:active {
+  background: var(--nb-pressed);
+}
+
+.adm-m-kpi-label {
+  font-size: 12px;
+  color: var(--nb-secondary);
+}
+
+.adm-m-kpi-value {
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--nb-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.adm-m-kpi-foot {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--nb-muted);
+  line-height: 1.4;
+}
+
+.adm-m-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--nb-secondary);
+  margin-top: 6px;
+}
+
+.adm-m-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--nb-line);
+}
+
+.adm-m-actions > * {
+  flex: 1;
+}
+
+.adm-m-sticky-filter {
+  position: sticky;
+  top: 48px;
+  z-index: 20;
+  margin: -12px -12px 12px;
+  padding: 10px 12px 6px;
+  background: var(--nb-surface);
+  border-bottom: 1px solid var(--nb-line);
+}
+
+.adm-m-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 2px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nb-secondary);
+}
+
+.adm-m-more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.adm-m-more-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--nb-line);
+  background: var(--nb-surface);
+  color: var(--nb-ink);
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.adm-m-more-tile.is-active {
+  border-color: var(--nb-action);
+  background: var(--nb-active-surface);
+  font-weight: 600;
+}
+
+.adm-m-more-tile-icon {
+  font-size: 18px;
+  color: var(--nb-ink);
+}
+
+.adm-m-work-cover {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--nb-page);
+}
+
+.adm-m-load-more {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+}
+
+/* 兼容未单独重构的低频 antd 页面在移动端壳子内保持整洁 */
+.adm-admin-body .admin-page-header {
+  margin-bottom: 12px;
+}
+
+.adm-admin-body .admin-page-header h3.ant-typography {
+  font-size: 18px;
+}
+
+.adm-admin-body .ant-card {
+  border-radius: 14px;
+}
+
+.adm-admin-body .ant-card-body {
+  padding: 12px !important;
+}
+
+/* 平板触控优化（768px - 1023px） */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .admin-topbar {
+    height: 60px;
+    padding: 0 16px !important;
+  }
+
+  .admin-content {
+    padding: 16px 16px 32px;
+  }
+
+  .admin-content .ant-btn {
+    min-height: 38px;
+  }
+
+  .admin-content .ant-table-cell {
+    padding: 12px 10px !important;
+  }
+}
