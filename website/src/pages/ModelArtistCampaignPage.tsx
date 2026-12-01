@@ -107,7 +107,7 @@ export default function ModelArtistCampaignPage() {
         {
           src: '/images/campaign-cases/case-quick-quote.webp',
           alt: '快捷报价单预览',
-          caption: '快捷报价单预览（明细清晰、定金核对、微信一键分享）',
+          caption: '快捷报价单预览（明细清晰、金额留痕、微信一键分享）',
         },
       ],
       highlights: [
@@ -131,7 +131,7 @@ export default function ModelArtistCampaignPage() {
         {
           src: '/images/campaign-cases/case-booking-confirm.webp',
           alt: '预约确认',
-          caption: '预约确认与定金核对（双向确认保障、预约不被鸽）',
+          caption: '预约确认与档期锁定（双向确认留痕、减少口头爽约）',
         },
       ],
       highlights: [

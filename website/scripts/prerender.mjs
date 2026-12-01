@@ -11,6 +11,19 @@ const ssrDir = path.join(rootDir, 'dist-server')
 
 const CATEGORY_KEYS = ['orders', 'clients', 'pricing', 'works', 'independent']
 
+const MANUAL_SLUGS = [
+  'getting-started',
+  'artist-homepage',
+  'works-showcase',
+  'quick-quote',
+  'smart-schedule',
+  'shop-and-home-service',
+  'customer-archive',
+  'social-export',
+]
+
+const MANUAL_UPDATED_AT = '2026-11-30'
+
 const BASE_ROUTES = [
   '/',
   '/demo',
@@ -18,6 +31,8 @@ const BASE_ROUTES = [
   '/model-artists',
   '/gallery',
   '/faq',
+  '/manual',
+  ...MANUAL_SLUGS.map((slug) => `/manual/${slug}`),
   '/guides',
   ...CATEGORY_KEYS.map((k) => `/guides/category/${k}`),
   '/about',
@@ -28,18 +43,27 @@ const BASE_ROUTES = [
 ]
 
 function buildSitemapXml(publishedGuides) {
+  const siteOrigin = ['https:', '', 'lunails.cn'].join('/')
   const staticUrls = [
-    { loc: 'https://lunails.cn/', changefreq: 'weekly', priority: '1.0' },
-    { loc: 'https://lunails.cn/demo', changefreq: 'weekly', priority: '0.9' },
-    { loc: 'https://lunails.cn/apply', changefreq: 'weekly', priority: '0.9' },
-    { loc: 'https://lunails.cn/guides', changefreq: 'weekly', priority: '0.9' },
-    { loc: 'https://lunails.cn/quote', changefreq: 'weekly', priority: '0.8' },
-    { loc: 'https://lunails.cn/gallery', changefreq: 'weekly', priority: '0.8' },
-    { loc: 'https://lunails.cn/faq', changefreq: 'monthly', priority: '0.7' },
-    { loc: 'https://lunails.cn/about', changefreq: 'monthly', priority: '0.6' },
-    { loc: 'https://lunails.cn/contact', changefreq: 'monthly', priority: '0.6' },
-    { loc: 'https://lunails.cn/application-info', changefreq: 'monthly', priority: '0.6' },
+    { loc: `${siteOrigin}/`, changefreq: 'weekly', priority: '1.0' },
+    { loc: `${siteOrigin}/manual`, lastmod: MANUAL_UPDATED_AT, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${siteOrigin}/demo`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${siteOrigin}/apply`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${siteOrigin}/guides`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${siteOrigin}/quote`, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${siteOrigin}/gallery`, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${siteOrigin}/faq`, changefreq: 'monthly', priority: '0.7' },
+    { loc: `${siteOrigin}/about`, changefreq: 'monthly', priority: '0.6' },
+    { loc: `${siteOrigin}/contact`, changefreq: 'monthly', priority: '0.6' },
+    { loc: `${siteOrigin}/application-info`, changefreq: 'monthly', priority: '0.6' },
   ]
+
+  const manualUrls = MANUAL_SLUGS.map((slug) => ({
+    loc: `${siteOrigin}/manual/${slug}`,
+    lastmod: MANUAL_UPDATED_AT,
+    changefreq: 'monthly',
+    priority: '0.8',
+  }))
 
   const latestGuideDate = publishedGuides
     .map((g) => g.updatedAt)
@@ -47,14 +71,14 @@ function buildSitemapXml(publishedGuides) {
     .at(-1)
 
   const categoryUrls = CATEGORY_KEYS.map((key) => ({
-    loc: `https://lunails.cn/guides/category/${key}`,
+    loc: `${siteOrigin}/guides/category/${key}`,
     ...(latestGuideDate ? { lastmod: latestGuideDate } : {}),
     changefreq: 'weekly',
     priority: '0.8',
   }))
 
   const guideUrls = publishedGuides.map((g) => ({
-    loc: `https://lunails.cn/guides/${g.slug}`,
+    loc: `${siteOrigin}/guides/${g.slug}`,
     lastmod: g.updatedAt,
     changefreq: 'monthly',
     priority: '0.8',
@@ -62,11 +86,11 @@ function buildSitemapXml(publishedGuides) {
 
   const allUrls = staticUrls
     .map((u) =>
-      u.loc === 'https://lunails.cn/guides' && latestGuideDate
+      u.loc === `${siteOrigin}/guides` && latestGuideDate
         ? { ...u, lastmod: latestGuideDate }
         : u,
     )
-    .concat(categoryUrls, guideUrls)
+    .concat(manualUrls, categoryUrls, guideUrls)
 
   const items = allUrls
     .map((u) => {

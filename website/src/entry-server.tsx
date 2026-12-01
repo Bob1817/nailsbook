@@ -29,6 +29,7 @@ export function render(url: string): { html: string; head: string } {
         helmet.title.toString(),
         helmet.meta.toString(),
         helmet.link.toString(),
+        helmet.script.toString(),
       ]
         .filter(Boolean)
         .join('\n    ')

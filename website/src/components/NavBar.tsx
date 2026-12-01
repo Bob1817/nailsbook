@@ -25,6 +25,7 @@ export default function NavBar() {
     { href: '/#features', label: isZh ? '核心功能' : 'Features', sectionId: 'features' },
     { href: '/#pricing', label: isZh ? '版本价格' : 'Pricing', sectionId: 'pricing' },
     { href: '/demo', label: isZh ? '在线演示' : 'Demo' },
+    { href: '/manual', label: isZh ? '用户手册' : 'Manual' },
     { href: '/faq', label: isZh ? '常见问题' : 'FAQ' },
   ]
 
@@ -75,6 +76,9 @@ export default function NavBar() {
     }
     if (link.href === '/guides') {
       return pathname === '/guides' || pathname.startsWith('/guides/')
+    }
+    if (link.href === '/manual') {
+      return pathname === '/manual' || pathname.startsWith('/manual/')
     }
     return pathname === link.href
   }

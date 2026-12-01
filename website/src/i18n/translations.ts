@@ -18,7 +18,7 @@ const translations = {
     },
     // ─── Hero ───
     hero: {
-      badge: '美甲师招募中 · 不抽成 · 订阅制工具',
+      badge: '纯美甲师工作台工具 · 不碰资金 · 不抽成',
       headline1: '给独立美甲师的',
       headline2: '客户预约',
       headline3: '与私域经营工具',
@@ -98,7 +98,7 @@ const translations = {
     // ─── Footer ───
     footer: {
       copyright: '© 2026 OnlyNail · 给独立美甲师的经营工具',
-      tagline: '不抽成 · 订阅制 · 数据属于美甲师自己',
+      tagline: '纯工具 · 不碰资金 · 不抽成 · 数据属于美甲师自己',
       icp: '浙ICP备2026038278号-1',
       scanFollow: '扫码关注 NailBook 公众号',
       scanTry: '扫码打开 OnlyNail 小程序',

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { useLang } from '../i18n/LanguageContext'
 
@@ -10,6 +10,7 @@ interface MetaProps {
   canonicalPath?: string
   image?: string
   type?: 'website' | 'article'
+  jsonLd?: Array<Record<string, unknown>>
   children?: ReactNode
 }
 
@@ -24,6 +25,7 @@ export function Meta({
   canonicalPath,
   image,
   type = 'website',
+  jsonLd,
   children,
 }: MetaProps) {
   const { t } = useLang()
@@ -61,6 +63,9 @@ export function Meta({
       <meta name="twitter:title" content={pageTitle} />
       <meta name="twitter:description" content={pageDescription} />
       {absoluteImage && <meta name="twitter:image" content={absoluteImage} />}
+      {jsonLd?.map((schema, idx) =>
+        createElement('script', { key: `jsonld-${idx}`, type: 'application/ld+json' }, JSON.stringify(schema)),
+      )}
       {children}
     </Helmet>
   )

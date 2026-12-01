@@ -29,6 +29,8 @@ export default function SiteFooter() {
         </div>
       </div>
       <div className="footer-links">
+        <Link to="/manual">用户手册</Link>
+        <Link to="/manual#feedback">问题反馈</Link>
         <Link to="/guides">经营指南</Link>
         <Link to="/about">{c.about}</Link>
         <Link to="/contact">{c.contact}</Link>

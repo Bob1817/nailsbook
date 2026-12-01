@@ -14,6 +14,8 @@ import RegisterPage from './pages/RegisterPage'
 import GuidesListPage from './pages/GuidesListPage'
 import GuideCategoryPage from './pages/GuideCategoryPage'
 import GuideDetailPage from './pages/GuideDetailPage'
+import ManualListPage from './pages/ManualListPage'
+import ManualDetailPage from './pages/ManualDetailPage'
 import NotFoundPage from './pages/NotFoundPage'
 import { QuoteCalculatorPage } from './pages/quote/QuoteCalculatorPage'
 import { QuoteDetailPage } from './pages/quote/QuoteDetailPage'
@@ -49,6 +51,8 @@ export function AppRoutes() {
         <Route path="/campaign" element={<ModelArtistCampaignPage />} />
         <Route path="/gallery" element={<WorksGalleryPage />} />
         <Route path="/faq" element={<FAQPage />} />
+        <Route path="/manual" element={<ManualListPage />} />
+        <Route path="/manual/:slug" element={<ManualDetailPage />} />
         <Route path="/guides" element={<GuidesListPage />} />
         <Route path="/guides/category/:key" element={<GuideCategoryPage />} />
         <Route path="/guides/:slug" element={<GuideDetailPage />} />

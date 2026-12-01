@@ -740,7 +740,7 @@ export const QuoteDetailPage: React.FC = () => {
             </div>
 
             <p className="text-xs text-[#48484D] leading-relaxed">
-              当前为免费简易报价单，仅供查阅。客户无法直接查看美甲师主页与作品集，亦无法直接在线锁单付定金。
+              当前为免费简易报价单，仅供查阅。客户无法直接查看美甲师主页与作品集，亦无法直接在线选时段锁档预约。
             </p>
 
             <div className="p-3.5 rounded-2xl bg-[#F5F5F7] border border-[#E5E5EA] space-y-1.5 text-xs">

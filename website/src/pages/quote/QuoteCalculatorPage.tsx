@@ -1253,7 +1253,7 @@ export const QuoteCalculatorPage: React.FC = () => {
               </div>
               <div className="flex items-start gap-2">
                 <span className="font-bold text-[#F4C95D]">✓</span>
-                <span><strong>客户直接在线预约</strong>：客户在报价单上直接点选时段付定金锁单。</span>
+                <span><strong>客户直接在线预约</strong>：客户在报价单上直接点选时段确认预约并自动锁档（不碰资金，线下结算）。</span>
               </div>
               <div className="flex items-start gap-2">
                 <span className="font-bold text-[#F4C95D]">✓</span>
