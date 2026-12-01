@@ -334,9 +334,15 @@ export class PublicWorksController {
       }
     } catch { /* 未配置有效店铺时不展示虚构地址。 */ }
 
-    const socialMedia = parseSocialMedia(work.technician.socialMedia);
-    if (socialMedia.wechatQrCodeUrl) {
+    const socialMedia: Record<string, any> = parseSocialMedia(work.technician.socialMedia);
+    if (typeof socialMedia.wechatQrCodeUrl === 'string' && socialMedia.wechatQrCodeUrl) {
       socialMedia.wechatQrCodeUrl = toAbsoluteUrl(socialMedia.wechatQrCodeUrl) || '';
+    }
+    for (const key of ['xiaohongshu', 'douyin', 'weibo']) {
+      const entry = socialMedia[key];
+      if (entry && typeof entry === 'object' && typeof entry.qrCodeUrl === 'string' && entry.qrCodeUrl) {
+        socialMedia[key] = { ...entry, qrCodeUrl: toAbsoluteUrl(entry.qrCodeUrl) || '' };
+      }
     }
 
     return {

@@ -14,6 +14,10 @@ import {
   DEFAULT_WELCOME_REPLY,
   matchKeywordRule,
 } from './official-keyword-rules';
+import {
+  TECHNICIAN_CONSOLE_URL,
+  buildOfficialMenuPayload,
+} from './official-menu.service';
 import { WechatOfficialMessageService } from './wechat-official-message.service';
 
 const ENCODING_AES_KEY = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
@@ -163,6 +167,20 @@ describe('official-keyword-rules', () => {
     expect(matchKeywordRule('谢谢你哦')).toBeNull();
   });
 
+  it('命中美甲师后台与纯工具资金说明规则', () => {
+    const consoleRule = matchKeywordRule('美甲师后台怎么进');
+    expect(consoleRule?.id).toBe('technician_console');
+    expect(consoleRule?.reply).toContain(TECHNICIAN_CONSOLE_URL);
+
+    const refundRule = matchKeywordRule('怎么退款');
+    expect(refundRule?.id).toBe('refund');
+    expect(refundRule?.reply).toContain('不做在线收款');
+
+    const menu = buildOfficialMenuPayload();
+    const techMenu = menu.button.find((item) => item.name === '美甲师专区');
+    expect(techMenu?.sub_button?.some((item) => item.name === '美甲师后台' && item.url === TECHNICIAN_CONSOLE_URL)).toBe(true);
+  });
+
   it('无匹配或空内容返回 null', () => {
     expect(matchKeywordRule('随便说点什么内容')).toBeNull();
     expect(matchKeywordRule('   ')).toBeNull();
@@ -218,7 +236,7 @@ describe('WechatOfficialMessageService', () => {
         MsgId: '1',
       }),
     );
-    expect(reply).toContain('88 元起');
+    expect(reply).toContain('纯美甲师工作台工具');
     expect(reply).toContain('<MsgType><![CDATA[text]]></MsgType>');
     expect(inbox.recordIncoming).toHaveBeenCalledWith(
       expect.objectContaining({ Content: '多少钱' }),
@@ -255,7 +273,8 @@ describe('WechatOfficialMessageService', () => {
         CreateTime: '1730000000',
       }),
     );
-    expect(reply).toContain('欢迎来到 NailBook');
+    expect(reply).toContain('欢迎来到 OnlyNail');
+    expect(reply).toContain(TECHNICIAN_CONSOLE_URL);
     expect(prisma.wechatIdentity.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         create: expect.objectContaining({ appId: APP_ID, openId: 'openid-3' }),

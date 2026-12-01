@@ -249,12 +249,18 @@ export class PublicArtistController {
     });
 
     const auditMode = isMiniProgramAuditMode();
-    const socialMedia = parseJsonObject(technician.socialMedia) || {};
+    const socialMedia: Record<string, any> = parseJsonObject(technician.socialMedia) || {};
     const protectWechat = socialMedia.protectWechat === true;
     const qrCodeUrl = typeof socialMedia.wechatQrCodeUrl === 'string'
       ? toAbsoluteUrl(socialMedia.wechatQrCodeUrl)
       : null;
     if (qrCodeUrl) socialMedia.wechatQrCodeUrl = qrCodeUrl;
+    for (const key of ['xiaohongshu', 'douyin', 'weibo']) {
+      const entry = socialMedia[key];
+      if (entry && typeof entry === 'object' && typeof entry.qrCodeUrl === 'string' && entry.qrCodeUrl) {
+        socialMedia[key] = { ...entry, qrCodeUrl: toAbsoluteUrl(entry.qrCodeUrl) };
+      }
+    }
 
     return {
       artist: {

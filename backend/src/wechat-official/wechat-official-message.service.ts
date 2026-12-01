@@ -18,15 +18,19 @@ import {
   WechatXmlMessage,
 } from './official-xml.util';
 
+import { TECHNICIAN_CONSOLE_URL } from './official-menu.service';
+
 /** 菜单点击事件 key，与附录菜单 JSON 保持一致。 */
 export const MENU_KEY_CONTACT_SERVICE = 'MENU_CONTACT_SERVICE';
 export const MENU_KEY_ABOUT_US = 'MENU_ABOUT_US';
 
 const MENU_REPLIES: Record<string, string> = {
   [MENU_KEY_CONTACT_SERVICE]: `人工客服在线时间 10:00–21:00。
-请直接在对话框描述你的问题（订单号 + 具体情况），客服看到会立即回复。`,
-  [MENU_KEY_ABOUT_US]: `NailBook 是一个美甲预约平台，连接客户与实名认证的美甲师，支持上门与到店两种服务形式。
-【立即预约】可直接下单，【了解我们】可查看作品与门店信息。`,
+请直接在对话框描述你的问题（如账号手机号 + 具体情况），客服看到会立即回复。`,
+  [MENU_KEY_ABOUT_US]: `OnlyNail（NailBook）是专为独立美甲师打造的纯工作台工具，专注客户档案、预约排期、作品展示与经营数据记录。
+平台不做交易收款、不抽成、不触碰美甲师与客户的任何资金，服务费用均由双方线下直接结算。
+
+👉 美甲师管理后台：${TECHNICIAN_CONSOLE_URL}`,
 };
 
 /** 微信文本回复上限约 2048 字节，这里按字符做保守截断。 */

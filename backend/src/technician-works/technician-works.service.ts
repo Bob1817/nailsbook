@@ -1050,6 +1050,7 @@ export class TechnicianWorksService {
   async toggleFeatured(technicianId: number, id: number) {
     const existing = await this.prisma.nailWork.findFirst({
       where: { id, techId: technicianId },
+      select: { id: true, isFeatured: true },
     });
 
     if (!existing) {
