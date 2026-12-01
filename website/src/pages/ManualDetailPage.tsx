@@ -86,7 +86,7 @@ export default function ManualDetailPage() {
               {article.steps.map((step, index) => (
                 <li key={step.title} className="rounded-2xl border border-line bg-surface p-5">
                   <div className="flex items-start gap-3.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-bg text-xs font-bold text-inverse">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-inverse">
                       {index + 1}
                     </span>
                     <div className="min-w-0 flex-1">
