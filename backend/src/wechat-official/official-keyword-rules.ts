@@ -1,8 +1,8 @@
-import { QUOTE_H5_URL } from './official-menu-definition';
 import {
+  QUOTE_H5_URL,
   REGISTER_URL,
   TECHNICIAN_CONSOLE_URL,
-} from './official-menu.service';
+} from './official-menu-definition';
 
 /**
  * 公众号消息自动回复规则。

@@ -1,11 +1,14 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { OfficialAccessTokenService } from './official-access-token.service';
-import { DEFAULT_OFFICIAL_MENU, MenuButton, QUOTE_H5_URL } from './official-menu-definition';
+import {
+  DEFAULT_OFFICIAL_MENU,
+  MenuButton,
+  REGISTER_URL,
+  TECHNICIAN_CONSOLE_URL,
+} from './official-menu-definition';
 import { describeWechatError } from './official-error-hint';
 
-const OFFICIAL_ORIGIN = new URL(QUOTE_H5_URL).origin;
-export const TECHNICIAN_CONSOLE_URL = OFFICIAL_ORIGIN.replace('://', '://tech.');
-export const REGISTER_URL = `${OFFICIAL_ORIGIN}/register`;
+export { REGISTER_URL, TECHNICIAN_CONSOLE_URL } from './official-menu-definition';
 
 const WECHAT_API_BASE = 'https://api.weixin.qq.com';
 

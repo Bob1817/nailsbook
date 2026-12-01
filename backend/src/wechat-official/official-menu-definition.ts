@@ -12,6 +12,10 @@ export const MINI_PROGRAM_APP_ID = 'wx05644a205a1844a0';
 export const FALLBACK_URL = 'https://m.lunails.cn/';
 /** 美甲师快捷报价 H5 页面链接（免登录、即开即用出单器）。 */
 export const QUOTE_H5_URL = process.env.QUOTE_H5_URL || 'https://lunails.cn/quote';
+/** 公众号自动回复与菜单共用的入口链接，放在无依赖的定义文件避免模块循环依赖。 */
+const OFFICIAL_ORIGIN = new URL(QUOTE_H5_URL).origin;
+export const TECHNICIAN_CONSOLE_URL = OFFICIAL_ORIGIN.replace('://', '://tech.');
+export const REGISTER_URL = `${OFFICIAL_ORIGIN}/register`;
 
 export interface MenuButton {
   type?: string;

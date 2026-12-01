@@ -14,10 +14,8 @@ import {
   DEFAULT_WELCOME_REPLY,
   matchKeywordRule,
 } from './official-keyword-rules';
-import {
-  TECHNICIAN_CONSOLE_URL,
-  buildOfficialMenuPayload,
-} from './official-menu.service';
+import { TECHNICIAN_CONSOLE_URL } from './official-menu-definition';
+import { buildOfficialMenuPayload } from './official-menu.service';
 import { WechatOfficialMessageService } from './wechat-official-message.service';
 
 const ENCODING_AES_KEY = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';

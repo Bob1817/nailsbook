@@ -18,7 +18,7 @@ import {
   WechatXmlMessage,
 } from './official-xml.util';
 
-import { TECHNICIAN_CONSOLE_URL } from './official-menu.service';
+import { TECHNICIAN_CONSOLE_URL } from './official-menu-definition';
 
 /** 菜单点击事件 key，与附录菜单 JSON 保持一致。 */
 export const MENU_KEY_CONTACT_SERVICE = 'MENU_CONTACT_SERVICE';
