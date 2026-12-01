@@ -20,7 +20,35 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [inviteKey, setInviteKey] = useState('');
+  const [captchaId, setCaptchaId] = useState('');
+  const [captchaSvg, setCaptchaSvg] = useState('');
+  const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaLoading, setCaptchaLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
+
+  const refreshCaptcha = useCallback(async () => {
+    setCaptchaLoading(true);
+    try {
+      const res = await axios.get<{ captchaId: string; svgDataUri: string }>('/api/public/captcha', {
+        headers: { 'Cache-Control': 'no-cache' },
+      });
+      if (res.data?.captchaId && res.data?.svgDataUri) {
+        setCaptchaId(res.data.captchaId);
+        setCaptchaSvg(res.data.svgDataUri);
+        setCaptchaCode('');
+      }
+    } catch {
+      // 网络波动时保留点击重试
+    } finally {
+      setCaptchaLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (step === 'register') {
+      void refreshCaptcha();
+    }
+  }, [step, refreshCaptcha]);
   const [error, setError] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -179,6 +207,11 @@ export const Login: React.FC = () => {
       setError('推荐码/激活密钥应为 16 位大写字母和数字（选填，可留空）');
       return;
     }
+    const trimmedCaptcha = captchaCode.trim();
+    if (!captchaId || !/^[A-Za-z0-9]{4,6}$/.test(trimmedCaptcha)) {
+      setError('请输入图片中的 4 位图形验证码');
+      return;
+    }
     setLoading(true);
     try {
       await register({
@@ -186,9 +219,12 @@ export const Login: React.FC = () => {
         name: trimmedName,
         phone,
         password,
+        captchaId,
+        captchaCode: trimmedCaptcha,
       });
       setShowServiceTypeModal(true);
     } catch (err) {
+      void refreshCaptcha();
       setError(getErrorMessage(err, '注册失败，请检查填写信息后重试'));
     } finally {
       setLoading(false);
@@ -452,6 +488,34 @@ export const Login: React.FC = () => {
                 }
                 className="h-14 w-full rounded-2xl border border-dashed border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 text-base tracking-widest text-[var(--nb-ink)] placeholder:tracking-normal placeholder:text-[var(--nb-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
               />
+              <div className="flex items-center gap-2.5">
+                <input
+                  type="text"
+                  maxLength={6}
+                  autoComplete="off"
+                  placeholder="输入右侧 4 位图形验证码"
+                  value={captchaCode}
+                  onChange={(e) =>
+                    setCaptchaCode(e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 6))
+                  }
+                  className="h-14 flex-1 rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 text-base uppercase tracking-widest text-[var(--nb-ink)] placeholder:normal-case placeholder:tracking-normal placeholder:text-[var(--nb-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--nb-control)]/30"
+                />
+                <button
+                  type="button"
+                  onClick={() => void refreshCaptcha()}
+                  disabled={captchaLoading}
+                  title="点击刷新图形验证码"
+                  className="flex h-14 w-[132px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--nb-line)] bg-[#f8fafc]"
+                >
+                  {captchaSvg ? (
+                    <img src={captchaSvg} alt="图形验证码" className="h-[44px] w-[132px] object-contain" />
+                  ) : (
+                    <span className="text-xs text-[var(--nb-muted)]">
+                      {captchaLoading ? '加载中...' : '点击获取'}
+                    </span>
+                  )}
+                </button>
+              </div>
               <AgreementCheckbox agreed={agreed} setAgreed={setAgreed} />
               <button
                 type="submit"

@@ -67,6 +67,7 @@ import { PlatformCampaignsModule } from './platform-campaigns/platform-campaigns
 import { SystemErrorsModule } from './system-errors/system-errors.module';
 import { DemoModule } from './demo/demo.module';
 import { DemoPolicyInterceptor } from './demo/demo.policy.interceptor';
+import { SecurityModule } from './common/security/security.module';
 
 @Module({
   imports: [
@@ -143,6 +144,7 @@ import { DemoPolicyInterceptor } from './demo/demo.policy.interceptor';
     BrandProfilesModule,
     PlatformCampaignsModule,
     SystemErrorsModule,
+    SecurityModule,
   ],
   controllers: [AppController],
   providers: [

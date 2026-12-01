@@ -166,7 +166,14 @@ export interface AuthContextType {
   loading: boolean;
   login: (phone: string, passwordOrCode: string) => Promise<{ mustChangePassword: boolean }>;
   loginWithToken: (accessToken: string, technicianData: Technician) => void;
-  register: (params: { inviteKey?: string; name: string; phone: string; password: string }) => Promise<void>;
+  register: (params: {
+    inviteKey?: string;
+    name: string;
+    phone: string;
+    password: string;
+    captchaId?: string;
+    captchaCode?: string;
+  }) => Promise<void>;
   setPassword: (newPassword: string) => Promise<void>;
   setInitialPassword: (phone: string, newPassword: string) => Promise<void>;
   updateTechnicianStatus: (status: string) => Promise<void>;

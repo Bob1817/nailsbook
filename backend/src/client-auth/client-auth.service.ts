@@ -35,6 +35,7 @@ import { buildDefaultServiceItems } from '../common/default-service-items';
 import { ChatGateway } from '../chat/chat.gateway';
 import { DingtalkAlertService } from '../notifications/dingtalk-alert.service';
 import { WechatOfficialAlertService } from '../wechat-official/wechat-official-alert.service';
+import { LoginGuardService } from '../common/security/login-guard.service';
 import type { Prisma } from '@prisma/client';
 import {
   isLaunchTechnician,
@@ -58,6 +59,7 @@ export class ClientAuthService {
     private readonly chatGateway: ChatGateway,
     @Optional() private readonly dingtalkAlert?: DingtalkAlertService,
     @Optional() private readonly wechatAlert?: WechatOfficialAlertService,
+    @Optional() private readonly loginGuard?: LoginGuardService,
   ) {}
 
   private notifyClientRegistered(name: string | null | undefined, phone: string, source: string) {
@@ -497,6 +499,8 @@ export class ClientAuthService {
   }
 
   async login(dto: ClientLoginDto) {
+    this.loginGuard?.assertNotLocked('client', dto.phone);
+
     const client = await this.prisma.clientUser.findUnique({
       where: { phone: dto.phone },
       include: {
@@ -513,6 +517,7 @@ export class ClientAuthService {
     });
 
     if (!client) {
+      this.loginGuard?.recordFailure('client', dto.phone);
       throw new UnauthorizedException('手机号或密码错误');
     }
 
@@ -526,8 +531,11 @@ export class ClientAuthService {
 
     const valid = await bcrypt.compare(dto.password, client.passwordHash);
     if (!valid) {
+      this.loginGuard?.recordFailure('client', dto.phone);
       throw new UnauthorizedException('手机号或密码错误');
     }
+
+    this.loginGuard?.recordSuccess('client', dto.phone);
 
     // 收集角色信息（与 loginBySms 一致）
     const roles = ['client'];
@@ -607,18 +615,25 @@ export class ClientAuthService {
         },
       });
 
+    this.loginGuard?.assertNotLocked('client', dto.phone);
+
     // 查找用户
     let existing = await this.prisma.clientUser.findUnique({ where: { phone: dto.phone } });
     let isNewUser = false;
 
     if (!existing) {
+      this.loginGuard?.recordFailure('client', dto.phone);
       throw new BadRequestException('客户注册必须填写有效的美甲师邀请码');
     } else {
       // ── 老用户：验证密码 ──
       if (existing.status !== 'active') throw new UnauthorizedException('账号已被禁用');
       if (!existing.passwordHash) throw new UnauthorizedException('账号未设置密码，请通过微信登录设置密码');
       const valid = await bcrypt.compare(dto.password, existing.passwordHash);
-      if (!valid) throw new UnauthorizedException('手机号或密码错误');
+      if (!valid) {
+        this.loginGuard?.recordFailure('client', dto.phone);
+        throw new UnauthorizedException('手机号或密码错误');
+      }
+      this.loginGuard?.recordSuccess('client', dto.phone);
     }
 
     // 加载完整绑定数据

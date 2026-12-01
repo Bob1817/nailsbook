@@ -7,9 +7,10 @@ export class DingtalkAlertService {
   private readonly webhookUrl: string;
 
   constructor(private readonly config: ConfigService) {
-    this.webhookUrl =
-      this.config.get<string>('DINGTALK_WEBHOOK_URL') ||
-      'https://oapi.dingtalk.com/robot/send?access_token=bb8707099cddabdc9a2c5d669f15dfcd577c3ade2c08fd7bd878b310c14bc7d5';
+    this.webhookUrl = (this.config.get<string>('DINGTALK_WEBHOOK_URL') || '').trim();
+    if (!this.webhookUrl) {
+      this.logger.warn('未配置 DINGTALK_WEBHOOK_URL 环境变量，钉钉告警推送将跳过');
+    }
   }
 
   async sendMarkdown(title: string, markdownText: string): Promise<boolean> {

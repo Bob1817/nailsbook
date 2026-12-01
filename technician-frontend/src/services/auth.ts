@@ -78,6 +78,8 @@ export interface RegisterCredentials {
   name: string;
   phone: string;
   password: string;
+  captchaId?: string;
+  captchaCode?: string;
 }
 
 function buildDefaultBusinessHours(): ShopBusinessHour[] {

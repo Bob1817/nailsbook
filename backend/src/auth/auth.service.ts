@@ -1,7 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Optional, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
+import { LoginGuardService } from '../common/security/login-guard.service';
 
 export interface LoginResponse {
   accessToken: string;
@@ -22,9 +23,12 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
+    @Optional() private loginGuard?: LoginGuardService,
   ) {}
 
   async login(username: string, password: string): Promise<LoginResponse> {
+    this.loginGuard?.assertNotLocked('admin', username);
+
     const user = await this.prisma.adminUser.findUnique({
       where: { username },
       include: {
@@ -41,6 +45,7 @@ export class AuthService {
     });
 
     if (!user) {
+      this.loginGuard?.recordFailure('admin', username);
       throw new UnauthorizedException('用户名或密码错误');
     }
 
@@ -50,8 +55,11 @@ export class AuthService {
 
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
+      this.loginGuard?.recordFailure('admin', username);
       throw new UnauthorizedException('用户名或密码错误');
     }
+
+    this.loginGuard?.recordSuccess('admin', username);
 
     const permissions = user.role.permissions.map((p) => p.permission.code);
 

@@ -28,6 +28,8 @@ import { OfficialAccessTokenService } from '../wechat-official/official-access-t
 import { WechatOfficialAlertService } from '../wechat-official/wechat-official-alert.service';
 import { DingtalkAlertService } from '../notifications/dingtalk-alert.service';
 import { qrLoginSessionStore } from '../common/qr-login-session.store';
+import { LoginGuardService } from '../common/security/login-guard.service';
+import { CaptchaService } from '../common/security/captcha.service';
 
 @Injectable()
 export class TechnicianAuthService {
@@ -49,6 +51,10 @@ export class TechnicianAuthService {
     private readonly dingtalkAlert?: DingtalkAlertService,
     @Optional()
     private readonly wechatAlert?: WechatOfficialAlertService,
+    @Optional()
+    private readonly loginGuard?: LoginGuardService,
+    @Optional()
+    private readonly captchaService?: CaptchaService,
   ) {}
 
   // 忘记密码：发送验证码（防枚举，统一返回；仅已激活账号真正发送）
@@ -133,6 +139,8 @@ export class TechnicianAuthService {
     dto: {
       inviteKey?: string;
       code?: string;
+      captchaId?: string;
+      captchaCode?: string;
       name: string;
       phone: string;
       password: string;
@@ -140,6 +148,11 @@ export class TechnicianAuthService {
     },
     wechatIdentity?: { appId: string; openId: string; unionId?: string },
   ) {
+    // 公开网页自助注册（非微信授权且未使用短信验证码）必须通过一次性图形验证码，防范脚本批量刷号
+    if (!wechatIdentity && !dto.code) {
+      this.captchaService?.verifyAndConsume(dto.captchaId, dto.captchaCode);
+    }
+
     // ── 无密钥直接注册 ──
     if (!dto.inviteKey) {
       return this.registerWithoutKey(dto, wechatIdentity);
@@ -266,6 +279,7 @@ export class TechnicianAuthService {
     const payload = { role: 'technician' as const, name, phone, source };
     this.dingtalkAlert?.notifyUserRegistration(payload).catch(() => {});
     this.wechatAlert?.notifyUserRegistration(payload).catch(() => {});
+    this.loginGuard?.recordRegistration(source, phone);
   }
 
   /**
@@ -491,9 +505,12 @@ export class TechnicianAuthService {
   }
 
   async login(phone: string, password: string) {
+    this.loginGuard?.assertNotLocked('technician', phone);
+
     const technician = await this.findTechnicianByPhone(phone);
 
     if (!technician) {
+      this.loginGuard?.recordFailure('technician', phone);
       throw new UnauthorizedException('手机号或密码错误');
     }
 
@@ -511,9 +528,11 @@ export class TechnicianAuthService {
 
     const valid = await bcrypt.compare(password, technician.passwordHash);
     if (!valid) {
+      this.loginGuard?.recordFailure('technician', phone);
       throw new UnauthorizedException('手机号或密码错误');
     }
 
+    this.loginGuard?.recordSuccess('technician', phone);
     const result = await this.issueTokens(technician.id, technician.phone);
     return {
       ...result,

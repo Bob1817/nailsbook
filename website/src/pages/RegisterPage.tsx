@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ArrowUpRight, CheckCircle2, Smartphone, Monitor } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { ArrowUpRight, CheckCircle2, Smartphone, Monitor, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
@@ -28,9 +28,34 @@ export function ArtistRegisterFormSection() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [inviteKey, setInviteKey] = useState('')
+  const [captchaId, setCaptchaId] = useState('')
+  const [captchaSvg, setCaptchaSvg] = useState('')
+  const [captchaCode, setCaptchaCode] = useState('')
+  const [captchaLoading, setCaptchaLoading] = useState(false)
   const [agreed, setAgreed] = useState(false)
 
   const [submitting, setSubmitting] = useState(false)
+
+  const refreshCaptcha = useCallback(async () => {
+    setCaptchaLoading(true)
+    try {
+      const res = await fetch('/api/public/captcha', { cache: 'no-store' })
+      const data = await res.json().catch(() => null)
+      if (res.ok && data && typeof data.captchaId === 'string' && typeof data.svgDataUri === 'string') {
+        setCaptchaId(data.captchaId)
+        setCaptchaSvg(data.svgDataUri)
+        setCaptchaCode('')
+      }
+    } catch {
+      // 网络波动时保留点击重试入口
+    } finally {
+      setCaptchaLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshCaptcha()
+  }, [refreshCaptcha])
   const [error, setError] = useState('')
   const [conflictPhone, setConflictPhone] = useState(false)
   const [registered, setRegistered] = useState<{ phone: string; name: string } | null>(null)
@@ -75,6 +100,11 @@ export function ArtistRegisterFormSection() {
       )
       return
     }
+    const trimmedCaptcha = captchaCode.trim()
+    if (!captchaId || !/^[A-Za-z0-9]{4,6}$/.test(trimmedCaptcha)) {
+      setError(isZh ? '请输入图片中的 4 位图形验证码' : 'Please enter the 4-character verification code')
+      return
+    }
     if (!agreed) {
       setError(isZh ? '请先阅读并同意用户协议与隐私政策' : 'Please agree to the Terms and Privacy Policy')
       return
@@ -86,6 +116,8 @@ export function ArtistRegisterFormSection() {
         name: trimmedName,
         phone,
         password,
+        captchaId,
+        captchaCode: trimmedCaptcha,
       }
       if (normalizedInvite) {
         payload.inviteKey = normalizedInvite
@@ -101,6 +133,7 @@ export function ArtistRegisterFormSection() {
         if (res.status === 409) {
           setConflictPhone(true)
         }
+        void refreshCaptcha()
         setError(
           extractApiError(
             data,
@@ -246,6 +279,43 @@ export function ArtistRegisterFormSection() {
                         : 'Must be 16 alphanumeric characters, or leave blank'}
                     </p>
                   )}
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <label htmlFor="reg-captcha" className="font-semibold text-[var(--nb-secondary)]">
+                      {isZh ? '图形验证码' : 'Verification code'}
+                    </label>
+                    <span className="text-[var(--nb-muted)]">{isZh ? '点击图片可刷新' : 'Click image to refresh'}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <input
+                      id="reg-captcha"
+                      type="text"
+                      maxLength={6}
+                      autoComplete="off"
+                      placeholder={isZh ? '输入右侧 4 位字符' : 'Enter 4 characters'}
+                      value={captchaCode}
+                      onChange={(e) => setCaptchaCode(e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 6))}
+                      className={`${inputClass} flex-1 uppercase tracking-widest placeholder:normal-case placeholder:tracking-normal`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void refreshCaptcha()}
+                      disabled={captchaLoading}
+                      title={isZh ? '点击刷新验证码' : 'Refresh verification code'}
+                      className="flex h-[48px] w-[132px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--nb-line)] bg-[#f8fafc] transition hover:border-[var(--nb-ink)]"
+                    >
+                      {captchaSvg ? (
+                        <img src={captchaSvg} alt={isZh ? '图形验证码' : 'Captcha'} className="h-[44px] w-[132px] object-contain" />
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs text-[var(--nb-muted)]">
+                          <RefreshCw size={13} className={captchaLoading ? 'animate-spin' : ''} />
+                          {isZh ? '获取验证码' : 'Load'}
+                        </span>
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-[var(--nb-secondary)]">

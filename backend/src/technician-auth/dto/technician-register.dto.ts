@@ -29,4 +29,15 @@ export class TechnicianRegisterDto {
   @IsString()
   @Matches(/^\d{4,6}$/, { message: '验证码格式不正确' })
   code?: string;
+
+  @ApiPropertyOptional({ description: '图形验证码 ID（网页自助注册必填）' })
+  @IsOptional()
+  @IsString()
+  captchaId?: string;
+
+  @ApiPropertyOptional({ description: '图形验证码内容（4 位字母数字，网页自助注册必填）', example: 'A7K9' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9]{4,6}$/, { message: '图形验证码格式不正确' })
+  captchaCode?: string;
 }

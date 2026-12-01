@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import OSS from 'ali-oss';
 import sharp from 'sharp';
+import { assertSafeImageBuffer } from '../security/image-magic.util';
 
 const AUDIO_MIME_EXT: Record<string, string> = {
   'audio/mp4': '.m4a',
@@ -70,6 +71,7 @@ export class StorageService {
     if (!file || !file.buffer || file.buffer.length === 0) {
       throw new BadRequestException('请选择图片文件');
     }
+    assertSafeImageBuffer(file.buffer);
     const prefix = options?.prefix ? options.prefix.replace(/^\/+|\/+$/g, '') + '/' : '';
     const baseName = `${prefix}${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
     const [{ width, height }, high, medium, thumbnail] = await Promise.all([
@@ -96,7 +98,7 @@ export class StorageService {
 
   private async readImageSize(buffer: Buffer) {
     try {
-      const meta = await sharp(buffer).metadata();
+      const meta = await sharp(buffer, { limitInputPixels: 25_000_000 }).metadata();
       // EXIF 方向 5-8 会交换宽高
       const swapped =
         typeof meta.orientation === 'number' &&
@@ -151,7 +153,7 @@ export class StorageService {
   }
 
   private optimizeImage(buffer: Buffer, maxWidth: number, quality: number) {
-    return sharp(buffer)
+    return sharp(buffer, { limitInputPixels: 25_000_000 })
       .rotate()
       .resize({ width: maxWidth, withoutEnlargement: true })
       .webp({ quality })
