@@ -115,7 +115,7 @@ export class FeedbackService {
         '• **详细内容**：',
         `> ${content.replace(/\n/g, '\n> ')}`,
         '',
-        '*已同步保存至超管后台「客服与反馈」，请及时回复处理。*',
+        `[点击直达超管后台回复 (#${created.id})](${(process.env.ADMIN_BASE_URL || 'https://admin.lunails.cn').replace(/\/+$/, '')}/feedback?id=${created.id})`,
       ]
         .filter(Boolean)
         .join('\n');

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { computeTechnicianOnboardingProgress } from '../technicians/onboarding-progress';
 
 @Injectable()
 export class DashboardService {
@@ -343,6 +344,361 @@ export class DashboardService {
       dailySubscriptionRevenue,
       dailyRevenue,
       topTechnicians: topTechniciansWithInfo,
+    };
+  }
+
+  private normalizeFunnelChannel(raw?: string | null): string {
+    const v = String(raw || '').trim().toLowerCase();
+    if (!v || v === 'direct') return 'direct';
+    if (v.includes('douyin') || v.includes('dy') || v.includes('tiktok')) return 'douyin';
+    if (v.includes('xhs') || v.includes('xiaohongshu') || v.includes('red')) return 'xiaohongshu';
+    if (v.includes('wechat') || v.includes('wx') || v.includes('weixin') || v.includes('mp')) return 'wechat';
+    if (v.includes('baidu') || v.includes('google') || v.includes('bing') || v.includes('search') || v.includes('seo')) return 'search';
+    return 'other';
+  }
+
+  async recordFunnelEvent(dto: {
+    visitorId: string;
+    eventType: 'home_view' | 'register_view' | 'guest_enter' | 'register_submit';
+    platform?: 'website' | 'wxapp';
+    sourceChannel?: string;
+    pagePath?: string;
+    technicianId?: number;
+  }) {
+    const visitorId = String(dto.visitorId || '').trim().slice(0, 120);
+    if (!visitorId) return { ok: false };
+    const platform = dto.platform === 'wxapp' ? 'wxapp' : 'website';
+    const sourceChannel = this.normalizeFunnelChannel(dto.sourceChannel);
+    const today = new Date().toISOString().slice(0, 10);
+    const dedupeKey = `${today}:${platform}:${dto.eventType}:${visitorId}`;
+
+    await this.prisma.platformFunnelEvent.upsert({
+      where: { dedupeKey },
+      create: {
+        visitorId,
+        eventType: dto.eventType,
+        platform,
+        sourceChannel,
+        pagePath: dto.pagePath?.slice(0, 200) || null,
+        technicianId: dto.technicianId ?? null,
+        dedupeKey,
+      },
+      update: {
+        pagePath: dto.pagePath?.slice(0, 200) || undefined,
+        technicianId: dto.technicianId ?? undefined,
+      },
+    });
+    return { ok: true };
+  }
+
+  async getConversionFunnel(params?: {
+    startDate?: string;
+    endDate?: string;
+    platform?: string;
+    sourceChannel?: string;
+  }) {
+    const now = new Date();
+    const defaultStart = new Date(now);
+    defaultStart.setDate(defaultStart.getDate() - 30);
+
+    const queryStartDate = params?.startDate ? new Date(params.startDate) : defaultStart;
+    const queryEndDate = params?.endDate ? new Date(params.endDate) : now;
+    if (params?.endDate && params.endDate.length === 10) {
+      queryEndDate.setHours(23, 59, 59, 999);
+    }
+
+    const eventWhere: any = {
+      createdAt: { gte: queryStartDate, lte: queryEndDate },
+    };
+    if (params?.platform && ['website', 'wxapp'].includes(params.platform)) {
+      eventWhere.platform = params.platform;
+    }
+    if (params?.sourceChannel && params.sourceChannel !== 'all') {
+      eventWhere.sourceChannel = this.normalizeFunnelChannel(params.sourceChannel);
+    }
+
+    const [events, technicians] = await Promise.all([
+      this.prisma.platformFunnelEvent.findMany({
+        where: eventWhere,
+        select: {
+          visitorId: true,
+          eventType: true,
+          sourceChannel: true,
+          platform: true,
+        },
+      }),
+      this.prisma.technician.findMany({
+        where: {
+          isDemo: false,
+          status: { not: 'deleted' },
+          createdAt: { gte: queryStartDate, lte: queryEndDate },
+        },
+        include: {
+          brandProfile: {
+            select: { publicationStatus: true, publishedAt: true },
+          },
+          _count: {
+            select: {
+              customers: true,
+              orders: true,
+              nailWorks: true,
+              services: true,
+              bookingQuotes: true,
+              marketingMaterials: true,
+              dataExportAudits: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    const l1Set = new Set<string>();
+    const l2Set = new Set<string>();
+    const l3Set = new Set<string>();
+
+    const channelMap = new Map<
+      string,
+      { l1: Set<string>; l2: Set<string>; l3: Set<string> }
+    >();
+
+    for (const ev of events) {
+      const ch = this.normalizeFunnelChannel(ev.sourceChannel);
+      if (!channelMap.has(ch)) {
+        channelMap.set(ch, { l1: new Set(), l2: new Set(), l3: new Set() });
+      }
+      const bucket = channelMap.get(ch)!;
+      if (ev.eventType === 'home_view') {
+        l1Set.add(ev.visitorId);
+        bucket.l1.add(ev.visitorId);
+      } else if (ev.eventType === 'register_view' || ev.eventType === 'guest_enter') {
+        l2Set.add(ev.visitorId);
+        bucket.l2.add(ev.visitorId);
+      } else if (ev.eventType === 'register_submit') {
+        l3Set.add(ev.visitorId);
+        bucket.l3.add(ev.visitorId);
+      }
+    }
+
+    const l4Count = technicians.length;
+    let l5Count = 0;
+    let l6Count = 0;
+    let l7Count = 0;
+    let l8Count = 0;
+
+    const blockerCounts = new Map<string, { label: string; count: number }>();
+
+    for (const tech of technicians) {
+      const prog = computeTechnicianOnboardingProgress(tech);
+      const stepMap = new Map(prog.steps.map((s) => [s.key, s.completed]));
+
+      if (prog.isCompleted) {
+        const prev = blockerCounts.get('completed') || { label: '已全部跑通 (6/6)', count: 0 };
+        prev.count += 1;
+        blockerCounts.set('completed', prev);
+      } else if (prog.currentBlockerKey && prog.currentBlockerLabel) {
+        const prev = blockerCounts.get(prog.currentBlockerKey) || {
+          label: prog.currentBlockerLabel,
+          count: 0,
+        };
+        prev.count += 1;
+        blockerCounts.set(prog.currentBlockerKey, prev);
+      }
+
+      if (stepMap.get('first_login')) l5Count += 1;
+      if (stepMap.get('service_form') && stepMap.get('works_uploaded')) l6Count += 1;
+      const hasPublishedOrShared =
+        Boolean(stepMap.get('homepage_published')) ||
+        (tech._count?.marketingMaterials ?? 0) > 0 ||
+        (tech._count?.dataExportAudits ?? 0) > 0;
+      if (hasPublishedOrShared) l7Count += 1;
+      if (stepMap.get('first_business')) l8Count += 1;
+    }
+
+    const rawStages: Array<{
+      code: string;
+      key: string;
+      label: string;
+      count: number;
+      description: string;
+      source: 'event' | 'database';
+      drilldownBlocker?: string;
+    }> = [
+      {
+        code: 'L1',
+        key: 'home_view',
+        label: '主页 / 官网访问',
+        count: l1Set.size,
+        description: '官网首页或小程序入口独立访客 UV',
+        source: 'event',
+      },
+      {
+        code: 'L2',
+        key: 'register_or_guest',
+        label: '进入注册 / 体验页',
+        count: l2Set.size,
+        description: '点击注册页或进入小程序体验态 UV',
+        source: 'event',
+      },
+      {
+        code: 'L3',
+        key: 'register_submit',
+        label: '发起注册提交',
+        count: l3Set.size,
+        description: '填写表单并点击提交注册 UV',
+        source: 'event',
+      },
+      {
+        code: 'L4',
+        key: 'registered',
+        label: '注册成功',
+        count: l4Count,
+        description: '真实入库的新注册独立美甲师账号',
+        source: 'database',
+      },
+      {
+        code: 'L5',
+        key: 'first_login',
+        label: '首次登录工作台',
+        count: l5Count,
+        description: '真正登录进入过工作台的美甲师',
+        source: 'database',
+        drilldownBlocker: 'first_login',
+      },
+      {
+        code: 'L6',
+        key: 'basic_configured',
+        label: '完成基础配置',
+        count: l6Count,
+        description: '已配接单方式且上传至少 1 个代表作',
+        source: 'database',
+        drilldownBlocker: 'service_form',
+      },
+      {
+        code: 'L7',
+        key: 'homepage_or_shared',
+        label: '公开主页 / 首次分享',
+        count: l7Count,
+        description: '已公开个人主页或导出过宣传海报',
+        source: 'database',
+        drilldownBlocker: 'homepage_published',
+      },
+      {
+        code: 'L8',
+        key: 'real_usage',
+        label: '真实业务使用',
+        count: l8Count,
+        description: '已产生至少 1 个客户、快捷报价或预约单',
+        source: 'database',
+        drilldownBlocker: 'first_business',
+      },
+    ];
+
+    const baseCount = rawStages[0].count > 0 ? rawStages[0].count : l4Count;
+    const stages = rawStages.map((stage, idx) => {
+      const prevCount = idx === 0 ? stage.count : rawStages[idx - 1].count;
+      const stepRate =
+        idx === 0
+          ? stage.count > 0
+            ? 100
+            : 0
+          : prevCount > 0
+            ? Number(Math.min(100, (stage.count / prevCount) * 100).toFixed(1))
+            : null;
+      const overallRate =
+        baseCount > 0
+          ? Number(Math.min(100, (stage.count / baseCount) * 100).toFixed(1))
+          : 0;
+      return {
+        ...stage,
+        stepRate,
+        overallRate,
+      };
+    });
+
+    let biggestDropoff: {
+      fromCode: string;
+      fromLabel: string;
+      toCode: string;
+      toLabel: string;
+      fromCount: number;
+      toCount: number;
+      conversionRate: number;
+      dropoffRate: number;
+      drilldownBlocker?: string;
+    } | null = null;
+
+    for (let i = 1; i < stages.length; i++) {
+      const prev = stages[i - 1];
+      const curr = stages[i];
+      if (prev.count <= 0) continue;
+      const conv = Number(Math.min(100, (curr.count / prev.count) * 100).toFixed(1));
+      const drop = Number((100 - conv).toFixed(1));
+      if (!biggestDropoff || drop > biggestDropoff.dropoffRate) {
+        biggestDropoff = {
+          fromCode: prev.code,
+          fromLabel: prev.label,
+          toCode: curr.code,
+          toLabel: curr.label,
+          fromCount: prev.count,
+          toCount: curr.count,
+          conversionRate: conv,
+          dropoffRate: drop,
+          drilldownBlocker: curr.drilldownBlocker,
+        };
+      }
+    }
+
+    const channelLabels: Record<string, string> = {
+      douyin: '抖音',
+      xiaohongshu: '小红书',
+      wechat: '微信 / 公众号',
+      search: '搜索引擎',
+      direct: '直接访问',
+      other: '其他渠道',
+    };
+
+    const channelBreakdown = Array.from(channelMap.entries())
+      .map(([channel, sets]) => {
+        const homeViews = sets.l1.size;
+        const registerOrGuest = sets.l2.size;
+        const registerSubmits = sets.l3.size;
+        const intentRate =
+          homeViews > 0
+            ? Number(Math.min(100, (registerOrGuest / homeViews) * 100).toFixed(1))
+            : 0;
+        const submitRate =
+          registerOrGuest > 0
+            ? Number(Math.min(100, (registerSubmits / registerOrGuest) * 100).toFixed(1))
+            : 0;
+        return {
+          channel,
+          channelLabel: channelLabels[channel] || channel,
+          homeViews,
+          registerOrGuest,
+          registerSubmits,
+          intentRate,
+          submitRate,
+        };
+      })
+      .sort((a, b) => b.homeViews - a.homeViews);
+
+    const blockerDistribution = Array.from(blockerCounts.entries()).map(
+      ([blockerKey, info]) => ({
+        blockerKey,
+        label: info.label,
+        count: info.count,
+      }),
+    );
+
+    return {
+      range: {
+        startDate: queryStartDate.toISOString().slice(0, 10),
+        endDate: queryEndDate.toISOString().slice(0, 10),
+      },
+      stages,
+      biggestDropoff,
+      channelBreakdown,
+      blockerDistribution,
     };
   }
 }

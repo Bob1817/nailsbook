@@ -556,6 +556,9 @@ export class BookingQuotesService {
     }
     if (quote.version !== dto.version)
       throw new BadRequestException('报价已更新，请重新确认');
+    if (quote.bookingRulesSnapshot && dto.bookingRulesAccepted === false) {
+      throw new BadRequestException('请先阅读并勾选同意《预约须知》');
+    }
     if (quote.serviceType === '上门美甲' && !dto.addressId) {
       throw new BadRequestException('上门美甲请选择服务地址');
     }
@@ -624,6 +627,9 @@ export class BookingQuotesService {
           confirmedAt: new Date(),
           confirmedStartTime: order.startTime,
           confirmedEndTime: order.endTime,
+          ...(quote.bookingRulesSnapshot && dto.bookingRulesAccepted !== false
+            ? { bookingRulesAcceptedAt: new Date() }
+            : {}),
         },
       });
       const booked = await tx.bookingQuote.update({
@@ -1055,18 +1061,20 @@ export class BookingQuotesService {
   }
 
   private bookingRules(technician: any) {
+    const composed = [
+      technician.bookingNotes,
+      technician.brandProfile?.latePolicy
+        ? `迟到规则：${technician.brandProfile.latePolicy}`
+        : null,
+      technician.brandProfile?.cancellationPolicy
+        ? `改期/取消规则：${technician.brandProfile.cancellationPolicy}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join('\n');
     return (
-      [
-        technician.bookingNotes,
-        technician.brandProfile?.latePolicy
-          ? `迟到规则：${technician.brandProfile.latePolicy}`
-          : null,
-        technician.brandProfile?.cancellationPolicy
-          ? `改期/取消规则：${technician.brandProfile.cancellationPolicy}`
-          : null,
-      ]
-        .filter(Boolean)
-        .join('\n') || null
+      composed ||
+      '如需改期请提前 12 小时告知；迟到超过 20 分钟可能顺延或需重新协调档期，感谢理解。'
     );
   }
 

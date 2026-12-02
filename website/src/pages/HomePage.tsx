@@ -17,6 +17,7 @@ import FlagshipShowcaseSection from '../components/FlagshipShowcaseSection'
 import { Meta } from '../components/Meta'
 import { useLang } from '../i18n/LanguageContext'
 import { recruitment } from '../content/recruitment'
+import { trackFunnelEvent } from '../utils/funnel'
 
 const icons = [Flower2, ReceiptText, CalendarDays, NotebookPen]
 const CREATOR_SUBSCRIPTION_URL = `${import.meta.env.VITE_CREATOR_URL || 'https://tech.lunails.cn'}/subscription`
@@ -30,6 +31,7 @@ export default function HomePage() {
   const hero = useRef<HTMLElement>(null)
 
   useEffect(() => {
+    trackFunnelEvent('home_view', '/');
     ['/miniprogram-code.jpg', '/wechat-mp-qrcode.jpg'].forEach((src) => {
       const img = new Image()
       img.src = src

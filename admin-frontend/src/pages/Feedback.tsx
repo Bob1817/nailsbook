@@ -19,6 +19,7 @@ import {
   Spin,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { useSearchParams } from 'react-router-dom';
 import { adminFeedbackService, SOURCE_MAP } from '../services/adminFeedback';
 import type { AdminFeedback } from '../services/adminFeedback';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -33,6 +34,7 @@ const resolveAttachmentUrl = (url: string) => {
 };
 
 const Feedback: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
   const [loading, setLoading] = useState(false);
@@ -71,6 +73,29 @@ const Feedback: React.FC = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    const rawId = Number(searchParams.get('id'));
+    if (!Number.isInteger(rawId) || rawId <= 0) return;
+    let cancelled = false;
+    adminFeedbackService
+      .getById(rawId)
+      .then((result) => {
+        if (cancelled) return;
+        setDetail(result);
+        setReplyContent(result.replyContent || '');
+        setReplyStatus(result.status === 'pending' ? 'resolved' : result.status);
+        const next = new URLSearchParams(searchParams);
+        next.delete('id');
+        setSearchParams(next, { replace: true });
+      })
+      .catch(() => {
+        if (!cancelled) message.error('未找到对应客服工单');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, setSearchParams]);
 
   const openDetail = async (record: AdminFeedback) => {
     setDetail(record);

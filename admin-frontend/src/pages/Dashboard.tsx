@@ -32,6 +32,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import { CanvasRenderer } from 'echarts/renderers';
 import { colors } from '../colors.generated';
 import AdminPageHeader from '../components/AdminPageHeader';
+import ConversionFunnelPanel from '../components/ConversionFunnelPanel';
 import { dashboardService } from '../services/dashboard';
 import type { BusinessStats, DashboardOverview } from '../services/dashboard';
 
@@ -421,7 +422,10 @@ const Dashboard: React.FC = () => {
         </Col>
       </Row>
 
-      {/* 第二层：订阅收入与用户增长趋势 + 版本分布 */}
+      {/* 第二层：全链路转化漏斗（访问 → 注册 → 登录 → 配置 → 使用） */}
+      <ConversionFunnelPanel />
+
+      {/* 第三层：订阅收入与用户增长趋势 + 版本分布 */}
       <Row gutter={[16, 16]} className="admin-section">
         <Col xs={24} lg={15} xl={16}>
           <Card

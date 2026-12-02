@@ -6,6 +6,7 @@ import SiteFooter from '../components/SiteFooter'
 import OpenMiniprogramCard from '../components/OpenMiniprogramCard'
 import { Meta } from '../components/Meta'
 import { useLang } from '../i18n/LanguageContext'
+import { trackFunnelEvent } from '../utils/funnel'
 
 const CREATOR_BASE_URL = import.meta.env.VITE_CREATOR_URL || 'https://tech.lunails.cn'
 const CREATOR_LOGIN_URL = `${CREATOR_BASE_URL}/login`
@@ -54,6 +55,7 @@ export function ArtistRegisterFormSection() {
   }, [])
 
   useEffect(() => {
+    trackFunnelEvent('register_view', '/register')
     void refreshCaptcha()
   }, [refreshCaptcha])
   const [error, setError] = useState('')
@@ -110,6 +112,7 @@ export function ArtistRegisterFormSection() {
       return
     }
 
+    trackFunnelEvent('register_submit', '/register')
     setSubmitting(true)
     try {
       const payload: Record<string, string> = {
@@ -304,7 +307,7 @@ export function ArtistRegisterFormSection() {
                       onClick={() => void refreshCaptcha()}
                       disabled={captchaLoading}
                       title={isZh ? '点击刷新验证码' : 'Refresh verification code'}
-                      className="flex h-[48px] w-[132px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--nb-line)] bg-[#f8fafc] transition hover:border-[var(--nb-ink)]"
+                      className="flex h-[48px] w-[132px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--nb-line)] bg-[var(--nb-page)] transition hover:border-[var(--nb-ink)]"
                     >
                       {captchaSvg ? (
                         <img src={captchaSvg} alt={isZh ? '图形验证码' : 'Captcha'} className="h-[44px] w-[132px] object-contain" />

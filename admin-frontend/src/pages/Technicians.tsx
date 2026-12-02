@@ -32,10 +32,12 @@ import {
   CopyOutlined,
   EyeOutlined,
   CrownOutlined,
+  CheckCircleFilled,
+  ClockCircleOutlined,
 } from '@ant-design/icons';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
-import { technicianService } from '../services/technician';
+import { technicianService, ONBOARDING_BLOCKER_OPTIONS } from '../services/technician';
 import type { Technician, PaginatedResponse } from '../services/technician';
 import { subscriptionService } from '../services/subscription';
 import type { SubscriptionPlan, TechnicianSubscriptionDetail } from '../services/subscription';
@@ -107,7 +109,13 @@ const Technicians: React.FC = () => {
   const [selectedTechnician, setSelectedTechnician] = useState<Technician | null>(null);
   const [form] = Form.useForm();
   const [editForm] = Form.useForm();
-  const [filters, setFilters] = useState({ page: 1, limit: 10, status: '', search: '' });
+  const [filters, setFilters] = useState(() => ({
+    page: 1,
+    limit: 10,
+    status: '',
+    search: '',
+    onboardingBlocker: searchParams.get('onboardingBlocker') || '',
+  }));
   const [resetPwd, setResetPwd] = useState<string | null>(null);
   const [resetting, setResetting] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState<Record<number, string>>({});
@@ -147,6 +155,7 @@ const Technicians: React.FC = () => {
         limit: filters.limit,
         status: filters.status || undefined,
         search: filters.search || undefined,
+        onboardingBlocker: filters.onboardingBlocker || undefined,
       });
       setData(result);
     } catch {
@@ -469,6 +478,27 @@ const Technicians: React.FC = () => {
         </Text>
       ),
     },
+    {
+      title: '配置进度',
+      key: 'onboardingProgress',
+      render: (_: unknown, record: Technician) => {
+        const prog = record.onboardingProgress;
+        if (!prog) return <Text type="secondary">—</Text>;
+        return (
+          <Space size={6}>
+            <Text strong style={{ fontSize: 12 }}>
+              {prog.completedCount}/{prog.totalCount}
+            </Text>
+            <Tag
+              color={prog.isCompleted ? 'success' : prog.completedCount >= 4 ? 'processing' : 'warning'}
+              style={{ marginInlineEnd: 0 }}
+            >
+              {prog.isCompleted ? '已跑通' : `卡在：${prog.currentBlockerLabel}`}
+            </Tag>
+          </Space>
+        );
+      },
+    },
     { title: '城市', dataIndex: 'city', key: 'city', render: (v?: string) => v || '—' },
     {
       title: '状态',
@@ -664,6 +694,19 @@ const Technicians: React.FC = () => {
                 { value: 'deleted', label: '已删除' },
               ]}
             />
+            <Select
+              placeholder="按配置卡点筛选"
+              allowClear
+              value={filters.onboardingBlocker || undefined}
+              onChange={(value) =>
+                setFilters({ ...filters, page: 1, onboardingBlocker: value || '' })
+              }
+              style={{ width: isMobile ? '100%' : 190 }}
+              options={ONBOARDING_BLOCKER_OPTIONS.map((item) => ({
+                value: item.value,
+                label: item.label,
+              }))}
+            />
           </Space>
         </Space>
 
@@ -709,6 +752,22 @@ const Technicians: React.FC = () => {
                           {record._count?.nailWorks ?? 0} 作品
                         </span>
                       </div>
+                      {record.onboardingProgress && (
+                        <div className="admin-app-card-row">
+                          <span className="admin-app-card-label">配置进度</span>
+                          <span className="admin-app-card-value">
+                            {record.onboardingProgress.completedCount}/{record.onboardingProgress.totalCount}{' '}
+                            <Tag
+                              color={record.onboardingProgress.isCompleted ? 'success' : 'warning'}
+                              style={{ marginInlineEnd: 0 }}
+                            >
+                              {record.onboardingProgress.isCompleted
+                                ? '已跑通'
+                                : `卡在：${record.onboardingProgress.currentBlockerLabel}`}
+                            </Tag>
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <div className="admin-app-card-actions">
                       <Button
@@ -819,6 +878,91 @@ const Technicians: React.FC = () => {
                         })}
                       </Descriptions.Item>
                     </Descriptions>
+
+                    {selectedTechnician.onboardingProgress && (
+                      <Card
+                        size="small"
+                        title={
+                          <Space>
+                            <span>开张配置进度（卡点诊断）</span>
+                            <Tag
+                              color={
+                                selectedTechnician.onboardingProgress.isCompleted
+                                  ? 'success'
+                                  : 'warning'
+                              }
+                            >
+                              {selectedTechnician.onboardingProgress.isCompleted
+                                ? '已全部跑通'
+                                : `当前卡点：${selectedTechnician.onboardingProgress.currentBlockerLabel}`}
+                            </Tag>
+                          </Space>
+                        }
+                        extra={
+                          <Text strong style={{ fontSize: 13 }}>
+                            已完成 {selectedTechnician.onboardingProgress.completedCount} /{' '}
+                            {selectedTechnician.onboardingProgress.totalCount} 步
+                          </Text>
+                        }
+                      >
+                        <Progress
+                          percent={selectedTechnician.onboardingProgress.percent}
+                          size="small"
+                          status={
+                            selectedTechnician.onboardingProgress.isCompleted
+                              ? 'success'
+                              : 'active'
+                          }
+                          style={{ marginBottom: 14 }}
+                        />
+                        <Row gutter={[10, 10]}>
+                          {selectedTechnician.onboardingProgress.steps.map((step, idx) => (
+                            <Col xs={24} sm={12} key={step.key}>
+                              <div
+                                style={{
+                                  padding: '10px 12px',
+                                  borderRadius: 10,
+                                  background: 'var(--nb-page)',
+                                  border: '1px solid var(--nb-line)',
+                                  display: 'flex',
+                                  alignItems: 'flex-start',
+                                  gap: 10,
+                                }}
+                              >
+                                {step.completed ? (
+                                  <Text type="success" style={{ marginTop: 1, fontSize: 15 }}>
+                                    <CheckCircleFilled />
+                                  </Text>
+                                ) : (
+                                  <Text type="warning" style={{ marginTop: 1, fontSize: 15 }}>
+                                    <ClockCircleOutlined />
+                                  </Text>
+                                )}
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                                    <Text strong style={{ fontSize: 13 }}>
+                                      {idx + 1}. {step.label}
+                                    </Text>
+                                    <Tag
+                                      color={step.completed ? 'success' : 'default'}
+                                      style={{ marginInlineEnd: 0, fontSize: 11 }}
+                                    >
+                                      {step.completed ? '已完成' : '待完善'}
+                                    </Tag>
+                                  </div>
+                                  <Text
+                                    type="secondary"
+                                    style={{ fontSize: 12, display: 'block', marginTop: 2 }}
+                                  >
+                                    {step.detail}
+                                  </Text>
+                                </div>
+                              </div>
+                            </Col>
+                          ))}
+                        </Row>
+                      </Card>
+                    )}
 
                     <Card
                       size="small"

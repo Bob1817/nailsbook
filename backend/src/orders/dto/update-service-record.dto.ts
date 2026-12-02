@@ -2,16 +2,20 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsNumber,
   IsOptional,
   IsString,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 export class UpdateServiceRecordDto {
   @IsOptional() @IsString() @MaxLength(1000) materials?: string;
   @IsOptional() @IsString() @MaxLength(1000) tools?: string;
   @IsOptional() @IsString() @MaxLength(1000) techniques?: string;
+  @IsOptional() @IsString() @MaxLength(64) nailShape?: string;
   @IsOptional() @IsString() @MaxLength(1000) nailCondition?: string;
+  @IsOptional() @IsNumber() @Min(0) maintenanceCycleDays?: number;
   @IsOptional() @IsString() @MaxLength(1000) customerFeedback?: string;
   @IsOptional() @IsString() @MaxLength(1000) clientReaction?: string;
   @IsOptional() @IsString() @MaxLength(1000) discomfortNotes?: string;

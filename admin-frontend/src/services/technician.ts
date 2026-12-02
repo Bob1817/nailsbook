@@ -1,5 +1,28 @@
 import api from './api';
 
+export interface TechnicianOnboardingStep {
+  key:
+    | 'first_login'
+    | 'basic_profile'
+    | 'service_form'
+    | 'works_uploaded'
+    | 'homepage_published'
+    | 'first_business';
+  label: string;
+  completed: boolean;
+  detail: string;
+}
+
+export interface TechnicianOnboardingProgress {
+  completedCount: number;
+  totalCount: number;
+  percent: number;
+  isCompleted: boolean;
+  currentBlockerKey: TechnicianOnboardingStep['key'] | null;
+  currentBlockerLabel: string | null;
+  steps: TechnicianOnboardingStep[];
+}
+
 export interface Technician {
   id: number;
   name: string;
@@ -33,8 +56,21 @@ export interface Technician {
     customers: number;
     orders: number;
     nailWorks: number;
+    services?: number;
+    bookingQuotes?: number;
   };
+  onboardingProgress?: TechnicianOnboardingProgress;
 }
+
+export const ONBOARDING_BLOCKER_OPTIONS = [
+  { value: 'first_login', label: '卡在：首次登录工作台', shortLabel: '未登录' },
+  { value: 'basic_profile', label: '卡在：基础名片资料', shortLabel: '缺资料' },
+  { value: 'service_form', label: '卡在：接单方式配置', shortLabel: '缺接单方式' },
+  { value: 'works_uploaded', label: '卡在：实拍代表作建档', shortLabel: '缺作品' },
+  { value: 'homepage_published', label: '卡在：个人主页公开', shortLabel: '未开主页' },
+  { value: 'first_business', label: '卡在：业务首单跑通', shortLabel: '无首单' },
+  { value: 'completed', label: '已全部跑通 (6/6)', shortLabel: '已跑通' },
+] as const;
 
 export interface PaginatedResponse<T> {
   data: T[];
@@ -52,6 +88,7 @@ export const technicianService = {
     limit?: number;
     status?: string;
     search?: string;
+    onboardingBlocker?: string;
   }): Promise<PaginatedResponse<Technician>> => {
     const response = await api.get('/technicians', { params });
     return response.data;

@@ -29,6 +29,7 @@ export const DYNAMIC_ACTION_TASK_TYPES = [
   'booking_preparation',
   'deposit_pending',
   'setup_password',
+  'repurchase_contact',
 ];
 @Injectable()
 export class ActionTasksService {
@@ -96,7 +97,7 @@ export class ActionTasksService {
         where: {
           technicianId,
           archivedAt: null,
-          suggestedMaintenanceAt: { lte: now },
+          suggestedMaintenanceAt: { lte: new Date(now.getTime() + 3 * 86400000) },
           completedServiceCount: { gt: 0 },
         },
         select: {
@@ -149,7 +150,12 @@ export class ActionTasksService {
           ),
         );
     }
+    // 排除当前已有未完结有效预约的客户，避免重复打扰
+    const customersWithActiveOrder = new Set(
+      orders.map((order) => order.customerId).filter(Boolean),
+    );
     for (const customer of repurchaseCustomers) {
+      if (customersWithActiveOrder.has(customer.id)) continue;
       const dormant = Boolean(
         customer.suggestedMaintenanceAt &&
         now.getTime() - customer.suggestedMaintenanceAt.getTime() >=
@@ -158,12 +164,12 @@ export class ActionTasksService {
       candidates.push({
         taskKey: `${technicianId}:repurchase_contact:customer:${customer.id}:${customer.lastServiceAt?.toISOString() || 'none'}`,
         type: 'repurchase_contact',
-        title: dormant ? '沉睡客户复购联系' : '客户待复购联系',
+        title: dormant ? '沉睡客户复购联系' : '老客到换甲周期',
         description: customer.name,
         priority: dormant ? 'normal' : 'high',
         relatedType: 'customer',
         relatedId: customer.id,
-        actionPath: `/pages/technician/customer-detail/index?id=${customer.id}`,
+        actionPath: '/pages/technician/maintenance-recall/index',
         dueAt: customer.suggestedMaintenanceAt ?? undefined,
       });
     }

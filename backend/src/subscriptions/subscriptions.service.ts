@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import {
   Injectable,
   BadRequestException,
@@ -10,7 +11,7 @@ import {
 import { PrismaService } from '../common/prisma/prisma.service';
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Max, Min } from 'class-validator';
 import {
   PLAN_TEMPLATES,
   calculateSubscriptionExpiry,
@@ -113,6 +114,60 @@ export class UpdateTechnicianSubscriptionDto {
   @IsString()
   note?: string;
 }
+
+export class RedeemSubscriptionCodeDto {
+  @ApiProperty({ description: '权益激活码', example: 'ON-A7K2-9M4P' })
+  @IsString()
+  @IsNotEmpty()
+  code: string;
+}
+
+export class CreateRedeemCodesDto {
+  @ApiProperty({ description: '目标套餐代码（starter / advanced / ultimate）', example: 'advanced' })
+  @IsString()
+  @IsNotEmpty()
+  planCode: string;
+
+  @ApiProperty({ description: '有效天数（1~3650）', example: 30 })
+  @IsInt()
+  @Min(1)
+  @Max(3650)
+  durationDays: number;
+
+  @ApiPropertyOptional({ description: '批量生成数量（1~50，默认 1）', default: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  count?: number;
+
+  @ApiPropertyOptional({ description: '单个激活码最大可用人数（默认 1）', default: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  maxUses?: number;
+
+  @ApiPropertyOptional({ description: '激活码过期时间（ISO 字符串，不填表示不过期）', nullable: true })
+  @IsOptional()
+  @IsString()
+  expiresAt?: string | null;
+
+  @ApiPropertyOptional({ description: '激活码前缀（2~6 位字母数字，默认 ON）', example: 'ON' })
+  @IsOptional()
+  @IsString()
+  prefix?: string;
+
+  @ApiPropertyOptional({ description: '备注（如：小红书活动 / 专属客户开通）' })
+  @IsOptional()
+  @IsString()
+  note?: string;
+}
+
+const SELF_CLAIM_TRIAL_PLAN_CODE = 'advanced';
+const SELF_CLAIM_TRIAL_DAYS = 30;
+const TRIAL_CHANGE_REASONS = ['new_user_trial_campaign', 'self_claim_trial_30d'];
+const REDEEM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 type MeteredResource = 'marketingExports' | 'monthlySms';
 
@@ -354,9 +409,335 @@ export class SubscriptionsService implements OnModuleInit {
           subscription.plan.maxMonthlyBookings != null &&
           monthlyBookings >= subscription.plan.maxMonthlyBookings,
       },
+      trialEligibility: await this.getTrialEligibility(
+        technicianId,
+        subscription.plan.code,
+      ),
       paymentReady: true,
       upgradeMode: 'wechat_pay',
     };
+  }
+
+  private async getTrialEligibility(
+    technicianId: number,
+    currentPlanCode: string,
+  ) {
+    const priorTrial = this.prisma.subscriptionChange?.findFirst
+      ? await this.prisma.subscriptionChange.findFirst({
+          where: {
+            technicianId,
+            reason: { in: TRIAL_CHANGE_REASONS },
+          },
+          select: { id: true },
+        })
+      : null;
+    const alreadyClaimed = Boolean(priorTrial);
+    const isFree = currentPlanCode === 'free';
+    return {
+      eligible: isFree && !alreadyClaimed,
+      planCode: SELF_CLAIM_TRIAL_PLAN_CODE,
+      planName: '高阶版',
+      days: SELF_CLAIM_TRIAL_DAYS,
+      alreadyClaimed,
+    };
+  }
+
+  async claimTrial(technicianId: number) {
+    await this.ensureDefaultPlans();
+    const current = await this.getCurrentForTechnician(technicianId);
+    if (current.plan.code !== 'free') {
+      throw new BadRequestException('当前已是付费版本，无需领取 30 天体验卡');
+    }
+    if (current.trialEligibility?.alreadyClaimed) {
+      throw new ConflictException('您已领取过 30 天高阶版体验卡');
+    }
+    const targetPlan = await this.prisma.subscriptionPlan.findUnique({
+      where: { code: SELF_CLAIM_TRIAL_PLAN_CODE },
+    });
+    if (!targetPlan || targetPlan.status !== 'active') {
+      throw new NotFoundException('高阶版体验套餐暂不可用');
+    }
+    const now = new Date();
+    const expiredAt = new Date(
+      now.getTime() + SELF_CLAIM_TRIAL_DAYS * 24 * 60 * 60 * 1000,
+    );
+    await this.prisma.$transaction(async (tx) => {
+      const duplicated = await tx.subscriptionChange.findFirst({
+        where: {
+          technicianId,
+          reason: { in: TRIAL_CHANGE_REASONS },
+        },
+        select: { id: true },
+      });
+      if (duplicated) {
+        throw new ConflictException('您已领取过 30 天高阶版体验卡');
+      }
+      await tx.technicianSubscription.upsert({
+        where: { technicianId },
+        create: {
+          technicianId,
+          planId: targetPlan.id,
+          status: 'active',
+          startedAt: now,
+          expiredAt,
+          lastPaidAmountCents: 0,
+        },
+        update: {
+          planId: targetPlan.id,
+          status: 'active',
+          startedAt: now,
+          expiredAt,
+          pendingPlanCode: null,
+          changeEffectiveAt: null,
+          lastPaidAmountCents: 0,
+        },
+      });
+      await tx.subscriptionChange.create({
+        data: {
+          technicianId,
+          fromPlanCode: current.plan.code,
+          toPlanCode: targetPlan.code,
+          reason: 'self_claim_trial_30d',
+          effectiveAt: now,
+          metadata: JSON.stringify({
+            trialDays: SELF_CLAIM_TRIAL_DAYS,
+            expiredAt: expiredAt.toISOString(),
+          }),
+        },
+      });
+    });
+    const subscription = await this.getCurrentForTechnician(technicianId);
+    return {
+      claimed: {
+        planCode: targetPlan.code,
+        planName: targetPlan.name,
+        days: SELF_CLAIM_TRIAL_DAYS,
+        expiredAt,
+      },
+      subscription,
+    };
+  }
+
+  async redeemCode(technicianId: number, rawCode: string) {
+    const normalizedCode = String(rawCode || '')
+      .trim()
+      .toUpperCase();
+    if (!normalizedCode) {
+      throw new BadRequestException('请输入权益激活码');
+    }
+    await this.ensureDefaultPlans();
+    const now = new Date();
+    const redeemed = await this.prisma.$transaction(async (tx) => {
+      const codeRecord = await tx.subscriptionRedeemCode.findUnique({
+        where: { code: normalizedCode },
+      });
+      if (!codeRecord) {
+        throw new NotFoundException('激活码无效，请核对后重试');
+      }
+      if (codeRecord.status !== 'active') {
+        throw new BadRequestException('该激活码已停用');
+      }
+      if (codeRecord.expiresAt && codeRecord.expiresAt < now) {
+        throw new BadRequestException('该激活码已过期');
+      }
+      if (codeRecord.usedCount >= codeRecord.maxUses) {
+        throw new BadRequestException('该激活码已被使用完');
+      }
+      const alreadyUsed = await tx.subscriptionRedeemRecord.findUnique({
+        where: {
+          codeId_technicianId: {
+            codeId: codeRecord.id,
+            technicianId,
+          },
+        },
+      });
+      if (alreadyUsed) {
+        throw new ConflictException('您已兑换过该激活码');
+      }
+      const targetPlan = await tx.subscriptionPlan.findUnique({
+        where: { code: codeRecord.planCode },
+      });
+      if (!targetPlan || targetPlan.status !== 'active') {
+        throw new NotFoundException('激活码对应的套餐暂不可用');
+      }
+      const updatedCode = await tx.subscriptionRedeemCode.updateMany({
+        where: {
+          id: codeRecord.id,
+          status: 'active',
+          usedCount: { lt: codeRecord.maxUses },
+        },
+        data: {
+          usedCount: { increment: 1 },
+        },
+      });
+      if (updatedCode.count !== 1) {
+        throw new BadRequestException('该激活码已被使用完');
+      }
+      const existing = await tx.technicianSubscription.findUnique({
+        where: { technicianId },
+        include: { plan: true },
+      });
+      const isSameActivePlan = Boolean(
+        existing &&
+          existing.status === 'active' &&
+          existing.plan?.code === targetPlan.code &&
+          existing.expiredAt &&
+          existing.expiredAt > now,
+      );
+      const baseTime = isSameActivePlan
+        ? existing!.expiredAt!.getTime()
+        : now.getTime();
+      const newExpiredAt = new Date(
+        baseTime + codeRecord.durationDays * 24 * 60 * 60 * 1000,
+      );
+      await tx.technicianSubscription.upsert({
+        where: { technicianId },
+        create: {
+          technicianId,
+          planId: targetPlan.id,
+          status: 'active',
+          startedAt: now,
+          expiredAt: newExpiredAt,
+          lastPaidAmountCents: 0,
+        },
+        update: {
+          planId: targetPlan.id,
+          status: 'active',
+          startedAt: isSameActivePlan ? existing!.startedAt : now,
+          expiredAt: newExpiredAt,
+          pendingPlanCode: null,
+          changeEffectiveAt: null,
+        },
+      });
+      await tx.subscriptionRedeemRecord.create({
+        data: {
+          codeId: codeRecord.id,
+          technicianId,
+          planCode: targetPlan.code,
+          durationDays: codeRecord.durationDays,
+          redeemedAt: now,
+        },
+      });
+      await tx.subscriptionChange.create({
+        data: {
+          technicianId,
+          fromPlanCode: existing?.plan?.code ?? null,
+          toPlanCode: targetPlan.code,
+          reason: 'redeem_code',
+          effectiveAt: now,
+          metadata: JSON.stringify({
+            code: codeRecord.code,
+            durationDays: codeRecord.durationDays,
+            extended: isSameActivePlan,
+            expiredAt: newExpiredAt.toISOString(),
+          }),
+        },
+      });
+      return {
+        code: codeRecord.code,
+        planCode: targetPlan.code,
+        planName: targetPlan.name,
+        durationDays: codeRecord.durationDays,
+        extended: isSameActivePlan,
+        expiredAt: newExpiredAt,
+      };
+    });
+    const subscription = await this.getCurrentForTechnician(technicianId);
+    return { redeemed, subscription };
+  }
+
+  async listRedeemCodes(params?: { status?: string; planCode?: string }) {
+    const where: any = {};
+    if (params?.status) where.status = params.status;
+    if (params?.planCode) where.planCode = params.planCode;
+    return this.prisma.subscriptionRedeemCode.findMany({
+      where,
+      include: {
+        records: {
+          orderBy: { redeemedAt: 'desc' },
+          take: 5,
+          include: {
+            technician: { select: { id: true, name: true, phone: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  async createRedeemCodes(dto: CreateRedeemCodesDto, adminUserId?: number) {
+    await this.ensureDefaultPlans();
+    const targetPlan = await this.prisma.subscriptionPlan.findUnique({
+      where: { code: dto.planCode },
+    });
+    if (!targetPlan || targetPlan.code === 'free') {
+      throw new BadRequestException('目标套餐无效（仅支持付费套餐）');
+    }
+    const count = Math.min(50, Math.max(1, dto.count ?? 1));
+    const maxUses = Math.min(1000, Math.max(1, dto.maxUses ?? 1));
+    const expiresAt = this.parseOptionalDate(dto.expiresAt);
+    const prefix =
+      String(dto.prefix || 'ON')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '')
+        .slice(0, 6) || 'ON';
+    const note = dto.note?.trim() || null;
+
+    const created: any[] = [];
+    for (let i = 0; i < count; i += 1) {
+      let code = '';
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const candidate = this.generateRedeemCode(prefix);
+        const dup = await this.prisma.subscriptionRedeemCode.findUnique({
+          where: { code: candidate },
+          select: { id: true },
+        });
+        if (!dup) {
+          code = candidate;
+          break;
+        }
+      }
+      if (!code) {
+        throw new ConflictException('生成激活码冲突，请重试');
+      }
+      const row = await this.prisma.subscriptionRedeemCode.create({
+        data: {
+          code,
+          planCode: targetPlan.code,
+          durationDays: dto.durationDays,
+          maxUses,
+          expiresAt,
+          note,
+          createdByAdminId: adminUserId ?? null,
+        },
+      });
+      created.push(row);
+    }
+    return { count: created.length, codes: created };
+  }
+
+  async disableRedeemCode(id: number) {
+    const existing = await this.prisma.subscriptionRedeemCode.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException('激活码不存在');
+    }
+    return this.prisma.subscriptionRedeemCode.update({
+      where: { id },
+      data: { status: 'disabled' },
+    });
+  }
+
+  private generateRedeemCode(prefix: string): string {
+    const bytes = randomBytes(8);
+    const chars: string[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      chars.push(REDEEM_CODE_ALPHABET[bytes[i] % REDEEM_CODE_ALPHABET.length]);
+    }
+    return `${prefix}-${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}`;
   }
 
   async assertFeature(technicianId: number, feature: string) {

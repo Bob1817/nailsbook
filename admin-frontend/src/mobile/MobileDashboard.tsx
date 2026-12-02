@@ -22,7 +22,7 @@ import { LineChart, PieChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { dashboardService } from '../services/dashboard';
-import type { BusinessStats, DashboardOverview } from '../services/dashboard';
+import type { BusinessStats, ConversionFunnelData, DashboardOverview } from '../services/dashboard';
 import { ensureAntdMobileReact19Compat } from './antdMobileCompat';
 
 ensureAntdMobileReact19Compat();
@@ -39,16 +39,19 @@ const MobileDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
   const [businessStats, setBusinessStats] = useState<BusinessStats | null>(null);
+  const [funnel, setFunnel] = useState<ConversionFunnelData | null>(null);
   const [trendMode, setTrendMode] = useState<'subscription' | 'technician'>('subscription');
 
   const loadData = useCallback(async () => {
-    const [overviewResult, businessResult] = await Promise.allSettled([
+    const [overviewResult, businessResult, funnelResult] = await Promise.allSettled([
       dashboardService.getOverview(),
       dashboardService.getBusinessStats(),
+      dashboardService.getConversionFunnel(),
     ]);
     if (overviewResult.status === 'fulfilled') setOverview(overviewResult.value);
     else Toast.show({ content: '获取经营总览失败', icon: 'fail' });
     if (businessResult.status === 'fulfilled') setBusinessStats(businessResult.value);
+    if (funnelResult.status === 'fulfilled') setFunnel(funnelResult.value);
     setLoading(false);
   }, []);
 
@@ -265,6 +268,64 @@ const MobileDashboard: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {/* 全链路转化漏斗（近30天） */}
+        {funnel && (
+          <div className="adm-m-card">
+            <div className="adm-m-card-head" style={{ marginBottom: 8 }}>
+              <div className="adm-m-card-title">近30天全链路转化漏斗</div>
+              {funnel.biggestDropoff && funnel.biggestDropoff.dropoffRate > 0 && (
+                <Tag color="danger" fill="outline">
+                  最大流失 {funnel.biggestDropoff.fromCode}→{funnel.biggestDropoff.toCode}
+                </Tag>
+              )}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {funnel.stages.map((stage) => {
+                const maxCnt = Math.max(1, ...funnel.stages.map((s) => s.count));
+                const widthPct = stage.count > 0 ? Math.max(8, Math.round((stage.count / maxCnt) * 100)) : 4;
+                return (
+                  <div
+                    key={stage.key}
+                    onClick={() => {
+                      if (stage.drilldownBlocker) {
+                        navigate(`/technicians?onboardingBlocker=${stage.drilldownBlocker}`);
+                      }
+                    }}
+                    style={{ cursor: stage.drilldownBlocker ? 'pointer' : 'default' }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                      <span style={{ color: 'var(--nb-ink)', fontWeight: 600 }}>
+                        {stage.code} {stage.label}
+                      </span>
+                      <span style={{ color: 'var(--nb-secondary)' }}>
+                        <strong style={{ color: 'var(--nb-ink)' }}>{stage.count}</strong>
+                        {stage.stepRate != null ? ` · 较上步 ${stage.stepRate}%` : ''}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        height: 8,
+                        borderRadius: 99,
+                        background: 'var(--nb-page)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${widthPct}%`,
+                          height: '100%',
+                          borderRadius: 99,
+                          background: stage.source === 'event' ? 'var(--nb-link)' : 'var(--nb-ink)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* 30天趋势图 */}
         <div className="adm-m-card">

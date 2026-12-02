@@ -136,6 +136,7 @@ model Technician {
   wechatIdentity             WechatIdentity?
   subscriptionUsages         SubscriptionResourceUsage[]
   subscriptionChanges        SubscriptionChange[]
+  subscriptionRedeemRecords  SubscriptionRedeemRecord[]
   subscriptionUsageEvents    SubscriptionUsageEvent[]
   marketingMaterials         MarketingMaterial[]
   dataExportAudits           DataExportAudit[]
@@ -463,6 +464,7 @@ model Order {
   materialCost           Float                   @default(0)
   rejectionReason        String?
   noShowReason           String?
+  bookingRulesAcceptedAt DateTime?
   aftercareDeadline      DateTime?
   suggestedMaintenanceAt DateTime?
   sourceLead             Lead?                   @relation("LeadBookings", fields: [sourceLeadId], references: [id], onDelete: SetNull)
@@ -1363,6 +1365,39 @@ model SubscriptionUsageEvent {
   @@index([technicianId, resourceType, period])
 }
 
+model SubscriptionRedeemCode {
+  id               Int                        @id @default(autoincrement())
+  code             String                     @unique
+  planCode         String
+  durationDays     Int
+  maxUses          Int                        @default(1)
+  usedCount        Int                        @default(0)
+  status           String                     @default("active")
+  note             String?
+  expiresAt        DateTime?
+  createdByAdminId Int?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @default(now()) @updatedAt
+  records          SubscriptionRedeemRecord[]
+
+  @@index([status, expiresAt])
+  @@index([planCode])
+}
+
+model SubscriptionRedeemRecord {
+  id           Int                    @id @default(autoincrement())
+  codeId       Int
+  technicianId Int
+  planCode     String
+  durationDays Int
+  redeemedAt   DateTime               @default(now())
+  redeemCode   SubscriptionRedeemCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  technician   Technician             @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+
+  @@unique([codeId, technicianId])
+  @@index([technicianId, redeemedAt])
+}
+
 model MarketingMaterial {
   id                Int        @id @default(autoincrement())
   technicianId      Int
@@ -1883,6 +1918,7 @@ model ServiceRecord {
   materialCost           Float      @default(0)
   materials              String?
   techniques             String?
+  nailShape              String?
   nailCondition          String?
   customerFeedback       String?
   careAdvice             String?
@@ -2311,4 +2347,21 @@ model DemoResetLog {
   @@index([createdAt])
   @@index([status])
 }
+
+model PlatformFunnelEvent {
+  id            Int      @id @default(autoincrement())
+  visitorId     String
+  eventType     String   // home_view | register_view | guest_enter | register_submit
+  platform      String   @default("website") // website | wxapp
+  sourceChannel String   @default("direct") // direct | douyin | xiaohongshu | wechat | search | other
+  pagePath      String?
+  technicianId  Int?
+  dedupeKey     String?  @unique
+  createdAt     DateTime @default(now())
+
+  @@index([eventType, createdAt])
+  @@index([platform, sourceChannel, createdAt])
+  @@index([visitorId, eventType, createdAt])
+}
+
 

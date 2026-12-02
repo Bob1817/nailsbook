@@ -17,6 +17,7 @@ import {
   encryptManagedPassword,
 } from '../common/auth/managed-password';
 import { ensureDefaultFreeSubscription } from '../subscriptions/subscription-defaults';
+import { computeTechnicianOnboardingProgress } from './onboarding-progress';
 
 @Injectable()
 export class TechniciansService {
@@ -40,14 +41,41 @@ export class TechniciansService {
       socialMedia?: string | null;
       passwordHash?: string | null;
       managedPasswordCiphertext?: string | null;
+      lastLoginAt?: Date | string | null;
+      city?: string | null;
+      serviceArea?: string | null;
+      shopService?: boolean | null;
+      shopAddresses?: string | null;
+      homeService?: boolean | null;
+      homeServiceSettings?: unknown;
+      brandProfile?: {
+        publicationStatus?: string | null;
+        publishedAt?: Date | string | null;
+      } | null;
+      _count?: {
+        customers?: number;
+        orders?: number;
+        nailWorks?: number;
+        services?: number;
+        bookingQuotes?: number;
+      } | null;
     },
-  >(technician: T) {
+  >(technician: T, withOnboardingProgress = false) {
     const { passwordHash, managedPasswordCiphertext, ...safe } = technician;
+    const parsedSocial = this.parseSocialMedia(technician.socialMedia);
     return {
       ...safe,
       passwordConfigured: Boolean(passwordHash),
       managedPasswordAvailable: Boolean(managedPasswordCiphertext),
-      socialMedia: this.parseSocialMedia(technician.socialMedia),
+      socialMedia: parsedSocial,
+      ...(withOnboardingProgress
+        ? {
+            onboardingProgress: computeTechnicianOnboardingProgress({
+              ...technician,
+              socialMedia: parsedSocial,
+            }),
+          }
+        : {}),
     };
   }
 
@@ -56,6 +84,7 @@ export class TechniciansService {
     limit: number = 20,
     status?: string,
     search?: string,
+    onboardingBlocker?: string,
   ) {
     const where: any = { isDemo: false };
 
@@ -70,25 +99,63 @@ export class TechniciansService {
       ];
     }
 
+    const include = {
+      subscription: {
+        include: {
+          plan: { select: { id: true, name: true, code: true, price: true } },
+        },
+      },
+      brandProfile: {
+        select: {
+          publicationStatus: true,
+          publishedAt: true,
+        },
+      },
+      _count: {
+        select: {
+          customers: true,
+          orders: true,
+          nailWorks: true,
+          services: true,
+          bookingQuotes: true,
+        },
+      },
+    };
+
+    const blocker = onboardingBlocker?.trim();
+    if (blocker) {
+      const allTechnicians = await this.prisma.technician.findMany({
+        where,
+        include,
+        orderBy: { createdAt: 'desc' },
+      });
+      const mapped = allTechnicians
+        .map((technician) => this.mapTechnician(technician, true))
+        .filter((item) => {
+          const prog = item.onboardingProgress;
+          if (!prog) return false;
+          if (blocker === 'completed') return prog.isCompleted;
+          return prog.currentBlockerKey === blocker;
+        });
+      const total = mapped.length;
+      const start = (page - 1) * limit;
+      return {
+        data: mapped.slice(start, start + limit),
+        meta: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit),
+        },
+      };
+    }
+
     const [technicians, total] = await Promise.all([
       this.prisma.technician.findMany({
         where,
         skip: (page - 1) * limit,
         take: limit,
-        include: {
-          subscription: {
-            include: {
-              plan: { select: { id: true, name: true, code: true, price: true } },
-            },
-          },
-          _count: {
-            select: {
-              customers: true,
-              orders: true,
-              nailWorks: true,
-            },
-          },
-        },
+        include,
         orderBy: {
           createdAt: 'desc',
         },
@@ -97,7 +164,9 @@ export class TechniciansService {
     ]);
 
     return {
-      data: technicians.map((technician) => this.mapTechnician(technician)),
+      data: technicians.map((technician) =>
+        this.mapTechnician(technician, true),
+      ),
       meta: {
         total,
         page,
@@ -114,7 +183,26 @@ export class TechniciansService {
         customers: true,
         orders: true,
         revenues: true,
-        subscription: true,
+        subscription: {
+          include: {
+            plan: { select: { id: true, name: true, code: true, price: true } },
+          },
+        },
+        brandProfile: {
+          select: {
+            publicationStatus: true,
+            publishedAt: true,
+          },
+        },
+        _count: {
+          select: {
+            customers: true,
+            orders: true,
+            nailWorks: true,
+            services: true,
+            bookingQuotes: true,
+          },
+        },
       },
     });
 
@@ -122,7 +210,7 @@ export class TechniciansService {
       throw new NotFoundException('Technician not found');
     }
 
-    return this.mapTechnician(technician);
+    return this.mapTechnician(technician, true);
   }
 
   async create(dto: CreateTechnicianDto) {

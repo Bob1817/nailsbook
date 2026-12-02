@@ -24,6 +24,8 @@ import {
   SubscriptionsService,
   CreateSubscriptionPlanDto,
   UpdateTechnicianSubscriptionDto,
+  RedeemSubscriptionCodeDto,
+  CreateRedeemCodesDto,
 } from './subscriptions.service';
 import { PaymentsService } from '../payments/payments.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -240,6 +242,25 @@ export class TechnicianSubscriptionsPublicController {
       request.user.technicianId,
     );
   }
+
+  @Post('claim-trial')
+  @ApiOperation({ summary: '免费版美甲师自助领取 30 天高阶版体验卡（每账号限一次）' })
+  claimTrial(@Req() request: { user: { technicianId: number } }) {
+    return this.subscriptionsService.claimTrial(request.user.technicianId);
+  }
+
+  @Post('redeem')
+  @ApiOperation({ summary: '使用权益激活码开通或续期套餐' })
+  @ApiBody({ type: RedeemSubscriptionCodeDto })
+  redeem(
+    @Req() request: { user: { technicianId: number } },
+    @Body() dto: RedeemSubscriptionCodeDto,
+  ) {
+    return this.subscriptionsService.redeemCode(
+      request.user.technicianId,
+      dto.code,
+    );
+  }
 }
 
 @ApiTags('管理员-订阅')
@@ -414,5 +435,46 @@ export class TechnicianSubscriptionsController {
       parseInt(technicianId, 10),
       dto,
     );
+  }
+
+  @Get('redeem-codes')
+  @Permissions('subscription:view')
+  @ApiOperation({ summary: '获取权益激活码列表' })
+  listRedeemCodes(
+    @Query('status') status?: string,
+    @Query('planCode') planCode?: string,
+  ) {
+    return this.subscriptionsService.listRedeemCodes({ status, planCode });
+  }
+
+  @Post('redeem-codes')
+  @Permissions('subscription:update')
+  @OperationLog({
+    module: 'subscription',
+    action: 'create_redeem_codes',
+    targetType: 'subscription_redeem_code',
+  })
+  @ApiOperation({ summary: '批量生成权益激活码' })
+  @ApiBody({ type: CreateRedeemCodesDto })
+  createRedeemCodes(
+    @Req() request: { user?: { userId?: number; id?: number } },
+    @Body() dto: CreateRedeemCodesDto,
+  ) {
+    return this.subscriptionsService.createRedeemCodes(
+      dto,
+      request.user?.userId ?? request.user?.id,
+    );
+  }
+
+  @Patch('redeem-codes/:id/disable')
+  @Permissions('subscription:update')
+  @OperationLog({
+    module: 'subscription',
+    action: 'disable_redeem_code',
+    targetType: 'subscription_redeem_code',
+  })
+  @ApiOperation({ summary: '停用权益激活码' })
+  disableRedeemCode(@Param('id') id: string) {
+    return this.subscriptionsService.disableRedeemCode(parseInt(id, 10));
   }
 }

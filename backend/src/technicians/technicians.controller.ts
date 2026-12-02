@@ -60,18 +60,27 @@ export class TechniciansController {
     description: '搜索关键词',
     required: false,
   })
+  @ApiQuery({
+    name: 'onboardingBlocker',
+    type: String,
+    description:
+      '按开张配置卡点筛选（first_login|basic_profile|service_form|works_uploaded|homepage_published|first_business|completed）',
+    required: false,
+  })
   @ApiResponse({ status: 200, description: '返回美甲师列表' })
   findAll(
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('status') status?: string,
     @Query('search') search?: string,
+    @Query('onboardingBlocker') onboardingBlocker?: string,
   ) {
     return this.techniciansService.findAll(
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 20,
       status,
       search,
+      onboardingBlocker,
     );
   }
 

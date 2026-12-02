@@ -327,6 +327,8 @@ export class TechnicianOrdersController {
       parseInt(id, 10),
       body?.reason,
       body?.refundDeposit,
+      'cancelled',
+      body?.cancelCategory,
     );
   }
 

@@ -275,6 +275,8 @@ export class CustomersService {
             status: true,
             createdAt: true,
             isDepositPaid: true,
+            noShowReason: true,
+            cancelReason: true,
             address: true,
             customTitle: true,
             quotePrice: true,
@@ -348,6 +350,17 @@ export class CustomersService {
     const businessSummary = this.buildBusinessSummary(
       customer.orders,
       customer.revenues,
+    );
+    const attendanceStats = (customer.orders || []).reduce(
+      (acc, order: any) => {
+        if (order.noShowReason === 'late_reschedule') {
+          acc.lateRescheduleCount += 1;
+        } else if (order.noShowReason || order.status === 'no_show') {
+          acc.noShowCount += 1;
+        }
+        return acc;
+      },
+      { noShowCount: 0, lateRescheduleCount: 0 },
     );
     const calculatedLifecycle = calculateCustomerLifecycle(
       customer.orders
@@ -447,6 +460,7 @@ export class CustomersService {
         clientUser?.avatarUrl || safeCustomer.avatarUrl,
       ),
       businessSummary,
+      attendanceStats,
       lifecycle,
       archiveEligible,
       relatedWorks: workAccesses
@@ -1103,5 +1117,256 @@ export class CustomersService {
       where: { id: technicianId },
       data: { customTags: JSON.stringify(templates) },
     });
+  }
+
+  private static readonly FREE_MONTHLY_RECALL_QUOTA = 3;
+  private static readonly RECALL_FOLLOWUP_PREFIX = '[复购关怀]';
+
+  private buildRecallScripts(params: {
+    name: string;
+    daysAgo: number;
+    materials?: string | null;
+  }) {
+    const callName = params.name || '亲';
+    const days = Math.max(1, params.daysAgo || 28);
+    const materialHint = params.materials ? `（${params.materials.slice(0, 16)}）` : '';
+    return [
+      {
+        key: 'care',
+        label: '关怀型',
+        text: `${callName}哈喽～看记录上次做的美甲${materialHint}快满 ${days} 天啦，最近边缘有起翘或者长长硌手吗？这周有需要卸甲或换新款随时跟我说，给你留个顺手的时间～`,
+      },
+      {
+        key: 'slot',
+        label: '档期型',
+        text: `${callName}～这周档期还有空位，看你上次做完快 ${days} 天了，有空想换新款或者卸甲的话可以提前发图给我看看，我帮你预留位置呀～`,
+      },
+      {
+        key: 'new_style',
+        label: '新款型',
+        text: `${callName}最近还好吗？刚上了几款很衬肤色的新色和款式，看你上次做完已经 ${days} 天啦，想换新甲随时敲我，发你参考图～`,
+      },
+    ];
+  }
+
+  private async getRecallQuotaState(technicianId: number, now: Date) {
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+    const [subscription, monthlyUsed] = await Promise.all([
+      this.prisma.technicianSubscription.findUnique({
+        where: { technicianId },
+        include: { plan: { select: { code: true } } },
+      }),
+      this.prisma.customerFollowUp.count({
+        where: {
+          technicianId,
+          content: { startsWith: CustomersService.RECALL_FOLLOWUP_PREFIX },
+          createdAt: { gte: monthStart },
+        },
+      }),
+    ]);
+
+    const isPaidActive = Boolean(
+      subscription &&
+        subscription.status === 'active' &&
+        subscription.plan?.code &&
+        subscription.plan.code !== 'free' &&
+        (!subscription.expiredAt || subscription.expiredAt > now),
+    );
+
+    return {
+      isUnlimited: isPaidActive,
+      monthlyQuota: isPaidActive ? null : CustomersService.FREE_MONTHLY_RECALL_QUOTA,
+      monthlyUsed,
+      remainingQuota: isPaidActive
+        ? null
+        : Math.max(0, CustomersService.FREE_MONTHLY_RECALL_QUOTA - monthlyUsed),
+    };
+  }
+
+  /**
+   * REQ-03: 获取复购周期已到期或 3 天内到期的老客列表（排除已有未来有效预约与 7 天内已关怀客户）。
+   */
+  async getMaintenanceDue(technicianId: number, now: Date = new Date()) {
+    const windowEnd = new Date(now.getTime() + 3 * 86_400_000);
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 86_400_000);
+
+    const [dueCustomers, activeOrders, recentRecalls, quota] = await Promise.all([
+      this.prisma.customer.findMany({
+        where: {
+          technicianId,
+          archivedAt: null,
+          completedServiceCount: { gt: 0 },
+          suggestedMaintenanceAt: { lte: windowEnd },
+        },
+        include: {
+          clientUser: { select: { wechat: true, avatarUrl: true } },
+          serviceRecords: {
+            orderBy: [{ actualEndTime: 'desc' }, { id: 'desc' }],
+            take: 1,
+            include: {
+              photos: {
+                where: { stage: 'after' },
+                orderBy: { sortOrder: 'asc' },
+                take: 2,
+                select: { url: true },
+              },
+            },
+          },
+        },
+        orderBy: { suggestedMaintenanceAt: 'asc' },
+      }),
+      this.prisma.order.findMany({
+        where: {
+          technicianId,
+          status: {
+            notIn: ['completed', 'cancelled', 'expired', 'rejected', 'no_show'],
+          },
+        },
+        select: { customerId: true },
+      }),
+      this.prisma.customerFollowUp.findMany({
+        where: {
+          technicianId,
+          content: { startsWith: CustomersService.RECALL_FOLLOWUP_PREFIX },
+          createdAt: { gte: sevenDaysAgo },
+        },
+        select: { customerId: true },
+      }),
+      this.getRecallQuotaState(technicianId, now),
+    ]);
+
+    const bookedIds = new Set(activeOrders.map((o) => o.customerId));
+    const recentlyContactedIds = new Set(recentRecalls.map((f) => f.customerId));
+
+    const eligible = dueCustomers.filter(
+      (c) => !bookedIds.has(c.id) && !recentlyContactedIds.has(c.id),
+    );
+
+    const visibleLimit = quota.isUnlimited
+      ? eligible.length
+      : Math.max(0, quota.remainingQuota ?? 0);
+
+    const items = eligible.slice(0, visibleLimit).map((customer) => {
+      const lastRecord = customer.serviceRecords[0] || null;
+      const lastAt = lastRecord?.actualEndTime || customer.lastServiceAt;
+      const daysSinceLastService = lastAt
+        ? Math.max(1, Math.floor((now.getTime() - new Date(lastAt).getTime()) / 86_400_000))
+        : 28;
+      const overdueDays = customer.suggestedMaintenanceAt
+        ? Math.floor(
+            (now.getTime() - new Date(customer.suggestedMaintenanceAt).getTime()) /
+              86_400_000,
+          )
+        : 0;
+      return {
+        customerId: customer.id,
+        name: customer.name,
+        phone: customer.phone,
+        wechat: customer.clientUser?.wechat || null,
+        avatarUrl: this.absoluteUrl(
+          customer.clientUser?.avatarUrl || customer.avatarUrl,
+        ),
+        lastServiceAt: lastAt,
+        suggestedMaintenanceAt: customer.suggestedMaintenanceAt,
+        daysSinceLastService,
+        overdueDays,
+        tags: this.parseTags(customer.tags),
+        lastRecord: lastRecord
+          ? {
+              id: lastRecord.id,
+              orderId: lastRecord.orderId,
+              nailShape: lastRecord.nailShape || null,
+              materials: lastRecord.materials || null,
+              nailCondition: lastRecord.nailCondition || null,
+              nextServiceNotes: lastRecord.nextServiceNotes || null,
+              afterPhotos: (lastRecord.photos || []).map((p) =>
+                this.absoluteUrl(p.url),
+              ),
+            }
+          : null,
+        scripts: this.buildRecallScripts({
+          name: customer.name,
+          daysAgo: daysSinceLastService,
+          materials: lastRecord?.materials,
+        }),
+      };
+    });
+
+    return {
+      totalDue: eligible.length,
+      lockedCount: Math.max(0, eligible.length - items.length),
+      ...quota,
+      items,
+    };
+  }
+
+  /**
+   * REQ-03: 处理老客复购提醒动作（已关怀 / 推迟 7 天 / 暂不提醒）。
+   */
+  async handleMaintenanceAction(
+    customerId: number,
+    technicianId: number,
+    action: 'contacted' | 'snooze_7d' | 'dismiss',
+    note?: string,
+    now: Date = new Date(),
+  ) {
+    if (!['contacted', 'snooze_7d', 'dismiss'].includes(action)) {
+      throw new BadRequestException('不支持的提醒处理动作');
+    }
+    await this.assertTechnicianCustomer(customerId, technicianId);
+
+    if (action === 'contacted') {
+      const quota = await this.getRecallQuotaState(technicianId, now);
+      if (!quota.isUnlimited && (quota.remainingQuota ?? 0) <= 0) {
+        throw new ForbiddenException(
+          '免费版每月可处理 3 位老客复购提醒，升级高阶版可解锁不限量提醒',
+        );
+      }
+    }
+
+    const nextMaintenanceAt =
+      action === 'contacted'
+        ? new Date(now.getTime() + 14 * 86_400_000)
+        : action === 'snooze_7d'
+          ? new Date(now.getTime() + 7 * 86_400_000)
+          : null;
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.customer.update({
+        where: { id: customerId },
+        data: { suggestedMaintenanceAt: nextMaintenanceAt },
+      });
+
+      if (action === 'contacted') {
+        await tx.customerFollowUp.create({
+          data: {
+            customerId,
+            technicianId,
+            content: `${CustomersService.RECALL_FOLLOWUP_PREFIX} ${note?.trim() || '已通过微信关怀提醒换甲'}`,
+            plannedAt: now,
+            status: 'completed',
+            completedAt: now,
+          },
+        });
+      }
+
+      await tx.actionTask.updateMany({
+        where: {
+          technicianId,
+          type: 'repurchase_contact',
+          relatedType: 'customer',
+          relatedId: customerId,
+          status: 'pending',
+        },
+        data: { status: 'completed', resolvedAt: now },
+      });
+    });
+
+    return {
+      success: true,
+      customerId,
+      action,
+      nextSuggestedMaintenanceAt: nextMaintenanceAt,
+    };
   }
 }

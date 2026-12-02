@@ -10,6 +10,8 @@ const SOURCE_LABELS: Record<string, string> = {
   client_help: '客户端「帮助与反馈」页面',
   technician_profile: '美甲师端「我的」页面',
   technician_help: '美甲师端「帮助与反馈」页面',
+  technician_web_help: '美甲师 Web 后台「帮助与反馈」',
+  website_contact: '产品官网「联系我们」',
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -47,8 +49,9 @@ export class PublicCustomerServiceController {
     const roleLabel = ROLE_LABELS[role] || role;
 
     // 1. 保存到反馈表留存，超管可在后台随时查看与回复
+    let feedbackId: number | null = null;
     try {
-      await this.prisma.feedback.create({
+      const created = await this.prisma.feedback.create({
         data: {
           sourceType: role === 'technician' ? 'technician' : 'client',
           sourceId: 0,
@@ -61,6 +64,7 @@ export class PublicCustomerServiceController {
           status: 'pending',
         },
       });
+      feedbackId = created?.id ?? null;
     } catch (dbErr) {
       this.logger.error(`保存客服留言到数据库异常: ${String(dbErr)}`);
     }
@@ -69,18 +73,22 @@ export class PublicCustomerServiceController {
     const timeStr = new Date().toLocaleString('zh-CN', {
       timeZone: 'Asia/Shanghai',
     });
+    const adminBase = (process.env.ADMIN_BASE_URL || 'https://admin.lunails.cn').replace(/\/+$/, '');
+    const replyLink = feedbackId
+      ? `${adminBase}/feedback?id=${feedbackId}`
+      : `${adminBase}/feedback`;
     const dingtalkMarkdown = [
       '### 💬 OnlyNail 客服新咨询提醒',
-      '**收到来自小程序用户的在线留言**',
+      feedbackId ? `• **工单编号**：#${feedbackId}` : '',
       `• **咨询来源**：${sourceLabel}`,
       `• **用户身份**：${roleLabel}${name ? ` (${name})` : ''}`,
-      `• **联系电话**：${phone || '未填写'}`,
+      `• **联系电话 / 微信**：${phone || '未填写'}`,
       attachmentUrls.length ? `• **附带截图**：${attachmentUrls.length} 张` : '',
       `• **提交时间**：${timeStr}`,
       '• **留言内容**：',
       `> ${content.replace(/\n/g, '\n> ')}`,
       '',
-      '*已同步保存至超管后台「客服与反馈」，请及时回复处理。*',
+      `[点击直达超管后台回复${feedbackId ? ` (#${feedbackId})` : ''}](${replyLink})`,
     ]
       .filter(Boolean)
       .join('\n');

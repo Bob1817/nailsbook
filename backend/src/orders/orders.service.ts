@@ -677,6 +677,7 @@ export class OrdersService {
                 actualStartTime: true,
                 actualEndTime: true,
                 reactionLevel: true,
+                nailShape: true,
                 nailCondition: true,
                 clientReaction: true,
                 discomfortNotes: true,
@@ -685,6 +686,12 @@ export class OrdersService {
                 nextServiceNotes: true,
                 materials: true,
                 tools: true,
+                photos: {
+                  where: { stage: 'after' },
+                  orderBy: { sortOrder: 'asc' },
+                  take: 3,
+                  select: { url: true },
+                },
                 order: {
                   select: {
                     id: true,
@@ -765,7 +772,40 @@ export class OrdersService {
         this.serviceRecordMissing(order.serviceRecord);
     }
 
-    return order;
+    const previousRecord = (order.customer?.serviceRecords || []).find(
+      (record) => !order.serviceRecord || record.id !== order.serviceRecord.id,
+    );
+    const lastServiceSummary = previousRecord
+      ? (() => {
+          const finishedAt = previousRecord.actualEndTime || previousRecord.actualStartTime;
+          const daysAgo = finishedAt
+            ? Math.max(0, Math.floor((Date.now() - new Date(finishedAt).getTime()) / 86400000))
+            : null;
+          const prevOrder = previousRecord.order;
+          const serviceTitle =
+            prevOrder?.customTitle ||
+            (prevOrder?.serviceLines || []).map((line) => line.nameSnapshot).filter(Boolean).join('、') ||
+            prevOrder?.service?.name ||
+            '美甲服务';
+          return {
+            recordId: previousRecord.id,
+            orderId: previousRecord.orderId,
+            completedAt: finishedAt,
+            daysAgo,
+            serviceTitle,
+            afterPhotos: (previousRecord.photos || []).map((photo) => photo.url),
+            nailShape: previousRecord.nailShape || null,
+            materials: previousRecord.materials || null,
+            nailCondition: previousRecord.nailCondition || null,
+            nextServiceNotes: previousRecord.nextServiceNotes || null,
+          };
+        })()
+      : null;
+
+    return {
+      ...order,
+      lastServiceSummary,
+    };
   }
 
   private serviceRecordMissing(record: {
@@ -899,6 +939,12 @@ export class OrdersService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      const hasMaintenanceCycle = dto.maintenanceCycleDays !== undefined;
+      const nextSuggestedMaintenanceAt = hasMaintenanceCycle
+        ? (Number(dto.maintenanceCycleDays) > 0
+            ? new Date(Date.now() + Number(dto.maintenanceCycleDays) * 86400000)
+            : null)
+        : undefined;
       const record = await tx.serviceRecord.upsert({
         where: { orderId },
         create: {
@@ -910,7 +956,9 @@ export class OrdersService {
           materials: text(dto.materials),
           tools: text(dto.tools),
           techniques: text(dto.techniques),
+          nailShape: text(dto.nailShape),
           nailCondition: text(dto.nailCondition),
+          ...(hasMaintenanceCycle ? { suggestedMaintenanceAt: nextSuggestedMaintenanceAt } : {}),
           customerFeedback: text(dto.customerFeedback),
           clientReaction: text(dto.clientReaction),
           discomfortNotes: text(dto.discomfortNotes),
@@ -933,7 +981,9 @@ export class OrdersService {
           ...(dto.materials !== undefined ? { materials: text(dto.materials) } : {}),
           ...(dto.tools !== undefined ? { tools: text(dto.tools) } : {}),
           ...(dto.techniques !== undefined ? { techniques: text(dto.techniques) } : {}),
+          ...(dto.nailShape !== undefined ? { nailShape: text(dto.nailShape) } : {}),
           ...(dto.nailCondition !== undefined ? { nailCondition: text(dto.nailCondition) } : {}),
+          ...(hasMaintenanceCycle ? { suggestedMaintenanceAt: nextSuggestedMaintenanceAt } : {}),
           ...(dto.customerFeedback !== undefined ? { customerFeedback: text(dto.customerFeedback) } : {}),
           ...(dto.clientReaction !== undefined ? { clientReaction: text(dto.clientReaction) } : {}),
           ...(dto.discomfortNotes !== undefined ? { discomfortNotes: text(dto.discomfortNotes) } : {}),
@@ -1017,6 +1067,13 @@ export class OrdersService {
             relatedId: orderId,
           },
           data: { status: 'completed', resolvedAt: new Date() },
+        });
+      }
+
+      if (hasMaintenanceCycle) {
+        await tx.customer.update({
+          where: { id: order.customerId },
+          data: { suggestedMaintenanceAt: nextSuggestedMaintenanceAt },
         });
       }
 
@@ -1899,11 +1956,15 @@ export class OrdersService {
           select: { maintenanceCycleDays: true },
         })
       : null;
-    const maintenanceCycleDays = service?.maintenanceCycleDays ?? 21;
-    const aftercareDeadline = new Date(actualEnd.getTime() + 7 * 86400000),
-      suggestedMaintenanceAt = new Date(
-        actualEnd.getTime() + maintenanceCycleDays * 86400000,
-      );
+    const rawCycle = dto?.maintenanceCycleDays;
+    const hasCustomCycle = rawCycle !== undefined && rawCycle !== null && Number.isFinite(Number(rawCycle));
+    const maintenanceCycleDays = hasCustomCycle
+      ? Math.max(0, Number(rawCycle))
+      : (service?.maintenanceCycleDays ?? 28);
+    const aftercareDeadline = new Date(actualEnd.getTime() + 7 * 86400000);
+    const suggestedMaintenanceAt = maintenanceCycleDays > 0
+      ? new Date(actualEnd.getTime() + maintenanceCycleDays * 86400000)
+      : null;
     const revenue = await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.order.updateMany({
         where: { id, status: 'in_progress' },
@@ -1958,6 +2019,7 @@ export class OrdersService {
           materials: dto?.materials || null,
           tools: dto?.tools || null,
           techniques: dto?.techniques || null,
+          nailShape: dto?.nailShape || null,
           nailCondition: dto?.nailCondition || null,
           customerFeedback: dto?.customerFeedback || null,
           clientReaction: dto?.clientReaction || null,
@@ -1983,6 +2045,7 @@ export class OrdersService {
           materials: dto?.materials || undefined,
           tools: dto?.tools || undefined,
           techniques: dto?.techniques || undefined,
+          nailShape: dto?.nailShape || undefined,
           nailCondition: dto?.nailCondition || undefined,
           customerFeedback: dto?.customerFeedback || undefined,
           clientReaction: dto?.clientReaction || undefined,
@@ -2201,6 +2264,7 @@ export class OrdersService {
     cancelReason?: string,
     refundDeposit?: boolean,
     terminalStatus: 'cancelled' | 'rejected' = 'cancelled',
+    cancelCategory?: 'normal' | 'no_show' | 'late_reschedule',
   ) {
     const order = await this.findOne(id);
 
@@ -2273,7 +2337,18 @@ export class OrdersService {
         where: { id },
         data: {
           cancelledAt: new Date(),
-          cancelReason: cancelReason ?? order.cancelReason ?? null,
+          cancelReason:
+            cancelReason?.trim() ||
+            (cancelCategory === 'no_show'
+              ? '客户爽约'
+              : cancelCategory === 'late_reschedule'
+                ? '临期改期'
+                : order.cancelReason ?? null),
+          ...(cancelCategory === 'no_show'
+            ? { noShowReason: cancelReason?.trim() || '客户爽约' }
+            : cancelCategory === 'late_reschedule'
+              ? { noShowReason: 'late_reschedule' }
+              : {}),
           ...(terminalStatus === 'rejected'
             ? { rejectionReason: cancelReason, bookingPhase: 'closed' }
             : {}),

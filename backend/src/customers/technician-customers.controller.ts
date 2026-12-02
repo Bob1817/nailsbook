@@ -112,6 +112,27 @@ export class TechnicianCustomersController {
     return this.customersService.getTodayFollowUps(request.user.technicianId);
   }
 
+  @Get('maintenance-due')
+  @ApiOperation({ summary: '获取复购周期已到期或3天内到期的老客列表（含上次档案与推荐话术）' })
+  getMaintenanceDue(@Req() request: { user: { technicianId: number } }) {
+    return this.customersService.getMaintenanceDue(request.user.technicianId);
+  }
+
+  @Post(':id/maintenance-action')
+  @ApiOperation({ summary: '处理老客复购提醒（已关怀/推迟7天/暂不提醒）' })
+  handleMaintenanceAction(
+    @Req() request: { user: { technicianId: number } },
+    @Param('id') id: string,
+    @Body() body: { action: 'contacted' | 'snooze_7d' | 'dismiss'; note?: string },
+  ) {
+    return this.customersService.handleMaintenanceAction(
+      parseInt(id, 10),
+      request.user.technicianId,
+      body.action,
+      body.note,
+    );
+  }
+
   @Get(':id')
   @ApiOperation({ summary: '获取客户详情' })
   @ApiParam({ name: 'id', type: String, description: '客户ID' })

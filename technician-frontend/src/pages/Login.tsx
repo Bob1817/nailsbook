@@ -505,7 +505,7 @@ export const Login: React.FC = () => {
                   onClick={() => void refreshCaptcha()}
                   disabled={captchaLoading}
                   title="点击刷新图形验证码"
-                  className="flex h-14 w-[132px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--nb-line)] bg-[#f8fafc]"
+                  className="flex h-14 w-[132px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-page)]"
                 >
                   {captchaSvg ? (
                     <img src={captchaSvg} alt="图形验证码" className="h-[44px] w-[132px] object-contain" />

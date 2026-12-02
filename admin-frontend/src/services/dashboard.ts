@@ -95,6 +95,55 @@ export interface BusinessStats {
   }>;
 }
 
+export interface FunnelStage {
+  code: string;
+  key: string;
+  label: string;
+  count: number;
+  description: string;
+  source: 'event' | 'database';
+  stepRate: number | null;
+  overallRate: number;
+  drilldownBlocker?: string;
+}
+
+export interface FunnelBiggestDropoff {
+  fromCode: string;
+  fromLabel: string;
+  toCode: string;
+  toLabel: string;
+  fromCount: number;
+  toCount: number;
+  conversionRate: number;
+  dropoffRate: number;
+  drilldownBlocker?: string;
+}
+
+export interface FunnelChannelItem {
+  channel: string;
+  channelLabel: string;
+  homeViews: number;
+  registerOrGuest: number;
+  registerSubmits: number;
+  intentRate: number;
+  submitRate: number;
+}
+
+export interface ConversionFunnelData {
+  range: {
+    startDate: string;
+    endDate: string;
+  };
+  stages: FunnelStage[];
+  biggestDropoff: FunnelBiggestDropoff | null;
+  channelBreakdown: FunnelChannelItem[];
+  blockerDistribution: Array<{
+    blockerKey: string;
+    label: string;
+    count: number;
+  }>;
+}
+
 export const dashboardService = {
   getOverview: async (): Promise<DashboardOverview> => {
     const response = await api.get('/dashboard/overview');
@@ -106,6 +155,16 @@ export const dashboardService = {
     endDate?: string;
   }): Promise<BusinessStats> => {
     const response = await api.get('/dashboard/business-stats', { params });
+    return response.data;
+  },
+
+  getConversionFunnel: async (params?: {
+    startDate?: string;
+    endDate?: string;
+    platform?: string;
+    sourceChannel?: string;
+  }): Promise<ConversionFunnelData> => {
+    const response = await api.get('/dashboard/funnel', { params });
     return response.data;
   },
 };

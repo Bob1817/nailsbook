@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 export class BookBookingQuoteDto {
   @IsOptional() @IsInt() @Min(0) expectedHomeServiceFeeFen?: number;
@@ -21,4 +21,8 @@ export class BookBookingQuoteDto {
   @IsString()
   @MaxLength(500)
   remark?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  bookingRulesAccepted?: boolean;
 }

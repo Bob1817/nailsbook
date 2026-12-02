@@ -13,7 +13,7 @@ import {
   TextArea,
   Toast,
 } from 'antd-mobile';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { adminFeedbackService, SOURCE_MAP, type AdminFeedback } from '../services/adminFeedback';
 import { ensureAntdMobileReact19Compat } from './antdMobileCompat';
 
@@ -27,6 +27,7 @@ const resolveAttachmentUrl = (url: string) => {
 
 const MobileFeedback: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [status, setStatus] = useState<'pending' | 'processing' | 'resolved'>('pending');
   const [keyword, setKeyword] = useState('');
   const [items, setItems] = useState<AdminFeedback[]>([]);
@@ -63,6 +64,30 @@ const MobileFeedback: React.FC = () => {
   useEffect(() => {
     void load(1, false);
   }, [status, keyword]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 支持钉钉通知链接 ?id=xxx 直接弹出对应工单回复框
+  useEffect(() => {
+    const rawId = Number(searchParams.get('id'));
+    if (!Number.isInteger(rawId) || rawId <= 0) return;
+    let cancelled = false;
+    adminFeedbackService
+      .getById(rawId)
+      .then((full) => {
+        if (cancelled) return;
+        setDetail(full);
+        setReplyContent(full.replyContent || '');
+        setReplyStatus(full.status === 'pending' ? 'resolved' : full.status);
+        const next = new URLSearchParams(searchParams);
+        next.delete('id');
+        setSearchParams(next, { replace: true });
+      })
+      .catch(() => {
+        if (!cancelled) Toast.show({ content: '未找到对应工单', icon: 'fail' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, setSearchParams]);
 
   const openDetail = async (record: AdminFeedback) => {
     setDetail(record);

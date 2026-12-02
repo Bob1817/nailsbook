@@ -16,7 +16,9 @@ export class CompleteServiceDto {
   @IsOptional() @IsNumber() @Min(0) materialCost: number;
   @IsOptional() @IsString() @MaxLength(1000) materials?: string;
   @IsOptional() @IsString() @MaxLength(1000) techniques?: string;
+  @IsOptional() @IsString() @MaxLength(64) nailShape?: string;
   @IsOptional() @IsString() @MaxLength(1000) nailCondition?: string;
+  @IsOptional() @IsNumber() @Min(0) maintenanceCycleDays?: number;
   @IsOptional() @IsString() @MaxLength(1000) customerFeedback?: string;
   @IsOptional() @IsString() @MaxLength(1000) careAdvice?: string;
   @IsOptional() @IsString() @MaxLength(1000) tools?: string;

@@ -47,4 +47,26 @@ export class DashboardController {
   ) {
     return this.dashboardService.getBusinessStats(startDate, endDate);
   }
+
+  @Get('funnel')
+  @Permissions('dashboard:view')
+  @ApiOperation({ summary: '获取平台全链路转化漏斗（访问→注册→登录→配置→真实使用）' })
+  @ApiQuery({ name: 'startDate', type: String, required: false })
+  @ApiQuery({ name: 'endDate', type: String, required: false })
+  @ApiQuery({ name: 'platform', type: String, required: false })
+  @ApiQuery({ name: 'sourceChannel', type: String, required: false })
+  @ApiResponse({ status: 200, description: '返回8步全链路转化漏斗与渠道拆解' })
+  getConversionFunnel(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('platform') platform?: string,
+    @Query('sourceChannel') sourceChannel?: string,
+  ) {
+    return this.dashboardService.getConversionFunnel({
+      startDate,
+      endDate,
+      platform,
+      sourceChannel,
+    });
+  }
 }

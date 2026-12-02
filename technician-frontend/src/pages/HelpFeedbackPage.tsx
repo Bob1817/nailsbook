@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../components/feedback/ToastProvider';
 import { SubPageHeader } from '../components/SubPageHeader';
 
@@ -29,19 +30,131 @@ const FAQS: { q: string; a: string }[] = [
 ];
 
 const HelpFeedbackPage: React.FC = () => {
+  const { technician } = useAuth();
   const toast = useToast();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [contact, setContact] = useState(technician?.phone || '');
+  const [content, setContent] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedNotice, setSubmittedNotice] = useState('');
 
   const copyWechat = () => {
     void navigator.clipboard.writeText(SUPPORT_WECHAT).then(() => toast.success('客服微信号已复制'));
   };
 
+  const handleSubmitMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = content.trim();
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    setSubmittedNotice('');
+    try {
+      const res = await fetch('/api/public/customer-service/message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: trimmed,
+          phone: contact.trim() || technician?.phone || undefined,
+          name: technician?.name || undefined,
+          source: 'technician_web_help',
+          role: 'technician',
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || '提交失败，请稍后重试');
+      }
+      setContent('');
+      setSubmittedNotice('留言已实时推送给官方客服并入库跟进，我们会尽快与你联系。');
+      toast.success('客服留言已发送');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '提交失败，请稍后重试');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="flex h-[100dvh] flex-col bg-[var(--nb-page)]">
       <SubPageHeader title="帮助与反馈" />
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      <div className="flex-1 overflow-y-auto px-5 py-4 pb-10">
+        {/* 通道一：在线客服留言（实时推送钉钉 + 超管后台跟进） */}
+        <h2 className="px-1 text-[15px] font-semibold text-[var(--nb-ink)]">在线留言客服</h2>
+        <form
+          onSubmit={handleSubmitMessage}
+          className="mt-3 rounded-[24px] bg-[var(--nb-surface)] p-5 shadow-[0_18px_36px_rgba(0,0,0,0.05)]"
+        >
+          <p className="text-xs leading-5 text-[var(--nb-secondary)]">
+            提交后将实时提醒官方客服并同步至工单后台，如急需 1 对 1 协助也可直接复制下方客服微信。
+          </p>
+          <div className="mt-3.5 space-y-3">
+            <input
+              type="text"
+              maxLength={30}
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              placeholder="联系电话或微信号（方便客服回访）"
+              className="h-11 w-full rounded-xl border border-[var(--nb-line)] bg-[var(--nb-page)] px-3.5 text-sm text-[var(--nb-ink)] placeholder:text-[var(--nb-muted)] focus:outline-none"
+            />
+            <textarea
+              rows={4}
+              maxLength={500}
+              required
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="请描述你遇到的问题、需求建议或需要协助的事项..."
+              className="w-full rounded-xl border border-[var(--nb-line)] bg-[var(--nb-page)] p-3.5 text-sm leading-relaxed text-[var(--nb-ink)] placeholder:text-[var(--nb-muted)] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={submitting || !content.trim()}
+              className="min-h-[44px] w-full rounded-xl bg-[var(--nb-action)] text-sm font-semibold text-[var(--nb-inverse)] disabled:opacity-50"
+            >
+              {submitting ? '正在发送...' : '发送留言给客服'}
+            </button>
+            {submittedNotice && (
+              <p className="rounded-xl bg-[var(--nb-page)] px-3.5 py-2.5 text-xs leading-5 text-[var(--nb-ink)]">
+                {submittedNotice}
+              </p>
+            )}
+          </div>
+        </form>
+
+        {/* 通道二：专属客服微信 / 电话 */}
+        <h2 className="mt-6 px-1 text-[15px] font-semibold text-[var(--nb-ink)]">1 对 1 客服通道</h2>
+        <section className="mt-3 overflow-hidden rounded-[24px] bg-[var(--nb-surface)] shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
+          <button
+            type="button"
+            onClick={copyWechat}
+            className="flex w-full items-center justify-between gap-3 border-b border-[var(--nb-line)] px-5 py-4 text-left active:bg-[var(--nb-page)]"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--nb-page)] text-lg">💬</span>
+              <div>
+                <p className="text-[15px] text-[var(--nb-ink)]">官方客服微信</p>
+                <p className="mt-0.5 text-xs text-[var(--nb-muted)]">{SUPPORT_WECHAT}</p>
+              </div>
+            </div>
+            <span className="text-xs font-medium text-[var(--nb-ink)]">复制添加</span>
+          </button>
+          <a
+            href={`tel:${SUPPORT_PHONE}`}
+            className="flex items-center justify-between gap-3 px-5 py-4 active:bg-[var(--nb-page)]"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--nb-page)] text-lg">📞</span>
+              <div>
+                <p className="text-[15px] text-[var(--nb-ink)]">客服电话</p>
+                <p className="mt-0.5 text-xs text-[var(--nb-muted)]">{SUPPORT_PHONE}</p>
+              </div>
+            </div>
+            <span className="text-xs font-medium text-[var(--nb-ink)]">拨打</span>
+          </a>
+        </section>
+        <p className="mt-3 px-1 text-xs leading-5 text-[var(--nb-muted)]">客服工作时间：每日 9:00 - 21:00</p>
+
         {/* 常见问题 */}
-        <h2 className="px-1 text-[15px] font-semibold text-[var(--nb-ink)]">常见问题</h2>
+        <h2 className="mt-6 px-1 text-[15px] font-semibold text-[var(--nb-ink)]">常见问题</h2>
         <section className="mt-3 overflow-hidden rounded-[24px] bg-[var(--nb-surface)] shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
           {FAQS.map((faq, index) => {
             const open = openIndex === index;
@@ -67,39 +180,6 @@ const HelpFeedbackPage: React.FC = () => {
             );
           })}
         </section>
-
-        {/* 联系客服 */}
-        <h2 className="mt-6 px-1 text-[15px] font-semibold text-[var(--nb-ink)]">联系客服</h2>
-        <section className="mt-3 overflow-hidden rounded-[24px] bg-[var(--nb-surface)] shadow-[0_18px_36px_rgba(0,0,0,0.05)]">
-          <a
-            href={`tel:${SUPPORT_PHONE}`}
-            className="flex items-center justify-between gap-3 border-b border-[var(--nb-line)] px-5 py-4 active:bg-[var(--nb-page)]"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--nb-page)] text-lg">📞</span>
-              <div>
-                <p className="text-[15px] text-[var(--nb-ink)]">客服电话</p>
-                <p className="mt-0.5 text-xs text-[var(--nb-muted)]">{SUPPORT_PHONE}</p>
-              </div>
-            </div>
-            <span className="text-xs font-medium text-[var(--nb-ink)]">拨打</span>
-          </a>
-          <button
-            type="button"
-            onClick={copyWechat}
-            className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left active:bg-[var(--nb-page)]"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[var(--nb-page)] text-lg">💬</span>
-              <div>
-                <p className="text-[15px] text-[var(--nb-ink)]">客服微信</p>
-                <p className="mt-0.5 text-xs text-[var(--nb-muted)]">{SUPPORT_WECHAT}</p>
-              </div>
-            </div>
-            <span className="text-xs font-medium text-[var(--nb-ink)]">复制</span>
-          </button>
-        </section>
-        <p className="mt-3 px-1 text-xs leading-5 text-[var(--nb-muted)]">客服工作时间：每日 9:00 - 21:00</p>
       </div>
     </div>
   );
