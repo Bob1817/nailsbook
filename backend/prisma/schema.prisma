@@ -348,11 +348,13 @@ model Customer {
   specialReminders       String?
   referrer               String?
   anonymizedAt           DateTime?
+  pendingProfileReview   Boolean                    @default(false)
   lifecycleHistories     CustomerLifecycleHistory[]
 
   @@unique([technicianId, clientUserId])
   @@index([technicianId])
   @@index([technicianId, archivedAt])
+  @@index([technicianId, pendingProfileReview])
   @@index([clientUserId])
   @@index([phone])
 }

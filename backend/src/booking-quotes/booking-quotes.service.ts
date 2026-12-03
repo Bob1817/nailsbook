@@ -673,6 +673,221 @@ export class BookingQuotesService {
     return this.mapQuote(updated, false);
   }
 
+  /**
+   * 免登录快捷报价预约：客户无需注册/登录，选择时间后填写手机号（上门则补填地址）即可提交预约。
+   * 服务端静默按手机号匹配已有客户，未命中则创建待美甲师维护的免登录客户；响应不回显任何历史隐私数据。
+   */
+  async guestBook(
+    token: string,
+    dto: {
+      phone: string;
+      clientName?: string;
+      customerName?: string;
+      serviceDate: string;
+      startTime: string;
+      address?: string;
+      remark?: string;
+      note?: string;
+      version?: number;
+      bookingRulesAccepted?: boolean;
+    },
+  ) {
+    const phone = String(dto.phone || '').trim().replace(/^\+86/, '');
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      throw new BadRequestException('请输入正确的 11 位手机号');
+    }
+    const serviceDate = String(dto.serviceDate || '').trim();
+    const startTimeStr = String(dto.startTime || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(serviceDate) || !/^\d{1,2}:\d{2}$/.test(startTimeStr)) {
+      throw new BadRequestException('请先选择有效的预约日期和时间');
+    }
+    const [hour, minute] = startTimeStr.split(':').map(Number);
+    const startAt = new Date(
+      `${serviceDate}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00+08:00`,
+    );
+    if (Number.isNaN(startAt.getTime()) || startAt.getTime() < Date.now() - 5 * 60_000) {
+      throw new BadRequestException('所选预约时间无效或已过期');
+    }
+
+    let quote = await this.findByToken(token);
+    quote = await this.refreshState(quote);
+    if (!['issued', 'viewed', 'accepted_pending_schedule'].includes(quote.status) || quote.orderId) {
+      throw new BadRequestException('当前报价已失效或已完成预约');
+    }
+    if (dto.version !== undefined && quote.version !== Number(dto.version)) {
+      throw new BadRequestException('报价已更新，请刷新后重试');
+    }
+    if (quote.bookingRulesSnapshot && dto.bookingRulesAccepted === false) {
+      throw new BadRequestException('请先阅读并勾选同意《预约须知》');
+    }
+    const isHome = quote.serviceType === '上门美甲';
+    const guestAddress = String(dto.address || '').trim();
+    if (isHome && !guestAddress) {
+      throw new BadRequestException('上门美甲请填写详细上门地址');
+    }
+
+    const dayAgo = new Date(Date.now() - 24 * 3600_000);
+    const recentPendingCount = await this.prisma.order.count({
+      where: {
+        technicianId: quote.technicianId,
+        status: 'pending_confirm',
+        source: { in: ['quote_guest', 'guest_booking'] },
+        createdAt: { gte: dayAgo },
+        customer: { phone },
+      },
+    });
+    if (recentPendingCount >= 3) {
+      throw new BadRequestException('今日提交的待确认预约较多，请等待美甲师确认或直接联系美甲师');
+    }
+
+    const durationMins = Math.max(30, Number(quote.totalDurationMinutes || 60));
+    const endAt = new Date(startAt.getTime() + durationMins * 60_000);
+    const now = new Date();
+    const orderNo = `ONG${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      let customer = await tx.customer.findFirst({
+        where: { technicianId: quote.technicianId, phone, archivedAt: null },
+        orderBy: { id: 'asc' },
+      });
+      const isNewGuestCustomer = !customer;
+      if (!customer) {
+        const displayName =
+          String(dto.clientName || dto.customerName || '').trim().slice(0, 20) ||
+          quote.clientName ||
+          `访客${phone.slice(-4)}`;
+        customer = await tx.customer.create({
+          data: {
+            technicianId: quote.technicianId,
+            clientUserId: null,
+            name: displayName,
+            phone,
+            address: isHome ? guestAddress : null,
+            sourceType: 'guest_booking',
+            sourceRef: quote.quoteNo,
+            pendingProfileReview: true,
+            lifecycleStage: 'potential',
+          },
+        });
+      }
+
+      const claimed = await tx.bookingQuote.updateMany({
+        where: {
+          id: quote.id,
+          status: { in: ['issued', 'viewed', 'accepted_pending_schedule'] },
+          orderId: null,
+        },
+        data: {
+          status: 'booked',
+          customerId: customer.id,
+          acceptedAt: quote.acceptedAt ?? now,
+          bookedAt: now,
+        },
+      });
+      if (claimed.count !== 1) {
+        throw new BadRequestException('该报价已被预约或已失效');
+      }
+
+      const order = await tx.order.create({
+        data: {
+          orderNo,
+          technicianId: quote.technicianId,
+          customerId: customer.id,
+          clientUserId: customer.clientUserId ?? null,
+          startTime: startAt,
+          endTime: endAt,
+          serviceType: quote.serviceType,
+          address: isHome ? guestAddress : quote.shopAddressSnapshot,
+          remark: String(dto.remark || '').trim() || null,
+          customTitle: `报价 ${quote.quoteNo}`,
+          customDescription: quote.requirement || '免登录快捷报价预约',
+          customImages: quote.referenceImages,
+          status: 'pending_confirm',
+          bookingPhase: 'application',
+          source: 'quote_guest',
+          quotePrice: quote.finalPriceFen / 100,
+          serviceSubtotalFen:
+            quote.serviceSubtotalFen +
+            quote.materialSubtotalFen +
+            quote.surchargeSubtotalFen,
+          discountAmountFen: quote.discountAmountFen,
+          finalPriceFen: quote.finalPriceFen,
+          totalDurationMinutes: durationMins,
+          applicationKey: `booking-quote-${quote.id}`,
+          bookingRulesAcceptedAt:
+            quote.bookingRulesSnapshot && dto.bookingRulesAccepted !== false ? now : null,
+          pricingDetails: JSON.stringify({
+            quoteNo: quote.quoteNo,
+            guestBooking: true,
+          }),
+          serviceLines: {
+            create: (quote.lines || []).map((line: any) => ({
+              serviceId: line.serviceId,
+              servicePublicIdSnapshot: line.servicePublicIdSnapshot,
+              nameSnapshot: line.nameSnapshot,
+              unitPriceFen: line.unitPriceFen,
+              durationMinutes: line.durationMinutes,
+              quantity: line.quantity,
+              subtotalFen: line.subtotalFen,
+              source: 'booking_quote',
+              sortOrder: line.sortOrder,
+            })),
+          },
+        },
+      });
+
+      await tx.bookingQuote.update({
+        where: { id: quote.id },
+        data: { orderId: order.id },
+      });
+
+      const timeText = formatShortDateTime(startAt);
+      const guestTag = isNewGuestCustomer ? '（免登录新客，可维护至客户管理）' : '（已自动匹配老客档案）';
+      await this.createQuoteNotificationEvent(tx, {
+        eventKey: `booking-quote-booked-${quote.id}`,
+        eventType: 'booking_quote_booked',
+        technicianId: quote.technicianId,
+        orderId: order.id,
+        priority: 'high',
+        payload: {
+          quoteId: quote.id,
+          quoteNo: quote.quoteNo,
+          orderId: order.id,
+          orderNo: order.orderNo,
+          clientName: customer.name,
+          isGuestBooking: true,
+          pendingProfileReview: isNewGuestCustomer,
+          serviceType: quote.serviceType,
+          startTime: startAt,
+          finalPriceFen: quote.finalPriceFen,
+          title: '收到免登录报价预约',
+          summary: `${customer.name}${guestTag} 预约了 ${timeText}（${quote.serviceType} · ¥${formatYuan(quote.finalPriceFen)}）`,
+          categoryLabel: '免登录预约',
+          actionType: 'internal_link',
+          actionUrl: `/pages/technician/order-detail/index?id=${order.id}`,
+        },
+      });
+
+      return { order, customer };
+    });
+
+    this.chatGateway?.broadcastBookingChanged?.(result.order);
+
+    return {
+      guestBooked: true,
+      orderNo: result.order.orderNo,
+      status: result.order.status,
+      serviceType: quote.serviceType,
+      startTime: result.order.startTime,
+      endTime: result.order.endTime,
+      shopName: quote.shopNameSnapshot,
+      shopAddress: isHome ? guestAddress : quote.shopAddressSnapshot,
+      technicianName: quote.technicianNameSnapshot,
+      finalPriceFen: quote.finalPriceFen,
+      totalDurationMinutes: durationMins,
+    };
+  }
+
   private normalizeLine(
     input: BookingQuoteLineDto,
     sortOrder: number,

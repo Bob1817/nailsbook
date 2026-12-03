@@ -1817,7 +1817,8 @@ export class ClientOrdersService {
           serviceSchedule: true,
         },
       },
-      customer: { select: { id: true, name: true, phone: true } },
+      clientUser: { select: { id: true, nickname: true, phone: true } },
+      customer: { select: { id: true, phone: true } },
       clientAddress: {
         select: {
           id: true,
@@ -1966,7 +1967,17 @@ export class ClientOrdersService {
             doorInfo: matchedShopAddress.doorInfo,
           }
         : null,
-      customer: order.customer ?? null,
+      customer: order.customer
+        ? {
+            id: order.customer.id,
+            name:
+              order.clientUser?.nickname ||
+              order.clientUser?.phone ||
+              order.customer.phone ||
+              null,
+            phone: order.clientUser?.phone || order.customer.phone || null,
+          }
+        : null,
       clientAddress: order.clientAddress ?? null,
       review: order.review ? this.mapReview(order.review) : null,
       sourceWork: order.sourceWork ?? null,

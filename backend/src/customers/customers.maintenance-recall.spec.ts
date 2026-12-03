@@ -35,7 +35,7 @@ describe('CustomersService REQ-03 maintenance recall', () => {
     return { service: new CustomersService(prisma), prisma };
   }
 
-  it('excludes customers with active future bookings and enforces free monthly quota of 3', async () => {
+  it('excludes customers with active future bookings and enforces free monthly quota of 5', async () => {
     const makeCustomer = (id: number, name: string) => ({
       id,
       name,
@@ -66,23 +66,25 @@ describe('CustomersService REQ-03 maintenance recall', () => {
       makeCustomer(3, '小晴'),
       makeCustomer(4, '小雅'),
       makeCustomer(5, '小琳'),
+      makeCustomer(6, '小琪'),
+      makeCustomer(7, '小安'),
     ]);
     // 客户 2 已有进行中/未来有效预约，应被排除
     prisma.order.findMany.mockResolvedValue([{ customerId: 2 }]);
 
     const res = await service.getMaintenanceDue(7, now);
-    expect(res.totalDue).toBe(4);
+    expect(res.totalDue).toBe(6);
     expect(res.isUnlimited).toBe(false);
-    expect(res.items).toHaveLength(3);
+    expect(res.items).toHaveLength(5);
     expect(res.lockedCount).toBe(1);
-    expect(res.items.map((i) => i.customerId)).toEqual([1, 3, 4]);
+    expect(res.items.map((i) => i.customerId)).toEqual([1, 3, 4, 5, 6]);
     expect(res.items[0].scripts).toHaveLength(3);
     expect(res.items[0].lastRecord?.nailShape).toBe('短方');
   });
 
-  it('blocks free tier contacted action after 3 recalls in the same month and allows snooze_7d', async () => {
+  it('blocks free tier contacted action after 5 recalls in the same month and allows snooze_7d', async () => {
     const { service, prisma } = makeService();
-    prisma.customerFollowUp.count.mockResolvedValue(3);
+    prisma.customerFollowUp.count.mockResolvedValue(5);
 
     await expect(
       service.handleMaintenanceAction(1, 7, 'contacted', undefined, now),

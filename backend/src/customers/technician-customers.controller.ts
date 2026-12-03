@@ -271,6 +271,33 @@ export class TechnicianCustomersController {
     );
   }
 
+  @Post('merge')
+  @ApiOperation({ summary: '合并两位重复客户档案（将 duplicateId 合并入 targetId）' })
+  mergeCustomers(
+    @Req() request: { user: { technicianId: number } },
+    @Body() body: { targetId: number; duplicateId: number },
+  ) {
+    return this.customersService.mergeCustomers(
+      request.user.technicianId,
+      Number(body.targetId),
+      Number(body.duplicateId),
+    );
+  }
+
+  @Post(':id/confirm-guest')
+  @ApiOperation({ summary: '将免登录预约新客确认维护到客户管理并设置备注名' })
+  confirmGuest(
+    @Req() request: { user: { technicianId: number } },
+    @Param('id') id: string,
+    @Body() body: { name?: string },
+  ) {
+    return this.customersService.confirmGuestCustomer(
+      parseInt(id, 10),
+      request.user.technicianId,
+      body?.name,
+    );
+  }
+
   @Patch(':id/archive')
   @ApiOperation({ summary: '归档长期未互动客户' })
   archive(

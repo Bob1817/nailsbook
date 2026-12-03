@@ -36,6 +36,7 @@ export class CustomersService {
       where.OR = [
         { name: { contains: search } },
         { phone: { contains: search } },
+        { clientUser: { nickname: { contains: search } } },
       ];
     }
 
@@ -568,6 +569,28 @@ export class CustomersService {
     });
   }
 
+  async confirmGuestCustomer(
+    id: number,
+    technicianId: number,
+    remarkName?: string,
+  ) {
+    const existing = await this.assertOwned(id, technicianId);
+    const nextName = String(remarkName || '').trim() || existing.name;
+    return this.prisma.customer.update({
+      where: { id },
+      data: {
+        name: nextName,
+        pendingProfileReview: false,
+      },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        pendingProfileReview: true,
+      },
+    });
+  }
+
   async mergeCustomers(
     technicianId: number,
     targetId: number,
@@ -602,14 +625,90 @@ export class CustomersService {
         where: { customerId: duplicateId },
         data: { customerId: targetId },
       });
+      if (tx.bookingQuote?.updateMany) {
+        await tx.bookingQuote.updateMany({
+          where: { customerId: duplicateId },
+          data: { customerId: targetId },
+        });
+      }
+      if (tx.customerFollowUp?.updateMany) {
+        await tx.customerFollowUp.updateMany({
+          where: { customerId: duplicateId },
+          data: { customerId: targetId },
+        });
+      }
+      if (tx.customerLifecycleHistory?.updateMany) {
+        await tx.customerLifecycleHistory.updateMany({
+          where: { customerId: duplicateId },
+          data: { customerId: targetId },
+        });
+      }
+      if (tx.nailWorkClientAccess?.findMany) {
+        const [targetAccesses, dupAccesses] = await Promise.all([
+          tx.nailWorkClientAccess.findMany({
+            where: { customerId: targetId },
+            select: { workId: true },
+          }),
+          tx.nailWorkClientAccess.findMany({
+            where: { customerId: duplicateId },
+            select: { id: true, workId: true },
+          }),
+        ]);
+        const existingWorkIds = new Set(targetAccesses.map((a: any) => a.workId));
+        const conflictingIds = dupAccesses
+          .filter((a: any) => existingWorkIds.has(a.workId))
+          .map((a: any) => a.id);
+        if (conflictingIds.length && tx.nailWorkClientAccess.deleteMany) {
+          await tx.nailWorkClientAccess.deleteMany({
+            where: { id: { in: conflictingIds } },
+          });
+        }
+      }
       await tx.nailWorkClientAccess.updateMany({
         where: { customerId: duplicateId },
         data: { customerId: targetId },
       });
+      if (tx.customerProfileFact?.findMany) {
+        const [targetFacts, dupFacts] = await Promise.all([
+          tx.customerProfileFact.findMany({
+            where: { customerId: targetId },
+            select: { category: true, content: true },
+          }),
+          tx.customerProfileFact.findMany({
+            where: { customerId: duplicateId },
+            select: { id: true, category: true, content: true },
+          }),
+        ]);
+        const existingFactKeys = new Set(
+          targetFacts.map((f: any) => `${f.category}::${f.content}`),
+        );
+        const conflictingFactIds = dupFacts
+          .filter((f: any) => existingFactKeys.has(`${f.category}::${f.content}`))
+          .map((f: any) => f.id);
+        if (conflictingFactIds.length && tx.customerProfileFact.deleteMany) {
+          await tx.customerProfileFact.deleteMany({
+            where: { id: { in: conflictingFactIds } },
+          });
+        }
+        if (tx.customerProfileFact.updateMany) {
+          await tx.customerProfileFact.updateMany({
+            where: { customerId: duplicateId },
+            data: { customerId: targetId },
+          });
+        }
+      }
       await tx.publicationConsent.updateMany({
         where: { customerId: duplicateId },
         data: { customerId: targetId },
       });
+      const mergedTags = Array.from(
+        new Set([...this.parseTags(target.tags), ...this.parseTags(duplicate.tags)]),
+      ).join(',');
+      const noteParts = [
+        String(target.notes || '').trim(),
+        String(duplicate.notes || '').trim(),
+      ].filter(Boolean);
+      const mergedNotes = Array.from(new Set(noteParts)).join('\n') || null;
       await tx.customer.update({
         where: { id: targetId },
         data: {
@@ -622,6 +721,10 @@ export class CustomersService {
               ? duplicate.lastServiceAt
               : target.lastServiceAt,
           clientUserId: target.clientUserId || duplicate.clientUserId,
+          phone: target.phone || duplicate.phone,
+          notes: mergedNotes,
+          tags: mergedTags || null,
+          pendingProfileReview: false,
         },
       });
       await tx.customer.delete({ where: { id: duplicateId } });
@@ -984,8 +1087,8 @@ export class CustomersService {
 
     return this.prisma.customer.update({
       where: { id },
-      data: { name: name.trim() },
-      select: { id: true, name: true, tags: true },
+      data: { name: name.trim(), pendingProfileReview: false },
+      select: { id: true, name: true, tags: true, pendingProfileReview: true },
     });
   }
 
@@ -1119,7 +1222,7 @@ export class CustomersService {
     });
   }
 
-  private static readonly FREE_MONTHLY_RECALL_QUOTA = 3;
+  private static readonly FREE_MONTHLY_RECALL_QUOTA = 5;
   private static readonly RECALL_FOLLOWUP_PREFIX = '[复购关怀]';
 
   private buildRecallScripts(params: {
@@ -1319,7 +1422,7 @@ export class CustomersService {
       const quota = await this.getRecallQuotaState(technicianId, now);
       if (!quota.isUnlimited && (quota.remainingQuota ?? 0) <= 0) {
         throw new ForbiddenException(
-          '免费版每月可处理 3 位老客复购提醒，升级高阶版可解锁不限量提醒',
+          '免费版每月可处理 5 位老客复购提醒，通过更高等级认证可解锁不限量提醒',
         );
       }
     }

@@ -15,6 +15,9 @@ export class WorkShareCodeService {
   private static readonly ALLOWED_LAUNCH_PATHS = new Set([
     'pages/login/index',
     'pages/client/artist-home/index',
+    'pages/client/public-work/index',
+    'pages/client/quote-confirm/index',
+    'pages/client/shop-guidance/index',
     'pages/technician/home/index',
   ]);
   private static readonly LAUNCH_LINK_CACHE_MS = 25 * 24 * 60 * 60 * 1000;

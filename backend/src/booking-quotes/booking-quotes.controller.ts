@@ -74,6 +74,22 @@ export class PublicBookingQuotesController {
   ) {
     return this.quotes.decline(token, dto.reason);
   }
+  @Post(':token/guest-book') guestBook(
+    @Param('token') token: string,
+    @Body()
+    body: {
+      phone: string;
+      clientName?: string;
+      serviceDate: string;
+      startTime: string;
+      address?: string;
+      remark?: string;
+      version?: number;
+      bookingRulesAccepted?: boolean;
+    },
+  ) {
+    return this.quotes.guestBook(token, body);
+  }
 }
 
 @Controller('client/booking-quotes')

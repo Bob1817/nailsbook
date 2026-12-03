@@ -522,7 +522,7 @@ export class OrdersService {
           technician: { select: { id: true, name: true, phone: true } },
           clientUser: { select: { id: true, phone: true, wechat: true } },
           customer: {
-            select: { id: true, name: true, phone: true, avatarUrl: true },
+            select: { id: true, name: true, phone: true, avatarUrl: true, sourceType: true, pendingProfileReview: true, clientUserId: true },
           },
         },
         orderBy: { startTime: 'desc' },
@@ -637,13 +637,16 @@ export class OrdersService {
       where: { id },
       include: {
         technician: { select: { id: true, name: true, phone: true } },
-        clientUser: { select: { id: true, phone: true, wechat: true } },
+        clientUser: { select: { id: true, nickname: true, phone: true, wechat: true } },
         customer: {
           select: {
             id: true,
             name: true,
             phone: true,
             avatarUrl: true,
+            sourceType: true,
+            pendingProfileReview: true,
+            clientUserId: true,
             tags: true,
             notes: true,
             allergies: true,

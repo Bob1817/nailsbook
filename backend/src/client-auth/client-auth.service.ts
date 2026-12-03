@@ -62,6 +62,41 @@ export class ClientAuthService {
     @Optional() private readonly loginGuard?: LoginGuardService,
   ) {}
 
+  /** 客户后续登录或注册时，按手机号自动认领此前免登录预约创建的客户档案与历史预约 */
+  async claimGuestRecordsByPhone(clientUserId: number, rawPhone: string | null | undefined) {
+    const phone = String(rawPhone || '').trim().replace(/^\+86/, '');
+    if (!/^1[3-9]\d{9}$/.test(phone)) return;
+    try {
+      const guestCustomers = await this.prisma.customer.findMany({
+        where: { phone, clientUserId: null, archivedAt: null },
+        select: { id: true, technicianId: true },
+      });
+      for (const guest of guestCustomers) {
+        const existingBound = await this.prisma.customer.findUnique({
+          where: {
+            technicianId_clientUserId: {
+              technicianId: guest.technicianId,
+              clientUserId,
+            },
+          },
+          select: { id: true },
+        });
+        if (!existingBound) {
+          await this.prisma.customer.update({
+            where: { id: guest.id },
+            data: { clientUserId },
+          });
+          await this.prisma.order.updateMany({
+            where: { customerId: guest.id, clientUserId: null },
+            data: { clientUserId },
+          });
+        }
+      }
+    } catch {
+      // 认领异常不阻断正常登录流程
+    }
+  }
+
   private notifyClientRegistered(name: string | null | undefined, phone: string, source: string) {
     const payload = { role: 'client' as const, name, phone, source };
     this.dingtalkAlert?.notifyUserRegistration(payload).catch(() => {});
@@ -162,6 +197,8 @@ export class ClientAuthService {
     if (client.status !== 'active') {
       throw new UnauthorizedException('账号已被禁用');
     }
+
+    await this.claimGuestRecordsByPhone(client.id, client.phone);
 
     // 3. 收集角色信息
     const roles = ['client'];
@@ -315,20 +352,41 @@ export class ClientAuthService {
         },
       });
 
-      await tx.customer.create({
-        data: {
+      const existingGuestCustomer = await tx.customer.findFirst({
+        where: {
           technicianId: technician.id,
-          clientUserId: created.id,
-          name: created.nickname || dto.phone,
           phone: dto.phone,
-          sourceType: registrationSource,
-          sourceRef: dto.inviteCode,
+          clientUserId: null,
+          archivedAt: null,
         },
+        orderBy: { id: 'asc' },
       });
+      if (existingGuestCustomer) {
+        await tx.customer.update({
+          where: { id: existingGuestCustomer.id },
+          data: { clientUserId: created.id },
+        });
+        await tx.order.updateMany({
+          where: { customerId: existingGuestCustomer.id, clientUserId: null },
+          data: { clientUserId: created.id },
+        });
+      } else {
+        await tx.customer.create({
+          data: {
+            technicianId: technician.id,
+            clientUserId: created.id,
+            name: created.nickname || dto.phone,
+            phone: dto.phone,
+            sourceType: registrationSource,
+            sourceRef: dto.inviteCode,
+          },
+        });
+      }
 
       return created;
     });
 
+    await this.claimGuestRecordsByPhone(client.id, client.phone);
     this.notifyClientRegistered(client.nickname, client.phone, '微信邀请注册');
 
     const technicianPayload = {
@@ -422,16 +480,36 @@ export class ClientAuthService {
           },
         });
 
-        await tx.customer.create({
-          data: {
+        const existingGuestCustomer = await tx.customer.findFirst({
+          where: {
             technicianId: technician.id,
-            clientUserId: created.id,
-            name: dto.nickname || dto.phone,
             phone: dto.phone,
-            sourceType: registrationSource,
-            sourceRef: dto.inviteCode!.trim(),
+            clientUserId: null,
+            archivedAt: null,
           },
+          orderBy: { id: 'asc' },
         });
+        if (existingGuestCustomer) {
+          await tx.customer.update({
+            where: { id: existingGuestCustomer.id },
+            data: { clientUserId: created.id },
+          });
+          await tx.order.updateMany({
+            where: { customerId: existingGuestCustomer.id, clientUserId: null },
+            data: { clientUserId: created.id },
+          });
+        } else {
+          await tx.customer.create({
+            data: {
+              technicianId: technician.id,
+              clientUserId: created.id,
+              name: dto.nickname || dto.phone,
+              phone: dto.phone,
+              sourceType: registrationSource,
+              sourceRef: dto.inviteCode!.trim(),
+            },
+          });
+        }
       }
 
       if (wechatIdentity) {
@@ -448,6 +526,7 @@ export class ClientAuthService {
       return created;
     });
 
+    await this.claimGuestRecordsByPhone(client.id, client.phone);
     this.notifyClientRegistered(client.nickname, client.phone, '邀请码注册');
     await recordWorkShareRegistration(this.prisma, client.id, dto);
 
@@ -536,6 +615,7 @@ export class ClientAuthService {
     }
 
     this.loginGuard?.recordSuccess('client', dto.phone);
+    await this.claimGuestRecordsByPhone(client.id, client.phone);
 
     // 收集角色信息（与 loginBySms 一致）
     const roles = ['client'];
@@ -639,6 +719,7 @@ export class ClientAuthService {
     // 加载完整绑定数据
     let client = await loadClient();
     if (!client) throw new UnauthorizedException('用户加载失败');
+    await this.claimGuestRecordsByPhone(client.id, client.phone);
 
     // 检查是否已绑定该美甲师
     const existingBinding = client.bindings.find(b => b.techId === techId);
@@ -660,8 +741,8 @@ export class ClientAuthService {
           });
           await tx.customer.upsert({
             where: { technicianId_clientUserId: { technicianId: techId, clientUserId: client!.id } },
-            update: { name: client!.phone, phone: client!.phone },
-            create: { technicianId: techId, clientUserId: client!.id, name: client!.phone, phone: client!.phone, sourceType: bindSource, sourceRef: 'auto_bind' },
+            update: { phone: client!.phone },
+            create: { technicianId: techId, clientUserId: client!.id, name: client!.nickname || client!.phone, phone: client!.phone, sourceType: bindSource, sourceRef: 'auto_bind' },
           });
         });
         bound = true;
@@ -818,6 +899,7 @@ export class ClientAuthService {
       throw new UnauthorizedException('用户不存在或已被禁用');
     }
 
+    await this.claimGuestRecordsByPhone(client.id, client.phone);
     // 收集角色信息
     const roles = ['client'];
     await resolvePhoneRole(this.prisma, client.phone);
@@ -1854,6 +1936,11 @@ export class ClientAuthService {
       normalizedWechat = trimmed || null;
     }
 
+    const beforeClient = await this.prisma.clientUser.findUnique({
+      where: { id: clientUserId },
+      select: { nickname: true, phone: true },
+    });
+
     const client = await this.prisma.clientUser.update({
       where: { id: clientUserId },
       data: {
@@ -1865,15 +1952,27 @@ export class ClientAuthService {
       },
     });
 
-    // 同步客户资料快照，确保美甲师端客户、订单等旧关联立即显示最新资料。
-    if ((data.nickname !== undefined && data.nickname) || data.avatarUrl !== undefined) {
+    // 头像始终同步到美甲师端客户快照；名称仅在美甲师未自定义备注名时跟随客户端昵称更新，绝不覆盖美甲师备注名。
+    if (data.avatarUrl !== undefined) {
       await this.prisma.customer.updateMany({
         where: { clientUserId },
-        data: {
-          ...(data.nickname !== undefined && data.nickname && { name: data.nickname }),
-          ...(data.avatarUrl !== undefined && { avatarUrl: data.avatarUrl }),
-        },
+        data: { avatarUrl: data.avatarUrl },
       });
+    }
+    if (data.nickname !== undefined && data.nickname) {
+      const defaultNames = Array.from(
+        new Set(
+          [beforeClient?.nickname, beforeClient?.phone].filter(
+            (v): v is string => Boolean(v && v.trim()),
+          ),
+        ),
+      );
+      if (defaultNames.length > 0) {
+        await this.prisma.customer.updateMany({
+          where: { clientUserId, name: { in: defaultNames } },
+          data: { name: data.nickname },
+        });
+      }
     }
 
     return this.mapClientSelf(client);
