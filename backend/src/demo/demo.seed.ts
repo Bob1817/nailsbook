@@ -2,7 +2,7 @@ import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
 
-export const DEMO_SEED_VERSION = '2026-12-03.2';
+export const DEMO_SEED_VERSION = '2026-12-03.3';
 export const DEMO_FEATURE_FLAG_CODE = 'demo_mode_enabled';
 
 export const SHOWCASE_TECHNICIAN_PHONE = '19900000011';
@@ -649,10 +649,9 @@ export async function seedDemoTenant(
   const artistAvatarUrl = DEMO_CLIENTS[2].avatarUrl;
   const heroCoverUrl = '/uploads/demo-benchmark/hero-qimu-studio.jpg';
   const studioPhotos = [
-    SHOWCASE_WORKS[5].coverUrl,
-    SHOWCASE_WORKS[1].coverUrl,
-    SHOWCASE_WORKS[2].coverUrl,
-    SHOWCASE_WORKS[0].coverUrl,
+    '/uploads/demo-benchmark/studio-table.jpg',
+    '/uploads/demo-benchmark/studio-corner.jpg',
+    '/uploads/demo-benchmark/hero-qimu-studio.jpg',
   ];
   const businessHours = buildBusinessHours();
   const serviceSchedule = JSON.stringify({
@@ -1424,21 +1423,15 @@ export async function seedDemoTenant(
           },
           {
             imageUrl: studioPhotos[1],
-            caption: '静谧洋房等候区与手部护理角',
-            sceneTag: '工作室',
+            caption: '日系色板陈列与紫外线消毒护理区',
+            sceneTag: '色板消毒区',
             sortOrder: 2,
           },
           {
             imageUrl: studioPhotos[2],
-            caption: '日系透色与玻璃珠猫眼色板陈列',
-            sceneTag: '色板墙',
+            caption: '栖木美甲工作室品牌空间墙',
+            sceneTag: '品牌墙',
             sortOrder: 3,
-          },
-          {
-            imageUrl: studioPhotos[3],
-            caption: '高温高压消毒柜与一客一换工具区',
-            sceneTag: '消毒区',
-            sortOrder: 4,
           },
         ],
       },

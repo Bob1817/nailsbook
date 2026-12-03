@@ -21,6 +21,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
+COPY assets ./assets
 COPY prisma ./prisma
 RUN npx prisma generate
 

@@ -73,6 +73,17 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
   });
 
+  const demoBenchmarkAssetsPath = path.resolve(
+    process.cwd(),
+    'assets',
+    'demo-benchmark',
+  );
+  if (fs.existsSync(demoBenchmarkAssetsPath)) {
+    app.useStaticAssets(demoBenchmarkAssetsPath, {
+      prefix: '/uploads/demo-benchmark/',
+    });
+  }
+
   app.useStaticAssets(uploadsPath, {
     prefix: '/uploads/',
   });
