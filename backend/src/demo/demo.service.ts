@@ -36,15 +36,26 @@ export class DemoService implements OnModuleInit {
   async onModuleInit() {
     try {
       await this.ensureFeatureFlag();
-      const showcaseExists = await this.prisma.technician.findUnique({
-        where: { phone: SHOWCASE_TECHNICIAN_PHONE },
-        select: { id: true },
-      });
-      const demoExists = await this.prisma.technician.findUnique({
-        where: { phone: DEMO_TECHNICIAN_PHONE },
-        select: { id: true },
-      });
-      if (!showcaseExists || !demoExists) {
+      const [showcaseExists, demoExists, latestReset] = await Promise.all([
+        this.prisma.technician.findUnique({
+          where: { phone: SHOWCASE_TECHNICIAN_PHONE },
+          select: { id: true },
+        }),
+        this.prisma.technician.findUnique({
+          where: { phone: DEMO_TECHNICIAN_PHONE },
+          select: { id: true },
+        }),
+        this.prisma.demoResetLog.findFirst({
+          where: { status: 'success' },
+          orderBy: { createdAt: 'desc' },
+          select: { seedVersion: true },
+        }),
+      ]);
+      if (
+        !showcaseExists ||
+        !demoExists ||
+        latestReset?.seedVersion !== DEMO_SEED_VERSION
+      ) {
         await this.resetDemoData('init', true);
       }
     } catch (error) {
@@ -325,7 +336,7 @@ export class DemoService implements OnModuleInit {
       user: {
         id: tech.id,
         name: tech.name,
-        shopName: '栖木美甲工作室 · 演示版',
+        shopName: '栖木美甲工作室',
         avatarUrl: tech.avatarUrl,
         isDemo: true,
       },
@@ -365,7 +376,7 @@ export class DemoService implements OnModuleInit {
       if (includeShowcase) {
         await seedDemoTenant(this.prisma, {
           phone: SHOWCASE_TECHNICIAN_PHONE,
-          name: 'Luna',
+          name: '林栖 Luna',
           shopName: '栖木美甲工作室',
           invitationCode: 'DEMO_SHOWCASE',
           prefix: 'SHOWCASE',
@@ -376,8 +387,8 @@ export class DemoService implements OnModuleInit {
 
       await seedDemoTenant(this.prisma, {
         phone: DEMO_TECHNICIAN_PHONE,
-        name: '案例美甲师',
-        shopName: '栖木美甲工作室 · 演示版',
+        name: '林栖 Luna',
+        shopName: '栖木美甲工作室',
         invitationCode: 'DEMO_WORKSPACE',
         prefix: 'DEMO',
         demoClientId: demoClient.id,

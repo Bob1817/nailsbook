@@ -91,6 +91,14 @@ export function classifySystemError(
   const statusCode = Number(error.statusCode || 0);
   const haystack = `${message}\n${stack}\n${route}`.toLowerCase();
 
+  const isClientNetworkError =
+    !statusCode &&
+    (errorType === 'network_error' ||
+      errorType === 'api_network_error' ||
+      /request:fail\s*(timeout|time out|errcode|abort|net::|ssl|unable to resolve|failed)/i.test(
+        message,
+      ));
+
   let category: ErrorCategory = 'frontend';
 
   if (
@@ -99,6 +107,8 @@ export function classifySystemError(
     )
   ) {
     category = 'database';
+  } else if (isClientNetworkError) {
+    category = 'other';
   } else if (
     statusCode === 502 ||
     statusCode === 503 ||
@@ -132,7 +142,11 @@ export function classifySystemError(
     );
 
   let priority: ErrorPriority = 'P2';
-  if (category === 'other') {
+  if (isClientNetworkError) {
+    // 终端偶发弱网/超时不直接标为 P0；仅当高频集中爆发时升级优先级
+    priority =
+      occurrenceCount >= 10 ? 'P1' : occurrenceCount >= 3 ? 'P2' : 'P3';
+  } else if (category === 'other') {
     priority = 'P3';
   } else if (
     category === 'database' ||
@@ -155,6 +169,14 @@ export function classifySystemError(
   return {
     category,
     ...CATEGORY_META[category],
+    ...(isClientNetworkError
+      ? {
+          categoryLabel: '终端网络/超时',
+          fixAction: '核查并发请求与弱网重试',
+          fixHint:
+            '多为用户侧瞬时弱网、切后台或请求并发排队导致的超时；偶发可观察，高频爆发时请排查后端响应耗时与入口并发数',
+        }
+      : {}),
     priority,
     ...PRIORITY_META[priority],
   };

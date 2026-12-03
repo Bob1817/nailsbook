@@ -45,6 +45,30 @@ function parseJsonArray(value: string | null): unknown[] {
   }
 }
 
+const ARTIST_TIER_LABELS: Record<string, string> = {
+  free: '自由美甲师',
+  starter: '资深美甲师',
+  advanced: '高级美甲师',
+  pro: '高级美甲师',
+  demo_unlimited: '高级美甲师',
+  ultimate: '品牌工作室',
+  enterprise: '品牌工作室',
+};
+
+function resolveArtistTier(planCode?: string | null): { code: string; title: string } {
+  const normalized = String(planCode || 'free')
+    .trim()
+    .toLowerCase()
+    .replace(/_(monthly|quarterly|yearly|permanent|m|q|y|p)$/i, '') || 'free';
+  const code = normalized === 'demo_unlimited'
+    ? 'advanced'
+    : (ARTIST_TIER_LABELS[normalized] ? normalized : 'free');
+  return {
+    code,
+    title: ARTIST_TIER_LABELS[normalized] || '自由美甲师',
+  };
+}
+
 @ApiTags('公开-美甲师名片')
 @Controller('public/artist')
 export class PublicArtistController {
@@ -247,6 +271,18 @@ export class PublicArtistController {
     const followerCount = await this.prisma.technicianFollow.count({
       where: { technicianId: technician.id },
     });
+    const activeSub = this.prisma.technicianSubscription?.findFirst
+      ? await this.prisma.technicianSubscription.findFirst({
+          where: {
+            technicianId: technician.id,
+            status: 'active',
+            OR: [{ expiredAt: null }, { expiredAt: { gt: new Date() } }],
+          },
+          include: { plan: { select: { code: true } } },
+          orderBy: { id: 'desc' },
+        })
+      : null;
+    const artistTier = resolveArtistTier(activeSub?.plan?.code);
 
     const auditMode = isMiniProgramAuditMode();
     const socialMedia: Record<string, any> = parseJsonObject(technician.socialMedia) || {};
@@ -276,6 +312,8 @@ export class PublicArtistController {
         bookingNotes: technician.bookingNotes,
         styleTags: parseJsonArray(technician.styleTags),
         isVerified: technician.isVerified,
+        artistTierCode: artistTier.code,
+        artistTierTitle: artistTier.title,
         homeService: auditMode ? false : technician.homeService,
         homeServiceSettings: publicHomeSettings(technician.homeServiceSettings),
         shopService: technician.shopService,

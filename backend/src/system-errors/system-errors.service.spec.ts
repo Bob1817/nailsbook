@@ -155,4 +155,29 @@ describe('SystemErrorsService', () => {
       }),
     );
   });
+
+  it('终端单次 request:fail timeout 归类为终端网络/超时且不误报为 P0', async () => {
+    prisma.systemErrorLog.findMany.mockResolvedValueOnce([
+      {
+        id: 69,
+        source: 'mini_program',
+        errorType: 'network_error',
+        message: 'request:fail timeout',
+        route: '/api/technician/orders/income-calendar',
+        statusCode: null,
+        userId: 5,
+        userRole: 'technician',
+        resolved: false,
+        createdAt: new Date('2026-12-02T07:04:22.000Z'),
+      },
+    ]);
+
+    const res = await service.findGroups({ resolved: false });
+    expect(res.total).toBe(1);
+    expect(res.summary.p0Count).toBe(0);
+    expect(res.summary.p3Count).toBe(1);
+    expect(res.items[0].category).toBe('other');
+    expect(res.items[0].categoryLabel).toBe('终端网络/超时');
+    expect(res.items[0].priority).toBe('P3');
+  });
 });
