@@ -9,6 +9,8 @@ import {
   ParseIntPipe,
   UseGuards,
   Request,
+  NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -28,10 +30,18 @@ function toAbsoluteUrl(url: string | null): string | null {
 export class QualificationsController {
   constructor(private readonly prisma: PrismaService) {}
 
+  private getTechnicianId(req: any): number {
+    const technicianId = Number(req?.user?.technicianId);
+    if (!Number.isInteger(technicianId) || technicianId <= 0) {
+      throw new UnauthorizedException('无效的美甲师身份');
+    }
+    return technicianId;
+  }
+
   @Get()
   @ApiOperation({ summary: '获取资质列表' })
   async list(@Request() req: any) {
-    const technicianId = req.user.id;
+    const technicianId = this.getTechnicianId(req);
     const qualifications = await this.prisma.technicianQualification.findMany({
       where: { technicianId },
       orderBy: [{ sortOrder: 'asc' }, { year: 'desc' }],
@@ -63,7 +73,7 @@ export class QualificationsController {
     imageUrl?: string;
     sortOrder?: number;
   }) {
-    const technicianId = req.user.id;
+    const technicianId = this.getTechnicianId(req);
 
     const qualification = await this.prisma.technicianQualification.create({
       data: {
@@ -109,7 +119,7 @@ export class QualificationsController {
       sortOrder?: number;
     },
   ) {
-    const technicianId = req.user.id;
+    const technicianId = this.getTechnicianId(req);
 
     // Verify ownership
     const existing = await this.prisma.technicianQualification.findFirst({
@@ -117,7 +127,7 @@ export class QualificationsController {
     });
 
     if (!existing) {
-      throw new Error('资质不存在');
+      throw new NotFoundException('资质不存在');
     }
 
     const qualification = await this.prisma.technicianQualification.update({
@@ -151,7 +161,7 @@ export class QualificationsController {
   @Delete(':id')
   @ApiOperation({ summary: '删除资质' })
   async delete(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
-    const technicianId = req.user.id;
+    const technicianId = this.getTechnicianId(req);
 
     // Verify ownership
     const existing = await this.prisma.technicianQualification.findFirst({
@@ -159,7 +169,7 @@ export class QualificationsController {
     });
 
     if (!existing) {
-      throw new Error('资质不存在');
+      throw new NotFoundException('资质不存在');
     }
 
     await this.prisma.technicianQualification.delete({

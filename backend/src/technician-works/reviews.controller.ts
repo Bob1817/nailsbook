@@ -8,6 +8,8 @@ import {
   UseGuards,
   Request,
   Query,
+  NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -20,6 +22,14 @@ import { TechnicianJwtAuthGuard } from '../technician-auth/technician-jwt-auth.g
 export class ReviewsController {
   constructor(private readonly prisma: PrismaService) {}
 
+  private getTechnicianId(req: any): number {
+    const technicianId = Number(req?.user?.technicianId);
+    if (!Number.isInteger(technicianId) || technicianId <= 0) {
+      throw new UnauthorizedException('无效的美甲师身份');
+    }
+    return technicianId;
+  }
+
   @Get()
   @ApiOperation({ summary: '获取评价列表' })
   async list(
@@ -27,7 +37,7 @@ export class ReviewsController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    const technicianId = req.user.id;
+    const technicianId = this.getTechnicianId(req);
     const pageNum = parseInt(page || '1');
     const limitNum = parseInt(limit || '20');
     const skip = (pageNum - 1) * limitNum;
@@ -82,7 +92,7 @@ export class ReviewsController {
   @Get('featured')
   @ApiOperation({ summary: '获取精选评价列表' })
   async getFeatured(@Request() req: any) {
-    const technicianId = req.user.id;
+    const technicianId = this.getTechnicianId(req);
 
     const featuredComments = await this.prisma.technicianFeaturedComment.findMany({
       where: { technicianId },
@@ -127,7 +137,7 @@ export class ReviewsController {
   @Post(':id/featured')
   @ApiOperation({ summary: '设为精选评价' })
   async setFeatured(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
-    const technicianId = req.user.id;
+    const technicianId = this.getTechnicianId(req);
 
     // Verify the review belongs to this technician
     const review = await this.prisma.serviceReview.findFirst({
@@ -135,7 +145,7 @@ export class ReviewsController {
     });
 
     if (!review) {
-      throw new Error('评价不存在');
+      throw new NotFoundException('评价不存在');
     }
 
     // Check if already featured
@@ -168,7 +178,7 @@ export class ReviewsController {
   @Delete(':id/featured')
   @ApiOperation({ summary: '取消精选评价' })
   async removeFeatured(@Request() req: any, @Param('id', ParseIntPipe) id: number) {
-    const technicianId = req.user.id;
+    const technicianId = this.getTechnicianId(req);
 
     await this.prisma.technicianFeaturedComment.deleteMany({
       where: { technicianId, commentId: id },
