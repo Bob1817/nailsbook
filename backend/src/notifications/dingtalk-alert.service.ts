@@ -205,7 +205,11 @@ export class DingtalkAlertService {
         ? '📱 微信小程序'
         : params.source === 'backend'
           ? '🖥️ 后端服务'
-          : '🌐 管理后台';
+          : params.source === 'website'
+            ? '🌐 官方网站'
+            : params.source === 'technician_web'
+              ? '💻 美甲师后台'
+              : '🛠️ 管理后台';
 
     const text = [
       `### 🚨 OnlyNail 系统异常监控告警！`,

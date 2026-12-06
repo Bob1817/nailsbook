@@ -2,8 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { HelmetProvider } from 'react-helmet-async'
 import App from './App'
+import { initWebsiteErrorMonitor } from './utils/errorMonitor'
 import './index.css'
 import './recruitment.css'
+
+initWebsiteErrorMonitor()
 
 const rootEl = document.getElementById('root')!
 const appNode = (

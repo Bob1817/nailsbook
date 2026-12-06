@@ -39,6 +39,10 @@ export interface PlanDefinition {
   targetStage?: string | null;
   description?: string | null;
   features: PlanFeature[];
+  featureLabels: string[];
+  metrics: Array<{ key: string; label: string; value: string; text: string }>;
+  isRecommended?: boolean;
+  badgeText?: string | null;
   highlights: string[];
   upgradePreview?: UpgradePreview | null;
 }
@@ -50,6 +54,7 @@ export interface SubscriptionPlanApiItem {
   templateCode?: string | null;
   price: number;
   discountPrice?: number | null;
+  discountActive?: boolean;
   effectivePrice?: number;
   originalPrice?: number;
   hasDiscount?: boolean;
@@ -64,6 +69,10 @@ export interface SubscriptionPlanApiItem {
   targetStage: string | null;
   description: string | null;
   features: string | string[] | null;
+  featureLabels?: string[];
+  metrics?: Array<{ key: string; label: string; value: string; text: string }>;
+  isRecommended?: boolean;
+  badgeText?: string | null;
   status: string;
   upgradePreview?: UpgradePreview | null;
 }
@@ -135,26 +144,30 @@ export interface SubscriptionPaymentStatusResponse {
 
 const PLAN_ORDER: PlanCode[] = ['free', 'starter', 'advanced', 'ultimate'];
 const PLAN_NAMES: Record<PlanCode, string> = {
-  free: '免费版',
-  starter: '入门版',
-  advanced: '高阶版',
-  ultimate: '终极版',
+  free: '自由美甲师',
+  starter: '资深美甲师',
+  advanced: '高级美甲师',
+  ultimate: '品牌工作室',
 };
 
 const FEATURE_NAMES: Record<string, string> = {
-  customer_management: '客户管理',
-  booking: '预约管理',
-  works: '作品管理',
-  branding: '专属个人主页',
-  basic_insights: '基础经营数据',
-  monthly_insights: '月度经营统计',
-  insights: '高级经营分析',
-  smart_repurchase: '智能复购提醒',
-  customer_segmentation: '客户分层管理',
+  basic_profile: '个人主页展示',
+  customer_management: '专属客户档案',
+  booking: '线上预约管理',
+  works: '原创作品管理',
+  branding: '高级主页展示',
+  basic_insights: '基础经营概览',
+  monthly_insights: '月度经营分析',
+  insights: '深度经营分析',
+  basic_export: '宣传素材导出',
+  full_export: '全量高清导出',
+  repurchase_reminder: '客户复购提醒',
+  smart_repurchase: '智能复购运营',
+  customer_segmentation: '客户分层标签',
   quick_quote: '快捷报价单',
-  team_management: '团队管理',
-  team_branding: '团队品牌',
-  team_insights: '团队报表',
+  team_management: '多手艺人协作',
+  team_branding: '工作室品牌主页',
+  team_insights: '团队经营分析',
   automation: '自动化运营',
 };
 
@@ -193,18 +206,26 @@ function mapPlan(plan: SubscriptionPlanApiItem): PlanDefinition {
     typeof plan.effectivePrice === 'number' ? plan.effectivePrice : Number(plan.price) || 0;
   const originalPrice =
     typeof plan.originalPrice === 'number' ? plan.originalPrice : Number(plan.price) || 0;
-  const hasDiscount = Boolean(plan.hasDiscount && effectivePrice < originalPrice);
+  const hasDiscount = Boolean((plan.hasDiscount || plan.discountActive) && effectivePrice < originalPrice);
   const features = parseFeatures(plan.features).map((code) => ({
     code,
     name: FEATURE_NAMES[code] || code,
     description: '',
   }));
+  const featureLabels = Array.isArray(plan.featureLabels) && plan.featureLabels.length
+    ? plan.featureLabels
+    : features.map((f) => f.name);
+  const metrics = Array.isArray(plan.metrics) && plan.metrics.length
+    ? plan.metrics
+    : [
+        { key: 'customers', label: '活跃客户', value: plan.maxCustomers == null ? '不限' : `${plan.maxCustomers} 位`, text: plan.maxCustomers == null ? '活跃客户不限' : `${plan.maxCustomers} 位活跃客户` },
+        { key: 'monthlyBookings', label: '本月预约', value: plan.maxMonthlyBookings == null ? '不限' : `${plan.maxMonthlyBookings} 单`, text: plan.maxMonthlyBookings == null ? '每月预约不限' : `${plan.maxMonthlyBookings} 单/月预约` },
+        { key: 'works', label: '作品上限', value: plan.maxWorks == null ? '不限' : `${plan.maxWorks} 款`, text: plan.maxWorks == null ? '作品数量不限' : `${plan.maxWorks} 款作品上限` },
+        { key: 'storage', label: '存储空间', value: formatStorage(plan.maxStorageBytes), text: `${formatStorage(plan.maxStorageBytes)} 存储空间` },
+      ];
   const highlights = [
-    plan.maxCustomers == null ? '活跃客户不限' : `最多 ${plan.maxCustomers} 名客户`,
-    plan.maxMonthlyBookings == null ? '每月预约不限' : `每月 ${plan.maxMonthlyBookings} 次预约`,
-    plan.maxWorks == null ? '作品数量不限' : `最多 ${plan.maxWorks} 篇作品`,
-    `云存储 ${formatStorage(plan.maxStorageBytes)}`,
-    ...features.slice(0, 4).map((f) => f.name),
+    ...metrics.map((m) => m.text),
+    ...featureLabels,
   ].filter((item, idx, arr) => Boolean(item) && arr.indexOf(item) === idx);
 
   return {
@@ -214,6 +235,10 @@ function mapPlan(plan: SubscriptionPlanApiItem): PlanDefinition {
     originalPrice,
     hasDiscount,
     features,
+    featureLabels,
+    metrics,
+    isRecommended: Boolean(plan.isRecommended),
+    badgeText: plan.badgeText || null,
     highlights,
     upgradePreview: plan.upgradePreview ?? null,
   };
@@ -238,6 +263,8 @@ export function getCurrentPlan(
     maxCustomers: null,
     maxMonthlyBookings: null,
     features: [],
+    featureLabels: [],
+    metrics: [],
     highlights: [],
   };
 }

@@ -1,20 +1,50 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../i18n/LanguageContext'
+import { reportWebsiteResourceError } from '../utils/errorMonitor'
 
 interface PhoneFrameProps {
   src: string
+  fallbackSrc?: string
   alt: string
   label: string
 }
 
-function PhoneFrame({ src, alt, label }: PhoneFrameProps) {
+function PhoneFrame({ src, fallbackSrc, alt, label }: PhoneFrameProps) {
+  const [resolvedSrc, setResolvedSrc] = useState(src)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    setResolvedSrc(src)
+    setAttempt(0)
+  }, [src])
+
+  const handleImageError = () => {
+    if (attempt === 0) {
+      setAttempt(1)
+      const sep = src.includes('?') ? '&' : '?'
+      setResolvedSrc(`${src}${sep}retry=1`)
+      return
+    }
+    reportWebsiteResourceError({
+      url: src,
+      tagName: 'IMG',
+      alt,
+      reason: fallbackSrc && attempt === 1 ? 'primary failed, switching to fallback' : 'load failed',
+    })
+    if (fallbackSrc && attempt === 1 && fallbackSrc !== src) {
+      setAttempt(2)
+      setResolvedSrc(fallbackSrc)
+    }
+  }
+
   return (
     <div className="flex flex-col items-center gap-2.5 sm:gap-3">
       {/* Phone container with realistic depth shadow */}
       <div className="relative w-[148px] sm:w-[190px] lg:w-[220px]">
         <img
-          src={src}
+          src={resolvedSrc}
           alt={alt}
+          onError={handleImageError}
           className="w-full h-auto block rounded-[34px] sm:rounded-[42px] shadow-[0_20px_40px_-10px_rgba(0,0,0,0.32)] ring-1 ring-black/10 select-none pointer-events-none"
           loading="eager"
         />
@@ -77,6 +107,7 @@ export default function AppPreview() {
         <div className="-rotate-1 sm:-rotate-2 transition-transform hover:rotate-0 hover:scale-105 duration-300">
           <PhoneFrame
             src={view === 'overview' ? '/preview-technician.png' : '/preview-technician-crm.png'}
+            fallbackSrc="/preview-technician.jpg"
             alt="美甲师端真实界面"
             label={
               view === 'overview'
@@ -94,6 +125,7 @@ export default function AppPreview() {
         <div className="mt-4 sm:mt-6 rotate-1 sm:rotate-2 transition-transform hover:rotate-0 hover:scale-105 duration-300">
           <PhoneFrame
             src={view === 'overview' ? '/preview-client.png' : '/preview-work-detail.png'}
+            fallbackSrc="/preview-client.jpg"
             alt="顾客端真实界面"
             label={
               view === 'overview'

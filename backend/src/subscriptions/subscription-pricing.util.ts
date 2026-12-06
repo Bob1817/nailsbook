@@ -1,7 +1,114 @@
+export const FEATURE_LABEL_MAP: Record<string, string> = {
+  basic_profile: '个人主页展示',
+  customer_management: '专属客户档案',
+  booking: '线上预约管理',
+  works: '原创作品管理',
+  basic_insights: '基础经营概览',
+  monthly_insights: '月度经营分析',
+  insights: '深度经营分析',
+  team_insights: '团队经营分析',
+  branding: '高级主页展示',
+  team_branding: '工作室品牌主页',
+  basic_export: '宣传素材导出',
+  full_export: '全量高清导出',
+  repurchase_reminder: '客户复购提醒',
+  smart_repurchase: '智能复购运营',
+  customer_segmentation: '客户分层标签',
+  automation: '自动化运营',
+  team_management: '多手艺人协作',
+  referral_5_percent: '客户邀请与5%美甲基金',
+};
+
+export function formatStorageBytesLabel(bytes?: number | null): string {
+  if (bytes == null) return '不限';
+  const safe = Number(bytes) || 0;
+  if (safe >= 1024 * 1024 * 1024) {
+    const gb = safe / (1024 * 1024 * 1024);
+    return `${Number.isInteger(gb) ? gb : gb.toFixed(1)}GB`;
+  }
+  if (safe >= 1024 * 1024) {
+    const mb = safe / (1024 * 1024);
+    return `${Number.isInteger(mb) ? mb : mb.toFixed(1)}MB`;
+  }
+  if (safe >= 1024) return `${(safe / 1024).toFixed(1)}KB`;
+  return `${safe}B`;
+}
+
+export function resolveFeatureLabels(features: string[]): string[] {
+  if (!Array.isArray(features)) return [];
+  const tags: string[] = [];
+  for (const raw of features) {
+    const code = String(raw || '').trim();
+    if (!code || /sms|短信/i.test(code)) continue;
+    const mapped = FEATURE_LABEL_MAP[code];
+    if (mapped) {
+      if (!tags.includes(mapped)) tags.push(mapped);
+    } else if (/[\u4e00-\u9fa5]/.test(code) && !tags.includes(code)) {
+      tags.push(code);
+    }
+  }
+  return tags;
+}
+
+export function buildPlanDisplayMetrics(plan: {
+  maxCustomers?: number | null;
+  maxMonthlyBookings?: number | null;
+  maxWorks?: number | null;
+  maxStorageBytes?: number | null;
+}): Array<{ key: string; label: string; value: string; text: string }> {
+  const customersVal = plan.maxCustomers == null ? '不限' : `${plan.maxCustomers} 位`;
+  const bookingsVal = plan.maxMonthlyBookings == null ? '不限' : `${plan.maxMonthlyBookings} 单`;
+  const worksVal = plan.maxWorks == null ? '不限' : `${plan.maxWorks} 款`;
+  const storageVal = formatStorageBytesLabel(plan.maxStorageBytes);
+  return [
+    {
+      key: 'customers',
+      label: '活跃客户',
+      value: customersVal,
+      text: plan.maxCustomers == null ? '活跃客户不限' : `${plan.maxCustomers} 位活跃客户`,
+    },
+    {
+      key: 'monthlyBookings',
+      label: '本月预约',
+      value: bookingsVal,
+      text: plan.maxMonthlyBookings == null ? '每月预约不限' : `${plan.maxMonthlyBookings} 单/月预约`,
+    },
+    {
+      key: 'works',
+      label: '作品上限',
+      value: worksVal,
+      text: plan.maxWorks == null ? '作品数量不限' : `${plan.maxWorks} 款作品上限`,
+    },
+    {
+      key: 'storage',
+      label: '存储空间',
+      value: storageVal,
+      text: plan.maxStorageBytes == null ? '存储空间不限' : `${storageVal} 存储空间`,
+    },
+  ];
+}
+
 export const PLAN_TEMPLATES = [
   {
+    templateCode: 'free',
+    name: '自由美甲师',
+    description: '零门槛建立专属高定档案与预约避坑闭环',
+    targetStage: '新手体验、个人起步',
+    billingCycle: 'free',
+    price: 0,
+    maxCustomers: 15,
+    maxMonthlyBookings: 15,
+    maxWorks: 20,
+    maxStorageBytes: 500 * 1024 * 1024,
+    maxMarketingExports: 10,
+    maxMonthlySms: 10,
+    maxEmployees: 1,
+    maxBookingPages: 1,
+    features: ['customer_management', 'booking', 'works', 'basic_insights'],
+  },
+  {
     templateCode: 'starter',
-    name: '入门版',
+    name: '资深美甲师',
     description: '全职独立手艺人专属，维系高净值私客圈',
     targetStage: '成熟全职独立手艺人',
     billingCycle: 'monthly',
@@ -15,18 +122,18 @@ export const PLAN_TEMPLATES = [
     maxEmployees: 1,
     maxBookingPages: 1,
     features: [
-      'basic_profile',
       'customer_management',
       'booking',
       'works',
-      'basic_insights',
+      'branding',
+      'monthly_insights',
       'basic_export',
-      'referral_5_percent',
+      'repurchase_reminder',
     ],
   },
   {
     templateCode: 'advanced',
-    name: '高阶版',
+    name: '高级美甲师',
     description: '高定独立工坊首选，提升多客流管理效率',
     targetStage: '知名美学主理人、客流外溢工坊',
     billingCycle: 'monthly',
@@ -40,21 +147,19 @@ export const PLAN_TEMPLATES = [
     maxEmployees: 1,
     maxBookingPages: 1,
     features: [
-      'basic_profile',
       'customer_management',
       'booking',
       'works',
-      'monthly_insights',
       'branding',
-      'basic_export',
-      'repurchase_reminder',
+      'insights',
+      'full_export',
+      'smart_repurchase',
       'customer_segmentation',
-      'referral_5_percent',
     ],
   },
   {
     templateCode: 'ultimate',
-    name: '终极版',
+    name: '品牌工作室',
     description: '支持个人美学品牌矩阵经营',
     targetStage: '独立品牌工作室',
     billingCycle: 'monthly',
@@ -68,17 +173,14 @@ export const PLAN_TEMPLATES = [
     maxEmployees: 1,
     maxBookingPages: null,
     features: [
-      'basic_profile',
       'customer_management',
       'booking',
       'works',
-      'insights',
-      'branding',
+      'team_branding',
+      'team_insights',
       'full_export',
-      'smart_repurchase',
-      'customer_segmentation',
       'automation',
-      'referral_5_percent',
+      'team_management',
     ],
   },
 ];

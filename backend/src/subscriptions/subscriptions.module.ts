@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SubscriptionsService } from './subscriptions.service';
 import {
+  PublicSubscriptionPlansController,
   SubscriptionPlansController,
   TechnicianSubscriptionsController,
   TechnicianSubscriptionsPublicController,
@@ -11,6 +12,7 @@ import { PaymentsModule } from '../payments/payments.module';
 @Module({
   imports: [PrismaModule, PaymentsModule],
   controllers: [
+    PublicSubscriptionPlansController,
     SubscriptionPlansController,
     TechnicianSubscriptionsController,
     TechnicianSubscriptionsPublicController,

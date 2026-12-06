@@ -14,9 +14,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Max, Min } from 'class-validator';
 import {
   PLAN_TEMPLATES,
+  buildPlanDisplayMetrics,
   calculateSubscriptionExpiry,
   calculateUpgradeProration,
   isPlanCurrentlyEffective,
+  resolveFeatureLabels,
   resolvePlanPricing,
 } from './subscription-pricing.util';
 
@@ -1494,102 +1496,25 @@ export class SubscriptionsService implements OnModuleInit {
   }
 
   private async ensureDefaultPlans() {
-    const plans = [
-      {
-        code: 'free',
-        name: '免费版',
-        price: 0,
-        billingCycle: 'free',
-        maxCustomers: 15,
-        maxMonthlyBookings: 15,
-        maxWorks: 20,
-        maxStorageBytes: 500 * 1024 * 1024,
-        maxMarketingExports: 10,
-        maxMonthlySms: 10,
-        maxEmployees: 1,
-        maxBookingPages: 1,
-        targetStage: '新手体验、个人起步',
-        description: '零门槛建立专属高定档案与预约避坑闭环',
-        features: ['customer_management', 'booking', 'works', 'basic_insights'],
-      },
-      {
-        code: 'starter',
-        name: '入门版',
-        price: 19,
-        billingCycle: 'monthly',
-        maxCustomers: 45,
-        maxMonthlyBookings: 45,
-        maxWorks: 60,
-        maxStorageBytes: 2 * 1024 * 1024 * 1024,
-        maxMarketingExports: 30,
-        maxMonthlySms: 30,
-        maxEmployees: 1,
-        maxBookingPages: 1,
-        targetStage: '成熟全职独立手艺人',
-        description: '全职独立手艺人专属，维系高净值私客圈',
-        features: [
-          'customer_management',
-          'booking',
-          'works',
-          'branding',
-          'monthly_insights',
-          'basic_export',
-          'repurchase_reminder',
-        ],
-      },
-      {
-        code: 'advanced',
-        name: '高阶版',
-        price: 39,
-        billingCycle: 'monthly',
-        maxCustomers: 120,
-        maxMonthlyBookings: 100,
-        maxWorks: 150,
-        maxStorageBytes: 5 * 1024 * 1024 * 1024,
-        maxMarketingExports: 80,
-        maxMonthlySms: 80,
-        maxEmployees: 1,
-        maxBookingPages: 1,
-        targetStage: '知名美学主理人、客流外溢工坊',
-        description: '高定独立工坊首选，提升多客流管理效率',
-        features: [
-          'customer_management',
-          'booking',
-          'works',
-          'branding',
-          'insights',
-          'full_export',
-          'smart_repurchase',
-          'customer_segmentation',
-        ],
-      },
-      {
-        code: 'ultimate',
-        name: '终极版',
-        price: 69,
-        billingCycle: 'monthly',
-        maxCustomers: 300,
-        maxMonthlyBookings: null,
-        maxWorks: null,
-        maxStorageBytes: 20 * 1024 * 1024 * 1024,
-        maxMarketingExports: null,
-        maxMonthlySms: 200,
-        maxEmployees: 1,
-        maxBookingPages: null,
-        targetStage: '独立品牌工作室',
-        description: '支持个人美学品牌矩阵经营',
-        features: [
-          'customer_management',
-          'booking',
-          'works',
-          'team_branding',
-          'team_insights',
-          'full_export',
-          'automation',
-          'team_management',
-        ],
-      },
-    ];
+    const plans = PLAN_TEMPLATES.map((tpl, idx) => ({
+      code: tpl.templateCode,
+      templateCode: tpl.templateCode,
+      name: tpl.name,
+      price: tpl.price,
+      billingCycle: tpl.billingCycle,
+      sortOrder: idx * 10,
+      maxCustomers: tpl.maxCustomers,
+      maxMonthlyBookings: tpl.maxMonthlyBookings,
+      maxWorks: tpl.maxWorks,
+      maxStorageBytes: tpl.maxStorageBytes,
+      maxMarketingExports: tpl.maxMarketingExports,
+      maxMonthlySms: tpl.maxMonthlySms,
+      maxEmployees: tpl.maxEmployees,
+      maxBookingPages: tpl.maxBookingPages,
+      targetStage: tpl.targetStage,
+      description: tpl.description,
+      features: tpl.features,
+    }));
     await Promise.all(
       plans.map((plan) =>
         this.prisma.subscriptionPlan.upsert({
@@ -1599,19 +1524,8 @@ export class SubscriptionsService implements OnModuleInit {
             features: JSON.stringify(plan.features),
             status: 'active',
           },
-          update: {
-            name: plan.name,
-            price: plan.price,
-            maxCustomers: plan.maxCustomers,
-            maxMonthlyBookings: plan.maxMonthlyBookings,
-            maxWorks: plan.maxWorks,
-            maxStorageBytes: plan.maxStorageBytes,
-            maxMarketingExports: plan.maxMarketingExports,
-            maxMonthlySms: plan.maxMonthlySms,
-            targetStage: plan.targetStage,
-            description: plan.description,
-            features: JSON.stringify(plan.features),
-          },
+          // 保留超管后台已修改的套餐名称、价格、配额与说明，绝不覆盖
+          update: {},
         }),
       ),
     );
@@ -1707,16 +1621,24 @@ export class SubscriptionsService implements OnModuleInit {
   private mapPlan(plan: any, now = new Date(), currentSub?: any) {
     const pricing = resolvePlanPricing(plan, now);
     const effective = isPlanCurrentlyEffective(plan, now);
+    const parsedFeatures = this.parseFeatures(plan.features);
     const upgradePreview =
       currentSub !== undefined
         ? calculateUpgradeProration(currentSub, plan, now)
         : undefined;
+    const normalizedCode = String(plan.templateCode || plan.code || '').toLowerCase();
+    const isRecommended = normalizedCode === 'starter';
     return {
       ...plan,
-      features: this.parseFeatures(plan.features),
+      features: parsedFeatures,
+      featureLabels: resolveFeatureLabels(parsedFeatures),
+      metrics: buildPlanDisplayMetrics(plan),
+      isRecommended,
+      badgeText: isRecommended ? '常用推荐' : null,
       originalPrice: pricing.originalPrice,
       discountPrice: pricing.discountPrice,
       discountActive: pricing.discountActive,
+      hasDiscount: pricing.discountActive,
       effectivePrice: pricing.effectivePrice,
       isCurrentlyEffective: effective,
       ...(upgradePreview ? { upgradePreview } : {}),

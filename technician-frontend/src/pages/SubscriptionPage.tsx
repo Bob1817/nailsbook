@@ -43,7 +43,7 @@ function PlanCard({
   isCurrent: boolean;
   onSelect: () => void;
 }) {
-  const isPopular = plan.code === 'advanced';
+  const isPopular = Boolean(plan.isRecommended ?? plan.code === 'starter');
   const canPay = plan.effectivePrice > 0;
   const deductionCents =
     !isCurrent && plan.upgradePreview
@@ -66,7 +66,7 @@ function PlanCard({
     >
       {isPopular && !isCurrent && (
         <span className="absolute -top-2.5 right-5 rounded-full bg-[var(--nb-action)] px-3 py-1 text-[11px] font-semibold text-[var(--nb-inverse)] shadow-[0_4px_12px_rgba(0,0,0,0.2)]">
-          推荐版本
+          {plan.badgeText || '常用推荐'}
         </span>
       )}
       {isCurrent && (

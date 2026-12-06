@@ -53,6 +53,8 @@ const { Text } = Typography;
 
 const SOURCE_CODEBASE_HINT: Record<string, string> = {
   mini_program: 'client-wxapp/ (微信小程序前端)',
+  website: 'website/ (官方网站)',
+  technician_web: 'technician-frontend/ (美甲师后台)',
   backend: 'backend/ (NestJS 服务端 API)',
   admin: 'admin-frontend/ (React 超管后台)',
 };
@@ -295,6 +297,8 @@ const SystemErrors: React.FC = () => {
 
   const sourceLabel = (source: string) => {
     if (source === 'mini_program') return '小程序';
+    if (source === 'website') return '官网';
+    if (source === 'technician_web') return '美甲师后台';
     if (source === 'backend') return '后端服务';
     if (source === 'admin') return '超管后台';
     return source;
@@ -604,6 +608,8 @@ const SystemErrors: React.FC = () => {
               }}
               options={[
                 { label: '小程序前端', value: 'mini_program' },
+                { label: '官方网站', value: 'website' },
+                { label: '美甲师后台', value: 'technician_web' },
                 { label: '后端服务', value: 'backend' },
                 { label: '超管后台', value: 'admin' },
               ]}

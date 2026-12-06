@@ -20,6 +20,7 @@ import {
   Spin,
   Pagination,
   Typography,
+  Alert,
   DatePicker,
   Divider,
 } from 'antd';
@@ -50,6 +51,26 @@ import ManageSubscriptionModal, {
 
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
+
+const FEATURE_OPTIONS = [
+  { value: 'customer_management', label: '专属客户档案 (customer_management)' },
+  { value: 'booking', label: '线上预约管理 (booking)' },
+  { value: 'works', label: '原创作品管理 (works)' },
+  { value: 'basic_profile', label: '个人主页展示 (basic_profile)' },
+  { value: 'branding', label: '高级主页展示 (branding)' },
+  { value: 'team_branding', label: '工作室品牌主页 (team_branding)' },
+  { value: 'basic_insights', label: '基础经营概览 (basic_insights)' },
+  { value: 'monthly_insights', label: '月度经营分析 (monthly_insights)' },
+  { value: 'insights', label: '深度经营分析 (insights)' },
+  { value: 'team_insights', label: '团队经营分析 (team_insights)' },
+  { value: 'basic_export', label: '宣传素材导出 (basic_export)' },
+  { value: 'full_export', label: '全量高清导出 (full_export)' },
+  { value: 'repurchase_reminder', label: '客户复购提醒 (repurchase_reminder)' },
+  { value: 'smart_repurchase', label: '智能复购运营 (smart_repurchase)' },
+  { value: 'customer_segmentation', label: '客户分层标签 (customer_segmentation)' },
+  { value: 'automation', label: '自动化运营 (automation)' },
+  { value: 'team_management', label: '多手艺人协作 (team_management)' },
+];
 
 const BILLING_CYCLE_LABELS: Record<string, string> = {
   free: '免费',
@@ -164,7 +185,7 @@ const Subscriptions: React.FC = () => {
       maxBookingPages: tpl.maxBookingPages ?? undefined,
       targetStage: tpl.targetStage,
       description: tpl.description,
-      featuresText: (tpl.features || []).join(', '),
+      featuresList: tpl.features || [],
     });
   };
 
@@ -206,29 +227,37 @@ const Subscriptions: React.FC = () => {
               plan.discountEndAt ? dayjs(plan.discountEndAt) : null,
             ]
           : undefined,
-      featuresText: featuresArr.join(', '),
+      featuresList: featuresArr,
     });
     setModalVisible(true);
   };
 
   const handleSavePlan = async (
     values: SubscriptionPlanInput & {
-      featuresText?: string;
+      featuresList?: string[];
       effectiveRange?: [Dayjs | null, Dayjs | null];
       discountRange?: [Dayjs | null, Dayjs | null];
     },
   ) => {
     try {
-      const { featuresText, effectiveRange, discountRange, ...plan } = values;
+      const { featuresList, effectiveRange, discountRange, ...plan } = values;
       const payload: SubscriptionPlanInput = {
         ...plan,
         discountPrice: plan.discountPrice ?? null,
+        maxCustomers: plan.maxCustomers ?? null,
+        maxMonthlyBookings: plan.maxMonthlyBookings ?? null,
+        maxWorks: plan.maxWorks ?? null,
+        maxStorageBytes: plan.maxStorageBytes ?? null,
+        maxMarketingExports: plan.maxMarketingExports ?? null,
+        maxMonthlySms: plan.maxMonthlySms ?? null,
+        maxEmployees: plan.maxEmployees ?? null,
+        maxBookingPages: plan.maxBookingPages ?? null,
         effectiveStartAt: effectiveRange?.[0] ? effectiveRange[0].toISOString() : null,
         effectiveEndAt: effectiveRange?.[1] ? effectiveRange[1].toISOString() : null,
         discountStartAt: discountRange?.[0] ? discountRange[0].toISOString() : null,
         discountEndAt: discountRange?.[1] ? discountRange[1].toISOString() : null,
-        features: featuresText
-          ? featuresText.split(',').map((item) => item.trim()).filter(Boolean)
+        features: Array.isArray(featuresList)
+          ? featuresList.map((item) => String(item).trim()).filter(Boolean)
           : [],
       };
       if (editingPlan) {
@@ -733,6 +762,12 @@ const Subscriptions: React.FC = () => {
       label: '套餐配置',
       children: (
         <div>
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="三端统一配置中心：在此创建、修改或停用的版本名称、价格、配额、适用阶段与权益标签将实时同步至「官网」「美甲师网页后台」「小程序美甲师端」（小程序端按微信合规规范自动隐藏价格字段）。"
+          />
           <div style={{ marginBottom: 16 }}>
             <Button
               type="primary"
@@ -997,8 +1032,13 @@ const Subscriptions: React.FC = () => {
           <Form.Item name="description" label="套餐说明">
             <Input.TextArea rows={2} />
           </Form.Item>
-          <Form.Item name="featuresText" label="功能代码">
-            <Input.TextArea rows={2} placeholder="使用英文逗号分隔" />
+          <Form.Item name="featuresList" label="权益功能标签（选择标准项或直接输入自定义中文标签）">
+            <Select
+              mode="tags"
+              allowClear
+              placeholder="请选择或输入展示在三端的权益标签"
+              options={FEATURE_OPTIONS}
+            />
           </Form.Item>
         </Form>
       </Modal>

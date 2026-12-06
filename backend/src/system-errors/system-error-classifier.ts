@@ -91,8 +91,11 @@ export function classifySystemError(
   const statusCode = Number(error.statusCode || 0);
   const haystack = `${message}\n${stack}\n${route}`.toLowerCase();
 
+  const isResourceLoadError = errorType === 'resource_error';
+
   const isClientNetworkError =
     !statusCode &&
+    !isResourceLoadError &&
     (errorType === 'network_error' ||
       errorType === 'api_network_error' ||
       /request:fail\s*(timeout|time out|errcode|abort|net::|ssl|unable to resolve|failed)/i.test(
@@ -142,7 +145,9 @@ export function classifySystemError(
     );
 
   let priority: ErrorPriority = 'P2';
-  if (isClientNetworkError) {
+  if (isResourceLoadError) {
+    priority = occurrenceCount >= 5 ? 'P0' : 'P1';
+  } else if (isClientNetworkError) {
     // 终端偶发弱网/超时不直接标为 P0；仅当高频集中爆发时升级优先级
     priority =
       occurrenceCount >= 10 ? 'P1' : occurrenceCount >= 3 ? 'P2' : 'P3';
@@ -169,14 +174,21 @@ export function classifySystemError(
   return {
     category,
     ...CATEGORY_META[category],
-    ...(isClientNetworkError
+    ...(isResourceLoadError
       ? {
-          categoryLabel: '终端网络/超时',
-          fixAction: '核查并发请求与弱网重试',
+          categoryLabel: '静态资源/图片加载失败',
+          fixAction: '检查静态资源路径、Nginx 配置与镜像构建产物',
           fixHint:
-            '多为用户侧瞬时弱网、切后台或请求并发排队导致的超时；偶发可观察，高频爆发时请排查后端响应耗时与入口并发数',
+            '请核对 website/public 或上传目录中对应图片/资源是否存在、Nginx 是否返回 404/正确 MIME，以及容器镜像是否为最新版本',
         }
-      : {}),
+      : isClientNetworkError
+        ? {
+            categoryLabel: '终端网络/超时',
+            fixAction: '核查并发请求与弱网重试',
+            fixHint:
+              '多为用户侧瞬时弱网、切后台或请求并发排队导致的超时；偶发可观察，高频爆发时请排查后端响应耗时与入口并发数',
+          }
+        : {}),
     priority,
     ...PRIORITY_META[priority],
   };

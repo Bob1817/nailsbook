@@ -22,12 +22,95 @@ import { trackFunnelEvent } from '../utils/funnel'
 const icons = [Flower2, ReceiptText, CalendarDays, NotebookPen]
 const CREATOR_SUBSCRIPTION_URL = `${import.meta.env.VITE_CREATOR_URL || 'https://tech.lunails.cn'}/subscription`
 
+interface PublicPlanApiItem {
+  id: number
+  code: string
+  name: string
+  price: number
+  originalPrice?: number
+  effectivePrice?: number
+  discountPrice?: number | null
+  discountActive?: boolean
+  hasDiscount?: boolean
+  billingCycle: string
+  targetStage?: string | null
+  description?: string | null
+  maxCustomers?: number | null
+  maxMonthlyBookings?: number | null
+  maxWorks?: number | null
+  maxStorageBytes?: number | null
+  featureLabels?: string[]
+  metrics?: Array<{ key: string; label: string; value: string; text: string }>
+  isRecommended?: boolean
+  badgeText?: string | null
+}
+
+interface DisplayPricingTier {
+  key: string
+  name: string
+  price: string
+  originalPrice?: string
+  cycle: string
+  stage?: string
+  target: string
+  metrics: string[]
+  features: string[]
+  featured?: boolean
+  badgeText?: string
+  isFree: boolean
+}
+
+function formatCycleLabel(billingCycle: string, isFree: boolean, isZh: boolean): string {
+  const c = String(billingCycle || '').toLowerCase()
+  if (isFree || c === 'free') return isZh ? '永久免费' : 'Forever'
+  if (c === 'permanent') return isZh ? '永久有效' : 'Lifetime'
+  if (c === 'quarterly') return isZh ? '/季' : '/qtr'
+  if (c === 'yearly') return isZh ? '/年' : '/yr'
+  return isZh ? '/月' : '/mo'
+}
+
+function formatYuan(value: number): string {
+  const n = Math.max(0, Number(value) || 0)
+  return `¥${Number.isInteger(n) ? n : n.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}`
+}
+
+function mapApiPlansToTiers(plans: PublicPlanApiItem[], isZh: boolean): DisplayPricingTier[] {
+  return plans.map((plan) => {
+    const effective = typeof plan.effectivePrice === 'number' ? plan.effectivePrice : Number(plan.price) || 0
+    const original = typeof plan.originalPrice === 'number' ? plan.originalPrice : Number(plan.price) || 0
+    const hasDiscount = Boolean((plan.discountActive || plan.hasDiscount) && effective < original)
+    const isFree = effective <= 0 || String(plan.billingCycle || '').toLowerCase() === 'free'
+    const metrics = Array.isArray(plan.metrics) && plan.metrics.length > 0
+      ? plan.metrics.map((m) => m.text)
+      : [
+          plan.maxCustomers == null ? '活跃客户不限' : `${plan.maxCustomers} 位活跃客户`,
+          plan.maxMonthlyBookings == null ? '每月预约不限' : `${plan.maxMonthlyBookings} 单/月预约`,
+          plan.maxWorks == null ? '作品数量不限' : `${plan.maxWorks} 款作品上限`,
+        ]
+    return {
+      key: plan.code || String(plan.id),
+      name: plan.name,
+      price: formatYuan(effective),
+      originalPrice: hasDiscount ? formatYuan(original) : undefined,
+      cycle: formatCycleLabel(plan.billingCycle, isFree, isZh),
+      stage: plan.targetStage ? `${isZh ? '适合：' : 'For: '}${plan.targetStage}` : undefined,
+      target: plan.description || '',
+      metrics,
+      features: Array.isArray(plan.featureLabels) ? plan.featureLabels : [],
+      featured: Boolean(plan.isRecommended),
+      badgeText: plan.badgeText || (plan.isRecommended ? (isZh ? '常用推荐' : 'Popular') : undefined),
+      isFree,
+    }
+  })
+}
+
 export default function HomePage() {
   const { lang, isZh } = useLang()
   const c = recruitment[lang]
   const [scan, setScan] = useState<'try' | 'follow' | 'artist' | null>(null)
   const [scanMeta, setScanMeta] = useState<{ workTitle?: string } | null>(null)
   const [showMobileApply, setShowMobileApply] = useState(false)
+  const [livePlans, setLivePlans] = useState<PublicPlanApiItem[] | null>(null)
   const hero = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -36,7 +119,36 @@ export default function HomePage() {
       const img = new Image()
       img.src = src
     })
+    let cancelled = false
+    fetch('/api/public/subscription-plans')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data) && data.length > 0) {
+          setLivePlans(data)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
   }, [])
+
+  const displayPricingTiers: DisplayPricingTier[] =
+    isZh && livePlans && livePlans.length > 0
+      ? mapApiPlansToTiers(livePlans, isZh)
+      : c.pricingTiers.map((tier) => ({
+          key: tier.name,
+          name: tier.name,
+          price: tier.price,
+          cycle: tier.cycle,
+          stage: tier.stage,
+          target: tier.target,
+          metrics: tier.metrics,
+          features: tier.features || [],
+          featured: Boolean(tier.featured),
+          badgeText: tier.featured ? (isZh ? '常用推荐' : 'Popular') : undefined,
+          isFree: tier.price === '¥0',
+        }))
 
   useEffect(() => {
     const target = hero.current
@@ -141,20 +253,23 @@ export default function HomePage() {
           <h2>{c.pricingTitle}</h2>
           <p className="section-intro">{c.pricingIntro}</p>
           <div className="pricing-grid">
-            {c.pricingTiers.map((tier) => (
+            {displayPricingTiers.map((tier) => (
               <article
-                key={tier.name}
+                key={tier.key}
                 className={`pricing-card${tier.featured ? ' pricing-card-featured' : ''}`}
               >
                 <div className="pricing-card-head">
                   <h3>{tier.name}</h3>
-                  {tier.featured ? (
-                    <span className="pricing-badge">{isZh ? '常用推荐' : 'Popular'}</span>
+                  {tier.badgeText ? (
+                    <span className="pricing-badge">{tier.badgeText}</span>
                   ) : null}
                 </div>
                 <div className="pricing-price-row">
                   <strong className="pricing-price">{tier.price}</strong>
                   <span className="pricing-cycle">{tier.cycle}</span>
+                  {tier.originalPrice ? (
+                    <span className="pricing-cycle line-through opacity-60 ml-1">{tier.originalPrice}</span>
+                  ) : null}
                 </div>
                 {tier.stage ? <p className="pricing-stage">{tier.stage}</p> : null}
                 <p className="pricing-target">{tier.target}</p>
@@ -176,7 +291,7 @@ export default function HomePage() {
                   </div>
                 ) : null}
                 <div className="pricing-card-cta">
-                  {tier.price === '¥0' ? (
+                  {tier.isFree ? (
                     <Link to="/register" className="site-button small w-full">
                       {isZh ? '免费注册' : 'Register Free'}
                     </Link>

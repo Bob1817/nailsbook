@@ -127,6 +127,19 @@ export class VerifyAppleSubscriptionDto {
   isRestore?: boolean;
 }
 
+@ApiTags('公共-版本与价格')
+@Controller('public/subscription-plans')
+export class PublicSubscriptionPlansController {
+  constructor(private readonly subscriptionsService: SubscriptionsService) {}
+
+  @Get()
+  @ApiOperation({ summary: '公开获取当前生效的订阅套餐列表（供官网与公开页面展示）' })
+  @ApiResponse({ status: 200, description: '返回与超管后台配置一致的生效套餐列表' })
+  findPublicPlans() {
+    return this.subscriptionsService.findPlans(true);
+  }
+}
+
 @Controller('technician/subscriptions')
 @UseGuards(TechnicianJwtAuthGuard, TouristGuard)
 export class TechnicianSubscriptionsPublicController {
