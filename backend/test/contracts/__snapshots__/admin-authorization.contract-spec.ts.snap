@@ -137,6 +137,13 @@ exports[`Admin authorization HTTP contract covers every admin business route wit
   },
   {
     "method": "GET",
+    "path": "/api/admin/dashboard/funnel",
+    "permissions": [
+      "dashboard:view",
+    ],
+  },
+  {
+    "method": "GET",
     "path": "/api/admin/dashboard/overview",
     "permissions": [
       "dashboard:view",
@@ -539,6 +546,27 @@ exports[`Admin authorization HTTP contract covers every admin business route wit
     "path": "/api/admin/technician-subscriptions/payments",
     "permissions": [
       "subscription:view",
+    ],
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/technician-subscriptions/redeem-codes",
+    "permissions": [
+      "subscription:view",
+    ],
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/technician-subscriptions/redeem-codes",
+    "permissions": [
+      "subscription:update",
+    ],
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/technician-subscriptions/redeem-codes/:id/disable",
+    "permissions": [
+      "subscription:update",
     ],
   },
   {
