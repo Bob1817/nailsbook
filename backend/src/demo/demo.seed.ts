@@ -2,7 +2,7 @@ import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
 
-export const DEMO_SEED_VERSION = '2026-12-03.3';
+export const DEMO_SEED_VERSION = '2026-12-09.1';
 export const DEMO_FEATURE_FLAG_CODE = 'demo_mode_enabled';
 
 export const SHOWCASE_TECHNICIAN_PHONE = '19900000011';
@@ -26,7 +26,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 238,
     durationMinutes: 90,
     styleTag: '法式',
-    coverUrl: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1604654894610-df63bc536371.jpg',
     sortOrder: 1,
   },
   {
@@ -35,7 +35,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 268,
     durationMinutes: 105,
     styleTag: '日式',
-    coverUrl: 'https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1519014816548-bf5fe059798b.jpg',
     sortOrder: 2,
   },
   {
@@ -44,7 +44,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 298,
     durationMinutes: 110,
     styleTag: '冰透',
-    coverUrl: 'https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1632345031435-8727f6897d53.jpg',
     sortOrder: 3,
   },
   {
@@ -53,7 +53,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 188,
     durationMinutes: 75,
     styleTag: '纯欲',
-    coverUrl: 'https://images.unsplash.com/photo-1610992015732-2449b76344bc?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1610992015732-2449b76344bc.jpg',
     sortOrder: 4,
   },
   {
@@ -62,7 +62,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 158,
     durationMinutes: 60,
     styleTag: '简约',
-    coverUrl: 'https://images.unsplash.com/photo-1607779097040-26e80aa78e66?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1607779097040-26e80aa78e66.jpg',
     sortOrder: 5,
   },
   {
@@ -71,7 +71,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 218,
     durationMinutes: 85,
     styleTag: '猫眼',
-    coverUrl: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1522335789203-aabd1fc54bc9.jpg',
     sortOrder: 6,
   },
   {
@@ -80,7 +80,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 388,
     durationMinutes: 135,
     styleTag: '新娘',
-    coverUrl: 'https://images.unsplash.com/photo-1515688594390-b649af70d282?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1515688594390-b649af70d282.jpg',
     sortOrder: 7,
   },
   {
@@ -89,7 +89,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 328,
     durationMinutes: 120,
     styleTag: '手绘',
-    coverUrl: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1522337360788-8b13dee7a37e.jpg',
     sortOrder: 8,
   },
   {
@@ -98,7 +98,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 248,
     durationMinutes: 95,
     styleTag: '清透',
-    coverUrl: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1521590832167-7bcbfaa6381f.jpg',
     sortOrder: 9,
   },
   {
@@ -107,7 +107,7 @@ export const SHOWCASE_WORKS: DemoWorkSeed[] = [
     price: 428,
     durationMinutes: 150,
     styleTag: '建构',
-    coverUrl: 'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?auto=format&fit=crop&w=900&q=80',
+    coverUrl: '/uploads/demo-benchmark/unsplash-photo-1632345031435-8727f6897d53.jpg',
     sortOrder: 10,
   },
 ];
@@ -159,42 +159,42 @@ const DEMO_CLIENTS = [
   {
     name: '小林（演示）',
     phone: '19900000101',
-    avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=512&q=80',
+    avatarUrl: '/uploads/demo-benchmark/unsplash-photo-1494790108377-be9c29b29330.jpg',
     tags: JSON.stringify(['短圆甲', '偏好裸色透胶', '指缘偏薄敏感']),
     notes: '【演示档案】左手中指游离缘较短，打磨机需调低转速；偏爱低饱和裸粉色与极细法式。',
   },
   {
     name: '苏苏（演示）',
     phone: '19900000102',
-    avatarUrl: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=512&q=80',
+    avatarUrl: '/uploads/demo-benchmark/unsplash-photo-1438761681033-6461ffad8d80.jpg',
     tags: JSON.stringify(['杏仁甲', '猫眼控', '忌重香精护手霜']),
     notes: '【演示档案】喜欢玻璃珠猫眼和清冷冰透款，做完后无需涂抹有香味的指缘油。',
   },
   {
     name: '阿茶（演示）',
     phone: '19900000103',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=512&q=80',
+    avatarUrl: '/uploads/demo-benchmark/unsplash-photo-1534528741775-53994a69daeb.jpg',
     tags: JSON.stringify(['方圆甲', '耐看简约风', '每周六上午偏好']),
     notes: '【演示档案】互联网设计师，工作常敲键盘，甲长建议保留 2mm 以内并加强前缘包边。',
   },
   {
     name: '念念（演示）',
     phone: '19900000104',
-    avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=512&q=80',
+    avatarUrl: '/uploads/demo-benchmark/unsplash-photo-1494790108377-be9c29b29330.jpg',
     tags: JSON.stringify(['新娘备婚', '珍珠饰品', '需提前确认时间']),
     notes: '【演示档案】近期试妆需做温柔奶白珍珠款，右拇指易起翘，需使用强力底胶。',
   },
   {
     name: '初夏（演示）',
     phone: '19900000105',
-    avatarUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=512&q=80',
+    avatarUrl: '/uploads/demo-benchmark/unsplash-photo-1438761681033-6461ffad8d80.jpg',
     tags: JSON.stringify(['扇形甲矫正', '建构需求']),
     notes: '【演示档案】原生甲略微上翘，需重点做高点建构塑形，偏好日系透色晕染。',
   },
   {
     name: '知意（演示）',
     phone: '19900000106',
-    avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=512&q=80',
+    avatarUrl: '/uploads/demo-benchmark/unsplash-photo-1534528741775-53994a69daeb.jpg',
     tags: JSON.stringify(['老客复购', '上门服务偏好']),
     notes: '【演示档案】通常预约工作日晚上，偏好经典法式或焦糖美拉德色系。',
   },

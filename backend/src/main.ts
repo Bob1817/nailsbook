@@ -81,11 +81,13 @@ async function bootstrap() {
   if (fs.existsSync(demoBenchmarkAssetsPath)) {
     app.useStaticAssets(demoBenchmarkAssetsPath, {
       prefix: '/uploads/demo-benchmark/',
+      maxAge: '30d',
     });
   }
 
   app.useStaticAssets(uploadsPath, {
     prefix: '/uploads/',
+    maxAge: '30d',
   });
 
   // 微信公众号消息推送使用 text/xml，需显式注册解析器，否则收不到消息体。

@@ -204,10 +204,10 @@ const DEMO_WORKS = [
   {
     title: '奶油裸粉通勤款',
     coverUrl:
-      'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1604654894610-df63bc536371.jpg',
     images: [
-      'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=80',
-      'https://images.unsplash.com/photo-1519014816548-bf5fe059798b?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1604654894610-df63bc536371.jpg',
+      '/uploads/demo-benchmark/unsplash-photo-1519014816548-bf5fe059798b.jpg',
     ],
     description: '适合通勤和约会的细闪裸粉，主打耐看和显白。',
     tags: '通勤,裸粉,细闪',
@@ -218,10 +218,10 @@ const DEMO_WORKS = [
   {
     title: '法式猫眼婚礼款',
     coverUrl:
-      'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1522335789203-aabd1fc54bc9.jpg',
     images: [
-      'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80',
-      'https://images.unsplash.com/photo-1607779097040-26e80aa78e66?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1522335789203-aabd1fc54bc9.jpg',
+      '/uploads/demo-benchmark/unsplash-photo-1607779097040-26e80aa78e66.jpg',
     ],
     description: '白金法式搭配低饱和猫眼，镜头里特别干净。',
     tags: '法式,猫眼,婚礼',
@@ -232,9 +232,9 @@ const DEMO_WORKS = [
   {
     title: '抹茶绿色周末款',
     coverUrl:
-      'https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1632345031435-8727f6897d53.jpg',
     images: [
-      'https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1632345031435-8727f6897d53.jpg',
     ],
     description: '低饱和抹茶色配跳色亮片，适合春夏周末。',
     tags: '绿色,跳色,春夏',
@@ -245,9 +245,9 @@ const DEMO_WORKS = [
   {
     title: '黑金派对延长款',
     coverUrl:
-      'https://images.unsplash.com/photo-1610992015732-2449b76344bc?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1610992015732-2449b76344bc.jpg',
     images: [
-      'https://images.unsplash.com/photo-1610992015732-2449b76344bc?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1610992015732-2449b76344bc.jpg',
     ],
     description: '偏锋利的延长甲型，适合派对和拍照。',
     tags: '黑金,延长,派对',
@@ -258,9 +258,9 @@ const DEMO_WORKS = [
   {
     title: '樱桃酒红秋冬款',
     coverUrl:
-      'https://images.unsplash.com/photo-1515688594390-b649af70d282?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1515688594390-b649af70d282.jpg',
     images: [
-      'https://images.unsplash.com/photo-1515688594390-b649af70d282?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1515688594390-b649af70d282.jpg',
     ],
     description: '酒红搭配金属线条，显手白。',
     tags: '酒红,秋冬,金属',
@@ -271,9 +271,9 @@ const DEMO_WORKS = [
   {
     title: '海盐蓝度假款',
     coverUrl:
-      'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1521590832167-7bcbfaa6381f.jpg',
     images: [
-      'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=900&q=80',
+      '/uploads/demo-benchmark/unsplash-photo-1521590832167-7bcbfaa6381f.jpg',
     ],
     description: '清透海盐蓝和贝壳元素，适合旅行海边。',
     tags: '蓝色,度假,贝壳',
@@ -758,7 +758,7 @@ export async function ensureDemoData(
         { id: 'tag5', name: '节日款', color: '#7C3AED' },
       ]),
       avatarUrl:
-        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=512&q=80',
+        '/uploads/demo-benchmark/unsplash-photo-1494790108377-be9c29b29330.jpg',
     },
     create: {
       name: '小美',
@@ -796,7 +796,7 @@ export async function ensureDemoData(
         { id: 'tag5', name: '节日款', color: '#7C3AED' },
       ]),
       avatarUrl:
-        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=512&q=80',
+        '/uploads/demo-benchmark/unsplash-photo-1494790108377-be9c29b29330.jpg',
     },
   });
 
@@ -916,11 +916,11 @@ export async function ensureDemoData(
   const addressLookup = new Map<string, any>();
 
   const AVATAR_URLS = [
-    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=512&q=80',
-    'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=512&q=80',
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=512&q=80',
-    'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=512&q=80',
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=512&q=80',
+    '/uploads/demo-benchmark/unsplash-photo-1494790108377-be9c29b29330.jpg',
+    '/uploads/demo-benchmark/unsplash-photo-1438761681033-6461ffad8d80.jpg',
+    '/uploads/demo-benchmark/unsplash-photo-1507003211169-0a1dd7228f2d.jpg',
+    '/uploads/demo-benchmark/unsplash-photo-1500648767791-00dcc994a43e.jpg',
+    '/uploads/demo-benchmark/unsplash-photo-1534528741775-53994a69daeb.jpg',
   ];
 
   for (const [index, seed] of DEMO_CLIENTS.entries()) {
@@ -1084,7 +1084,7 @@ export async function ensureDemoData(
       clientPhone: '13800138003',
       title: '奶灰法式婚礼参考',
       images: [
-        'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=900&q=80',
+        '/uploads/demo-benchmark/unsplash-photo-1522337360788-8b13dee7a37e.jpg',
       ],
       description: '婚礼前想做奶灰法式，长度不要太夸张，拍照要显手白。',
       quotePrice: 328,
@@ -1095,7 +1095,7 @@ export async function ensureDemoData(
       clientPhone: '13800138005',
       title: '海盐蓝旅行款',
       images: [
-        'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=900&q=80',
+        '/uploads/demo-benchmark/unsplash-photo-1521590832167-7bcbfaa6381f.jpg',
       ],
       description: '月底去海边，想要偏清透的蓝色和贝壳元素。',
       quotePrice: 268,
@@ -1221,7 +1221,7 @@ export async function ensureDemoData(
       title: '节日主题定制美甲',
       description: '想做一组圣诞节主题的美甲，要有雪花和麋鹿元素，底色用酒红。',
       images: json([
-        'https://images.unsplash.com/photo-1515688594390-b649af70d282?auto=format&fit=crop&w=900&q=80',
+        '/uploads/demo-benchmark/unsplash-photo-1515688594390-b649af70d282.jpg',
       ]),
       serviceDate: '周六',
       startTime: '14:00',
@@ -1237,8 +1237,8 @@ export async function ensureDemoData(
       title: '参考作品定制渐变款',
       description: '很喜欢作品集里那款抹茶绿，想要同色系但换成渐变效果。',
       images: json([
-        'https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=900&q=80',
-        'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80',
+        '/uploads/demo-benchmark/unsplash-photo-1632345031435-8727f6897d53.jpg',
+        '/uploads/demo-benchmark/unsplash-photo-1522335789203-aabd1fc54bc9.jpg',
       ]),
       referenceWorkIds: seededWorks[2] ? json([seededWorks[2].id]) : null,
       serviceDate: '下周三',
@@ -1253,7 +1253,7 @@ export async function ensureDemoData(
       title: '派对延长甲定制',
       description: '周末派对想做夸张一点的延长甲，黑色底金色线条，可以贴钻。',
       images: json([
-        'https://images.unsplash.com/photo-1610992015732-2449b76344bc?auto=format&fit=crop&w=900&q=80',
+        '/uploads/demo-benchmark/unsplash-photo-1610992015732-2449b76344bc.jpg',
       ]),
       serviceDate: '周五',
       startTime: '18:00',

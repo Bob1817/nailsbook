@@ -178,7 +178,7 @@ export class DemoService implements OnModuleInit {
         shopName: '栖木美甲工作室',
         avatarUrl: tech.avatarUrl || 'https://lunails.cn/onlynail-logo.jpg',
         coverImageUrl:
-          tech.coverImageUrl || 'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=80',
+          tech.coverImageUrl || '/uploads/demo-benchmark/hero-qimu-studio.jpg',
         city: tech.city || '上海',
         serviceArea: tech.serviceArea || '静安区 / 徐汇区（演示范围）',
         bio: tech.bio,
