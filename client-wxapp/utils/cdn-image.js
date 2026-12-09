@@ -52,6 +52,22 @@ function buildThumbnail(url, options) {
   const mode = config.mode || 'lfit';
   const format = config.format || 'webp';
 
+  // 0. 后端预生成多档 WebP 变体（-thumb.webp 480px / -medium.webp 1080px / -high.webp 2048px）
+  //    直接切换静态变体，同时生效于 OSS、自定义 CDN 域名与 ECS /uploads/，且避免云端动态转码耗时
+  const variantMatch = trimmed.match(/-(high|medium|thumb)\.webp(?=$|\?)/i);
+  if (variantMatch) {
+    const currentVariant = variantMatch[1].toLowerCase();
+    let targetVariant = currentVariant;
+    if (width > 0 && width <= 480) {
+      targetVariant = 'thumb';
+    } else if (width >= 1920) {
+      targetVariant = 'high';
+    } else if (currentVariant === 'high') {
+      targetVariant = 'medium';
+    }
+    return trimmed.replace(/-(high|medium|thumb)\.webp(?=$|\?)/i, `-${targetVariant}.webp`);
+  }
+
   // 1. 阿里云 OSS 识别与处理
   const isOss = /aliyuncs\.com/i.test(trimmed) || /\.oss-/i.test(trimmed) || /x-oss-process/i.test(trimmed);
   if (isOss) {

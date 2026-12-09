@@ -1,23 +1,29 @@
-<nav-bar title="美甲师主页" showBack/>
+<nav-bar
+  title="{{navScrolled ? (artist.name || '美甲师主页') : ''}}"
+  showBack
+  transparent="{{!navScrolled}}"
+  light="{{!navScrolled}}"
+  noPlaceholder
+/>
 <view class="page">
   <!-- 加载状态 -->
-  <view wx:if="{{loading}}" class="state">
+  <view wx:if="{{loading}}" class="state" style="padding-top: {{navBarHeight}}px;">
     <view class="loading-spinner"></view>
     <text>正在加载主页...</text>
   </view>
-  <view wx:elif="{{loadFailed}}" class="state">
+  <view wx:elif="{{loadFailed}}" class="state" style="padding-top: {{navBarHeight}}px;">
     <text class="state-title">主页加载失败</text>
     <view class="retry-btn booking-action" bindtap="loadHome">重新加载</view>
     <view class="retry-btn booking-action" bindtap="goHome" role="button" aria-label="进入小程序首页">进入小程序首页</view>
   </view>
   <block wx:else>
 
-    <!-- ===== 1. 固定主页头部：背景图 + 美甲师信息 ===== -->
-    <view class="artist-hero-sticky" style="top: {{navBarHeight}}px;">
-      <view class="banner-section">
-        <image wx:if="{{heroImageUrl}}" src="{{heroImageUrl}}" mode="aspectFill" class="hero-background" />
+    <!-- ===== 1. 小红书风格全屏沉浸式头图：从状态栏顶边贯通至资料区 ===== -->
+    <view class="artist-hero-immersive">
+      <view class="banner-section" style="height: calc(360rpx + {{navBarHeight}}px);">
+        <image wx:if="{{heroImageUrl}}" src="{{heroImageUrl}}" mode="aspectFill" class="hero-background" webp />
         <view class="banner-mosaic" wx:elif="{{bannerImages.length}}">
-          <image wx:for="{{bannerImages}}" wx:key="*this" src="{{item}}" mode="aspectFill" class="mosaic-img"/>
+          <image wx:for="{{bannerImages}}" wx:key="*this" src="{{item}}" mode="aspectFill" class="mosaic-img" lazy-load webp />
         </view>
         <view class="banner-mosaic banner-mosaic-fallback" wx:else></view>
         <view class="banner-overlay"></view>
@@ -34,7 +40,7 @@
         <view class="artist-info-row">
             <!-- 头像 -->
             <view class="avatar-wrap">
-              <image wx:if="{{artist.avatarUrl}}" src="{{artist.avatarUrl}}" class="avatar-img" mode="aspectFill"/>
+              <image wx:if="{{artist.avatarUrl}}" src="{{artist.avatarUrl}}" class="avatar-img" mode="aspectFill" webp />
               <view wx:else class="avatar-fallback"><image src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" aria-label="美甲师默认头像" /></view>
               <view wx:if="{{artist.isOnline}}" class="online-dot"></view>
             </view>
@@ -43,12 +49,16 @@
             <view class="artist-detail">
               <view class="name-row">
                 <text class="artist-name">{{artist.name}}</text>
-                <view wx:if="{{artist.isVerified}}" class="badge-gold">
+                <view wx:if="{{artist.artistTierTitle}}" class="badge-tier badge-tier--{{artist.artistTierCode || 'free'}}">
+                  <image wx:if="{{artist.artistTierCode && artist.artistTierCode !== 'free'}}" class="badge-icon-svg" src="/static/icons/check-white.svg" mode="aspectFit" />
+                  <text>{{artist.artistTierTitle}}</text>
+                </view>
+                <view wx:elif="{{artist.isVerified}}" class="badge-gold">
                   <image class="badge-icon-svg" src="/static/icons/check-white.svg" mode="aspectFit" />
                   <text>高级认证</text>
                 </view>
               </view>
-              <text wx:if="{{artist.certificationTitle}}" class="certification-line">{{artist.certificationTitle}}</text>
+              <text wx:if="{{artist.certificationTitle && artist.certificationTitle !== artist.artistTierTitle}}" class="certification-line">{{artist.certificationTitle}}</text>
               <view class="meta-row">
                 <image class="meta-icon" src="/static/icons/pin-light.svg" mode="aspectFit"/>
                 <text wx:if="{{artist.city}}">{{artist.city}}</text>
@@ -72,8 +82,8 @@
         <text wx:if="{{aestheticPhilosophy || artist.servicePhilosophy || artist.bio.length > 70}}" class="section-more" bindtap="openAboutDetail">更多 ›</text>
       </view>
       <view class="about-card compact-card" bindtap="openAboutDetail" role="button" aria-label="查看完整简介">
-        <text wx:if="{{brandTagline}}" class="positioning-text">{{brandTagline}}</text>
-        <text class="bio-text bio-summary">{{artist.bio || brandIntroduction}}</text>
+        <text wx:if="{{brandTagline}}" class="positioning-text {{!(artist.bio || brandIntroduction) ? 'is-only' : ''}}">{{brandTagline}}</text>
+        <text wx:if="{{artist.bio || brandIntroduction}}" class="bio-text bio-summary">{{artist.bio || brandIntroduction}}</text>
       </view>
     </view>
 
@@ -212,7 +222,7 @@
       <view class="review-list">
         <view wx:for="{{displayComments}}" wx:key="key" class="review-card compact-review-card">
           <view class="review-header">
-            <image wx:if="{{item.clientAvatarUrl}}" src="{{item.clientAvatarUrl}}" class="review-avatar" mode="aspectFill"/>
+            <image wx:if="{{item.clientAvatarUrl}}" src="{{item.clientAvatarUrl}}" class="review-avatar" mode="aspectFill" lazy-load webp />
             <view wx:else class="review-avatar-fallback"><image src="/static/icons/client.svg" mode="aspectFit" class="nb-default-avatar" aria-label="客户默认头像" /></view>
             <view class="review-meta"><view class="review-name-row"><text class="review-name">{{item.clientName}}</text><text class="review-time">{{item.timeAgo}}</text></view><view wx:if="{{item.rating}}" class="review-stars"><text wx:for="{{5}}" wx:for-item="star" wx:key="*this" class="star {{star < item.rating ? 'star-filled' : ''}}">★</text></view></view>
           </view>
@@ -242,9 +252,23 @@
         <text class="count-label">{{commentCount || 0}}</text>
       </view>
     </view>
-    <button class="btn-book-main booking-action {{!isOwner && artist.acceptingBookings === false ? 'is-disabled' : ''}}" style="flex:1 1 0%;width:0;min-width:0;height:44px;min-height:44px;padding:0 16px;box-sizing:border-box;" bindtap="bookArtist" disabled="{{!isOwner && artist.acceptingBookings === false}}">
+    <view wx:if="{{isOwner}}" class="owner-bottom-actions">
+      <button class="btn-owner-edit" bindtap="editOwnHomepage" hover-class="btn-hover">
+        <image class="btn-icon-svg-dark" src="/static/icons/edit.svg" mode="aspectFit"/>
+        <text class="btn-text">编辑主页</text>
+      </button>
+      <button wx:if="{{shareReady}}" class="btn-owner-share" open-type="share" hover-class="btn-hover">
+        <image class="btn-icon-svg" src="/static/icons/share.svg" mode="aspectFit"/>
+        <text class="btn-text">转发分享</text>
+      </button>
+      <button wx:else class="btn-owner-share" bindtap="handleOwnerShareUnavailable" hover-class="btn-hover">
+        <image class="btn-icon-svg" src="/static/icons/share.svg" mode="aspectFit"/>
+        <text class="btn-text">转发分享</text>
+      </button>
+    </view>
+    <button wx:else class="btn-book-main booking-action {{artist.acceptingBookings === false ? 'is-disabled' : ''}}" style="flex:1 1 0%;width:0;min-width:0;height:44px;min-height:44px;padding:0 16px;box-sizing:border-box;" bindtap="bookArtist" disabled="{{artist.acceptingBookings === false}}">
       <image class="btn-icon-svg" src="/static/icons/calendar.svg" mode="aspectFit"/>
-      <text class="btn-text">{{isOwner ? '查看客户预约入口' : (artist.acceptingBookings === false ? '暂未接单' : (availabilitySummary || '发起预约'))}}</text>
+      <text class="btn-text">{{artist.acceptingBookings === false ? '暂未接单' : (availabilitySummary || '发起预约')}}</text>
     </button>
   </view>
 </view>
@@ -274,7 +298,7 @@
 
       <view wx:elif="{{detailModal === 'studio'}}" class="profile-detail-content">
         <swiper wx:if="{{environmentPhotos.length}}" class="detail-shop-swiper" circular="{{environmentPhotos.length > 1}}" indicator-dots="{{environmentPhotos.length > 1}}">
-          <swiper-item wx:for="{{environmentPhotos}}" wx:key="imageUrl" bindtap="previewEnvPhoto" data-idx="{{index}}"><image class="detail-shop-image" src="{{item.imageUrl}}" mode="aspectFill" lazy-load /></swiper-item>
+          <swiper-item wx:for="{{environmentPhotos}}" wx:key="imageUrl" bindtap="previewEnvPhoto" data-idx="{{index}}"><image class="detail-shop-image" src="{{item.imageUrl}}" mode="aspectFill" lazy-load webp /></swiper-item>
         </swiper>
         <text class="shop-name">{{artist.shopName}}</text>
         <view wx:if="{{artist.shopAddress}}" class="detail-info-block"><text class="detail-info-label">地址</text><text class="detail-info-value">{{artist.shopAddress}}</text></view>
@@ -285,7 +309,7 @@
       </view>
 
       <view wx:else class="profile-detail-content">
-        <view wx:for="{{featuredComments}}" wx:key="key" class="review-card detail-review-card"><view class="review-header"><image wx:if="{{item.clientAvatarUrl}}" src="{{item.clientAvatarUrl}}" class="review-avatar" mode="aspectFill"/><view wx:else class="review-avatar-fallback"><image src="/static/icons/client.svg" mode="aspectFit" class="nb-default-avatar" /></view><view class="review-meta"><view class="review-name-row"><text class="review-name">{{item.clientName}}</text><text class="review-time">{{item.timeAgo}}</text></view><view wx:if="{{item.rating}}" class="review-stars"><text wx:for="{{5}}" wx:for-item="star" wx:key="*this" class="star {{star < item.rating ? 'star-filled' : ''}}">★</text></view></view></view><text class="review-content">{{item.content}}</text></view>
+        <view wx:for="{{featuredComments}}" wx:key="key" class="review-card detail-review-card"><view class="review-header"><image wx:if="{{item.clientAvatarUrl}}" src="{{item.clientAvatarUrl}}" class="review-avatar" mode="aspectFill" lazy-load webp /><view wx:else class="review-avatar-fallback"><image src="/static/icons/client.svg" mode="aspectFit" class="nb-default-avatar" /></view><view class="review-meta"><view class="review-name-row"><text class="review-name">{{item.clientName}}</text><text class="review-time">{{item.timeAgo}}</text></view><view wx:if="{{item.rating}}" class="review-stars"><text wx:for="{{5}}" wx:for-item="star" wx:key="*this" class="star {{star < item.rating ? 'star-filled' : ''}}">★</text></view></view></view><text class="review-content">{{item.content}}</text></view>
       </view>
     </scroll-view>
   </view>
@@ -294,6 +318,7 @@
 <view wx:if="{{showOwnerMenuSheet}}" class="modal-mask" bindtap="closeOwnerMenu">
   <view class="owner-action-panel" catchtap="">
     <view class="owner-action-item" data-action="edit" catchtap="handleOwnerMenuAction" role="button">编辑主页</view>
+    <button wx:if="{{shareReady}}" class="owner-action-item owner-action-share" open-type="share" catchtap="closeOwnerMenu">转发分享主页</button>
     <view class="owner-action-item" data-action="export" catchtap="handleOwnerMenuAction" role="button">导出海报</view>
     <view class="owner-action-item" data-action="interactions" catchtap="handleOwnerMenuAction" role="button">互动记录</view>
     <view class="owner-action-cancel" catchtap="closeOwnerMenu" role="button">取消</view>
@@ -339,7 +364,7 @@
     </view>
 
     <view class="nb-contact-artist-card">
-      <image wx:if="{{artist.avatarUrl}}" class="nb-contact-avatar" src="{{artist.avatarUrl}}" mode="aspectFill" />
+      <image wx:if="{{artist.avatarUrl}}" class="nb-contact-avatar" src="{{artist.avatarUrl}}" mode="aspectFill" webp />
       <view wx:else class="nb-contact-avatar fallback"><image src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" /></view>
       <view class="nb-contact-info">
         <text class="nb-contact-name">{{artist.name || '美甲师'}}</text>
@@ -377,6 +402,65 @@
   </view>
 </view>
 
+
+<!-- 免登录快速预约弹层 -->
+<view wx:if="{{showGuestBookModal}}" class="modal-mask" catchtap="closeGuestBookModal" aria-modal="true" role="dialog">
+  <view class="nb-guest-book-sheet" catchtap="">
+    <view class="nb-contact-header">
+      <text class="nb-contact-title">免登录快速预约</text>
+      <view class="nb-contact-close" catchtap="closeGuestBookModal" role="button" aria-label="关闭">✕</view>
+    </view>
+    <scroll-view scroll-y class="nb-guest-book-scroll">
+      <text class="nb-guest-book-tip">无需注册登录，选好时间并填写手机号即可提交，美甲师确认后生效。</text>
+
+      <view wx:if="{{guestCanHome}}" class="nb-guest-field">
+        <text class="nb-guest-label">服务方式</text>
+        <view class="nb-guest-type-row">
+          <view class="nb-guest-type-pill {{guestServiceType === '到店美甲' ? 'is-active' : ''}}" data-type="到店美甲" bindtap="onGuestServiceTypeTap">到店美甲</view>
+          <view class="nb-guest-type-pill {{guestServiceType === '上门美甲' ? 'is-active' : ''}}" data-type="上门美甲" bindtap="onGuestServiceTypeTap">上门美甲</view>
+        </view>
+      </view>
+
+      <view class="nb-guest-field">
+        <text class="nb-guest-label">选择预约时间</text>
+        <booking-time-picker
+          horizontal
+          tech-id="{{artistId}}"
+          service-date="{{guestServiceDate}}"
+          start-time="{{guestStartTime}}"
+          service-type="{{guestServiceType === '上门美甲' ? 'home' : 'shop'}}"
+          shop-name="{{guestServiceType === '上门美甲' ? '' : artist.shopName}}"
+          duration-minutes="{{120}}"
+          bindchange="onGuestTimeChange"
+        />
+      </view>
+
+      <view class="nb-guest-field">
+        <text class="nb-guest-label">联系手机号（必填）</text>
+        <input class="nb-guest-input" type="number" maxlength="11" placeholder="请输入 11 位手机号" value="{{guestPhone}}" data-field="guestPhone" bindinput="onGuestFieldInput" />
+      </view>
+
+      <view class="nb-guest-field">
+        <text class="nb-guest-label">你的称呼（选填）</text>
+        <input class="nb-guest-input" maxlength="20" placeholder="方便美甲师联系称呼，例如小美" value="{{guestName}}" data-field="guestName" bindinput="onGuestFieldInput" />
+      </view>
+
+      <view wx:if="{{guestServiceType === '上门美甲'}}" class="nb-guest-field">
+        <text class="nb-guest-label">上门服务地址（必填）</text>
+        <input class="nb-guest-input" maxlength="120" placeholder="请填写省市区、小区及门牌号" value="{{guestAddress}}" data-field="guestAddress" bindinput="onGuestFieldInput" />
+      </view>
+
+      <view class="nb-guest-field">
+        <text class="nb-guest-label">款式意向或备注（选填）</text>
+        <input class="nb-guest-input" maxlength="100" placeholder="例如想做纯色、法式或卸甲重做" value="{{guestNote}}" data-field="guestNote" bindinput="onGuestFieldInput" />
+      </view>
+    </scroll-view>
+    <view class="nb-guest-book-footer">
+      <button class="nb-action-btn nb-action-ghost" catchtap="closeGuestBookModal" disabled="{{guestSubmitting}}">取消</button>
+      <button class="nb-action-btn nb-action-primary" catchtap="submitGuestBook" loading="{{guestSubmitting}}" disabled="{{guestSubmitting}}">提交预约</button>
+    </view>
+  </view>
+</view>
 
 <view wx:if="{{isSinglePageMode}}" class="single-page-banner">
   <text>当前为朋友圈预览模式，点击底部「前往小程序」即可查看完整作品并预约</text>

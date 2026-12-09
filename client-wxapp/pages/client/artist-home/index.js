@@ -8,6 +8,17 @@ const { buildArtistShareTitle, buildArtistTimelineTitle } = require('../../../ut
 const { parseArtistScene } = require('../../../utils/work-share-scene') || {};
 const { buildClientLoginUrl } = require('../../../utils/artist-navigation');
 const { trackConversion } = require('../../../utils/conversion-tracking');
+const { getArtistTierName, normalizeTierKey } = require('../../../utils/subscription');
+
+function resolveAssetUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed || /^https?:\/\//i.test(trimmed) || /^data:/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/static/')) return trimmed;
+  const app = typeof getApp === 'function' ? getApp() : null;
+  const base = String((app && app.globalData && app.globalData.apiBaseUrl) || '').replace(/\/$/, '');
+  return base ? `${base}${trimmed.startsWith('/') ? '' : '/'}${trimmed}` : trimmed;
+}
 
 const QUALIFICATION_TYPE_LABEL = {
   education: '教育经历',
@@ -109,10 +120,28 @@ Page({
     isBound: false,
     entrySource: '',
     navBarHeight: 88,
+    navScrolled: false,
     loading: true,
     loadFailed: false,
     showOwnerMenuSheet: false,
-    showContactModal: false
+    showContactModal: false,
+    showGuestBookModal: false,
+    guestServiceType: '到店美甲',
+    guestServiceDate: '',
+    guestStartTime: '',
+    guestPhone: '',
+    guestName: '',
+    guestAddress: '',
+    guestNote: '',
+    guestSubmitting: false,
+    guestCanHome: false
+  },
+
+  onPageScroll(e) {
+    const scrolled = (e && e.scrollTop > 120) || false;
+    if (scrolled !== this.data.navScrolled) {
+      this.setData({ navScrolled: scrolled });
+    }
   },
 
   onResize() {
@@ -185,12 +214,20 @@ Page({
   handleOwnerMenuAction(event) {
     const action = event.currentTarget.dataset.action;
     this.closeOwnerMenu();
-    if (action === 'edit') wx.navigateTo({ url: '/pages/technician/homepage-settings/index' });
+    if (action === 'edit') this.editOwnHomepage();
     if (action === 'export') {
       const poster = this.selectComponent('#artist-clean-poster');
       if (poster) poster.openCleanExport();
     }
     if (action === 'interactions') wx.navigateTo({ url: '/pages/technician/artist-interactions/index?type=like' });
+  },
+
+  editOwnHomepage() {
+    wx.navigateTo({ url: '/pages/technician/homepage-settings/index' });
+  },
+
+  handleOwnerShareUnavailable() {
+    wx.showToast({ title: '主页信息加载中，请稍后重试', icon: 'none' });
   },
 
   onShow() {
@@ -257,8 +294,8 @@ Page({
         api.public.artists.detail(this.data.artistId),
         api.public.brands.works(this.data.artistId, {
           page: 1,
-          pageSize: 50,
-          imageSize: 'medium',
+          pageSize: 20,
+          imageSize: 'thumbnail',
           content: (this.data.previewMode || this.data.isOwner) ? `owner_preview_${Date.now()}` : undefined
         }).catch(() => api.client.works.list(
           { techId: this.data.artistId },
@@ -268,17 +305,48 @@ Page({
           ? { content: `owner_preview_${Date.now()}` }
           : undefined).catch(() => null),
         api.public.brands.comments(this.data.artistId, { page: 1, pageSize: 20 }).catch(() => null),
-        api.public.bookingSettings(this.data.artistId).catch(() => null)
+        api.public.bookingSettings(this.data.artistId).catch(() => null),
+        this.data.isOwner ? api.technician.brandProfile.get().catch(() => null) : Promise.resolve(null)
       ]);
       const res = results[0];
       const worksRes = results[1];
       const brandRes = results[2];
       const commentsRes = results[3];
       const bookingSettings = results[4];
+      const ownerBrandRaw = results[5];
       const artist = res.artist || res.technician || res || {};
       // 页面展示对象由公开接口按 artistId 确认，邀请码也必须以该对象的服务端值为准。
       this.inviteCode = artist.invitationCode || '';
-      const brand = (brandRes && (brandRes.brand || brandRes)) || {};
+      const publicBrand = (brandRes && (brandRes.brand || brandRes)) || {};
+      // 美甲师本人预览时优先合并私有品牌配置（含草稿态与最新无缓存修改），避免未开启公开时编辑看起来不生效
+      const brand = ownerBrandRaw ? {
+        ...publicBrand,
+        name: ownerBrandRaw.brandName || publicBrand.name,
+        tagline: ownerBrandRaw.tagline !== undefined ? ownerBrandRaw.tagline : publicBrand.tagline,
+        heroImageUrl: resolveAssetUrl(ownerBrandRaw.heroImageUrl || ownerBrandRaw.shareCoverUrl || publicBrand.heroImageUrl),
+        experienceYears: ownerBrandRaw.experienceYears != null ? ownerBrandRaw.experienceYears : publicBrand.experienceYears,
+        specialties: Array.isArray(ownerBrandRaw.specialties) ? ownerBrandRaw.specialties : publicBrand.specialties,
+        certificationTitle: ownerBrandRaw.certificationTitle !== undefined ? ownerBrandRaw.certificationTitle : publicBrand.certificationTitle,
+        city: ownerBrandRaw.city || publicBrand.city,
+        introduction: ownerBrandRaw.artistIntroduction !== undefined ? ownerBrandRaw.artistIntroduction : publicBrand.introduction,
+        aestheticPhilosophy: ownerBrandRaw.aestheticPhilosophy !== undefined ? ownerBrandRaw.aestheticPhilosophy : publicBrand.aestheticPhilosophy,
+        exclusiveServiceNote: ownerBrandRaw.exclusiveServiceNote !== undefined ? ownerBrandRaw.exclusiveServiceNote : publicBrand.exclusiveServiceNote,
+        privacyNote: ownerBrandRaw.privacyNote !== undefined ? ownerBrandRaw.privacyNote : publicBrand.privacyNote,
+        timeline: Array.isArray(ownerBrandRaw.timeline) ? ownerBrandRaw.timeline : publicBrand.timeline,
+        featuredShopKey: ownerBrandRaw.featuredShopKey || publicBrand.featuredShopKey,
+        featuredServiceIds: ownerBrandRaw.featuredServiceIds !== undefined ? ownerBrandRaw.featuredServiceIds : publicBrand.featuredServiceIds,
+        socialMedia: ownerBrandRaw.socialMedia || publicBrand.socialMedia,
+        standards: {
+          hygiene: ownerBrandRaw.hygieneStandards || (publicBrand.standards && publicBrand.standards.hygiene) || '',
+          materials: ownerBrandRaw.materialStandards || (publicBrand.standards && publicBrand.standards.materials) || '',
+          allergyNotice: ownerBrandRaw.allergyNotice || (publicBrand.standards && publicBrand.standards.allergyNotice) || ''
+        },
+        policies: {
+          late: ownerBrandRaw.latePolicy || (publicBrand.policies && publicBrand.policies.late) || '',
+          cancellation: ownerBrandRaw.cancellationPolicy || (publicBrand.policies && publicBrand.policies.cancellation) || '',
+          aftercare: ownerBrandRaw.aftercarePolicy || (publicBrand.policies && publicBrand.policies.aftercare) || ''
+        }
+      } : publicBrand;
       // 基础信息
       // 个人昵称以美甲师公开资料为准，品牌名称不能覆盖个人身份。
       artist.name = String(artist.name || '').trim() || '美甲师';
@@ -287,6 +355,9 @@ Page({
       artist.isVerified = artist.isVerified || false;
       artist.isOnline = artist.status === 'active';
       artist.city = brand.city || artist.city || '';
+      const rawTierCode = artist.artistTierCode || artist.planCode || (this.data.isOwner && (wx.getStorageSync('technician_artist_tier') || {}).code) || 'free';
+      artist.artistTierCode = normalizeTierKey(rawTierCode);
+      artist.artistTierTitle = artist.artistTierTitle || getArtistTierName(artist.artistTierCode, this.data.isOwner ? (wx.getStorageSync('technician_artist_tier') || {}).title : '');
 
       // 统计数据：仅使用真实来源，无则不展示
       const stats = res.stats || {};
@@ -303,14 +374,16 @@ Page({
         timeAgo: formatTimeAgo(item.createdAt)
       }));
 
-      // 专业标签
-      const styleTags = (artist.styleTags || brand.specialties || []).slice(0, 5);
+      // 专业标签：空数组不覆盖品牌配置里的擅长风格
+      const brandSpecialties = Array.isArray(brand.specialties) ? brand.specialties.filter(Boolean) : [];
+      const artistStyleTags = Array.isArray(artist.styleTags) ? artist.styleTags.filter(Boolean) : [];
+      const styleTags = (brandSpecialties.length ? brandSpecialties : artistStyleTags).slice(0, 5);
       artist.styleTags = styleTags;
       artist.specialtiesText = styleTags.slice(0, 2).join(' · ') || '';
       artist.certificationTitle = brand.certificationTitle || '';
 
       // 个人简介 / 理念
-      artist.bio = brand.introduction || '';
+      artist.bio = brand.introduction || artist.bio || '';
       artist.servicePhilosophy = artist.servicePhilosophy || '';
       const aestheticPhilosophy = brand.aestheticPhilosophy || '';
       const brandIntroduction = brand.introduction || '';
@@ -540,7 +613,7 @@ Page({
         hasAvailableSchedule: availability.available,
         timeline,
         qualifications,
-        heroImageUrl: brand.heroImageUrl || '',
+        heroImageUrl: resolveAssetUrl(brand.heroImageUrl || ''),
         bannerImages,
         environmentPhotos,
         environmentHeroIndex: 0,
@@ -708,13 +781,22 @@ Page({
     }
     const source = this.data.entrySource || 'artist_home';
     if (!shareAuth.isClient()) {
-      const target = this.artistSharePath(true, source);
-      wx.navigateTo({
-        url: buildClientLoginUrl(target, {
-          source,
-          inviteCode: this.inviteCode,
-          quickBookingTechId: this.data.artistId
-        })
+      wx.showActionSheet({
+        itemList: ['微信 / 账号登录预约（可查美甲档案）', '暂不登录，填手机号直接预约'],
+        success: (res) => {
+          if (res.tapIndex === 0) {
+            const target = this.artistSharePath(true, source);
+            wx.navigateTo({
+              url: buildClientLoginUrl(target, {
+                source,
+                inviteCode: this.inviteCode,
+                quickBookingTechId: this.data.artistId
+              })
+            });
+          } else if (res.tapIndex === 1) {
+            this.openGuestBookModal();
+          }
+        }
       });
       return;
     }
@@ -752,6 +834,89 @@ Page({
       wx.showModal({ title: '预约准备未完成', content: (err.message || '暂时无法发起预约') + '。你仍可继续浏览，稍后再次点击预约重试。', showCancel: false, confirmText: '继续浏览' });
     } finally {
       this._bookingOpening = false;
+    }
+  },
+
+  openGuestBookModal() {
+    const artist = this.data.artist || {};
+    this.setData({
+      showGuestBookModal: true,
+      guestServiceType: '到店美甲',
+      guestServiceDate: '',
+      guestStartTime: '',
+      guestAddress: '',
+      guestSubmitting: false,
+      guestCanHome: Boolean(artist.homeService)
+    });
+  },
+
+  closeGuestBookModal() {
+    if (this.data.guestSubmitting) return;
+    this.setData({ showGuestBookModal: false });
+  },
+
+  onGuestServiceTypeTap(e) {
+    const type = e.currentTarget.dataset.type || '到店美甲';
+    this.setData({ guestServiceType: type, guestStartTime: '' });
+  },
+
+  onGuestTimeChange(e) {
+    const detail = e.detail || {};
+    this.setData({
+      guestServiceDate: detail.serviceDate || '',
+      guestStartTime: detail.startTime || ''
+    });
+  },
+
+  onGuestFieldInput(e) {
+    const field = e.currentTarget.dataset.field;
+    if (!field) return;
+    this.setData({ [field]: (e.detail && e.detail.value) || '' });
+  },
+
+  async submitGuestBook() {
+    if (this.data.guestSubmitting) return;
+    const { guestServiceType, guestServiceDate, guestStartTime, guestPhone, guestName, guestAddress, guestNote, artist } = this.data;
+    const phone = String(guestPhone || '').trim();
+    const addr = String(guestAddress || '').trim();
+    if (!guestServiceDate || !guestStartTime) {
+      wx.showToast({ title: '请先选择预约日期和时间', icon: 'none' });
+      return;
+    }
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      wx.showToast({ title: '请输入正确的 11 位手机号', icon: 'none' });
+      return;
+    }
+    if (guestServiceType === '上门美甲' && !addr) {
+      wx.showToast({ title: '请填写上门服务详细地址', icon: 'none' });
+      return;
+    }
+    this.setData({ guestSubmitting: true });
+    wx.showLoading({ title: '正在提交预约...', mask: true });
+    try {
+      const res = await api.public.orders.guestBook({
+        technicianId: Number(this.data.artistId),
+        phone,
+        clientName: String(guestName || '').trim() || undefined,
+        serviceType: guestServiceType,
+        address: guestServiceType === '上门美甲' ? addr : (artist.shopAddress || artist.shopName || undefined),
+        serviceDate: guestServiceDate,
+        startTime: guestStartTime,
+        remark: String(guestNote || '').trim() || undefined
+      });
+      wx.hideLoading();
+      this.setData({ guestSubmitting: false, showGuestBookModal: false });
+      const orderNo = (res && res.orderNo) || '';
+      wx.showModal({
+        title: '免登录预约已提交',
+        content: `预约号：${orderNo}\n时间：${guestServiceDate} ${guestStartTime}\n已通知美甲师确认档期，确认后生效。后续用同一手机号登录可自动关联你的预约档案。`,
+        showCancel: false,
+        confirmText: '知道了'
+      });
+    } catch (err) {
+      wx.hideLoading();
+      this.setData({ guestSubmitting: false });
+      wx.showToast({ title: (err && err.message) || '预约提交失败，请重试', icon: 'none' });
     }
   },
 

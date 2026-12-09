@@ -120,7 +120,7 @@ Page({
     self.setData({ loading: true, loadFailed: false, businessPage: true });
     return Promise.all([
       api.public.artists.detail(self.data.targetTechId),
-      api.public.brands.works(self.data.targetTechId, { page: 1, pageSize: 50, imageSize: 'medium' })
+      api.public.brands.works(self.data.targetTechId, { page: 1, pageSize: 50, imageSize: 'thumbnail' })
     ]).then(function (results) {
       if (requestId !== self._worksRequest) return;
       var res = results[0];

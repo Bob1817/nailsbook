@@ -1,9 +1,11 @@
 const uiColors = require('../../../utils/colors');
 const api = require('../../../services/api');
+const { isDemoMode, exitDemoToLogin, guardDemoAction } = require('../../../utils/demo-guard');
 const { formIssues } = require('../utils/service-forms');
 const { phoneMask } = require('../../../utils/util');
 const { parseDate, isSameDay } = require('../../../utils/format');
 const { normalizeSchedule, genId, daysSummary, DAY_KEYS, TIME_OPTIONS } = require('../../../utils/workSchedule');
+const { normalizeCurrentSubscription } = require('../../../utils/subscription');
 
 // 我的预约 - 状态快捷入口
 const ORDER_SHORTCUTS = [
@@ -22,7 +24,8 @@ const TOOLS = [
   { key: 'serviceForms', label: '服务形式', icon: '/static/icons/pin.svg' },
   { key: 'shops',       label: '店铺管理', icon: '/static/icons/shop.svg' },
   { key: 'tags',        label: '标签管理', icon: '/static/icons/tag.svg' },
-  { key: 'marketingMaterials', label: '营销工具', icon: '/static/icons/share.svg' }
+  { key: 'marketingMaterials', label: '营销工具', icon: '/static/icons/share.svg' },
+  { key: 'quoteRecords', label: '报价记录', icon: '/static/icons/document.svg' }
 ];
 
 const TOOL_ROUTES = {
@@ -49,13 +52,14 @@ function clamp(value, min, max) {
 Page({
   data: {
     userInfo: {},
+    isDemoMode: false,
     isAccepting: false,
     acceptingEnabled: false,
     savingAccepting: false,
     canAcceptOrders: false,  // 是否满足接单前置条件（已配置到店服务）
     stats: { todayOrders: 0, monthOrders: 0, pendingTotal: 0, customers: 0, newCustomers: 0, works: 0, monthlyRevenue: '¥0', rating: '待积累' },
     orderShortcuts: ORDER_SHORTCUTS.map((s) => ({ ...s, count: 0 })),
-    tools: ['services', 'works', 'serviceForms', 'shops', 'tags', 'marketingMaterials', 'homepage', 'quickBooking'].map(key => TOOLS.find(item => item.key === key)),
+    tools: ['services', 'works', 'serviceForms', 'shops', 'tags', 'marketingMaterials', 'quoteRecords', 'homepage', 'quickBooking'].map(key => TOOLS.find(item => item.key === key)),
     showStatsDetail: false,
     showInviteDetail: false,
     inviteLinkLoading: false,
@@ -67,6 +71,11 @@ Page({
     showCapacityModal: false,
     showSwitchAccountDialog: false,
     feedbackUnreadCount: 0,
+    artistTierName: '自由美甲师',
+    subscriptionSummary: '自由美甲师',
+    subscriptionActionText: '等级认证',
+    subscriptionUsageItems: [],
+    subscriptionExpiredText: '',
     savingCapacity: false,
     dailyBookingLimit: 2,
     appointmentBufferMinutes: 60,
@@ -130,6 +139,35 @@ Page({
     this.loadStats();
     this.loadCapacitySettings();
     this.loadFeedbackUnreadCount();
+    this.loadSubscriptionSummary();
+  },
+
+  async loadSubscriptionSummary() {
+    try {
+      const raw = await api.technician.subscription.current();
+      const normalized = normalizeCurrentSubscription(raw);
+      if (!normalized) return;
+      const isFree = normalized.planCode === 'free';
+      const tierName = normalized.displayName || '自由美甲师';
+      const summary = normalized.remainingDays !== null && !isFree
+        ? `${tierName} · 剩${normalized.remainingDays}天`
+        : tierName;
+      const actionText = '等级认证';
+      const usageItems = Array.isArray(normalized.displayUsageItems) && normalized.displayUsageItems.length
+        ? normalized.displayUsageItems
+        : (Array.isArray(normalized.usageItems) ? normalized.usageItems : []);
+      const expiredText = !isFree && normalized.expiredAtText
+        ? `认证有效至 ${normalized.expiredAtText}`
+        : '';
+      wx.setStorageSync('technician_artist_tier', { code: normalized.tierCode || 'free', title: tierName });
+      this.setData({
+        artistTierName: tierName,
+        subscriptionSummary: summary || '自由美甲师',
+        subscriptionActionText: actionText,
+        subscriptionUsageItems: usageItems,
+        subscriptionExpiredText: expiredText
+      });
+    } catch (_) {}
   },
 
   async loadFeedbackUnreadCount() {
@@ -173,6 +211,7 @@ Page({
     this.setData({ appointmentBufferMinutes });
   },
   async saveCapacity() {
+    if (!(await guardDemoAction('保存接待能力设置'))) return;
     if (this.data.savingCapacity) return;
     this.setData({ savingCapacity: true });
     try {
@@ -230,7 +269,7 @@ Page({
       { key: 'schedule', label: '设置可预约时间', hint: scheduleReady ? '已启用工作时间方案' : '设置工作日和营业时段', done: scheduleReady, route: 'schedule' }
     ];
     const canAcceptOrders = serviceReady && fulfillmentReady && scheduleReady;
-    this.setData({ userInfo, shopServiceOn, needsSetup: !canAcceptOrders, canAcceptOrders, setupSteps });
+    this.setData({ userInfo, isDemoMode: isDemoMode(), shopServiceOn, needsSetup: !canAcceptOrders, canAcceptOrders, setupSteps });
     if (userInfo.id && userInfo.invitationCode) wx.showShareMenu({ menus: ['shareAppMessage'] });
     else wx.hideShareMenu();
     this.computeAccepting();
@@ -248,6 +287,10 @@ Page({
   },
 
   async onAcceptingChange(e) {
+    if (!(await guardDemoAction('修改接单状态'))) {
+      this.setData({ acceptingEnabled: this.data.userInfo.status === 'active' });
+      return;
+    }
     if (this.data.savingAccepting) return;
     const enabled = !!e.detail.value;
     const previous = this.data.userInfo.status === 'active';
@@ -265,6 +308,10 @@ Page({
     }
   },
 
+  goAcceptingSetup() {
+    wx.navigateTo({ url: '/pages/technician/accepting-setup/index' });
+  },
+
   async toggleAccepting() {
     const userInfo = this.data.userInfo || {};
     if (userInfo.status === 'active') {
@@ -278,6 +325,10 @@ Page({
       } catch (err) {
         wx.showToast({ title: err.message || '操作失败', icon: 'none' });
       }
+      return;
+    }
+    if (!this.data.canAcceptOrders) {
+      wx.navigateTo({ url: '/pages/technician/accepting-setup/index' });
       return;
     }
     wx.navigateTo({ url: '/pages/technician/service-forms/index?mode=accept' });
@@ -302,7 +353,7 @@ Page({
     });
   },
 
-  openStatsDetail() { this.setData({ showStatsDetail: true, showInviteDetail: false }); },
+  openStatsDetail() { wx.navigateTo({ url: '/pages/technician/business-data/index' }); },
   openInviteDetail() { this.setData({ showInviteDetail: true, showStatsDetail: false }); },
   closeProfileDetail() { this.setData({ showStatsDetail: false, showInviteDetail: false }); },
 
@@ -478,7 +529,8 @@ Page({
   },
 
   // ---------- 邀请码 ----------
-  copyInvite() {
+  async copyInvite() {
+    if (!(await guardDemoAction('分享你的专属邀请码'))) return;
     const code = this.data.userInfo && this.data.userInfo.invitationCode;
     if (!code) return wx.showToast({ title: '暂无邀请码', icon: 'none' });
     wx.setClipboardData({
@@ -488,6 +540,7 @@ Page({
   },
 
   async copyInviteLink() {
+    if (!(await guardDemoAction('分享你的专属邀请链接'))) return;
     if (this.data.inviteLinkLoading) return;
     this.setData({ inviteLinkLoading: true });
     try {
@@ -578,6 +631,7 @@ Page({
   onShopPhoneInput(e) { this.setData({ shopPhone: e.detail.value }); },
 
   async saveShop() {
+    if (!(await guardDemoAction('保存店铺信息'))) return;
     if (this.data.shopSaving) return;
     const { shopName, shopAddress, shopPhone, editingShop, shopList } = this.data;
     if (!shopName.trim()) { wx.showToast({ title: '请输入店铺名称', icon: 'none' }); return; }
@@ -654,12 +708,22 @@ Page({
         _summary: s.startTime + '–' + s.endTime + ' · ' + daysSummary(s.days)
       }));
     }
-    this.setData({ schedule, showScheduleModal: true });
+    this.setData({
+      schedule,
+      showScheduleModal: true,
+      showRestDayCalendar: false,
+      showSchemeEditor: false
+    });
   },
 
   closeScheduleModal() {
     if (this.data.savingSchedule) return;
-    this.setData({ showScheduleModal: false, schedule: null });
+    this.setData({
+      showScheduleModal: false,
+      showRestDayCalendar: false,
+      showSchemeEditor: false,
+      schedule: null
+    });
   },
 
   preventBubble() {},
@@ -832,7 +896,7 @@ Page({
 
   onRestDayConfirm(e) {
     const dates = e.detail.dates || [];
-    const schedule = this.data.schedule;
+    const schedule = this.data.schedule || { schemes: [], activeSchemeId: null, restDays: [] };
     this.setData({
       schedule: { ...schedule, restDays: dates },
       showRestDayCalendar: false,
@@ -849,6 +913,7 @@ Page({
 
   // --- 保存工作时间 ---
   async saveSchedule() {
+    if (!(await guardDemoAction('保存工作时间设置'))) return;
     if (this.data.savingSchedule) return;
     const { schedule } = this.data;
     if (!schedule || !schedule.schemes || schedule.schemes.length === 0) {
@@ -867,7 +932,7 @@ Page({
       userInfo.serviceSchedule = res.serviceSchedule || cleanSchedule;
       wx.setStorageSync('userInfo', userInfo);
       wx.setStorageSync('technician_userInfo', userInfo);
-      this.setData({ userInfo, savingSchedule: false, showScheduleModal: false, schedule: null });
+      this.setData({ userInfo, savingSchedule: false, showScheduleModal: false, showRestDayCalendar: false, showSchemeEditor: false, schedule: null });
       this.applyUserInfo();
       wx.showToast({ title: '工作时间已保存', icon: 'success' });
     } catch (err) {
@@ -876,11 +941,24 @@ Page({
     }
   },
 
+  onHeroTap() {
+    if (this.data.isDemoMode) {
+      exitDemoToLogin();
+      return;
+    }
+    this.editProfile();
+  },
+
+  goLoginFromDemo() {
+    exitDemoToLogin();
+  },
+
   editProfile() {
     wx.navigateTo({ url: '/pages/technician/profile-settings/index' });
   },
 
   // ---------- 设置 ----------
+  navigateToSubscription() { wx.navigateTo({ url: '/pages/technician/subscription/index' }); },
   navigateToAccountSecurity() { wx.navigateTo({ url: '/pages/technician/account-security/index' }); },
   navigateToHelp() { wx.navigateTo({ url: '/pages/technician/help-feedback/index' }); },
   navigateToAbout() { wx.navigateTo({ url: '/pages/technician/about/index' }); },

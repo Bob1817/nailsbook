@@ -23,7 +23,7 @@
           <view class="user-info">
             <view class="name-row">
               <text class="name">{{userInfo.name || '美甲师'}}</text>
-              <text class="role-tag">美甲师</text>
+              <text class="role-tag">{{artistTierName || '自由美甲师'}}</text>
             </view>
             <text class="phone">{{userInfo.phoneDisplay}}</text>
           </view>
@@ -33,6 +33,16 @@
           <text>分享名片</text>
         </button>
       </view>
+    </view>
+
+    <!-- 当前等级认证状态条：一眼可见等级称号与剩余天数，点击进入等级认证页 -->
+    <view class="hero-sub-bar" bindtap="navigateToSubscription" role="button" hover-class="profile-pressed" aria-label="当前认证等级{{subscriptionSummary}}，查看等级认证与权益">
+      <view class="hero-sub-left">
+        <image class="hero-sub-icon" src="/static/icons/shield.svg" mode="aspectFit" aria-hidden="true" />
+        <text class="hero-sub-label">认证等级</text>
+        <text class="hero-sub-name">{{subscriptionSummary}}</text>
+      </view>
+      <text class="hero-sub-action semantic-link">{{subscriptionActionText}} ›</text>
     </view>
   </view>
 
@@ -153,10 +163,37 @@
     </view>
   </view>
 
+  <!-- ============ 等级认证与额度 ============ -->
+  <view class="card" bindtap="navigateToSubscription" role="button" hover-class="profile-pressed">
+    <view class="card-head">
+      <view class="sub-card-title-wrap">
+        <text class="card-title">等级认证与额度</text>
+        <text class="sub-card-plan">{{subscriptionSummary}}</text>
+      </view>
+      <view class="card-more semantic-link">申请认证 ›</view>
+    </view>
+    <text wx:if="{{subscriptionExpiredText}}" class="profile-helper">{{subscriptionExpiredText}}</text>
+    <view wx:if="{{subscriptionUsageItems.length > 0}}" class="sub-usage-grid">
+      <view wx:for="{{subscriptionUsageItems}}" wx:key="label" class="sub-usage-item">
+        <view class="sub-usage-head">
+          <text class="sub-usage-label">{{item.label}}</text>
+          <text class="sub-usage-count {{item.level === 'limit' ? 'is-limit' : ''}}">{{item.usedText}} / {{item.limitText}}</text>
+        </view>
+        <view class="sub-usage-track">
+          <view class="sub-usage-bar {{item.level === 'limit' ? 'sub-usage-bar--limit' : (item.level === 'warning' ? 'sub-usage-bar--warning' : '')}}" style="width: {{item.percent}}%;"></view>
+        </view>
+      </view>
+    </view>
+    <text wx:else class="profile-helper">通过等级认证可获得主页专属称号与对应经营额度</text>
+  </view>
+
   <!-- ============ 设置 ============ -->
   <view class="card">
     <text class="card-title">账号与设置</text>
     <view class="menu-list">
+      <view class="menu-item" bindtap="navigateToSubscription">
+        <image class="menu-icon" src="/static/icons/shield.svg" mode="aspectFit" aria-hidden="true" /><text class="menu-label">等级认证与权益</text><text class="menu-value">{{subscriptionSummary}}</text><image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
+      </view>
       <view class="menu-item" bindtap="editProfile">
         <image class="menu-icon" src="/static/icons/tab-profile.svg" mode="aspectFit" aria-hidden="true" /><text class="menu-label">个人资料</text><image class="menu-arrow" src="/static/icons/arrow-right.svg" mode="aspectFit" />
       </view>
@@ -488,9 +525,9 @@
 
 <!-- 休息日日历 -->
 <rest-day-calendar
-  wx:if="{{showScheduleModal}}"
+  wx:if="{{showScheduleModal || showRestDayCalendar}}"
   show="{{showRestDayCalendar}}"
-  value="{{schedule.restDays}}"
+  value="{{schedule ? schedule.restDays : []}}"
   bindconfirm="onRestDayConfirm"
   bindclose="closeRestDayCalendar"
 />

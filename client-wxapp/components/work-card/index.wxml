@@ -1,7 +1,7 @@
 <view wx:if="{{variant === 'compact-bar'}}" class="nb-theme wc-compact-bar" bindtap="onTap" role="button" aria-label="查看{{displayTitle || '美甲作品'}}详情">
   <view class="wc-bar-cover-wrap">
     <view wx:if="{{!imageLoaded && !imageError && resolvedCoverUrl}}" class="wc-skeleton-shimmer" aria-hidden="true"></view>
-    <image wx:if="{{resolvedCoverUrl && !imageError}}" src="{{resolvedCoverUrl}}" mode="aspectFill" class="wc-bar-cover {{imageLoaded ? 'is-loaded' : 'is-loading'}}" lazy-load bindload="onImageLoad" binderror="onImageError" aria-label="{{displayTitle || '作品图片'}}"/>
+    <image wx:if="{{resolvedCoverUrl && !imageError}}" src="{{resolvedCoverUrl}}" mode="aspectFill" class="wc-bar-cover {{imageLoaded ? 'is-loaded' : 'is-loading'}}" lazy-load webp bindload="onImageLoad" binderror="onImageError" aria-label="{{displayTitle || '作品图片'}}"/>
     <view wx:else class="wc-bar-cover wc-bar-empty"><image class="wc-fallback-icon-sm" src="/static/icons/image.svg" mode="aspectFit" aria-hidden="true"/></view>
     <button wx:if="{{imageError}}" class="wc-image-retry" catchtap="retryImage" aria-label="图片加载失败，点击重试">重试图片</button>
   </view>
@@ -23,7 +23,7 @@
 <view wx:elif="{{variant === 'editorial' || variant === 'minimal'}}" class="nb-theme wc-editorial {{featured ? 'wc-featured' : 'wc-standard'}} {{manageable ? 'wc-manageable' : ''}} {{variant === 'minimal' ? 'wc-minimal' : ''}} {{managementMinimal ? 'wc-management-minimal' : ''}}" bindtap="onTap" role="button" aria-label="查看{{work.title || '美甲作品'}}详情">
   <view class="wc-editorial-media {{featured ? 'aspect-featured' : 'aspect-grid'}}" style="{{mediaStyle}}">
     <view wx:if="{{!imageLoaded && !imageError && (resolvedCoverUrl || work.coverUrl)}}" class="wc-skeleton-shimmer" aria-hidden="true"></view>
-    <image wx:if="{{(resolvedCoverUrl || work.coverUrl) && !imageError}}" src="{{resolvedCoverUrl || work.coverUrl}}" mode="aspectFill" class="wc-editorial-img {{imageLoaded ? 'is-loaded' : 'is-loading'}}" lazy-load bindload="onImageLoad" binderror="onImageError" aria-label="{{work.title || '美甲作品'}}"/>
+    <image wx:if="{{(resolvedCoverUrl || work.coverUrl) && !imageError}}" src="{{resolvedCoverUrl || work.coverUrl}}" mode="aspectFill" class="wc-editorial-img {{imageLoaded ? 'is-loaded' : 'is-loading'}}" lazy-load webp bindload="onImageLoad" binderror="onImageError" aria-label="{{work.title || '美甲作品'}}"/>
     <view wx:else class="wc-editorial-img wc-img-empty"><image class="wc-fallback-icon" src="/static/icons/image.svg" mode="aspectFit" aria-hidden="true"/></view>
     <button wx:if="{{imageError}}" class="wc-image-retry" catchtap="retryImage" aria-label="图片加载失败，点击重试">重试图片</button>
     <view wx:if="{{manageable}}" class="wc-status-icons" aria-label="作品状态">
@@ -49,7 +49,7 @@
     <!-- 穿搭建议：1行轻量提示 -->
     <text wx:if="{{!managementMinimal && displayOutfit}}" class="wc-editorial-outfit">搭配：{{displayOutfit}}</text>
     <view wx:if="{{!manageable && showArtist}}" class="wc-editorial-artist" catchtap="onArtistTap" role="button" aria-label="查看{{work.technicianName || '美甲师'}}的主页">
-      <image wx:if="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" src="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" mode="aspectFill" class="wc-editorial-avatar" lazy-load aria-label="{{work.technicianName || '美甲师'}}的头像"/>
+      <image wx:if="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" src="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" mode="aspectFill" class="wc-editorial-avatar" lazy-load webp aria-label="{{work.technicianName || '美甲师'}}的头像"/>
       <view wx:else class="wc-editorial-avatar wc-editorial-avatar-fallback"><image src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" aria-label="美甲师默认头像" /></view>
       <view class="wc-editorial-artist-copy">
         <text class="wc-editorial-name">{{work.technicianName || '独立美甲师'}}</text>
@@ -75,7 +75,7 @@
 
 <view wx:else class="nb-theme wc-root {{aspectClass}}" bindtap="onTap" role="button" aria-label="查看{{work.title || '美甲作品'}}详情">
   <view wx:if="{{!imageLoaded && !imageError && (resolvedCoverUrl || work.coverUrl)}}" class="wc-skeleton-shimmer" aria-hidden="true"></view>
-  <image wx:if="{{(resolvedCoverUrl || work.coverUrl) && !imageError}}" src="{{resolvedCoverUrl || work.coverUrl}}" mode="aspectFill" class="wc-img {{imageLoaded ? 'is-loaded' : 'is-loading'}}" lazy-load bindload="onImageLoad" binderror="onImageError" aria-label="{{work.title || '美甲作品'}}"/>
+  <image wx:if="{{(resolvedCoverUrl || work.coverUrl) && !imageError}}" src="{{resolvedCoverUrl || work.coverUrl}}" mode="aspectFill" class="wc-img {{imageLoaded ? 'is-loaded' : 'is-loading'}}" lazy-load webp bindload="onImageLoad" binderror="onImageError" aria-label="{{work.title || '美甲作品'}}"/>
   <view wx:else class="wc-img wc-img-empty"><image class="wc-fallback-icon" src="/static/icons/image.svg" mode="aspectFit" aria-hidden="true"/></view>
     <button wx:if="{{imageError}}" class="wc-image-retry" catchtap="retryImage" aria-label="图片加载失败，点击重试">重试图片</button>
   <view class="wc-gradient"></view>
@@ -83,7 +83,7 @@
   <!-- 顶部：美甲师 + 点赞 -->
   <view class="wc-top">
     <view class="wc-tech-pill" catchtap="onArtistTap" role="button" aria-label="查看{{work.technicianName || '美甲师'}}的主页">
-      <image wx:if="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" src="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" mode="aspectFill" class="wc-tech-av" lazy-load aria-label="{{work.technicianName || '美甲师'}}的头像"/>
+      <image wx:if="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" src="{{resolvedAvatarUrl || work.technicianAvatarUrl}}" mode="aspectFill" class="wc-tech-av" lazy-load webp aria-label="{{work.technicianName || '美甲师'}}的头像"/>
       <view wx:else class="wc-tech-av-ph"><image src="/static/icons/technician.svg" mode="aspectFit" class="nb-default-avatar" aria-label="美甲师默认头像" /></view>
       <view class="wc-tech-copy">
         <text class="wc-tech-name">{{work.technicianName}}</text>

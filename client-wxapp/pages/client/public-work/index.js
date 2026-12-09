@@ -118,8 +118,8 @@ Page({
               : Promise.resolve(null),
             api.public.works && api.public.works.list
               ? api.public.works.list({ techId: String(techId), limit: 12 })
-                .catch(() => (api.public.brands && api.public.brands.works ? api.public.brands.works(String(techId), { page: 1, pageSize: 12, imageSize: 'medium' }).catch(() => null) : null))
-              : (api.public.brands && api.public.brands.works ? api.public.brands.works(String(techId), { page: 1, pageSize: 12, imageSize: 'medium' }).catch(() => null) : Promise.resolve(null))
+                .catch(() => (api.public.brands && api.public.brands.works ? api.public.brands.works(String(techId), { page: 1, pageSize: 12, imageSize: 'thumbnail' }).catch(() => null) : null))
+              : (api.public.brands && api.public.brands.works ? api.public.brands.works(String(techId), { page: 1, pageSize: 12, imageSize: 'thumbnail' }).catch(() => null) : Promise.resolve(null))
           ]);
           artistRes = contextResults[0];
           brandRes = contextResults[1];
@@ -200,7 +200,7 @@ Page({
       const shopInfo = buildShopInfo(artistRes, brandRes, rawWork.shops || [], rawWork);
       let rawWorksList = extractWorksList(worksRes);
       if (!rawWorksList.filter((item) => item && item.id != null && String(item.id) !== String(work.id)).length && api.public.brands && api.public.brands.works && techId) {
-        const fallbackBrandWorks = await api.public.brands.works(String(techId), { page: 1, pageSize: 12, imageSize: 'medium' }).catch(() => null);
+        const fallbackBrandWorks = await api.public.brands.works(String(techId), { page: 1, pageSize: 12, imageSize: 'thumbnail' }).catch(() => null);
         rawWorksList = extractWorksList(fallbackBrandWorks);
       }
       const recommendedWorks = buildRecommendedWorks(rawWorksList, work.id, techSnapshot, 6, shopInfo);

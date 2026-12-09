@@ -36,7 +36,7 @@
 
       <view wx:if="{{visitorInfo && visitorInfo.id}}" class="error-guide-card" data-event="artist" bindtap="emit" role="button" aria-label="查看美甲师主页">
         <view class="error-guide-icon-box">
-          <image wx:if="{{visitorInfo.avatarUrl}}" class="error-guide-avatar" src="{{visitorInfo.avatarUrl}}" mode="aspectFill" />
+          <image wx:if="{{visitorInfo.avatarUrl}}" class="error-guide-avatar" src="{{visitorInfo.avatarUrl}}" mode="aspectFill" lazy-load webp />
           <image wx:else class="error-guide-icon" src="/static/icons/technician.svg" mode="aspectFit" />
         </view>
         <view class="error-guide-content">
@@ -76,7 +76,7 @@
       <view wx:if="{{hasHistory}}" class="top-action top-back" data-event="back" bindtap="emit" role="button" aria-label="返回上一页"><image class="top-back-icon" src="/static/icons/arrow-left-dark.svg" mode="aspectFit" /></view>
       <view wx:else class="top-action top-back top-home" data-event="home" bindtap="emit" role="button" aria-label="进入首页"><image class="top-home-icon" src="/static/icons/tab-home.svg" mode="aspectFit" /></view>
       <view wx:if="{{!isAuthor && artistName}}" class="top-artist-pill" data-event="artist" bindtap="emit" role="button" aria-label="查看{{artistName}}的主页">
-        <image wx:if="{{artistAvatar}}" class="top-artist-avatar" src="{{artistAvatar}}" mode="aspectFill" />
+        <image wx:if="{{artistAvatar}}" class="top-artist-avatar" src="{{artistAvatar}}" mode="aspectFill" webp />
         <view wx:else class="top-artist-avatar top-artist-avatar-fallback"><image class="nb-default-avatar" src="/static/icons/technician.svg" mode="aspectFit" aria-hidden="true" /></view>
         <text class="top-artist-name">{{artistName}}</text>
         <text class="top-artist-arrow" aria-hidden="true">›</text>
@@ -87,7 +87,7 @@
       <!-- 商品主图轮播 -->
       <view class="pd-media-stage">
         <swiper class="image-swiper {{isClientView ? 'client-image-swiper' : ''}}" current="{{currentImageIndex}}" circular="{{imageUrls.length > 1}}" bindchange="onSwiperChange">
-          <swiper-item wx:for="{{imageUrls}}" wx:key="*this" bindtap="previewImage" data-url="{{item}}"><image class="work-image" src="{{item}}" mode="{{wideViewport ? 'aspectFit' : 'aspectFill'}}" aria-label="{{work.title || '美甲作品'}}第{{index + 1}}张图片" /></swiper-item>
+          <swiper-item wx:for="{{imageUrls}}" wx:key="*this" bindtap="previewImage" data-url="{{item}}"><image class="work-image" src="{{item}}" mode="{{wideViewport ? 'aspectFit' : 'aspectFill'}}" lazy-load webp aria-label="{{work.title || '美甲作品'}}第{{index + 1}}张图片" /></swiper-item>
         </swiper>
         <view wx:if="{{imageUrls.length > 1}}" class="image-count {{isClientView ? 'client-image-count' : ''}}" aria-label="第{{currentImageIndex + 1}}张，共{{imageUrls.length}}张">{{currentImageIndex + 1}} / {{imageUrls.length}}</view>
         <view wx:if="{{isAuthor}}" class="detail-status-icons" aria-label="作品状态">

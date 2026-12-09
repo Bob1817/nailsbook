@@ -139,7 +139,7 @@ Page({
         recommendedWorks = buildRecommendedWorks(extractWorksList(publicWorksRes), work.id, techSnapshot, 6, shopInfo);
       }
       if (!recommendedWorks.length && api.public && api.public.brands && api.public.brands.works) {
-        var brandWorksRes = await api.public.brands.works(String(technicianId), { page: 1, pageSize: 12, imageSize: 'medium' }).catch(function () { return null; });
+        var brandWorksRes = await api.public.brands.works(String(technicianId), { page: 1, pageSize: 12, imageSize: 'thumbnail' }).catch(function () { return null; });
         if (requestId !== this._contextReq) return;
         recommendedWorks = buildRecommendedWorks(extractWorksList(brandWorksRes), work.id, techSnapshot, 6, shopInfo);
       }
