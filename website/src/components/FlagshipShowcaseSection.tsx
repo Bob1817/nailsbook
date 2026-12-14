@@ -24,8 +24,7 @@ const STATIC_WORKS: ShowcaseWork[] = [
   {
     id: 24,
     title: '烟岚流银水墨大理石',
-    coverUrl:
-      'https://nails-products-lunails.oss-cn-hangzhou.aliyuncs.com/images/1794735133336-504294697425-medium.webp',
+    coverUrl: '/images/showcase/showcase-work-24.webp',
     style: '新中式水墨',
     tags: ['水墨大理石', '新中式', '气质显白'],
     price: 268,
@@ -33,8 +32,7 @@ const STATIC_WORKS: ShowcaseWork[] = [
   {
     id: 23,
     title: '巴洛克哥特暗黑高定',
-    coverUrl:
-      'https://nails-products-lunails.oss-cn-hangzhou.aliyuncs.com/images/1794735131505-2960d3d59704-medium.webp',
+    coverUrl: '/images/showcase/showcase-work-23.webp',
     style: '哥特巴洛克',
     tags: ['重工高定', '施华洛世奇钻', '暗夜女王'],
     price: 428,
@@ -42,8 +40,7 @@ const STATIC_WORKS: ShowcaseWork[] = [
   {
     id: 20,
     title: '极光流金微波延长甲',
-    coverUrl:
-      'https://nails-products-lunails.oss-cn-hangzhou.aliyuncs.com/images/1794735128999-64c664d9c715-medium.webp',
+    coverUrl: '/images/showcase/showcase-work-20.webp',
     style: '轻奢老钱风',
     tags: ['尖圆延长', '流光金线', '修长显手细'],
     price: 328,

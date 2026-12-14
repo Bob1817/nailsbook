@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from 'react'
+import { createElement, useEffect, type ReactNode } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { useLang } from '../i18n/LanguageContext'
 
@@ -45,6 +45,31 @@ export function Meta({
       : `https://lunails.cn${image}`
     : undefined
 
+  // 以字符串作为副作用依赖，避免每次渲染传入新数组时反复执行
+  const jsonLdText = jsonLd?.map((schema) => JSON.stringify(schema)).join('\n')
+
+  // 预渲染时 scripts/prerender.mjs 会把组件树内输出的 JSON-LD 脚本移到 <head>。
+  // 浏览器端若再把它渲染回组件树，会与服务端 HTML 不一致（Minified React error #418），
+  // 因此客户端只补写 <head> 中缺少的部分。
+  useEffect(() => {
+    if (!jsonLdText) return
+    const present = Array.from(
+      document.head.querySelectorAll('script[type="application/ld+json"]'),
+      (node) => node.textContent,
+    )
+    const added = jsonLdText
+      .split('\n')
+      .filter((text) => !present.includes(text))
+      .map((text) => {
+        const node = document.createElement('script')
+        node.type = 'application/ld+json'
+        node.textContent = text
+        document.head.appendChild(node)
+        return node
+      })
+    return () => added.forEach((node) => node.remove())
+  }, [jsonLdText])
+
   return (
     <Helmet>
       <title>{pageTitle}</title>
@@ -63,9 +88,10 @@ export function Meta({
       <meta name="twitter:title" content={pageTitle} />
       <meta name="twitter:description" content={pageDescription} />
       {absoluteImage && <meta name="twitter:image" content={absoluteImage} />}
-      {jsonLd?.map((schema, idx) =>
-        createElement('script', { key: `jsonld-${idx}`, type: 'application/ld+json' }, JSON.stringify(schema)),
-      )}
+      {typeof document === 'undefined' &&
+        jsonLd?.map((schema, idx) =>
+          createElement('script', { key: `jsonld-${idx}`, type: 'application/ld+json' }, JSON.stringify(schema)),
+        )}
       {children}
     </Helmet>
   )
