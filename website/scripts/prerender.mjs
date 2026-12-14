@@ -30,6 +30,7 @@ const BASE_ROUTES = [
   '/apply',
   '/register',
   '/model-artists',
+  '/campaign',
   '/gallery',
   '/faq',
   '/manual',
@@ -118,6 +119,10 @@ async function main() {
   const routes = [...BASE_ROUTES, ...publishedGuides.map((g) => `/guides/${g.slug}`)]
   const templatePath = path.join(distDir, 'index.html')
   const template = fs.readFileSync(templatePath, 'utf-8')
+
+  // 动态路由（如 /q/:token）没有预渲染页面：Nginx 对这类路径回退到空壳，由浏览器端渲染，
+  // 其余未知路径直接返回 404.html，避免返回首页内容后与浏览器端渲染不一致
+  fs.writeFileSync(path.join(distDir, 'spa.html'), template)
   const entryUrl = pathToFileURL(path.join(ssrDir, 'entry-server.js')).href
   const { render } = await import(entryUrl)
 
