@@ -72,10 +72,6 @@
       },
       {
         "type": "folder",
-        "value": "pages/client/chat-detail"
-      },
-      {
-        "type": "folder",
         "value": "pages/client/public-inquiry"
       },
       {
