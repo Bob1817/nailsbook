@@ -1,6 +1,7 @@
 const REPORT_ENDPOINT = '/api/public/error-reports'
 const reportedKeys = new Set<string>()
 let initialized = false
+let pageUnloading = false
 
 interface WebsiteErrorPayload {
   source: 'website'
@@ -105,11 +106,13 @@ export function reportWebsiteResourceError(params: {
 }
 
 function scanBrokenImages(): void {
-  if (typeof document === 'undefined') return
+  if (typeof document === 'undefined' || pageUnloading || navigator.onLine === false) return
   const images = document.querySelectorAll('img')
   images.forEach((img) => {
     const src = img.currentSrc || img.getAttribute('src') || ''
     if (!src || src.startsWith('data:')) return
+    const fallbackSrc = img.dataset.fallbackSrc
+    if (fallbackSrc && img.getAttribute('src') !== fallbackSrc) return
     if (img.complete && img.naturalWidth === 0) {
       reportWebsiteResourceError({
         url: src,
@@ -125,6 +128,16 @@ export function initWebsiteErrorMonitor(): void {
   if (typeof window === 'undefined' || initialized) return
   initialized = true
 
+  window.addEventListener('beforeunload', () => {
+    pageUnloading = true
+  })
+  window.addEventListener('pagehide', () => {
+    pageUnloading = true
+  })
+  window.addEventListener('pageshow', () => {
+    pageUnloading = false
+  })
+
   // Capture phase is mandatory because resource load errors (<img>, <script>, <link>) do not bubble.
   window.addEventListener(
     'error',
@@ -133,6 +146,16 @@ export function initWebsiteErrorMonitor(): void {
       if (target && target !== (window as unknown as EventTarget) && 'tagName' in target) {
         const tagName = String(target.tagName || '').toUpperCase()
         if (['IMG', 'SCRIPT', 'LINK', 'VIDEO', 'AUDIO', 'SOURCE'].includes(tagName)) {
+          if (pageUnloading || navigator.onLine === false) {
+            return
+          }
+          if (tagName === 'IMG') {
+            const imgEl = target as HTMLImageElement
+            const fallbackSrc = imgEl.dataset?.fallbackSrc
+            if (fallbackSrc && imgEl.getAttribute('src') !== fallbackSrc) {
+              return
+            }
+          }
           const url =
             (target as HTMLImageElement).currentSrc ||
             (target as HTMLImageElement).src ||

@@ -28,4 +28,17 @@ describe('FlagshipShowcaseSection', () => {
     fireEvent.click(scanButton)
     expect(handleScan).toHaveBeenCalledWith('try')
   })
+
+  it('falls back to jpg when showcase webp image fails to load', () => {
+    renderSection()
+
+    const img = screen.getByAltText('极光流金微波延长甲') as HTMLImageElement
+    expect(img.getAttribute('src')).toBe('/images/showcase/showcase-work-20.webp')
+    expect(img.dataset.fallbackSrc).toBe('/images/showcase/showcase-work-20.jpg')
+
+    fireEvent.error(img)
+
+    expect(img.getAttribute('src')).toBe('/images/showcase/showcase-work-20.jpg')
+    expect(img.dataset.fallbackSrc).toBeUndefined()
+  })
 })

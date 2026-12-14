@@ -15,6 +15,7 @@ export interface ShowcaseWork {
   id: number
   title: string
   coverUrl: string
+  fallbackUrl?: string
   style?: string
   tags: string[]
   price: number
@@ -25,6 +26,7 @@ const STATIC_WORKS: ShowcaseWork[] = [
     id: 24,
     title: '烟岚流银水墨大理石',
     coverUrl: '/images/showcase/showcase-work-24.webp',
+    fallbackUrl: '/images/showcase/showcase-work-24.jpg',
     style: '新中式水墨',
     tags: ['水墨大理石', '新中式', '气质显白'],
     price: 268,
@@ -33,6 +35,7 @@ const STATIC_WORKS: ShowcaseWork[] = [
     id: 23,
     title: '巴洛克哥特暗黑高定',
     coverUrl: '/images/showcase/showcase-work-23.webp',
+    fallbackUrl: '/images/showcase/showcase-work-23.jpg',
     style: '哥特巴洛克',
     tags: ['重工高定', '施华洛世奇钻', '暗夜女王'],
     price: 428,
@@ -41,6 +44,7 @@ const STATIC_WORKS: ShowcaseWork[] = [
     id: 20,
     title: '极光流金微波延长甲',
     coverUrl: '/images/showcase/showcase-work-20.webp',
+    fallbackUrl: '/images/showcase/showcase-work-20.jpg',
     style: '轻奢老钱风',
     tags: ['尖圆延长', '流光金线', '修长显手细'],
     price: 328,
@@ -49,6 +53,7 @@ const STATIC_WORKS: ShowcaseWork[] = [
     id: 21,
     title: '法式琥珀金箔立体雕花',
     coverUrl: '/images/campaign-cases/case-work-detail.webp',
+    fallbackUrl: '/images/campaign-cases/case-work-detail.jpg',
     style: '复古法式',
     tags: ['法式高定', '立体浮雕', '精致优雅'],
     price: 358,
@@ -177,6 +182,15 @@ export default function FlagshipShowcaseSection({ onOpenScan }: FlagshipShowcase
                       src={work.coverUrl}
                       alt={work.title}
                       loading="lazy"
+                      data-fallback-src={work.fallbackUrl}
+                      onError={(event) => {
+                        const img = event.currentTarget
+                        const fallback = img.dataset.fallbackSrc
+                        if (fallback && img.getAttribute('src') !== fallback) {
+                          delete img.dataset.fallbackSrc
+                          img.src = fallback
+                        }
+                      }}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     />
                     <span className="absolute top-2 right-2 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-white">

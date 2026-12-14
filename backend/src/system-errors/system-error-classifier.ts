@@ -145,7 +145,15 @@ export function classifySystemError(
     );
 
   let priority: ErrorPriority = 'P2';
-  if (isResourceLoadError) {
+  const isImageResourceError =
+    isResourceLoadError &&
+    /\[img\]|\.(?:webp|png|jpe?g|gif|svg|ico|avif)\b/i.test(message);
+
+  if (isImageResourceError) {
+    // 单次访客侧图片加载失败多为弱网、切页中止或旧内核不兼容，重复爆发再升为 P1/P0
+    priority =
+      occurrenceCount >= 5 ? 'P0' : occurrenceCount >= 3 ? 'P1' : 'P2';
+  } else if (isResourceLoadError) {
     priority = occurrenceCount >= 5 ? 'P0' : 'P1';
   } else if (isClientNetworkError) {
     // 终端偶发弱网/超时不直接标为 P0；仅当高频集中爆发时升级优先级

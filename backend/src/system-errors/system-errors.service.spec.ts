@@ -180,4 +180,41 @@ describe('SystemErrorsService', () => {
     expect(res.items[0].categoryLabel).toBe('终端网络/超时');
     expect(res.items[0].priority).toBe('P3');
   });
+
+  it('单次访客图片加载失败归类为 P2，脚本资源失败归类为 P1', async () => {
+    prisma.systemErrorLog.findMany.mockResolvedValueOnce([
+      {
+        id: 122,
+        source: 'website',
+        errorType: 'resource_error',
+        message: '官网静态资源加载失败 [IMG] /images/showcase/showcase-work-20.webp (极光流金微波延长甲)',
+        route: '/',
+        statusCode: null,
+        userId: null,
+        userRole: 'guest',
+        resolved: false,
+        createdAt: new Date('2026-12-14T09:23:06.000Z'),
+      },
+      {
+        id: 123,
+        source: 'website',
+        errorType: 'resource_error',
+        message: '官网静态资源加载失败 [SCRIPT] /assets/index.js',
+        route: '/',
+        statusCode: null,
+        userId: null,
+        userRole: 'guest',
+        resolved: false,
+        createdAt: new Date('2026-12-14T09:24:06.000Z'),
+      },
+    ]);
+
+    const res = await service.findGroups({ resolved: false });
+    const imgGroup = res.items.find((item) => item.latestError.message.includes('[IMG]'));
+    const scriptGroup = res.items.find((item) => item.latestError.message.includes('[SCRIPT]'));
+    expect(imgGroup?.categoryLabel).toBe('静态资源/图片加载失败');
+    expect(imgGroup?.priority).toBe('P2');
+    expect(scriptGroup?.categoryLabel).toBe('静态资源/图片加载失败');
+    expect(scriptGroup?.priority).toBe('P1');
+  });
 });
