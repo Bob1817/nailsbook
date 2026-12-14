@@ -151,14 +151,8 @@ export default function GuideDetailPage() {
         canonicalPath={canonicalPath}
         image={guide.coverImage}
         type="article"
-      >
-        <script type="application/ld+json">{JSON.stringify(articleJsonLd)}</script>
-        <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd)}</script>
-        <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
-        {howToJsonLd && (
-          <script type="application/ld+json">{JSON.stringify(howToJsonLd)}</script>
-        )}
-      </Meta>
+        jsonLd={[articleJsonLd, breadcrumbJsonLd, faqJsonLd, ...(howToJsonLd ? [howToJsonLd] : [])]}
+      />
 
       <a className="skip-link" href="#main">
         跳到主要内容

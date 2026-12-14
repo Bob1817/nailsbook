@@ -40,9 +40,8 @@ export default function GuideCategoryPage() {
         rawTitle={`${categoryMeta.label}指南 — OnlyNail 独立美甲师经营指南`}
         description={`${categoryMeta.description} 共 ${guides.length} 篇实战方法指南，一问一页。`}
         canonicalPath={canonicalPath}
-      >
-        <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd)}</script>
-      </Meta>
+        jsonLd={[breadcrumbJsonLd]}
+      />
 
       <a className="skip-link" href="#main">
         跳到主要内容

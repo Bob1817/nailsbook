@@ -33,9 +33,8 @@ export default function GuidesListPage() {
         rawTitle="独立美甲师经营与接单指南 — OnlyNail 指南"
         description="面向独立美甲师与自由美甲师的实战方法指南：涵盖无店接单、客户档案管理、预约防撞单、专业报价定价、作品集展示与单干日常工作流。"
         canonicalPath="/guides"
-      >
-        <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd)}</script>
-      </Meta>
+        jsonLd={[breadcrumbJsonLd]}
+      />
 
       <a className="skip-link" href="#main">
         跳到主要内容
