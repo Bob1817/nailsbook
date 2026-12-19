@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { WechatOfficialConfigService } from './wechat-official-config.service';
 import { OfficialAccessTokenService } from './official-access-token.service';
+import { DingtalkAlertService } from '../notifications/dingtalk-alert.service';
 
 export interface CustomerServiceAlertPayload {
   source: string;
@@ -30,7 +31,45 @@ export class WechatOfficialAlertService {
   constructor(
     private readonly configService: WechatOfficialConfigService,
     private readonly accessTokenService: OfficialAccessTokenService,
+    @Optional() private readonly dingtalkAlert?: DingtalkAlertService,
   ) {}
+
+  /**
+   * 公众号新咨询提醒。
+   *
+   * 微信客服消息只能发给 48 小时内与公众号互动过的用户，管理员往往不满足，
+   * 推送会被 45015 拒绝，所以同时走钉钉，保证至少一条渠道可达。
+   */
+  async notifyOfficialInquiry(payload: {
+    openId: string;
+    content: string;
+    receivedAt?: Date;
+  }): Promise<void> {
+    const receivedAt = payload.receivedAt ?? new Date();
+    const format = (date: Date) =>
+      date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
+    const deadline = new Date(receivedAt.getTime() + 48 * 60 * 60 * 1000);
+    const adminInboxUrl = `${(process.env.ADMIN_BASE_URL || 'https://admin.lunails.cn').replace(/\/$/, '')}/wechat-messages`;
+    const text = [
+      '【OnlyNail 公众号新咨询】',
+      `🕒 收到时间：${format(receivedAt)}`,
+      `⏳ 可回复截止：${format(deadline)}（微信规定用户最后一次互动后 48 小时内才能回复）`,
+      `📝 用户留言：${payload.content || '（无文字内容）'}`,
+      `👉 处理入口：${adminInboxUrl}`,
+    ].join('\n');
+
+    const [wechat, dingtalk] = await Promise.allSettled([
+      this.sendAdminTextMessage(text, '公众号新咨询'),
+      this.dingtalkAlert
+        ? this.dingtalkAlert.sendMarkdown('OnlyNail 公众号新咨询', text)
+        : Promise.resolve(false),
+    ]);
+    const wechatOk = wechat.status === 'fulfilled' && wechat.value;
+    const dingtalkOk = dingtalk.status === 'fulfilled' && dingtalk.value;
+    if (!wechatOk && !dingtalkOk) {
+      this.logger.error(`公众号新咨询提醒所有渠道均未送达：${payload.openId}`);
+    }
+  }
 
   private async sendAdminTextMessage(text: string, logLabel: string): Promise<boolean> {
     try {

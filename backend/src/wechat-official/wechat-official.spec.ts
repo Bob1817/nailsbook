@@ -214,13 +214,17 @@ describe('WechatOfficialMessageService', () => {
       markHandled: jest.fn(),
       replyToUser: jest.fn(),
     };
+    const alerts = {
+      notifyOfficialInquiry: jest.fn().mockResolvedValue(undefined),
+    };
     const service = new WechatOfficialMessageService(
       prisma as never,
       officialConfig as never,
       accessToken as never,
       inbox as never,
+      alerts as never,
     );
-    return { service, prisma, officialConfig, inbox };
+    return { service, prisma, officialConfig, inbox, alerts };
   }
 
   it('文本命中关键词时返回规则文案', async () => {
@@ -257,6 +261,42 @@ describe('WechatOfficialMessageService', () => {
     expect(inbox.recordIncoming).toHaveBeenCalledWith(
       expect.objectContaining({ Content: '今天天气不错' }),
       'pending',
+    );
+  });
+
+  it('待人工处理的新消息会提醒管理员，命中关键词的不提醒', async () => {
+    const { service, alerts } = createService();
+    await service.handleMessage(
+      buildXml({ FromUserName: 'openid-a', ToUserName: 'gh_123', MsgType: 'text', Content: '多少钱', MsgId: '10' }),
+    );
+    expect(alerts.notifyOfficialInquiry).not.toHaveBeenCalled();
+
+    await service.handleMessage(
+      buildXml({ FromUserName: 'openid-a', ToUserName: 'gh_123', MsgType: 'text', Content: '周六排期显示已约满', MsgId: '11' }),
+    );
+    expect(alerts.notifyOfficialInquiry).toHaveBeenCalledTimes(1);
+    expect(alerts.notifyOfficialInquiry).toHaveBeenCalledWith(
+      expect.objectContaining({ openId: 'openid-a', content: '周六排期显示已约满' }),
+    );
+  });
+
+  it('同一用户短时间内连续发言只提醒一次', async () => {
+    const { service, alerts } = createService();
+    for (const msgId of ['21', '22', '23']) {
+      await service.handleMessage(
+        buildXml({ FromUserName: 'openid-b', ToUserName: 'gh_123', MsgType: 'text', Content: '今天天气不错', MsgId: msgId }),
+      );
+    }
+    expect(alerts.notifyOfficialInquiry).toHaveBeenCalledTimes(1);
+  });
+
+  it('图片消息同样提醒管理员', async () => {
+    const { service, alerts } = createService();
+    await service.handleMessage(
+      buildXml({ FromUserName: 'openid-c', ToUserName: 'gh_123', MsgType: 'image', MsgId: '31' }),
+    );
+    expect(alerts.notifyOfficialInquiry).toHaveBeenCalledWith(
+      expect.objectContaining({ openId: 'openid-c', content: '[image]' }),
     );
   });
 

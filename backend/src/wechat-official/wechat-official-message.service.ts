@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import {
   ResolvedOfficialConfig,
@@ -6,6 +6,7 @@ import {
 } from './wechat-official-config.service';
 import { OfficialAccessTokenService } from './official-access-token.service';
 import { OfficialInboxService } from './official-inbox.service';
+import { WechatOfficialAlertService } from './wechat-official-alert.service';
 import { qrLoginSessionStore } from '../common/qr-login-session.store';
 import {
   DEFAULT_FALLBACK_REPLY,
@@ -43,12 +44,16 @@ export class WechatOfficialMessageService {
   private readonly handled = new Map<string, number>();
   private static readonly DEDUP_TTL_MS = 5 * 60 * 1000;
   private static readonly DEDUP_MAX = 1000;
+  /** 同一用户连续发言时，提醒最多每 5 分钟一条，避免通知刷屏。 */
+  private readonly alertedAt = new Map<string, number>();
+  private static readonly ALERT_INTERVAL_MS = 5 * 60 * 1000;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly officialConfig: WechatOfficialConfigService,
     private readonly accessToken: OfficialAccessTokenService,
     private readonly inbox: OfficialInboxService,
+    @Optional() private readonly alerts?: WechatOfficialAlertService,
   ) {}
 
   /** 处理入站消息，返回明文回复 XML；返回空串表示不回复。 */
@@ -86,6 +91,9 @@ export class WechatOfficialMessageService {
         message,
         rule ? 'auto_replied' : 'pending',
       );
+      if (!rule) {
+        this.notifyInquiry(fromUserName, message);
+      }
       return buildTextReply({
         toUserName: fromUserName,
         fromUserName: toUserName,
@@ -95,11 +103,36 @@ export class WechatOfficialMessageService {
 
     // 图片、语音、位置等暂不单独处理：统一给出兜底指引，并标记为待人工处理。
     await this.inbox.recordIncoming(message, 'pending');
+    this.notifyInquiry(fromUserName, message);
     return buildTextReply({
       toUserName: fromUserName,
       fromUserName: toUserName,
       content: this.limit(safeFallback),
     });
+  }
+
+  /** 待人工处理的新消息需要提醒管理员；发送失败不影响自动回复流程。 */
+  private notifyInquiry(openId: string, message: WechatXmlMessage) {
+    if (!this.alerts) {
+      return;
+    }
+    const now = Date.now();
+    if (now - (this.alertedAt.get(openId) ?? 0) < WechatOfficialMessageService.ALERT_INTERVAL_MS) {
+      return;
+    }
+    this.alertedAt.set(openId, now);
+    for (const [key, timestamp] of this.alertedAt) {
+      if (now - timestamp > WechatOfficialMessageService.ALERT_INTERVAL_MS) {
+        this.alertedAt.delete(key);
+      }
+    }
+    const content =
+      message.MsgType === 'text'
+        ? (message.Content ?? '').slice(0, 300)
+        : `[${message.MsgType}]`;
+    this.alerts
+      .notifyOfficialInquiry({ openId, content, receivedAt: new Date() })
+      .catch((error) => this.logger.warn(`公众号新咨询提醒发送异常：${String(error)}`));
   }
 
   private async handleEvent(input: {

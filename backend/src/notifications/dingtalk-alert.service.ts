@@ -35,6 +35,7 @@ export class DingtalkAlertService {
       });
       const data = (await res.json()) as { errcode?: number; errmsg?: string };
       if (data && data.errcode === 0) {
+        this.logger.log(`钉钉机器人推送成功：${safeTitle}`);
         return true;
       }
       this.logger.warn(`钉钉机器人推送失败: ${JSON.stringify(data)}`);
