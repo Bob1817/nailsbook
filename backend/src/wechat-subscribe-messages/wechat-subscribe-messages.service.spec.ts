@@ -557,6 +557,7 @@ describe('WechatSubscribeMessagesService', () => {
 
     const body = JSON.parse((global.fetch as jest.Mock).mock.calls[1][1].body);
     expect(body.template_id).toBe('consultation-template');
+    expect(body.page).toBe('pages/technician/chat/index?conversationId=6');
     expect(body.data.thing2.value).toBe('心心');
     expect(body.data.thing1.value).toBe('2条新消息，含图片');
     expect(JSON.stringify(body)).not.toContain('敏感聊天内容');

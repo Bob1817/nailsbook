@@ -19,7 +19,7 @@ describe('BookingDaysService capacity policy', () => {
     expect(result.blockEndTime.toISOString()).toBe('2026-10-15T05:00:00.000Z');
   });
 
-  it('rejects another booking when the daily limit is reached', async () => {
+  it('rejects another booking when the daily limit is reached with role-specific guidance', async () => {
     const tx = {
       technicianBookingDay: { findUnique: jest.fn().mockResolvedValue(null) },
       technician: { findUnique: jest.fn().mockResolvedValue({ dailyBookingLimit: 2, appointmentBufferMinutes: 60 }) },
@@ -27,7 +27,12 @@ describe('BookingDaysService capacity policy', () => {
     };
     const service = new BookingDaysService({} as never, mutex as never);
 
-    await expect(service.prepareSlot(tx as never, 7, '2026-10-15', new Date())).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.prepareSlot(tx as never, 7, '2026-10-15', new Date())).rejects.toThrow(
+      '当日预约名额已满（每日限 2 位），请选择其他日期或联系美甲师沟通调整',
+    );
+    await expect(
+      service.prepareSlot(tx as never, 7, '2026-10-15', new Date(), undefined, false, 'technician'),
+    ).rejects.toThrow('当日预约已达上限（每日 2 位），请前往「我的 → 接待能力」调高每日接待上限后再试');
   });
 
   it('allows an existing booking to continue on a day closed to new intake', async () => {

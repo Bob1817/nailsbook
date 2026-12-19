@@ -242,6 +242,7 @@ export class TechnicianAuthService {
           passwordHash,
           invitationCode,
           status: 'active',
+          dailyBookingLimit: 6,
           mustChangePassword: Boolean(dto.mustChangePassword),
         },
       });
@@ -308,6 +309,7 @@ export class TechnicianAuthService {
           passwordHash,
           invitationCode,
           status: 'active',
+          dailyBookingLimit: 6,
           mustChangePassword: Boolean(dto.mustChangePassword),
         },
       });

@@ -30,14 +30,20 @@ warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 err()  { echo -e "${RED}[ERROR]${NC} $1"; exit 1; }
 
 # ---------- 1. 拉取最新代码 ----------
-log "拉取最新代码 (branch: $BRANCH) ..."
-BEFORE=$(git rev-parse HEAD 2>/dev/null || echo "none")
-git pull origin "$BRANCH" 2>&1 || err "git pull 失败，请检查网络或分支"
-AFTER=$(git rev-parse HEAD)
+if [ "${SKIP_GIT_PULL:-0}" = "1" ]; then
+    log "已设置 SKIP_GIT_PULL=1，跳过 git pull，直接执行镜像更新"
+    BEFORE=$(git rev-parse HEAD 2>/dev/null || echo "none")
+    AFTER="$BEFORE"
+else
+    log "拉取最新代码 (branch: $BRANCH) ..."
+    BEFORE=$(git rev-parse HEAD 2>/dev/null || echo "none")
+    git pull origin "$BRANCH" 2>&1 || err "git pull 失败，请检查网络或分支（若仅需拉取最新镜像可加 SKIP_GIT_PULL=1）"
+    AFTER=$(git rev-parse HEAD)
 
-if [ "$BEFORE" = "$AFTER" ] && [ -z "$1" ]; then
-    log "代码无变更，无需部署 ✓"
-    exit 0
+    if [ "$BEFORE" = "$AFTER" ] && [ -z "$1" ]; then
+        log "代码无变更，无需部署 ✓"
+        exit 0
+    fi
 fi
 
 # ---------- 2. 确定要重建的服务 ----------

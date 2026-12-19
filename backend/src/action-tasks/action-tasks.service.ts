@@ -406,7 +406,10 @@ export class ActionTasksService {
       priority,
       relatedType: 'lead',
       relatedId: x.id,
-      actionPath: `/pages/technician/lead-detail/index?id=${x.id}`,
+      actionPath:
+        type === 'new_consultation'
+          ? '/pages/technician/chat/index'
+          : '/pages/technician/customers/index',
       dueAt,
     };
   }

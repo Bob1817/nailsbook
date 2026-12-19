@@ -121,6 +121,17 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, document);
   }
 
+  if (process.env.NODE_ENV === 'production') {
+    for (const envKey of ['UPLOAD_BASE_URL', 'WEBAPP_URL'] as const) {
+      const val = process.env[envKey]?.trim();
+      if (!val || val.includes('localhost') || val.includes('127.0.0.1')) {
+        console.warn(
+          `[StartupConfigWarning] 生产环境 ${envKey} 未配置或仍指向本机 (${val || 'empty'})，可能导致对外图片或确认链接不可访问`,
+        );
+      }
+    }
+  }
+
   await app.listen(process.env.PORT ?? 3000);
 }
 bootstrap();

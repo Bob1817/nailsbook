@@ -85,7 +85,7 @@ describe('ActionTasksService', () => {
               description: '新客',
               priority: 'high',
               dueAt: null,
-              actionPath: '/pages/technician/lead-detail/index?id=3',
+              actionPath: '/pages/technician/chat/index',
             },
           ])
           .mockResolvedValueOnce([]),

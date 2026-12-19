@@ -502,7 +502,7 @@ export class WechatSubscribeMessagesService {
       messageId: first.id,
       page: role === 'client'
         ? `pages/client/chat-detail/index?conversationId=${first.conversationId}`
-        : `pages/technician/chat-detail/index?conversationId=${first.conversationId}`,
+        : `pages/technician/chat/index?conversationId=${first.conversationId}`,
       data: {
         thing2: { value: String(senderName).slice(0, 20) },
         time3: { value: time },

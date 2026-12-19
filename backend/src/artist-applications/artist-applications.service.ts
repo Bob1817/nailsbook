@@ -287,6 +287,7 @@ export class ArtistApplicationsService {
             shopService,
             invitationCode: crypto.randomBytes(4).toString('hex').toUpperCase(),
             status: 'active',
+            dailyBookingLimit: 6,
           },
         }));
 

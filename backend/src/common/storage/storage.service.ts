@@ -74,12 +74,11 @@ export class StorageService {
     assertSafeImageBuffer(file.buffer);
     const prefix = options?.prefix ? options.prefix.replace(/^\/+|\/+$/g, '') + '/' : '';
     const baseName = `${prefix}${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
-    const [{ width, height }, high, medium, thumbnail] = await Promise.all([
-      this.readImageSize(file.buffer),
-      this.optimizeImage(file.buffer, 2048, 84),
-      this.optimizeImage(file.buffer, 1080, 82),
-      this.optimizeImage(file.buffer, 480, 78),
-    ]);
+    // 串行生成多尺寸变体，避免低内存容器（512MB）同时持有 4 份解码像素缓冲区触发 OOM
+    const { width, height } = await this.readImageSize(file.buffer);
+    const high = await this.optimizeImage(file.buffer, 2048, 84);
+    const medium = await this.optimizeImage(file.buffer, 1080, 82);
+    const thumbnail = await this.optimizeImage(file.buffer, 480, 78);
     const [highUrl, mediumUrl, thumbnailUrl] = await Promise.all([
       this.storeImage(`${baseName}-high.webp`, high),
       this.storeImage(`${baseName}-medium.webp`, medium),
@@ -136,11 +135,19 @@ export class StorageService {
       );
       return;
     }
+    const uploadsDir = path.resolve(process.cwd(), 'uploads');
     for (const url of uniqueUrls) {
       if (!url.startsWith('/uploads/')) continue;
-      const fileName = path.basename(url);
-      const filePath = path.resolve(process.cwd(), 'uploads', fileName);
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      const relativePath = url.slice('/uploads/'.length).replace(/^\/+/, '');
+      if (!relativePath) continue;
+      const filePath = path.resolve(uploadsDir, relativePath);
+      if (
+        filePath !== uploadsDir &&
+        filePath.startsWith(uploadsDir + path.sep) &&
+        fs.existsSync(filePath)
+      ) {
+        fs.unlinkSync(filePath);
+      }
     }
   }
 

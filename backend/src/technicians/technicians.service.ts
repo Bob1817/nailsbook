@@ -235,6 +235,7 @@ export class TechniciansService {
         ...dto,
         invitationCode,
         status: 'active',
+        dailyBookingLimit: 6,
         passwordHash,
         managedPasswordCiphertext: encryptManagedPassword(initialPassword),
         mustChangePassword: true,

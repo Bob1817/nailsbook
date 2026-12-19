@@ -137,6 +137,7 @@ export class BookingDaysService {
     serviceEndTime: Date,
     excludeOrderId?: number,
     allowClosedDay = false,
+    callerRole: 'client' | 'technician' = 'client',
   ) {
     if (!allowClosedDay) {
       await assertBookingDayOpen(tx, technicianId, serviceDate);
@@ -160,7 +161,11 @@ export class BookingDaysService {
       },
     });
     if (bookingCount >= technician.dailyBookingLimit) {
-      throw new ConflictException('当日预约名额已满，请选择其他日期');
+      throw new ConflictException(
+        callerRole === 'technician'
+          ? `当日预约已达上限（每日 ${technician.dailyBookingLimit} 位），请前往「我的 → 接待能力」调高每日接待上限后再试`
+          : `当日预约名额已满（每日限 ${technician.dailyBookingLimit} 位），请选择其他日期或联系美甲师沟通调整`,
+      );
     }
     return {
       ...technician,

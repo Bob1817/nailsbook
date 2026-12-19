@@ -211,6 +211,9 @@ export class OrdersService {
               technicianId,
               businessDate(initialStart),
               initialEnd,
+              undefined,
+              false,
+              'technician',
             )).blockEndTime
           : initialEnd;
         const referralAttribution = dto.sourceLeadId
@@ -406,6 +409,9 @@ export class OrdersService {
             technicianId,
             businessDate(startTime),
             endTime,
+            undefined,
+            false,
+            'technician',
           )).blockEndTime
         : endTime;
       const conflict = await tx.blockedTimeSlot.findFirst({
@@ -1243,6 +1249,7 @@ export class OrdersService {
             serviceBlockEnd,
             id,
             businessDate(order.startTime) === businessDate(startTime),
+            'technician',
           )).blockEndTime
         : serviceBlockEnd;
       const conflict = await tx.blockedTimeSlot.findFirst({
@@ -1484,6 +1491,7 @@ export class OrdersService {
             endTime,
             id,
             businessDate(order.startTime) === dto.serviceDate,
+            'technician',
           )).blockEndTime
         : endTime;
       const transactionConflict = await tx.blockedTimeSlot.findFirst({
@@ -1706,6 +1714,7 @@ export class OrdersService {
               order.endTime,
               id,
               true,
+              acceptance ? 'client' : 'technician',
             )).blockEndTime
           : order.endTime;
         const claimed = await tx.order.updateMany({
@@ -2525,6 +2534,8 @@ export class OrdersService {
             businessDate(startTime),
             serviceBlockEnd,
             id,
+            false,
+            'technician',
           )).blockEndTime
         : serviceBlockEnd;
       const conflict = await tx.blockedTimeSlot.findFirst({

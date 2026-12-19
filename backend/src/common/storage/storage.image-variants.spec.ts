@@ -55,4 +55,58 @@ describe('StorageService image variants', () => {
       fs.rmSync(taskDirectory, { recursive: true, force: true });
     }
   });
+
+  it('删除本地子目录图片并忽略非法路径穿越', async () => {
+    const taskDirectory = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'nailart-image-delete-'),
+    );
+    const previousDirectory = process.cwd();
+    process.chdir(taskDirectory);
+    try {
+      const source = await sharp({
+        create: {
+          width: 600,
+          height: 400,
+          channels: 3,
+          background: '#111827',
+        },
+      })
+        .png()
+        .toBuffer();
+      const config = {
+        get: jest.fn((_key: string, fallback?: unknown) => fallback),
+      };
+      const service = new StorageService(config as never);
+      const uploaded = await service.uploadImage(
+        {
+          buffer: source,
+          mimetype: 'image/png',
+          originalname: 'work.png',
+          size: source.length,
+        },
+        { prefix: 'works' },
+      );
+
+      const outsideFile = path.join(taskDirectory, 'outside.txt');
+      fs.writeFileSync(outsideFile, 'keep');
+
+      expect(uploaded.highUrl).toMatch(/^\/uploads\/works\/.+-high\.webp$/);
+      expect(fs.existsSync(path.join(taskDirectory, uploaded.highUrl))).toBe(true);
+
+      await service.deleteImageVariants([
+        uploaded.highUrl,
+        uploaded.mediumUrl,
+        uploaded.thumbnailUrl,
+        '/uploads/../outside.txt',
+      ]);
+
+      expect(fs.existsSync(path.join(taskDirectory, uploaded.highUrl))).toBe(false);
+      expect(fs.existsSync(path.join(taskDirectory, uploaded.mediumUrl))).toBe(false);
+      expect(fs.existsSync(path.join(taskDirectory, uploaded.thumbnailUrl))).toBe(false);
+      expect(fs.existsSync(outsideFile)).toBe(true);
+    } finally {
+      process.chdir(previousDirectory);
+      fs.rmSync(taskDirectory, { recursive: true, force: true });
+    }
+  });
 });
