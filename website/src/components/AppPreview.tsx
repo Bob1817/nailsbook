@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useLang } from '../i18n/LanguageContext'
 import { reportWebsiteResourceError } from '../utils/errorMonitor'
 
 interface PhoneFrameProps {
@@ -19,39 +18,31 @@ function PhoneFrame({ src, fallbackSrc, alt, label }: PhoneFrameProps) {
   }, [src])
 
   const handleImageError = () => {
-    if (attempt === 0) {
+    if (attempt === 0 && fallbackSrc && fallbackSrc !== src) {
       setAttempt(1)
-      const sep = src.includes('?') ? '&' : '?'
-      setResolvedSrc(`${src}${sep}retry=1`)
+      setResolvedSrc(fallbackSrc)
       return
     }
     reportWebsiteResourceError({
       url: src,
       tagName: 'IMG',
       alt,
-      reason: fallbackSrc && attempt === 1 ? 'primary failed, switching to fallback' : 'load failed',
+      reason: 'load failed',
     })
-    if (fallbackSrc && attempt === 1 && fallbackSrc !== src) {
-      setAttempt(2)
-      setResolvedSrc(fallbackSrc)
-    }
   }
 
   return (
-    <div className="flex flex-col items-center gap-2.5 sm:gap-3">
-      {/* Phone container with realistic depth shadow */}
-      <div className="relative w-[148px] sm:w-[190px] lg:w-[220px]">
+    <div className="flex flex-col items-center gap-3">
+      <div className="relative w-[150px] sm:w-[196px] lg:w-[224px] rounded-[34px] sm:rounded-[42px] bg-surface p-1.5 shadow-[0_24px_48px_-16px_rgba(29,29,31,0.22)] ring-1 ring-line">
         <img
           src={resolvedSrc}
           alt={alt}
           onError={handleImageError}
-          className="w-full h-auto block rounded-[34px] sm:rounded-[42px] shadow-[0_20px_40px_-10px_rgba(0,0,0,0.32)] ring-1 ring-black/10 select-none pointer-events-none"
+          className="w-full h-auto block rounded-[28px] sm:rounded-[36px] select-none pointer-events-none"
           loading="eager"
         />
       </div>
-
-      {/* Label */}
-      <span className="rounded-full bg-surface border border-line px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-ink shadow-xs text-center whitespace-nowrap">
+      <span className="inline-flex items-center rounded-full bg-surface border border-line px-3 py-1 text-[11px] font-semibold text-ink shadow-xs text-center whitespace-nowrap">
         {label}
       </span>
     </div>
@@ -59,91 +50,79 @@ function PhoneFrame({ src, fallbackSrc, alt, label }: PhoneFrameProps) {
 }
 
 export default function AppPreview() {
-  const { isZh } = useLang()
   const [view, setView] = useState<'overview' | 'detail'>('overview')
 
   useEffect(() => {
-    ['/preview-technician.png', '/preview-client.png', '/preview-technician-crm.png', '/preview-work-detail.png'].forEach(
-      (src) => {
-        const img = new Image()
-        img.src = src
-      }
-    )
+    [
+      '/preview-technician.webp',
+      '/preview-client.webp',
+      '/preview-technician-crm.webp',
+      '/preview-work-detail.webp',
+    ].forEach((src) => {
+      const img = new Image()
+      img.src = src
+    })
   }, [])
 
   return (
-    <div className="app-preview-container">
-      {/* Perspective Toggle */}
-      <div className="flex justify-center mb-4">
-        <div className="inline-flex rounded-xl bg-brand-bg p-1 border border-line">
+    <div className="w-full">
+      <div className="flex justify-center mb-5">
+        <div
+          role="tablist"
+          aria-label="界面视角切换"
+          className="inline-flex rounded-full bg-surface p-1 border border-line shadow-xs"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={view === 'overview'}
             onClick={() => setView('overview')}
-            className={`min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold transition ${
+            className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold transition ${
               view === 'overview'
-                ? 'bg-surface text-ink shadow-xs'
+                ? 'bg-ink text-inverse shadow-xs'
                 : 'text-ink-muted hover:text-ink'
             }`}
           >
-            {isZh ? '日常经营与预约' : 'Overview'}
+            日常经营与预约
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={view === 'detail'}
             onClick={() => setView('detail')}
-            className={`min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold transition ${
+            className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold transition ${
               view === 'detail'
-                ? 'bg-surface text-ink shadow-xs'
+                ? 'bg-ink text-inverse shadow-xs'
                 : 'text-ink-muted hover:text-ink'
             }`}
           >
-            {isZh ? '高定款式与老客CRM' : 'Detail & CRM'}
+            高定款式与老客档案
           </button>
         </div>
       </div>
 
-      {/* Two Phones Side by Side */}
-      <div className="flex items-start justify-center gap-3 sm:gap-6">
-        {/* Phone 1: Technician App */}
-        <div className="-rotate-1 sm:-rotate-2 transition-transform hover:rotate-0 hover:scale-105 duration-300">
+      <div className="flex items-start justify-center gap-3.5 sm:gap-6">
+        <div className="-rotate-1 transition-transform duration-300 hover:rotate-0 hover:-translate-y-1">
           <PhoneFrame
-            src={view === 'overview' ? '/preview-technician.png' : '/preview-technician-crm.png'}
-            fallbackSrc="/preview-technician.jpg"
+            src={view === 'overview' ? '/preview-technician.webp' : '/preview-technician-crm.webp'}
+            fallbackSrc={view === 'overview' ? '/preview-technician.png' : '/preview-technician-crm.png'}
             alt="美甲师端真实界面"
-            label={
-              view === 'overview'
-                ? isZh
-                  ? '美甲师端 · 经营看板与待报价'
-                  : 'Artist Workbench & Revenue'
-                : isZh
-                  ? '美甲师端 · 智能复购与客群CRM'
-                  : 'Artist CRM & Retention'
-            }
+            label={view === 'overview' ? '美甲师端 · 经营看板与待报价' : '美甲师端 · 复购提醒与老客档案'}
           />
         </div>
 
-        {/* Phone 2: Client App */}
-        <div className="mt-4 sm:mt-6 rotate-1 sm:rotate-2 transition-transform hover:rotate-0 hover:scale-105 duration-300">
+        <div className="mt-5 sm:mt-7 rotate-1 transition-transform duration-300 hover:rotate-0 hover:-translate-y-1">
           <PhoneFrame
-            src={view === 'overview' ? '/preview-client.png' : '/preview-work-detail.png'}
-            fallbackSrc="/preview-client.jpg"
+            src={view === 'overview' ? '/preview-client.webp' : '/preview-work-detail.webp'}
+            fallbackSrc={view === 'overview' ? '/preview-client.png' : '/preview-work-detail.png'}
             alt="顾客端真实界面"
-            label={
-              view === 'overview'
-                ? isZh
-                  ? '顾客端 · 发现与预约日程'
-                  : 'Client Discovery & Booking'
-                : isZh
-                  ? '顾客端 · 高定款式与美甲师档案'
-                  : 'Work Detail & Artist Profile'
-            }
+            label={view === 'overview' ? '顾客端 · 作品主页与在线预约' : '顾客端 · 高定款式与明码标价'}
           />
         </div>
       </div>
 
-      <p className="mt-4 text-center text-xs text-ink-muted">
-        {isZh
-          ? '微信小程序真实界面实测截图 · 顾客微信扫码直达 · 美甲师专属经营后台'
-          : 'Authentic WeChat Mini-Program screenshots · Instant access without app download'}
+      <p className="mt-5 text-center text-xs text-ink-muted">
+        微信小程序实机截图 · 无需下载 App · 客户扫码直达你的专属主页
       </p>
     </div>
   )

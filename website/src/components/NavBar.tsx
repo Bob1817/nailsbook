@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Menu, X, Globe } from 'lucide-react'
+import { Menu, X, QrCode, ArrowUpRight } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import { useLang } from '../i18n/LanguageContext'
-import { recruitment } from '../content/recruitment'
+import ScanQrModal from './ScanQrModal'
 
-const SECTION_IDS = ['features', 'interactive-demo', 'flagship', 'pricing']
+const SECTION_IDS = ['features', 'workflow', 'flagship', 'pricing']
 const HEADER_OFFSET = 120
 const CREATOR_CENTER_URL = import.meta.env.VITE_CREATOR_URL || 'https://tech.lunails.cn'
 
@@ -12,21 +11,22 @@ interface NavLinkItem {
   href: string
   label: string
   sectionId?: string
+  badge?: string
 }
 
 export default function NavBar() {
-  const { lang, toggleLang, isZh } = useLang()
-  const c = recruitment[lang]
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  const [scanOpen, setScanOpen] = useState(false)
   const [activeSection, setActiveSection] = useState<string>('')
 
   const links: NavLinkItem[] = [
-    { href: '/#features', label: isZh ? '核心功能' : 'Features', sectionId: 'features' },
-    { href: '/#pricing', label: isZh ? '版本价格' : 'Pricing', sectionId: 'pricing' },
-    { href: '/demo', label: isZh ? '在线演示' : 'Demo' },
-    { href: '/manual', label: isZh ? '用户手册' : 'Manual' },
-    { href: '/faq', label: isZh ? '常见问题' : 'FAQ' },
+    { href: '/#features', label: '核心功能', sectionId: 'features' },
+    { href: '/quote', label: '报价试算', badge: '免费' },
+    { href: '/demo', label: '在线演示' },
+    { href: '/#pricing', label: '版本价格', sectionId: 'pricing' },
+    { href: '/guides', label: '经营指南' },
+    { href: '/manual', label: '用户手册' },
   ]
 
   useEffect(() => {
@@ -52,7 +52,6 @@ export default function NavBar() {
           }
         }
 
-        // 页面触底保护：如果已滚到最底部，高亮最后一个定价章节
         if (
           !current &&
           window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 60
@@ -101,129 +100,176 @@ export default function NavBar() {
   }
 
   return (
-    <header className="site-header">
-      <nav className="site-container site-nav" aria-label={isZh ? '主导航' : 'Main navigation'}>
-        <Link
-          to="/"
-          className="site-logo"
-          aria-label="OnlyNail"
-          onClick={() => {
-            setOpen(false)
-            if (pathname === '/') {
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-              setActiveSection('')
-            }
-          }}
+    <>
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur-xl">
+        <nav
+          className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
+          aria-label="主导航"
         >
-          <img src="/onlynail-wordmark.jpg" alt="OnlyNail" width="110" height="40" />
-        </Link>
-        <div className="desktop-links">
-          {links.map((link) => {
-            const active = isLinkActive(link)
-            return link.href.startsWith('/#') ? (
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 shrink-0"
+            aria-label="OnlyNail 首页"
+            onClick={() => {
+              setOpen(false)
+              if (pathname === '/') {
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+                setActiveSection('')
+              }
+            }}
+          >
+            <img
+              src="/onlynail-wordmark.jpg"
+              alt="OnlyNail"
+              width="104"
+              height="36"
+              className="h-8 w-auto rounded-md object-contain"
+            />
+          </Link>
+
+          <div className="hidden lg:flex items-center gap-1">
+            {links.map((link) => {
+              const active = isLinkActive(link)
+              const baseClass = `inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition ${
+                active
+                  ? 'bg-active-surface text-ink font-semibold'
+                  : 'text-ink-muted hover:text-ink hover:bg-brand-bg'
+              }`
+              return link.href.startsWith('/#') ? (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className={baseClass}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={(e) => handleNavClick(e, link.href, link.sectionId)}
+                >
+                  <span>{link.label}</span>
+                </a>
+              ) : (
+                <Link
+                  key={link.href}
+                  to={link.href}
+                  className={baseClass}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  <span>{link.label}</span>
+                  {link.badge ? (
+                    <span className="rounded-full bg-brand-bg border border-line px-1.5 py-0.5 text-[10px] font-semibold text-ink leading-none">
+                      {link.badge}
+                    </span>
+                  ) : null}
+                </Link>
+              )
+            })}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href={CREATOR_CENTER_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex min-h-[38px] items-center gap-1 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-brand-bg"
+            >
+              美甲师后台
+              <ArrowUpRight size={13} />
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                setScanOpen(true)
+              }}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
+            >
+              <QrCode size={14} />
+              <span>扫码免费用</span>
+            </button>
+            <button
+              type="button"
+              className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink hover:bg-brand-bg"
+              aria-expanded={open}
+              aria-controls="mobile-navigation"
+              aria-label={open ? '关闭菜单' : '打开菜单'}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </nav>
+
+        {open && (
+          <div
+            id="mobile-navigation"
+            className="lg:hidden border-t border-line bg-surface px-4 pb-5 pt-3 shadow-lg"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setOpen(false)
+            }}
+          >
+            <div className="flex flex-col gap-1">
+              {links.map((link) => {
+                const active = isLinkActive(link)
+                const itemClass = `flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-sm font-medium transition ${
+                  active ? 'bg-active-surface text-ink font-semibold' : 'text-ink-muted hover:bg-brand-bg hover:text-ink'
+                }`
+                return link.href.startsWith('/#') ? (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    className={itemClass}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={(e) => handleNavClick(e, link.href, link.sectionId)}
+                  >
+                    <span>{link.label}</span>
+                  </a>
+                ) : (
+                  <Link
+                    key={link.href}
+                    to={link.href}
+                    className={itemClass}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    <span>{link.label}</span>
+                    {link.badge ? (
+                      <span className="rounded-full bg-brand-bg border border-line px-2 py-0.5 text-[11px] font-semibold text-ink">
+                        {link.badge}
+                      </span>
+                    ) : null}
+                  </Link>
+                )
+              })}
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-line pt-4">
               <a
-                key={link.href}
-                href={link.href}
-                className={active ? 'active' : ''}
-                aria-current={active ? 'page' : undefined}
-                onClick={(e) => handleNavClick(e, link.href, link.sectionId)}
-              >
-                {link.label}
-              </a>
-            ) : (
-              <Link
-                key={link.href}
-                to={link.href}
-                className={active ? 'active' : ''}
-                aria-current={active ? 'page' : undefined}
+                href={CREATOR_CENTER_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink"
                 onClick={() => setOpen(false)}
               >
-                {link.label}
-              </Link>
-            )
-          })}
-        </div>
-        <div className="nav-actions">
-          <a
-            href={CREATOR_CENTER_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="site-button small secondary nav-apply"
-          >
-            {isZh ? '美甲师后台' : 'Console'}
-          </a>
-          <Link to="/register" className="site-button small nav-apply">
-            {c.apply}
-          </Link>
-          <Link to="/register" className="site-button small mobile-nav-cta">
-            {c.apply}
-          </Link>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={toggleLang}
-            aria-label={isZh ? 'Switch to English' : '切换中文'}
-          >
-            <Globe size={18} />
-          </button>
-          <button
-            type="button"
-            className="icon-button mobile-menu-button"
-            aria-expanded={open}
-            aria-controls="mobile-navigation"
-            aria-label={open ? (isZh ? '关闭菜单' : 'Close menu') : isZh ? '打开菜单' : 'Open menu'}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
-      </nav>
-      {open && (
-        <div
-          id="mobile-navigation"
-          className="mobile-navigation site-container"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setOpen(false)
-          }}
-        >
-          {links.map((link) => {
-            const active = isLinkActive(link)
-            return link.href.startsWith('/#') ? (
-              <a
-                key={link.href}
-                href={link.href}
-                className={active ? 'active' : ''}
-                aria-current={active ? 'page' : undefined}
-                onClick={(e) => handleNavClick(e, link.href, link.sectionId)}
-              >
-                {link.label}
+                美甲师后台
+                <ArrowUpRight size={13} />
               </a>
-            ) : (
               <Link
-                key={link.href}
-                to={link.href}
-                className={active ? 'active' : ''}
-                aria-current={active ? 'page' : undefined}
+                to="/register"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-line bg-brand-bg px-4 text-xs font-semibold text-ink"
                 onClick={() => setOpen(false)}
               >
-                {link.label}
+                网页版注册
               </Link>
-            )
-          })}
-          <a
-            href={CREATOR_CENTER_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="site-button secondary"
-            onClick={() => setOpen(false)}
-          >
-            {isZh ? '美甲师管理后台' : 'Artist Console'}
-          </a>
-          <Link to="/register" className="site-button" onClick={() => setOpen(false)}>
-            {c.apply}
-          </Link>
-        </div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {scanOpen && (
+        <ScanQrModal
+          type="try"
+          onClose={() => setScanOpen(false)}
+        />
       )}
-    </header>
+    </>
   )
 }

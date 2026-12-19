@@ -73,7 +73,7 @@ export default function FlagshipShowcaseSection({ onOpenScan }: FlagshipShowcase
     <section id="flagship" className="site-section flagship-compact-section">
       <div className="site-container">
         <div className="mb-8 max-w-2xl">
-          <p className="eyebrow">02 / {isZh ? '主页效果预览' : 'ARTIST PAGE PREVIEW'}</p>
+          <p className="eyebrow">04 / {isZh ? '主页效果预览' : 'ARTIST PAGE PREVIEW'}</p>
           <h2>
             {isZh
               ? '用上 OnlyNail 后，你的专属主页长这样。'

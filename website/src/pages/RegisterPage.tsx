@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowUpRight, CheckCircle2, Smartphone, Monitor, RefreshCw } from 'lucide-react'
+import { ArrowUpRight, CheckCircle2, Smartphone, Monitor, RefreshCw, QrCode } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
 import OpenMiniprogramCard from '../components/OpenMiniprogramCard'
+import ScanQrModal from '../components/ScanQrModal'
 import { Meta } from '../components/Meta'
 import { useLang } from '../i18n/LanguageContext'
 import { trackFunnelEvent } from '../utils/funnel'
@@ -371,7 +372,7 @@ export function ArtistRegisterFormSection() {
                 <CheckCircle2 size={28} className="shrink-0 text-[var(--nb-ink)] mt-0.5" />
                 <div>
                   <p className="eyebrow">
-                    {isZh ? '注册成功 · 30 天高阶版体验已生效' : 'ACCOUNT READY · 30-DAY TRIAL ACTIVE'}
+                    {isZh ? '注册成功 · 核心工具永久免费 + 30 天大容量云相册体验' : 'ACCOUNT READY · FREE CORE TOOLS + 30-DAY CLOUD ALBUM TRIAL'}
                   </p>
                   <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-[var(--nb-ink)]">
                     {isZh
@@ -454,6 +455,7 @@ export function ArtistRegisterFormSection() {
 
 export default function RegisterPage() {
   const { isZh } = useLang()
+  const [scanOpen, setScanOpen] = useState(false)
 
   return (
     <div className="recruitment-site">
@@ -461,30 +463,50 @@ export default function RegisterPage() {
         title={isZh ? '免费注册美甲师账号 — OnlyNail' : 'Register Free — OnlyNail'}
         description={
           isZh
-            ? '30 秒免费注册 OnlyNail 独立美甲师账号，自动赠送 30 天高阶版体验，网页与微信小程序数据互通。'
-            : 'Register your free OnlyNail independent nail artist account in 30 seconds with a 30-day Advanced trial.'
+            ? '30 秒免费注册 OnlyNail 独立美甲师账号，核心接单工具永久免费，新账号另赠 30 天大容量云相册体验，网页与微信小程序数据互通。'
+            : 'Register your free OnlyNail independent nail artist account in 30 seconds. Core tools stay free forever, plus a 30-day large cloud album trial.'
         }
       />
       <NavBar />
 
       <main id="main" className="site-container" style={{ paddingTop: '2.5rem', paddingBottom: '4.5rem' }}>
-        <div className="mx-auto max-w-[460px] mb-6">
+        <div className="mx-auto max-w-[460px] mb-5">
           <p className="eyebrow">
-            {isZh ? '免费注册 · 赠 30 天高阶版体验' : 'FREE REGISTRATION · 30-DAY TRIAL'}
+            {isZh ? '核心工具永久免费 · 赠 30 天大容量云相册体验' : 'FREE CORE TOOLS · 30-DAY CLOUD ALBUM TRIAL'}
           </p>
           <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--nb-ink)]">
             {isZh ? '免费创建美甲师账号' : 'Create your OnlyNail account'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[var(--nb-secondary)]">
             {isZh
-              ? '本页面仅面向美甲师注册，注册成功后自动进入美甲师管理后台，账号与微信小程序互通。'
+              ? '本页面面向独立美甲师开通网页后台账号，数据与微信小程序实时互通。预约排班、10 秒报价单、老客档案等核心接单工具永久免费。'
               : 'For independent nail artists. Automatically signs into the web console after registration.'}
           </p>
+
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[var(--nb-line)] bg-[var(--nb-surface)] px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[var(--nb-ink)]">
+                {isZh ? '不想填表？直接微信扫码进小程序' : 'Prefer WeChat? Scan to start instantly'}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--nb-muted)]">
+                {isZh ? '微信一键授权即可体验预约、报价单与专属主页' : 'One-tap WeChat Mini Program onboarding'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+            >
+              <QrCode size={14} />
+              {isZh ? '扫码免填表' : 'Scan QR'}
+            </button>
+          </div>
         </div>
         <ArtistRegisterFormSection />
       </main>
 
       <SiteFooter />
+      {scanOpen && <ScanQrModal type="try" onClose={() => setScanOpen(false)} />}
     </div>
   )
 }
