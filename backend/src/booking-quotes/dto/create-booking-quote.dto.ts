@@ -89,4 +89,13 @@ export class CreateBookingQuoteDto {
   @Min(1)
   @Max(30)
   validDays?: number;
+
+  @IsOptional()
+  @IsIn(['classic', 'christmas', 'new_year', 'spring_festival'])
+  themeKey?: 'classic' | 'christmas' | 'new_year' | 'spring_festival';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  greetingNote?: string;
 }

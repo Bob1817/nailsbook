@@ -7,6 +7,7 @@ import { ApiTags, ApiOperation, ApiParam } from '@nestjs/swagger';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { RewardFundService } from '../referrals/reward-fund.service';
 import { ChatGateway } from '../chat/chat.gateway';
+import { assertSlotCapacityAvailable } from './booking-days.service';
 
 @ApiTags('公开-预约确认')
 @Controller('orders/confirm')
@@ -168,14 +169,16 @@ export class PublicGuestOrdersController {
     if (!technician) {
       throw new NotFoundException('美甲师暂未开放预约');
     }
+    let daySlotCapacity: number | null = null;
     if (this.prisma.technicianBookingDay?.findUnique) {
       const dayPolicy = await this.prisma.technicianBookingDay.findUnique({
         where: { technicianId_serviceDate: { technicianId, serviceDate } },
-        select: { accepting: true },
+        select: { accepting: true, slotCapacity: true },
       });
       if (dayPolicy?.accepting === false) {
         throw new BadRequestException('该美甲师当日暂未开放接单，请选择其他日期');
       }
+      daySlotCapacity = dayPolicy?.slotCapacity ?? null;
     }
 
     const rawType = String(body.serviceType || 'shop').trim();
@@ -230,19 +233,16 @@ export class PublicGuestOrdersController {
 
     const durationMinutes = 90;
     const endAt = new Date(startAt.getTime() + durationMinutes * 60_000);
-    if (this.prisma.blockedTimeSlot?.findFirst) {
-      const conflict = await this.prisma.blockedTimeSlot.findFirst({
-        where: {
-          techId: technicianId,
-          startTime: { lt: endAt },
-          endTime: { gt: startAt },
-        },
-        select: { id: true },
-      });
-      if (conflict) {
-        throw new BadRequestException('该时间段已被预约，请重新选择预约时间');
-      }
-    }
+    const effectiveSlotCapacity = daySlotCapacity ?? technician.concurrentSlotCapacity ?? 1;
+    await assertSlotCapacityAvailable(
+      this.prisma,
+      technicianId,
+      startAt,
+      endAt,
+      effectiveSlotCapacity,
+      undefined,
+      '该时间段已被预约，请重新选择预约时间',
+    );
     const now = new Date();
     const randomSuffix = Math.random().toString(16).slice(2, 10).toUpperCase();
     const orderNo = `ONG${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${randomSuffix}`;

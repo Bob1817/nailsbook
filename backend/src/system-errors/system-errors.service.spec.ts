@@ -217,4 +217,63 @@ describe('SystemErrorsService', () => {
     expect(scriptGroup?.categoryLabel).toBe('静态资源/图片加载失败');
     expect(scriptGroup?.priority).toBe('P1');
   });
+
+  it('未登录访客重复后端 404 扫描探测均保持 P3，已登录用户触发的路由缺失保持 P0', async () => {
+    prisma.systemErrorLog.findMany.mockResolvedValueOnce([
+      ...[161, 162, 163, 164].map((id, idx) => ({
+        id,
+        source: 'backend',
+        errorType: 'api_route_missing',
+        message: 'Cannot GET /api/.env',
+        route: '/api/.env',
+        statusCode: 404,
+        userId: null,
+        userRole: null,
+        resolved: false,
+        createdAt: new Date(`2026-12-21T04:15:2${idx}.000Z`),
+      })),
+      ...[151, 152, 153, 154, 155].map((id, idx) => ({
+        id,
+        source: 'backend',
+        errorType: 'api_route_missing',
+        message: 'Cannot GET /api/public/customer-service/message',
+        route: '/api/public/customer-service/message',
+        statusCode: 404,
+        userId: null,
+        userRole: null,
+        resolved: false,
+        createdAt: new Date(`2026-12-21T04:15:0${idx}.000Z`),
+      })),
+      {
+        id: 147,
+        source: 'mini_program',
+        errorType: 'api_route_missing',
+        message: 'Cannot GET /api/technician/calendar/subscription',
+        route: '/api/technician/calendar/subscription',
+        statusCode: 404,
+        userId: 67,
+        userRole: 'technician',
+        resolved: false,
+        createdAt: new Date('2026-12-20T09:58:17.000Z'),
+      },
+    ]);
+
+    const res = await service.findGroups({ resolved: false });
+    const envProbeGroup = res.items.find((item) => item.latestError.route === '/api/.env');
+    const apiProbeGroup = res.items.find(
+      (item) => item.latestError.route === '/api/public/customer-service/message',
+    );
+    const realMissingGroup = res.items.find((item) => item.latestError.id === 147);
+    expect(envProbeGroup?.occurrenceCount).toBe(4);
+    expect(envProbeGroup?.category).toBe('other');
+    expect(envProbeGroup?.categoryLabel).toBe('疑似外部扫描/非法路径探测');
+    expect(envProbeGroup?.priority).toBe('P3');
+    expect(apiProbeGroup?.occurrenceCount).toBe(5);
+    expect(apiProbeGroup?.category).toBe('other');
+    expect(apiProbeGroup?.categoryLabel).toBe('疑似外部扫描/非法路径探测');
+    expect(apiProbeGroup?.priority).toBe('P3');
+    expect(realMissingGroup?.category).toBe('backend');
+    expect(realMissingGroup?.categoryLabel).toBe('接口路由缺失（前后端版本错位）');
+    expect(realMissingGroup?.priority).toBe('P0');
+  });
 });

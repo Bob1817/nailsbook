@@ -24,6 +24,9 @@ export interface ErrorLike {
   stack?: string | null;
   route?: string | null;
   statusCode?: number | null;
+  userId?: number | null;
+  userRole?: string | null;
+  impactedUsersCount?: number | null;
 }
 
 const CATEGORY_META: Record<
@@ -92,6 +95,27 @@ export function classifySystemError(
   const haystack = `${message}\n${stack}\n${route}`.toLowerCase();
 
   const isResourceLoadError = errorType === 'resource_error';
+  const isApiRouteMissing =
+    errorType === 'api_route_missing' ||
+    (statusCode === 404 &&
+      /^cannot\s+(get|post|put|patch|delete|head|options)\s+\/api\//i.test(
+        message.trim(),
+      ));
+  const hasLoggedInUser =
+    error.userId != null ||
+    Boolean(error.userRole && error.userRole !== 'guest') ||
+    Number(error.impactedUsersCount || 0) > 0;
+  const normalizedRoutePath = route.split('?')[0].toLowerCase();
+  const isScannerProbeRoute =
+    /(?:^|\/)\.(?:env|git|htaccess|ds_store)/i.test(normalizedRoutePath) ||
+    /\.(?:js|json|map|php|asp|aspx|jsp|xml|yml|yaml|bak|sql|zip|tar|gz|txt|ini|conf|log)$/i.test(
+      normalizedRoutePath,
+    ) ||
+    /^\/api\/(?:admin|client|technician|public)\/?$/i.test(normalizedRoutePath);
+  // 后端侧未登录访客触发的 /api/* 404（无论重复扫多少次）或典型敏感文件探测路径，一律归类为外部扫描，不升为 P0
+  const isLikelyExternalRouteProbe =
+    isApiRouteMissing &&
+    (isScannerProbeRoute || (source === 'backend' && !hasLoggedInUser));
 
   const isClientNetworkError =
     !statusCode &&
@@ -121,7 +145,10 @@ export function classifySystemError(
     )
   ) {
     category = 'server';
+  } else if (isLikelyExternalRouteProbe) {
+    category = 'other';
   } else if (
+    isApiRouteMissing ||
     source === 'backend' ||
     statusCode >= 500 ||
     errorType === 'api_500' ||
@@ -149,7 +176,11 @@ export function classifySystemError(
     isResourceLoadError &&
     /\[img\]|\.(?:webp|png|jpe?g|gif|svg|ico|avif)\b/i.test(message);
 
-  if (isImageResourceError) {
+  if (isLikelyExternalRouteProbe) {
+    priority = 'P3';
+  } else if (isApiRouteMissing) {
+    priority = 'P0';
+  } else if (isImageResourceError) {
     // 单次访客侧图片加载失败多为弱网、切页中止或旧内核不兼容，重复爆发再升为 P1/P0
     priority =
       occurrenceCount >= 5 ? 'P0' : occurrenceCount >= 3 ? 'P1' : 'P2';
@@ -182,21 +213,35 @@ export function classifySystemError(
   return {
     category,
     ...CATEGORY_META[category],
-    ...(isResourceLoadError
+    ...(isLikelyExternalRouteProbe
       ? {
-          categoryLabel: '静态资源/图片加载失败',
-          fixAction: '检查静态资源路径、Nginx 配置与镜像构建产物',
+          categoryLabel: '疑似外部扫描/非法路径探测',
+          fixAction: '观察忽略（外部探测）',
           fixHint:
-            '请核对 website/public 或上传目录中对应图片/资源是否存在、Nginx 是否返回 404/正确 MIME，以及容器镜像是否为最新版本',
+            '未登录访客偶发请求不存在的 /api/* 路径或错用请求方法（如 GET 访问 POST 接口），多为外部爬虫/扫描器探测，不影响正常用户',
         }
-      : isClientNetworkError
+      : isApiRouteMissing
+      ? {
+          categoryLabel: '接口路由缺失（前后端版本错位）',
+          fixAction: '立即核对并更新 ECS 后端镜像版本',
+          fixHint:
+            '客户端请求了后端不存在的 /api/* 路由，通常为新版小程序/前端已发布但 ECS 后端仍为旧镜像，请立即更新后端并重启 Nginx',
+        }
+      : isResourceLoadError
         ? {
-            categoryLabel: '终端网络/超时',
-            fixAction: '核查并发请求与弱网重试',
+            categoryLabel: '静态资源/图片加载失败',
+            fixAction: '检查静态资源路径、Nginx 配置与镜像构建产物',
             fixHint:
-              '多为用户侧瞬时弱网、切后台或请求并发排队导致的超时；偶发可观察，高频爆发时请排查后端响应耗时与入口并发数',
+              '请核对 website/public 或上传目录中对应图片/资源是否存在、Nginx 是否返回 404/正确 MIME，以及容器镜像是否为最新版本',
           }
-        : {}),
+        : isClientNetworkError
+          ? {
+              categoryLabel: '终端网络/超时',
+              fixAction: '核查并发请求与弱网重试',
+              fixHint:
+                '多为用户侧瞬时弱网、切后台或请求并发排队导致的超时；偶发可观察，高频爆发时请排查后端响应耗时与入口并发数',
+            }
+          : {}),
     priority,
     ...PRIORITY_META[priority],
   };

@@ -59,9 +59,49 @@ describe('BookingDaysService capacity policy', () => {
   it('rejects values outside the supported stepper ranges', async () => {
     const service = new BookingDaysService({ technician: { update: jest.fn() } } as never, mutex as never);
     await expect(service.updateCapacity(7, 0, 60)).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.updateCapacity(7, 11, 60)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateCapacity(7, 31, 60)).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.updateCapacity(7, 2, 22)).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.updateCapacity(7, 2, 195)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateCapacity(7, 4, 60, 0)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateCapacity(7, 4, 60, 6)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('updates concurrentSlotCapacity when provided within 1..5', async () => {
+    const update = jest.fn().mockResolvedValue({
+      dailyBookingLimit: 6,
+      appointmentBufferMinutes: 30,
+      concurrentSlotCapacity: 3,
+    });
+    const service = new BookingDaysService({ technician: { update } } as never, mutex as never);
+
+    await expect(service.updateCapacity(7, 6, 30, 3)).resolves.toEqual({
+      dailyBookingLimit: 6,
+      appointmentBufferMinutes: 30,
+      concurrentSlotCapacity: 3,
+    });
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { dailyBookingLimit: 6, appointmentBufferMinutes: 30, concurrentSlotCapacity: 3 },
+      }),
+    );
+  });
+
+  it('supports per-day concurrent slot capacity overrides', async () => {
+    const upsert = jest.fn().mockResolvedValue({
+      serviceDate: '2027-01-20',
+      accepting: true,
+      slotCapacity: 2,
+      version: 1,
+    });
+    const service = new BookingDaysService({ technicianBookingDay: { upsert } } as never, mutex as never);
+
+    await expect(service.updateDayCapacity(7, '2027-01-20', 2)).resolves.toEqual({
+      serviceDate: '2027-01-20',
+      accepting: true,
+      slotCapacity: 2,
+      version: 1,
+    });
+    await expect(service.updateDayCapacity(7, '2027-01-20', 6)).rejects.toBeInstanceOf(BadRequestException);
   });
 
   describe('manual blocked slots management', () => {

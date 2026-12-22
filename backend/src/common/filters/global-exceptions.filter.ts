@@ -32,16 +32,53 @@ export class GlobalExceptionsFilter implements ExceptionFilter {
           ? exception.message
           : 'Internal server error';
 
-    // 仅记录并告警 500 级严重异常或未捕获的运行时错误，不干扰 400/401/403/404 等正常业务拒绝
-    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
-      const stack = exception instanceof Error ? exception.stack : undefined;
-      const errorMsg =
-        typeof message === 'object' && message !== null
+    const extractedMessage =
+      typeof message === 'object' && message !== null && 'message' in (message as Record<string, unknown>)
+        ? String((message as Record<string, unknown>).message)
+        : typeof message === 'object' && message !== null
           ? JSON.stringify(message)
           : String(message);
 
+    const isApiRouteMissing404 =
+      status === HttpStatus.NOT_FOUND &&
+      typeof request.url === 'string' &&
+      request.url.startsWith('/api/') &&
+      /^Cannot\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\/api\//i.test(extractedMessage);
+
+    // 仅对已通过鉴权或携带标准三段式 Bearer JWT、且非明显扫描探测路径的 /api/* 404 记录为前后端版本错位告警；
+    // 不再信任可被外部扫描器轻易伪造的 Referer / Origin / User-Agent，避免刷爆 P0 监控和钉钉通知
+    const normalizedPath = String(request.url || '').split('?')[0].toLowerCase();
+    const isScannerProbePath =
+      /\/(?:\.env|\.git|wp-login|wp-admin|phpmyadmin|actuator|swagger|v2\/api-docs|v3\/api-docs|config\.(?:js|json|ya?ml)|env\.js)(?:\/|$)/i.test(
+        normalizedPath,
+      ) ||
+      /\.(?:env|php|asp|aspx|jsp|cgi|sql|bak|old|zip|tar|gz|js|json|xml|ya?ml|ini|conf|log|txt|map)$/i.test(
+        normalizedPath,
+      ) ||
+      /^\/api\/(?:admin|client|technician|public)\/?$/i.test(normalizedPath);
+
+    const authHeader = String(request.headers.authorization || '').trim();
+    const hasValidBearerJwtFormat =
+      /^Bearer\s+[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/i.test(authHeader);
+    const hasAuthenticatedContext =
+      Boolean((request as any).user) || hasValidBearerJwtFormat;
+
+    const shouldRecordRouteMissing404 =
+      isApiRouteMissing404 && !isScannerProbePath && hasAuthenticatedContext;
+
+    if (isApiRouteMissing404 && !shouldRecordRouteMissing404) {
+      this.logger.warn(
+        `[404 Scanner Ignored] ${request.method} ${request.url} ip=${request.ip || '-'}`,
+      );
+    }
+
+    // 记录并告警 500 级严重异常、未捕获运行时错误，以及自有端/登录态触发的 /api/* 路由缺失 404
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR || shouldRecordRouteMissing404) {
+      const stack = exception instanceof Error ? exception.stack : undefined;
+      const errorMsg = extractedMessage;
+
       this.logger.error(
-        `[500 Server Error] ${request.method} ${request.url} - ${errorMsg}`,
+        `[${shouldRecordRouteMissing404 ? '404 Route Missing' : '500 Server Error'}] ${request.method} ${request.url} - ${errorMsg}`,
         stack,
       );
 
@@ -50,7 +87,7 @@ export class GlobalExceptionsFilter implements ExceptionFilter {
           .recordError(
             {
               source: 'backend',
-              errorType: 'http_500',
+              errorType: shouldRecordRouteMissing404 ? 'api_route_missing' : 'http_500',
               message: errorMsg,
               stack,
               route: request.url,

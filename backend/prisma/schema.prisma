@@ -72,6 +72,7 @@ model Technician {
   bio                        String?
   status                     String                      @default("inactive")
   invitationCode             String?                     @unique
+  calendarToken              String?                     @unique
   invitedAt                  DateTime?
   lastLoginAt                DateTime?
   createdAt                  DateTime                    @default(now())
@@ -97,6 +98,7 @@ model Technician {
   serviceSchedule            String?
   dailyBookingLimit          Int                         @default(6)
   appointmentBufferMinutes   Int                         @default(60)
+  concurrentSlotCapacity     Int                         @default(1)
   // Custom tags (JSON array of {id, name, color})
   customTags                 String?
   // Homepage settings
@@ -761,6 +763,8 @@ model BookingQuote {
   requirement              String?
   referenceImages          String?
   serviceType              String             @default("到店美甲")
+  themeKey                 String             @default("classic")
+  greetingNote             String?
   technicianNameSnapshot   String
   technicianAvatarSnapshot String?
   invitationCodeSnapshot   String?
@@ -1436,25 +1440,45 @@ model TechnicianNotice {
 }
 
 model TechnicianActivity {
-  id              Int         @id @default(autoincrement())
+  id              Int                         @id @default(autoincrement())
   technicianId    Int
   title           String
   coverUrl        String
-  recommendToHero Boolean     @default(true)
-  contentBlocks   String      @default("[]") // JSON string of blocks: [{ type: 'text', content: '...' }, { type: 'image', url: '...' }]
-  status          String      @default("draft") // draft, scheduled, active, ended, offline
+  activityType    String                      @default("promo") // promo, hand_model
+  modelConfig     String                      @default("{}") // JSON: { feeType, materialFee, quota, durationMinutes, requirements }
+  recommendToHero Boolean                     @default(true)
+  contentBlocks   String                      @default("[]") // JSON string of blocks: [{ type: 'text', content: '...' }, { type: 'image', url: '...' }]
+  status          String                      @default("draft") // draft, scheduled, active, ended, offline
   startTime       DateTime?
   endTime         DateTime?
   scheduledAt     DateTime?
   publishedAt     DateTime?
-  viewCount       Int         @default(0)
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @default(now()) @updatedAt
-  technician      Technician  @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+  viewCount       Int                         @default(0)
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @default(now()) @updatedAt
+  technician      Technician                  @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+  bookings        TechnicianActivityBooking[]
 
   @@index([technicianId, status, recommendToHero])
   @@index([technicianId, status, scheduledAt])
   @@index([technicianId, status, endTime])
+}
+
+model TechnicianActivityBooking {
+  id            Int                @id @default(autoincrement())
+  activityId    Int
+  technicianId  Int
+  clientName    String
+  clientPhone   String
+  preferredDate String?
+  note          String?
+  status        String             @default("pending") // pending, confirmed, cancelled
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @default(now()) @updatedAt
+  activity      TechnicianActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId, status])
+  @@index([technicianId, status])
 }
 
 model PlatformCampaign {
@@ -1601,7 +1625,7 @@ model BlockedTimeSlot {
   createdAt  DateTime   @default(now())
   technician Technician @relation(fields: [techId], references: [id])
 
-  @@unique([techId, startTime])
+  @@index([techId, startTime])
   @@index([techId])
   @@index([startTime])
   @@index([endTime])
@@ -2202,6 +2226,7 @@ model TechnicianBookingDay {
   technicianId Int
   serviceDate  String
   accepting    Boolean    @default(true)
+  slotCapacity Int?
   version      Int        @default(1)
   updatedAt    DateTime   @updatedAt
   technician   Technician @relation(fields: [technicianId], references: [id], onDelete: Cascade)

@@ -1,4 +1,12 @@
-import { IsNotEmpty, IsOptional, IsString, MaxLength, IsDateString, IsBoolean } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  IsDateString,
+  IsBoolean,
+  IsIn,
+} from 'class-validator';
 
 export class CreateActivityDto {
   @IsNotEmpty({ message: '活动标题不能为空' })
@@ -9,6 +17,14 @@ export class CreateActivityDto {
   @IsNotEmpty({ message: '活动封面主图不能为空' })
   @IsString()
   coverUrl: string;
+
+  @IsOptional()
+  @IsIn(['promo', 'hand_model'], { message: '活动类型不正确' })
+  activityType?: string;
+
+  @IsOptional()
+  @IsString()
+  modelConfig?: string; // JSON string of hand-model config
 
   @IsOptional()
   @IsBoolean()
@@ -50,6 +66,14 @@ export class UpdateActivityDto {
   coverUrl?: string;
 
   @IsOptional()
+  @IsIn(['promo', 'hand_model'], { message: '活动类型不正确' })
+  activityType?: string;
+
+  @IsOptional()
+  @IsString()
+  modelConfig?: string;
+
+  @IsOptional()
   @IsBoolean()
   recommendToHero?: boolean;
 
@@ -82,4 +106,32 @@ export class SetHeroRecommendationDto {
   @IsNotEmpty()
   @IsBoolean()
   recommendToHero: boolean;
+}
+
+export class ApplyHandModelDto {
+  @IsNotEmpty({ message: '请输入称呼或姓名' })
+  @IsString()
+  @MaxLength(30, { message: '姓名最多30个字符' })
+  clientName: string;
+
+  @IsNotEmpty({ message: '请输入联系手机号' })
+  @IsString()
+  @MaxLength(20, { message: '手机号格式不正确' })
+  clientPhone: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  preferredDate?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200, { message: '备注最多200个字符' })
+  note?: string;
+}
+
+export class UpdateActivityBookingStatusDto {
+  @IsNotEmpty()
+  @IsIn(['pending', 'confirmed', 'cancelled'], { message: '报名状态不正确' })
+  status: string;
 }

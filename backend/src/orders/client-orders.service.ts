@@ -1,7 +1,7 @@
 import { OrdersService } from './orders.service';
 import { depositFen, proposalSnapshot, SURCHARGE_CATEGORIES } from './booking-proposal';
 import { assertBookingAccountState } from './booking-account-state';
-import { BookingDaysService, businessDate, quickBookingEnabled, assertBookingDate } from './booking-days.service';
+import { BookingDaysService, assertSlotCapacityAvailable, businessDate, quickBookingEnabled, assertBookingDate } from './booking-days.service';
 import {
   BadRequestException,
   Injectable,
@@ -425,19 +425,22 @@ export class ClientOrdersService {
         const serviceBlockEndTime = new Date(
           startTime.getTime() + availabilityDuration * 60000,
         );
-        const blockEndTime = this.bookingDays
-          ? (await this.bookingDays.prepareSlot(
+        const preparedSlot = this.bookingDays
+          ? await this.bookingDays.prepareSlot(
               tx,
               dto.techId,
               dto.serviceDate,
               serviceBlockEndTime,
-            )).blockEndTime
-          : serviceBlockEndTime;
+            )
+          : null;
+        const blockEndTime = preparedSlot ? preparedSlot.blockEndTime : serviceBlockEndTime;
         await this.assertNoBlockedConflict(
           tx,
           dto.techId,
           startTime,
           blockEndTime,
+          undefined,
+          preparedSlot?.slotCapacity,
         );
         const customer = await tx.customer.upsert({
           where: {
@@ -832,19 +835,22 @@ export class ClientOrdersService {
     const createOrder = () =>
       this.prisma.$transaction(async (tx) => {
         await assertBookingAccountState(tx, dto.techId, clientUserId);
-        const blockEndTime = this.bookingDays
-          ? (await this.bookingDays.prepareSlot(
+        const preparedSlot = this.bookingDays
+          ? await this.bookingDays.prepareSlot(
               tx,
               dto.techId,
               dto.serviceDate,
               serviceBlockEndTime,
-            )).blockEndTime
-          : serviceBlockEndTime;
+            )
+          : null;
+        const blockEndTime = preparedSlot ? preparedSlot.blockEndTime : serviceBlockEndTime;
         await this.assertNoBlockedConflict(
           tx,
           dto.techId,
           startTime,
           blockEndTime,
+          undefined,
+          preparedSlot?.slotCapacity,
         );
         const customer = await tx.customer.upsert({
           where: {
@@ -1188,22 +1194,24 @@ export class ClientOrdersService {
             startTime.getTime() + DEFAULT_BOOKING_DURATION_MINUTES * 60000,
           );
     const updatedOrder = await this.prisma.$transaction(async (tx) => {
-      const blockEnd = this.bookingDays
-        ? (await this.bookingDays.prepareSlot(
+      const preparedSlot = this.bookingDays
+        ? await this.bookingDays.prepareSlot(
             tx,
             order.technicianId,
             dto.serviceDate,
             serviceBlockEnd,
             id,
             businessDate(order.startTime) === dto.serviceDate,
-          )).blockEndTime
-        : serviceBlockEnd;
+          )
+        : null;
+      const blockEnd = preparedSlot ? preparedSlot.blockEndTime : serviceBlockEnd;
       await this.assertNoBlockedConflict(
         tx,
         order.technicianId,
         startTime,
         blockEnd,
         id,
+        preparedSlot?.slotCapacity,
       );
 
       const updated = await tx.order.update({
@@ -1695,21 +1703,23 @@ export class ClientOrdersService {
     const restoreStatus = order.expiredFromStatus ?? 'pending_quote';
 
     const updatedOrder = await this.prisma.$transaction(async (tx) => {
-      const blockEnd = this.bookingDays
-        ? (await this.bookingDays.prepareSlot(
+      const preparedSlot = this.bookingDays
+        ? await this.bookingDays.prepareSlot(
             tx,
             order.technicianId,
             dto.serviceDate,
             serviceBlockEnd,
             id,
-          )).blockEndTime
-        : serviceBlockEnd;
+          )
+        : null;
+      const blockEnd = preparedSlot ? preparedSlot.blockEndTime : serviceBlockEnd;
       await this.assertNoBlockedConflict(
         tx,
         order.technicianId,
         startTime,
         blockEnd,
         id,
+        preparedSlot?.slotCapacity,
       );
 
       const updated = await tx.order.update({
@@ -2170,21 +2180,16 @@ export class ClientOrdersService {
     startTime: Date,
     blockEnd: Date,
     ignoreOrderId?: number,
+    slotCapacity = 1,
   ) {
-    const conflict = await tx.blockedTimeSlot.findFirst({
-      where: {
-        techId,
-        NOT: ignoreOrderId ? { orderId: ignoreOrderId } : undefined,
-        startTime: { lt: blockEnd },
-        endTime: { gt: startTime },
-      },
-      select: { id: true },
-    });
-    if (conflict) {
-      throw new BadRequestException(
-        '该时间段已经被其他用户预约，请重新选择预约时间',
-      );
-    }
+    await assertSlotCapacityAvailable(
+      tx,
+      techId,
+      startTime,
+      blockEnd,
+      slotCapacity,
+      ignoreOrderId,
+    );
   }
 
   private normalizeCity(s?: string | null) {

@@ -185,11 +185,14 @@ export class SystemErrorsService {
     let groups = Array.from(groupMap.entries()).map(([groupKey, list]) => {
       const latestError = list[0];
       const oldestError = list[list.length - 1];
-      const classification = classifySystemError(latestError, list.length);
       const userKeys = new Set(
         list
           .filter((item) => item.userId != null)
           .map((item) => `${item.userRole || 'user'}:${item.userId}`),
+      );
+      const classification = classifySystemError(
+        { ...latestError, impactedUsersCount: userKeys.size },
+        list.length,
       );
       return {
         groupKey,

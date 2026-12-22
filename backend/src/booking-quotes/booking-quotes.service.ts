@@ -154,6 +154,8 @@ export class BookingQuotesService {
           ? JSON.stringify(dto.referenceImages)
           : null,
         serviceType: dto.serviceType ?? '到店美甲',
+        themeKey: dto.themeKey ?? 'classic',
+        greetingNote: dto.greetingNote?.trim() || null,
         technicianNameSnapshot: technician.name,
         technicianAvatarSnapshot: technician.avatarUrl,
         invitationCodeSnapshot: technician.invitationCode,
@@ -1069,6 +1071,8 @@ export class BookingQuotesService {
       requirement: quote.requirement,
       referenceImages: this.parseJson<string[]>(quote.referenceImages, []),
       serviceType: quote.serviceType,
+      themeKey: quote.themeKey || 'classic',
+      greetingNote: quote.greetingNote || null,
       technicianId: quote.technicianId,
       technicianName: quote.technicianNameSnapshot,
       technicianAvatarUrl: toAbsoluteUrl(quote.technicianAvatarSnapshot),

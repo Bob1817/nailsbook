@@ -6,8 +6,12 @@ import { CustomerServiceMessageDto } from './dto/customer-service-message.dto';
 
 const SOURCE_LABELS: Record<string, string> = {
   about_page: '关于我们（未登录/展示页）',
+  login_page: '小程序「登录页」',
+  register_page: '小程序「注册页」',
+  client_home: '客户端「首页」',
   client_profile: '客户端「我的」页面',
   client_help: '客户端「帮助与反馈」页面',
+  technician_home: '美甲师端「工作台首页」',
   technician_profile: '美甲师端「我的」页面',
   technician_help: '美甲师端「帮助与反馈」页面',
   technician_web_help: '美甲师 Web 后台「帮助与反馈」',

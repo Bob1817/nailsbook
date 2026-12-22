@@ -14,8 +14,13 @@ class UpdateBookingSettingsDto {
 }
 
 class UpdateBookingCapacityDto {
-  @IsInt() @Min(1) @Max(10) dailyBookingLimit: number;
+  @IsInt() @Min(1) @Max(30) dailyBookingLimit: number;
   @IsInt() @Min(15) @Max(180) appointmentBufferMinutes: number;
+  @IsOptional() @IsInt() @Min(1) @Max(5) concurrentSlotCapacity?: number;
+}
+
+class UpdateBookingDayCapacityDto {
+  @IsOptional() @IsInt() @Min(1) @Max(5) slotCapacity?: number | null;
 }
 
 class CreateBlockedSlotDto {
@@ -74,6 +79,19 @@ export class TechnicianBookingDaysController {
       req.user.technicianId,
       dto.dailyBookingLimit,
       dto.appointmentBufferMinutes,
+      dto.concurrentSlotCapacity,
+    );
+  }
+  @Patch(':serviceDate/capacity')
+  updateDayCapacity(
+    @Req() req: { user: { technicianId: number } },
+    @Param('serviceDate') date: string,
+    @Body() dto: UpdateBookingDayCapacityDto,
+  ) {
+    return this.days.updateDayCapacity(
+      req.user.technicianId,
+      date,
+      dto.slotCapacity ?? null,
     );
   }
   @Patch(':serviceDate')

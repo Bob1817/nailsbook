@@ -6,17 +6,90 @@ import { getBusinessDateTimeParts, parseBusinessDateTime } from './business-time
 import { isLaunchTechnician } from '../common/miniprogram-launch-mode';
 
 export const MIN_DAILY_BOOKING_LIMIT = 1;
-export const MAX_DAILY_BOOKING_LIMIT = 10;
+export const MAX_DAILY_BOOKING_LIMIT = 30;
 export const MIN_APPOINTMENT_BUFFER_MINUTES = 15;
 export const MAX_APPOINTMENT_BUFFER_MINUTES = 180;
 export const APPOINTMENT_BUFFER_STEP_MINUTES = 15;
+export const MIN_CONCURRENT_SLOT_CAPACITY = 1;
+export const MAX_CONCURRENT_SLOT_CAPACITY = 5;
 export const DEFAULT_DAILY_BOOKING_LIMIT = 2;
 export const DEFAULT_APPOINTMENT_BUFFER_MINUTES = 60;
+export const DEFAULT_CONCURRENT_SLOT_CAPACITY = 1;
 
 export type BookingCapacityPolicy = {
   dailyBookingLimit: number;
   appointmentBufferMinutes: number;
+  concurrentSlotCapacity: number;
 };
+
+export function maxSimultaneousOverlap(
+  intervals: Array<{ startTime: Date; endTime: Date }>,
+  windowStart: Date,
+  windowEnd: Date,
+): number {
+  const wStart = windowStart.getTime();
+  const wEnd = windowEnd.getTime();
+  if (!Number.isFinite(wStart) || !Number.isFinite(wEnd) || wEnd <= wStart) return 0;
+  const events: Array<{ t: number; delta: number }> = [];
+  for (const item of intervals) {
+    const s = Math.max(wStart, new Date(item.startTime).getTime());
+    const e = Math.min(wEnd, new Date(item.endTime).getTime());
+    if (e > s) {
+      events.push({ t: s, delta: 1 });
+      events.push({ t: e, delta: -1 });
+    }
+  }
+  events.sort((a, b) => (a.t !== b.t ? a.t - b.t : a.delta - b.delta));
+  let active = 0;
+  let peak = 0;
+  for (const ev of events) {
+    active += ev.delta;
+    if (active > peak) peak = active;
+  }
+  return peak;
+}
+
+export async function assertSlotCapacityAvailable(
+  tx: { blockedTimeSlot?: { findFirst?: Function; findMany?: Function } },
+  techId: number,
+  startTime: Date,
+  endTime: Date,
+  slotCapacity = 1,
+  excludeOrderId?: number,
+  errorMessage = '该时间段已经被其他用户预约，请重新选择预约时间',
+) {
+  const capacity = Math.max(1, Number(slotCapacity) || 1);
+  const where: any = {
+    techId,
+    ...(excludeOrderId ? { OR: [{ orderId: null }, { orderId: { not: excludeOrderId } }] } : {}),
+    startTime: { lt: endTime },
+    endTime: { gt: startTime },
+  };
+  if (capacity <= 1 && typeof tx.blockedTimeSlot?.findMany !== 'function') {
+    if (typeof tx.blockedTimeSlot?.findFirst === 'function') {
+      const conflict = await tx.blockedTimeSlot.findFirst({ where, select: { id: true } });
+      if (conflict) throw new BadRequestException(errorMessage);
+    }
+    return;
+  }
+  if (typeof tx.blockedTimeSlot?.findMany !== 'function') return;
+  const overlapping = await tx.blockedTimeSlot.findMany({
+    where,
+    select: { id: true, orderId: true, startTime: true, endTime: true },
+  });
+  if (!Array.isArray(overlapping) || overlapping.length === 0) return;
+  if (overlapping.some((row: { orderId: number | null }) => row.orderId == null)) {
+    throw new BadRequestException(errorMessage);
+  }
+  const peak = maxSimultaneousOverlap(overlapping, startTime, endTime);
+  if (peak >= capacity) {
+    throw new BadRequestException(
+      capacity > 1
+        ? `该时段接待名额已满（同时段上限 ${capacity} 位），请选择其他时间`
+        : errorMessage,
+    );
+  }
+}
 
 function nextBusinessDate(serviceDate: string) {
   const start = parseBusinessDateTime(serviceDate, '00:00');
@@ -48,6 +121,7 @@ export async function assertBookingDayOpen(tx: Prisma.TransactionClient, technic
   assertBookingDate(serviceDate);
   const day = await tx.technicianBookingDay.findUnique({ where: { technicianId_serviceDate: { technicianId, serviceDate } } });
   if (day && !day.accepting) throw new ConflictException('美甲师已停止当日接单，请选择其他日期');
+  return day;
 }
 
 @Injectable()
@@ -56,14 +130,14 @@ export class BookingDaysService {
 
   async settings(technicianId: number) {
     const technician = isLaunchTechnician(technicianId)
-      ? await this.prisma.technician.findUnique({ where: { id: technicianId }, select: { id: true, quickBookingEnabled: true, depositMode: true, depositValue: true, dailyBookingLimit: true, appointmentBufferMinutes: true } })
+      ? await this.prisma.technician.findUnique({ where: { id: technicianId }, select: { id: true, quickBookingEnabled: true, depositMode: true, depositValue: true, dailyBookingLimit: true, appointmentBufferMinutes: true, concurrentSlotCapacity: true } })
       : null;
     if (!technician) {
       throw new NotFoundException('美甲师不存在');
     }
     const days = await this.prisma.technicianBookingDay.findMany({
       where: { technicianId, serviceDate: { gte: businessDate(new Date()) } },
-      select: { serviceDate: true, accepting: true, version: true },
+      select: { serviceDate: true, accepting: true, slotCapacity: true, version: true },
       orderBy: { serviceDate: 'asc' },
     });
     const today = parseBusinessDateTime(businessDate(new Date()), '00:00');
@@ -97,6 +171,7 @@ export class BookingDaysService {
       quickBookingEnabled: quickBookingEnabled(technicianId, technician.quickBookingEnabled),
       dailyBookingLimit: technician.dailyBookingLimit,
       appointmentBufferMinutes: technician.appointmentBufferMinutes,
+      concurrentSlotCapacity: technician.concurrentSlotCapacity ?? DEFAULT_CONCURRENT_SLOT_CAPACITY,
       bookingCounts,
       days,
       blockedSlots,
@@ -113,9 +188,10 @@ export class BookingDaysService {
     technicianId: number,
     dailyBookingLimit: number,
     appointmentBufferMinutes: number,
+    concurrentSlotCapacity?: number,
   ) {
     if (!Number.isInteger(dailyBookingLimit) || dailyBookingLimit < MIN_DAILY_BOOKING_LIMIT || dailyBookingLimit > MAX_DAILY_BOOKING_LIMIT) {
-      throw new BadRequestException('每日接待上限需设置为 1 至 10 人');
+      throw new BadRequestException(`每日接待上限需设置为 ${MIN_DAILY_BOOKING_LIMIT} 至 ${MAX_DAILY_BOOKING_LIMIT} 人`);
     }
     if (!Number.isInteger(appointmentBufferMinutes)
       || appointmentBufferMinutes < MIN_APPOINTMENT_BUFFER_MINUTES
@@ -123,10 +199,45 @@ export class BookingDaysService {
       || appointmentBufferMinutes % APPOINTMENT_BUFFER_STEP_MINUTES !== 0) {
       throw new BadRequestException('预约间隔需设置为 15 至 180 分钟，且以 15 分钟递增');
     }
+    if (concurrentSlotCapacity !== undefined) {
+      if (!Number.isInteger(concurrentSlotCapacity) || concurrentSlotCapacity < MIN_CONCURRENT_SLOT_CAPACITY || concurrentSlotCapacity > MAX_CONCURRENT_SLOT_CAPACITY) {
+        throw new BadRequestException(`同时段最大接待人数需设置为 ${MIN_CONCURRENT_SLOT_CAPACITY} 至 ${MAX_CONCURRENT_SLOT_CAPACITY} 人`);
+      }
+    }
+    const data: {
+      dailyBookingLimit: number;
+      appointmentBufferMinutes: number;
+      concurrentSlotCapacity?: number;
+    } = { dailyBookingLimit, appointmentBufferMinutes };
+    if (concurrentSlotCapacity !== undefined) {
+      data.concurrentSlotCapacity = concurrentSlotCapacity;
+    }
     return this.prisma.technician.update({
       where: { id: technicianId },
-      data: { dailyBookingLimit, appointmentBufferMinutes },
-      select: { dailyBookingLimit: true, appointmentBufferMinutes: true },
+      data,
+      select: { dailyBookingLimit: true, appointmentBufferMinutes: true, concurrentSlotCapacity: true },
+    });
+  }
+
+  async updateDayCapacity(
+    technicianId: number,
+    serviceDate: string,
+    slotCapacity: number | null,
+  ) {
+    assertBookingDate(serviceDate);
+    if (serviceDate < businessDate(new Date())) {
+      throw new BadRequestException('不能修改过去日期的同时段接待容量');
+    }
+    if (slotCapacity !== null) {
+      if (!Number.isInteger(slotCapacity) || slotCapacity < MIN_CONCURRENT_SLOT_CAPACITY || slotCapacity > MAX_CONCURRENT_SLOT_CAPACITY) {
+        throw new BadRequestException(`同时段最大接待人数需设置为 ${MIN_CONCURRENT_SLOT_CAPACITY} 至 ${MAX_CONCURRENT_SLOT_CAPACITY} 人`);
+      }
+    }
+    return this.prisma.technicianBookingDay.upsert({
+      where: { technicianId_serviceDate: { technicianId, serviceDate } },
+      create: { technicianId, serviceDate, accepting: true, slotCapacity },
+      update: { slotCapacity, version: { increment: 1 } },
+      select: { serviceDate: true, accepting: true, slotCapacity: true, version: true },
     });
   }
 
@@ -139,14 +250,16 @@ export class BookingDaysService {
     allowClosedDay = false,
     callerRole: 'client' | 'technician' = 'client',
   ) {
+    let dayPolicy: { slotCapacity?: number | null } | null = null;
     if (!allowClosedDay) {
-      await assertBookingDayOpen(tx, technicianId, serviceDate);
+      dayPolicy = await assertBookingDayOpen(tx, technicianId, serviceDate);
     }
     const technician = await tx.technician.findUnique({
       where: { id: technicianId },
-      select: { dailyBookingLimit: true, appointmentBufferMinutes: true },
+      select: { dailyBookingLimit: true, appointmentBufferMinutes: true, concurrentSlotCapacity: true },
     });
     if (!technician) throw new NotFoundException('美甲师不存在');
+    const slotCapacity = dayPolicy?.slotCapacity ?? technician.concurrentSlotCapacity ?? DEFAULT_CONCURRENT_SLOT_CAPACITY;
     const bookingCount = await tx.blockedTimeSlot.count({
       where: {
         techId: technicianId,
@@ -169,6 +282,7 @@ export class BookingDaysService {
     }
     return {
       ...technician,
+      slotCapacity,
       bookingCount,
       blockEndTime: withAppointmentBuffer(
         serviceEndTime,

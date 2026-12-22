@@ -1,6 +1,6 @@
 import { depositFen, proposalSnapshot, quoteTotals, SURCHARGE_CATEGORIES } from './booking-proposal';
 import { assertBookingAccountState } from './booking-account-state';
-import { BookingDaysService, businessDate } from './booking-days.service';
+import { BookingDaysService, assertSlotCapacityAvailable, businessDate } from './booking-days.service';
 import {
   BadRequestException,
   ForbiddenException,
@@ -205,8 +205,8 @@ export class OrdersService {
     const createOrder = () =>
       this.prisma.$transaction(async (tx) => {
         await assertBookingAccountState(tx, technicianId, dto.clientUserId ?? resolvedClientUserId);
-        const blockEndTime = this.bookingDays
-          ? (await this.bookingDays.prepareSlot(
+        const preparedSlot = this.bookingDays
+          ? await this.bookingDays.prepareSlot(
               tx,
               technicianId,
               businessDate(initialStart),
@@ -214,8 +214,9 @@ export class OrdersService {
               undefined,
               false,
               'technician',
-            )).blockEndTime
-          : initialEnd;
+            )
+          : null;
+        const blockEndTime = preparedSlot ? preparedSlot.blockEndTime : initialEnd;
         const referralAttribution = dto.sourceLeadId
           ? await tx.lead.findUnique({
               where: { id: dto.sourceLeadId },
@@ -290,19 +291,13 @@ export class OrdersService {
         });
 
         const startTime = new Date(dto.startTime);
-        const conflict = await tx.blockedTimeSlot.findFirst({
-          where: {
-            techId: technicianId,
-            startTime: { lt: blockEndTime },
-            endTime: { gt: startTime },
-          },
-          select: { id: true },
-        });
-        if (conflict) {
-          throw new BadRequestException(
-            '该时间段已经被其他用户预约，请重新选择预约时间',
-          );
-        }
+        await assertSlotCapacityAvailable(
+          tx,
+          technicianId,
+          startTime,
+          blockEndTime,
+          preparedSlot?.slotCapacity,
+        );
         await tx.blockedTimeSlot.create({
           data: {
             techId: technicianId,
@@ -403,8 +398,8 @@ export class OrdersService {
 
     const createRepeat = () => this.prisma.$transaction(async (tx) => {
       await assertBookingAccountState(tx, technicianId, order.clientUserId);
-      const blockEndTime = this.bookingDays
-        ? (await this.bookingDays.prepareSlot(
+      const preparedSlot = this.bookingDays
+        ? await this.bookingDays.prepareSlot(
             tx,
             technicianId,
             businessDate(startTime),
@@ -412,19 +407,16 @@ export class OrdersService {
             undefined,
             false,
             'technician',
-          )).blockEndTime
-        : endTime;
-      const conflict = await tx.blockedTimeSlot.findFirst({
-        where: {
-          techId: technicianId,
-          startTime: { lt: blockEndTime },
-          endTime: { gt: startTime },
-        },
-        select: { id: true },
-      });
-      if (conflict) {
-        throw new BadRequestException('该时间段已经被其他用户预约，请重新选择预约时间');
-      }
+          )
+        : null;
+      const blockEndTime = preparedSlot ? preparedSlot.blockEndTime : endTime;
+      await assertSlotCapacityAvailable(
+        tx,
+        technicianId,
+        startTime,
+        blockEndTime,
+        preparedSlot?.slotCapacity,
+      );
 
       const repeated = await tx.order.create({
         data: {
@@ -1241,8 +1233,8 @@ export class OrdersService {
     updateData.reminderHourSent = false;
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const blockEnd = this.bookingDays
-        ? (await this.bookingDays.prepareSlot(
+      const preparedSlot = this.bookingDays
+        ? await this.bookingDays.prepareSlot(
             tx,
             technicianId,
             businessDate(startTime),
@@ -1250,22 +1242,17 @@ export class OrdersService {
             id,
             businessDate(order.startTime) === businessDate(startTime),
             'technician',
-          )).blockEndTime
-        : serviceBlockEnd;
-      const conflict = await tx.blockedTimeSlot.findFirst({
-        where: {
-          techId: technicianId,
-          OR: [{ orderId: null }, { orderId: { not: id } }],
-          startTime: { lt: blockEnd },
-          endTime: { gt: startTime },
-        },
-        select: { id: true },
-      });
-      if (conflict) {
-        throw new BadRequestException(
-          '该时间段已经被其他用户预约，请重新选择预约时间',
-        );
-      }
+          )
+        : null;
+      const blockEnd = preparedSlot ? preparedSlot.blockEndTime : serviceBlockEnd;
+      await assertSlotCapacityAvailable(
+        tx,
+        technicianId,
+        startTime,
+        blockEnd,
+        preparedSlot?.slotCapacity,
+        id,
+      );
 
       const updated = await tx.order.update({
         where: { id },
@@ -1464,27 +1451,14 @@ export class OrdersService {
     }
     await this.assertTechnicianWorkSchedule(technicianId, startTime, endTime);
     if (order.serviceType === '到店美甲') await this.assertTechnicianShopSchedule(technicianId, order.address || '', startTime, endTime, true);
-    const blockedConflict = await this.prisma.blockedTimeSlot.findFirst({
-      where: {
-        techId: technicianId,
-        OR: [{ orderId: null }, { orderId: { not: id } }],
-        startTime: { lt: endTime },
-        endTime: { gt: startTime },
-      },
-      select: { id: true },
-    });
-    if (blockedConflict) {
-      throw new BadRequestException(BOOKING_CONFLICT_MESSAGE);
-    }
-
     const proposed = proposalSnapshot({ ...order, pricingDetails: JSON.stringify(totals), startTime, endTime, finalPriceFen: quotedFinalPriceFen, depositAmount, ...depositRule }, [...serviceLines, ...extraLines]);
     const unchanged = !!order.acceptedProposal && order.acceptedProposal === proposed;
     let systemMessage: any = null;
     let conversationId: number | null = null;
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const blockEndTime = this.bookingDays
-        ? (await this.bookingDays.prepareSlot(
+      const preparedSlot = this.bookingDays
+        ? await this.bookingDays.prepareSlot(
             tx,
             technicianId,
             dto.serviceDate,
@@ -1492,18 +1466,18 @@ export class OrdersService {
             id,
             businessDate(order.startTime) === dto.serviceDate,
             'technician',
-          )).blockEndTime
-        : endTime;
-      const transactionConflict = await tx.blockedTimeSlot.findFirst({
-        where: {
-          techId: technicianId,
-          OR: [{ orderId: null }, { orderId: { not: id } }],
-          startTime: { lt: blockEndTime },
-          endTime: { gt: startTime },
-        },
-        select: { id: true },
-      });
-      if (transactionConflict) throw new BadRequestException(BOOKING_CONFLICT_MESSAGE);
+          )
+        : null;
+      const blockEndTime = preparedSlot ? preparedSlot.blockEndTime : endTime;
+      await assertSlotCapacityAvailable(
+        tx,
+        technicianId,
+        startTime,
+        blockEndTime,
+        preparedSlot?.slotCapacity,
+        id,
+        BOOKING_CONFLICT_MESSAGE,
+      );
       const claimed = await tx.order.updateMany({ where: { id, status: order.status, updatedAt: order.updatedAt }, data: { quoteVersion: { increment: 1 } } });
       if (claimed.count !== 1) throw new BadRequestException('预约方案已更新，请刷新');
       if (dto.continueAccepting !== undefined) {
@@ -1706,8 +1680,8 @@ export class OrdersService {
 
     const confirmBooking = () =>
       this.prisma.$transaction(async (tx) => {
-        const confirmedBlockEnd = this.bookingDays
-          ? (await this.bookingDays.prepareSlot(
+        const preparedSlot = this.bookingDays
+          ? await this.bookingDays.prepareSlot(
               tx,
               order.technicianId,
               businessDate(order.startTime),
@@ -1715,8 +1689,9 @@ export class OrdersService {
               id,
               true,
               acceptance ? 'client' : 'technician',
-            )).blockEndTime
-          : order.endTime;
+            )
+          : null;
+        const confirmedBlockEnd = preparedSlot ? preparedSlot.blockEndTime : order.endTime;
         const claimed = await tx.order.updateMany({
           where: { id, status: order.status, updatedAt: order.updatedAt },
           data: { status: targetStatus },
@@ -1761,18 +1736,15 @@ export class OrdersService {
             },
           });
         }
-        const conflict = await tx.blockedTimeSlot.findFirst({
-          where: {
-            techId: order.technicianId,
-            OR: [{ orderId: null }, { orderId: { not: id } }],
-            startTime: { lt: confirmedBlockEnd },
-            endTime: { gt: order.startTime },
-          },
-          select: { id: true },
-        });
-        if (conflict) {
-          throw new BadRequestException(BOOKING_CONFLICT_MESSAGE);
-        }
+        await assertSlotCapacityAvailable(
+          tx,
+          order.technicianId,
+          order.startTime,
+          confirmedBlockEnd,
+          preparedSlot?.slotCapacity,
+          id,
+          BOOKING_CONFLICT_MESSAGE,
+        );
         const updated = await tx.order.update({
           where: { id },
           data: {
@@ -2527,8 +2499,8 @@ export class OrdersService {
     const restoreStatus = order.expiredFromStatus ?? 'pending_quote';
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const blockEnd = this.bookingDays
-        ? (await this.bookingDays.prepareSlot(
+      const preparedSlot = this.bookingDays
+        ? await this.bookingDays.prepareSlot(
             tx,
             technicianId,
             businessDate(startTime),
@@ -2536,22 +2508,17 @@ export class OrdersService {
             id,
             false,
             'technician',
-          )).blockEndTime
-        : serviceBlockEnd;
-      const conflict = await tx.blockedTimeSlot.findFirst({
-        where: {
-          techId: technicianId,
-          OR: [{ orderId: null }, { orderId: { not: id } }],
-          startTime: { lt: blockEnd },
-          endTime: { gt: startTime },
-        },
-        select: { id: true },
-      });
-      if (conflict) {
-        throw new BadRequestException(
-          '该时间段已经被其他用户预约，请重新选择预约时间',
-        );
-      }
+          )
+        : null;
+      const blockEnd = preparedSlot ? preparedSlot.blockEndTime : serviceBlockEnd;
+      await assertSlotCapacityAvailable(
+        tx,
+        technicianId,
+        startTime,
+        blockEnd,
+        preparedSlot?.slotCapacity,
+        id,
+      );
 
       const updated = await tx.order.update({
         where: { id },

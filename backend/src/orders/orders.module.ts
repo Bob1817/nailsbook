@@ -15,6 +15,11 @@ import { ReferralsModule } from '../referrals/referrals.module';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { AdminOrdersController } from './admin-orders.controller';
 import { AdminOrdersService } from './admin-orders.service';
+import { CalendarSubscriptionService } from './calendar-subscription.service';
+import {
+  PublicCalendarController,
+  TechnicianCalendarController,
+} from './calendar-subscription.controller';
 
 @Module({
   imports: [PrismaModule, ChatModule, ReferralsModule, SubscriptionsModule],
@@ -25,6 +30,8 @@ import { AdminOrdersService } from './admin-orders.service';
     PublicGuestOrdersController,
     PublicBookingDaysController,
     TechnicianBookingDaysController,
+    TechnicianCalendarController,
+    PublicCalendarController,
     AdminOrdersController,
   ],
   providers: [
@@ -34,8 +41,9 @@ import { AdminOrdersService } from './admin-orders.service';
     OrdersScheduler,
     BookingMutexService,
     BookingDaysService,
+    CalendarSubscriptionService,
     AdminOrdersService,
   ],
-  exports: [OrdersService, ClientOrdersService],
+  exports: [OrdersService, ClientOrdersService, CalendarSubscriptionService],
 })
 export class OrdersModule {}

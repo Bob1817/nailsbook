@@ -16,6 +16,7 @@ import { TouristGuard } from '../technician-auth/tourist.guard';
 import {
   CreateActivityDto,
   SetHeroRecommendationDto,
+  UpdateActivityBookingStatusDto,
   UpdateActivityDto,
 } from './dto/activity.dto';
 import { MarketingCampaignsService } from './marketing-campaigns.service';
@@ -45,6 +46,29 @@ export class MarketingActivitiesController {
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.service.getActivity(req.user.technicianId, id);
+  }
+
+  @Get(':id/bookings')
+  bookings(
+    @Req() req: { user: { technicianId: number } },
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.service.listActivityBookings(req.user.technicianId, id);
+  }
+
+  @Put(':id/bookings/:bookingId')
+  updateBookingStatus(
+    @Req() req: { user: { technicianId: number } },
+    @Param('id', ParseIntPipe) id: number,
+    @Param('bookingId', ParseIntPipe) bookingId: number,
+    @Body() body: UpdateActivityBookingStatusDto,
+  ) {
+    return this.service.updateActivityBookingStatus(
+      req.user.technicianId,
+      id,
+      bookingId,
+      body.status,
+    );
   }
 
   @Post()

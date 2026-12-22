@@ -9,10 +9,33 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { ChatGateway } from '../chat/chat.gateway';
 import { CreateNoticeDto, UpdateNoticeDto } from './dto/notice.dto';
 import {
+  ApplyHandModelDto,
   CreateActivityDto,
   SetHeroRecommendationDto,
   UpdateActivityDto,
 } from './dto/activity.dto';
+
+function parseModelConfig(raw?: string | null) {
+  try {
+    const parsed = JSON.parse(raw || '{}');
+    if (parsed && typeof parsed === 'object') {
+      return {
+        feeType: parsed.feeType === 'material' ? 'material' : 'free',
+        materialFee: Math.max(0, Number(parsed.materialFee) || 0),
+        quota: Math.max(1, Math.min(50, Math.round(Number(parsed.quota) || 5))),
+        durationMinutes: Math.max(30, Math.min(360, Math.round(Number(parsed.durationMinutes) || 120))),
+        requirements: String(parsed.requirements || '').trim().slice(0, 200),
+      };
+    }
+  } catch (_) {}
+  return {
+    feeType: 'free',
+    materialFee: 0,
+    quota: 5,
+    durationMinutes: 120,
+    requirements: '',
+  };
+}
 
 @Injectable()
 export class MarketingCampaignsService {
@@ -267,18 +290,31 @@ export class MarketingCampaignsService {
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip,
         take: limit,
+        include: {
+          bookings: {
+            where: { status: { in: ['pending', 'confirmed'] } },
+            select: { id: true },
+          },
+        },
       }),
     ]);
 
-    const formattedList = list.map((item) => {
+    const formattedList = list.map((item: any) => {
       const isExpired =
         item.endTime !== null && new Date(item.endTime).getTime() < now.getTime();
       let displayStatus = item.status;
       if (item.status === 'active' && isExpired) {
         displayStatus = 'ended';
       }
+      const modelConfigParsed = parseModelConfig(item.modelConfig);
+      const bookedCount = Array.isArray(item.bookings) ? item.bookings.length : 0;
+      const remainingQuota = Math.max(0, modelConfigParsed.quota - bookedCount);
+      const { bookings: _omit, ...rest } = item;
       return {
-        ...item,
+        ...rest,
+        modelConfigParsed,
+        bookedCount,
+        remainingQuota,
         isExpired,
         displayStatus,
       };
@@ -322,11 +358,18 @@ export class MarketingCampaignsService {
       status = 'active';
     }
 
+    const activityType = dto.activityType === 'hand_model' ? 'hand_model' : 'promo';
+    const modelConfig = activityType === 'hand_model'
+      ? JSON.stringify(parseModelConfig(dto.modelConfig))
+      : '{}';
+
     const activity = await this.prisma.technicianActivity.create({
       data: {
         technicianId,
         title,
         coverUrl: dto.coverUrl,
+        activityType,
+        modelConfig,
         recommendToHero: dto.recommendToHero !== false,
         contentBlocks: dto.contentBlocks || '[]',
         status: status === 'active' ? 'draft' : status,
@@ -353,6 +396,12 @@ export class MarketingCampaignsService {
     const data: any = {};
     if (dto.title !== undefined) data.title = dto.title.trim();
     if (dto.coverUrl !== undefined) data.coverUrl = dto.coverUrl;
+    if (dto.activityType !== undefined) {
+      data.activityType = dto.activityType === 'hand_model' ? 'hand_model' : 'promo';
+    }
+    if (dto.modelConfig !== undefined) {
+      data.modelConfig = JSON.stringify(parseModelConfig(dto.modelConfig));
+    }
     if (dto.recommendToHero !== undefined)
       data.recommendToHero = dto.recommendToHero;
     if (dto.contentBlocks !== undefined)
@@ -411,6 +460,8 @@ export class MarketingCampaignsService {
         technicianId,
         title: newTitle,
         coverUrl: source.coverUrl,
+        activityType: source.activityType,
+        modelConfig: source.modelConfig,
         recommendToHero: source.recommendToHero,
         contentBlocks: source.contentBlocks,
         status: 'draft',
@@ -548,10 +599,115 @@ export class MarketingCampaignsService {
       blocks = JSON.parse(activity.contentBlocks || '[]');
     } catch (_) {}
 
+    const bookedCount = activity.activityType === 'hand_model'
+      ? await this.prisma.technicianActivityBooking.count({
+          where: { activityId: id, status: { in: ['pending', 'confirmed'] } },
+        })
+      : 0;
+    const modelConfigParsed = parseModelConfig(activity.modelConfig);
+    const remainingQuota = Math.max(0, modelConfigParsed.quota - bookedCount);
+
     return {
       ...activity,
+      modelConfigParsed,
+      bookedCount,
+      remainingQuota,
       contentBlocks: blocks,
     };
+  }
+
+  async applyHandModel(activityId: number, dto: ApplyHandModelDto) {
+    const clientName = String(dto.clientName || '').trim();
+    const clientPhone = String(dto.clientPhone || '').replace(/\D/g, '').slice(0, 20);
+    if (!clientName) throw new BadRequestException('请输入称呼或姓名');
+    if (!/^1[3-9]\d{9}$/.test(clientPhone)) {
+      throw new BadRequestException('请输入正确的 11 位手机号码');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const activity = await tx.technicianActivity.findUnique({
+        where: { id: activityId },
+      });
+      if (!activity || activity.status !== 'active') {
+        throw new NotFoundException('活动不存在或已结束');
+      }
+      if (activity.activityType !== 'hand_model') {
+        throw new BadRequestException('该活动不支持手模报名');
+      }
+      if (activity.endTime && new Date(activity.endTime).getTime() < Date.now()) {
+        throw new BadRequestException('该手模招募活动已截止');
+      }
+
+      const duplicate = await tx.technicianActivityBooking.findFirst({
+        where: {
+          activityId,
+          clientPhone,
+          status: { in: ['pending', 'confirmed'] },
+        },
+      });
+      if (duplicate) {
+        throw new BadRequestException('该手机号已报名此活动，请等待美甲师联系');
+      }
+
+      const cfg = parseModelConfig(activity.modelConfig);
+      const currentCount = await tx.technicianActivityBooking.count({
+        where: { activityId, status: { in: ['pending', 'confirmed'] } },
+      });
+      if (currentCount >= cfg.quota) {
+        throw new BadRequestException('手模名额已满');
+      }
+
+      const booking = await tx.technicianActivityBooking.create({
+        data: {
+          activityId,
+          technicianId: activity.technicianId,
+          clientName,
+          clientPhone,
+          preferredDate: dto.preferredDate ? String(dto.preferredDate).trim().slice(0, 30) : null,
+          note: dto.note ? String(dto.note).trim().slice(0, 200) : null,
+          status: 'pending',
+        },
+      });
+
+      const bookedCount = currentCount + 1;
+      const remainingQuota = Math.max(0, cfg.quota - bookedCount);
+      return { booking, bookedCount, remainingQuota };
+    });
+  }
+
+  async listActivityBookings(technicianId: number, activityId: number) {
+    const activity = await this.getActivity(technicianId, activityId);
+    const list = await this.prisma.technicianActivityBooking.findMany({
+      where: { activityId: activity.id, technicianId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    const modelConfigParsed = parseModelConfig(activity.modelConfig);
+    const bookedCount = list.filter((b) => b.status === 'pending' || b.status === 'confirmed').length;
+    return {
+      activityId: activity.id,
+      title: activity.title,
+      quota: modelConfigParsed.quota,
+      bookedCount,
+      remainingQuota: Math.max(0, modelConfigParsed.quota - bookedCount),
+      list,
+    };
+  }
+
+  async updateActivityBookingStatus(
+    technicianId: number,
+    activityId: number,
+    bookingId: number,
+    status: string,
+  ) {
+    const activity = await this.getActivity(technicianId, activityId);
+    const booking = await this.prisma.technicianActivityBooking.findFirst({
+      where: { id: bookingId, activityId: activity.id, technicianId },
+    });
+    if (!booking) throw new NotFoundException('报名记录不存在');
+    return this.prisma.technicianActivityBooking.update({
+      where: { id: booking.id },
+      data: { status },
+    });
   }
 
   async getHeroActivitiesForTechnicians(techIds: number[]) {
