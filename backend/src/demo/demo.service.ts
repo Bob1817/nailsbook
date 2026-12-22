@@ -271,8 +271,31 @@ export class DemoService implements OnModuleInit {
       const client = await ensureDemoClientUser(this.prisma);
       const demoTech = await this.prisma.technician.findUnique({
         where: { phone: DEMO_TECHNICIAN_PHONE },
-        select: { id: true, name: true },
+        select: { id: true, name: true, invitationCode: true },
       });
+      if (demoTech) {
+        await this.prisma.clientTechBinding.upsert({
+          where: {
+            clientId_techId: {
+              clientId: client.id,
+              techId: demoTech.id,
+            },
+          },
+          create: {
+            clientId: client.id,
+            techId: demoTech.id,
+            inviteCode: demoTech.invitationCode,
+            bindSource: 'demo',
+            isDefault: true,
+            status: 'active',
+          },
+          update: {
+            inviteCode: demoTech.invitationCode,
+            isDefault: true,
+            status: 'active',
+          },
+        });
+      }
       const secret = getClientJwtSecret(this.configService);
       const token = this.jwtService.sign(
         {

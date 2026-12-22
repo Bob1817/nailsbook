@@ -1457,6 +1457,30 @@ export async function seedDemoTenant(
     },
   });
 
+  if (options.demoClientId) {
+    await prisma.clientTechBinding.upsert({
+      where: {
+        clientId_techId: {
+          clientId: options.demoClientId,
+          techId: tech.id,
+        },
+      },
+      create: {
+        clientId: options.demoClientId,
+        techId: tech.id,
+        inviteCode: options.invitationCode,
+        bindSource: 'demo',
+        isDefault: options.prefix === 'DEMO',
+        status: 'active',
+      },
+      update: {
+        inviteCode: options.invitationCode,
+        status: 'active',
+        ...(options.prefix === 'DEMO' ? { isDefault: true } : {}),
+      },
+    });
+  }
+
   return tech;
 }
 
