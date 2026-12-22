@@ -5,5 +5,6 @@ import { ClientUploadService } from './client-upload.service';
 @Module({
   controllers: [ClientUploadController],
   providers: [ClientUploadService],
+  exports: [ClientUploadService],
 })
 export class ClientUploadModule {}

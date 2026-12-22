@@ -1,4 +1,6 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -121,6 +123,11 @@ export class ApplyHandModelDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(40, { message: '微信号最多40个字符' })
+  clientWechat?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(30)
   preferredDate?: string;
 
@@ -128,6 +135,12 @@ export class ApplyHandModelDto {
   @IsString()
   @MaxLength(200, { message: '备注最多200个字符' })
   note?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3, { message: '最多上传3张手部照片' })
+  @IsString({ each: true })
+  handPhotoUrls?: string[];
 }
 
 export class UpdateActivityBookingStatusDto {

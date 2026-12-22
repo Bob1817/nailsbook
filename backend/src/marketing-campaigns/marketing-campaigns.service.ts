@@ -15,6 +15,8 @@ import {
   UpdateActivityDto,
 } from './dto/activity.dto';
 
+const HAND_PHOTOS_MARKER_RE = /\n?\[\[HAND_PHOTOS:(\[.*?\])\]\]\s*$/;
+
 function parseModelConfig(raw?: string | null) {
   try {
     const parsed = JSON.parse(raw || '{}');
@@ -25,6 +27,7 @@ function parseModelConfig(raw?: string | null) {
         quota: Math.max(1, Math.min(50, Math.round(Number(parsed.quota) || 5))),
         durationMinutes: Math.max(30, Math.min(360, Math.round(Number(parsed.durationMinutes) || 120))),
         requirements: String(parsed.requirements || '').trim().slice(0, 200),
+        requireHandPhoto: parsed.requireHandPhoto !== undefined ? Boolean(parsed.requireHandPhoto) : true,
       };
     }
   } catch (_) {}
@@ -34,7 +37,32 @@ function parseModelConfig(raw?: string | null) {
     quota: 5,
     durationMinutes: 120,
     requirements: '',
+    requireHandPhoto: true,
   };
+}
+
+function extractHandPhotosFromNote(rawNote?: string | null): { note: string | null; handPhotoUrls: string[] } {
+  const text = String(rawNote || '');
+  const match = text.match(HAND_PHOTOS_MARKER_RE);
+  if (!match) {
+    return { note: text.trim() || null, handPhotoUrls: [] };
+  }
+  let handPhotoUrls: string[] = [];
+  try {
+    const parsed = JSON.parse(match[1]);
+    if (Array.isArray(parsed)) {
+      handPhotoUrls = parsed.map((u) => String(u || '').trim()).filter(Boolean).slice(0, 3);
+    }
+  } catch (_) {}
+  const cleanNote = text.replace(HAND_PHOTOS_MARKER_RE, '').trim() || null;
+  return { note: cleanNote, handPhotoUrls };
+}
+
+function attachHandPhotosToNote(baseNote: string | null, urls: string[]): string | null {
+  const cleanUrls = (urls || []).map((u) => String(u || '').trim()).filter(Boolean).slice(0, 3);
+  if (cleanUrls.length === 0) return baseNote;
+  const marker = `[[HAND_PHOTOS:${JSON.stringify(cleanUrls)}]]`;
+  return baseNote ? `${baseNote}\n${marker}` : marker;
 }
 
 @Injectable()
@@ -471,17 +499,17 @@ export class MarketingCampaignsService {
     });
   }
 
-  async deleteActivity(technicianId: number, id: number) {
+  async deleteActivity(technicianId: number, id: number, force = false) {
     const activity = await this.getActivity(technicianId, id);
-    if (activity.status === 'draft') {
+    if (force || activity.status === 'draft') {
       await this.prisma.technicianActivity.delete({ where: { id: activity.id } });
-    } else {
-      await this.prisma.technicianActivity.update({
-        where: { id: activity.id },
-        data: { status: 'offline', recommendToHero: false },
-      });
+      return { success: true, deleted: true };
     }
-    return { success: true };
+    await this.prisma.technicianActivity.update({
+      where: { id: activity.id },
+      data: { status: 'offline', recommendToHero: false },
+    });
+    return { success: true, offline: true };
   }
 
   async dispatchActivity(activityId: number) {
@@ -616,6 +644,22 @@ export class MarketingCampaignsService {
     };
   }
 
+  async assertActiveHandModelActivity(activityId: number) {
+    const activity = await this.prisma.technicianActivity.findUnique({
+      where: { id: activityId },
+    });
+    if (!activity || activity.status !== 'active') {
+      throw new NotFoundException('活动不存在或已结束');
+    }
+    if (activity.activityType !== 'hand_model') {
+      throw new BadRequestException('该活动不支持手模照片上传');
+    }
+    if (activity.endTime && new Date(activity.endTime).getTime() < Date.now()) {
+      throw new BadRequestException('该手模招募活动已截止');
+    }
+    return activity;
+  }
+
   async applyHandModel(activityId: number, dto: ApplyHandModelDto) {
     const clientName = String(dto.clientName || '').trim();
     const clientPhone = String(dto.clientPhone || '').replace(/\D/g, '').slice(0, 20);
@@ -623,6 +667,9 @@ export class MarketingCampaignsService {
     if (!/^1[3-9]\d{9}$/.test(clientPhone)) {
       throw new BadRequestException('请输入正确的 11 位手机号码');
     }
+    const handPhotoUrls = Array.isArray(dto.handPhotoUrls)
+      ? dto.handPhotoUrls.map((u) => String(u || '').trim()).filter(Boolean).slice(0, 3)
+      : [];
 
     return this.prisma.$transaction(async (tx) => {
       const activity = await tx.technicianActivity.findUnique({
@@ -650,12 +697,23 @@ export class MarketingCampaignsService {
       }
 
       const cfg = parseModelConfig(activity.modelConfig);
+      if (cfg.requireHandPhoto && handPhotoUrls.length === 0) {
+        throw new BadRequestException('请上传至少一张手部照片');
+      }
       const currentCount = await tx.technicianActivityBooking.count({
         where: { activityId, status: { in: ['pending', 'confirmed'] } },
       });
       if (currentCount >= cfg.quota) {
         throw new BadRequestException('手模名额已满');
       }
+
+      const rawNote = dto.note ? String(dto.note).trim() : '';
+      const rawWechat = dto.clientWechat ? String(dto.clientWechat).trim().slice(0, 40) : '';
+      const wechatPrefix = rawWechat && !rawNote.includes(`微信号：${rawWechat}`)
+        ? `微信号：${rawWechat}`
+        : '';
+      const baseNote = [wechatPrefix, rawNote].filter(Boolean).join('\n').slice(0, 200) || null;
+      const storedNote = attachHandPhotosToNote(baseNote, handPhotoUrls);
 
       const booking = await tx.technicianActivityBooking.create({
         data: {
@@ -664,22 +722,38 @@ export class MarketingCampaignsService {
           clientName,
           clientPhone,
           preferredDate: dto.preferredDate ? String(dto.preferredDate).trim().slice(0, 30) : null,
-          note: dto.note ? String(dto.note).trim().slice(0, 200) : null,
+          note: storedNote,
           status: 'pending',
         },
       });
 
       const bookedCount = currentCount + 1;
       const remainingQuota = Math.max(0, cfg.quota - bookedCount);
-      return { booking, bookedCount, remainingQuota };
+      return {
+        booking: {
+          ...booking,
+          note: baseNote,
+          handPhotoUrls,
+        },
+        bookedCount,
+        remainingQuota,
+      };
     });
   }
 
   async listActivityBookings(technicianId: number, activityId: number) {
     const activity = await this.getActivity(technicianId, activityId);
-    const list = await this.prisma.technicianActivityBooking.findMany({
+    const rawList = await this.prisma.technicianActivityBooking.findMany({
       where: { activityId: activity.id, technicianId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    const list = rawList.map((b) => {
+      const parsed = extractHandPhotosFromNote(b.note);
+      return {
+        ...b,
+        note: parsed.note,
+        handPhotoUrls: parsed.handPhotoUrls,
+      };
     });
     const modelConfigParsed = parseModelConfig(activity.modelConfig);
     const bookedCount = list.filter((b) => b.status === 'pending' || b.status === 'confirmed').length;

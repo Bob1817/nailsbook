@@ -2,7 +2,7 @@ import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
 
-export const DEMO_SEED_VERSION = '2026-12-09.1';
+export const DEMO_SEED_VERSION = '2026-12-22.1';
 export const DEMO_FEATURE_FLAG_CODE = 'demo_mode_enabled';
 
 export const SHOWCASE_TECHNICIAN_PHONE = '19900000011';
@@ -738,6 +738,7 @@ export async function seedDemoTenant(
     serviceSchedule,
     dailyBookingLimit: 4,
     appointmentBufferMinutes: 30,
+    concurrentSlotCapacity: 2,
     depositMode: 'none',
     depositValue: 0,
     quickBookingEnabled: true,
@@ -784,6 +785,7 @@ export async function seedDemoTenant(
   await prisma.customerFollowUp.deleteMany({ where: { technicianId: tech.id } });
   await prisma.blockedTimeSlot.deleteMany({ where: { techId: tech.id } });
   await prisma.technicianNotice.deleteMany({ where: { technicianId: tech.id } });
+  await prisma.technicianActivityBooking.deleteMany({ where: { technicianId: tech.id } });
   await prisma.technicianActivity.deleteMany({ where: { technicianId: tech.id } });
   await prisma.technicianQualification.deleteMany({ where: { technicianId: tech.id } });
   await prisma.brandProfile.deleteMany({ where: { technicianId: tech.id } });
@@ -1306,17 +1308,99 @@ export async function seedDemoTenant(
   await prisma.technicianActivity.create({
     data: {
       technicianId: tech.id,
+      activityType: 'promo',
       title: '新客首次体验 · 免费升级本甲轻量建构（演示活动）',
       coverUrl: heroCoverUrl,
       recommendToHero: true,
       contentBlocks: JSON.stringify([
-        { type: 'text', content: '首次预约任意纯色或设计款，免费升级日式轻薄建构塑形，提升持久度。' },
+        { type: 'text', title: '活动福利', content: '首次预约任意纯色或设计款，免费升级日式轻薄建构塑形，提升持久度与指尖光泽。' },
+        { type: 'image', url: SHOWCASE_WORKS[0].coverUrl, caption: '月光猫眼极简法式实拍效果' },
       ]),
       status: 'active',
       startTime: new Date(now.getTime() - 3 * 24 * 3600 * 1000),
       endTime: new Date(now.getTime() + 30 * 24 * 3600 * 1000),
       publishedAt: now,
       viewCount: 86,
+    },
+  });
+
+  const handModelActivity = await prisma.technicianActivity.create({
+    data: {
+      technicianId: tech.id,
+      activityType: 'hand_model',
+      modelConfig: JSON.stringify({
+        feeType: 'material',
+        materialFee: 69,
+        quota: 5,
+        durationMinutes: 120,
+        requirements: '本甲健康无破损、甲床修长优先，可配合自然光拍图留底（演示招募）',
+        requireHandPhoto: true,
+      }),
+      title: '冬日极简法式与玻璃珠猫眼 · 限量手模特邀（演示）',
+      coverUrl: SHOWCASE_WORKS[0].coverUrl,
+      recommendToHero: true,
+      contentBlocks: JSON.stringify([
+        { type: 'text', title: '招募说明', content: '用于本季新作样片拍摄，款式将在「月光猫眼极简法式」「日系透色晕染琥珀」中结合手型现场定制，仅收基础材料费 ¥69。' },
+        { type: 'image', url: SHOWCASE_WORKS[1].coverUrl, caption: '日系透色晕染琥珀参考样片' },
+      ]),
+      status: 'active',
+      startTime: new Date(now.getTime() - 2 * 24 * 3600 * 1000),
+      endTime: new Date(now.getTime() + 21 * 24 * 3600 * 1000),
+      publishedAt: now,
+      viewCount: 142,
+    },
+  });
+
+  const formatDay = (offset: number) => {
+    const d = new Date(now.getTime() + offset * 24 * 3600 * 1000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  await prisma.technicianActivityBooking.createMany({
+    data: [
+      {
+        activityId: handModelActivity.id,
+        technicianId: tech.id,
+        clientName: '林小鹿（演示）',
+        clientPhone: `${options.prefix}_19900000201`,
+        preferredDate: formatDay(2),
+        note: `微信号：xiaolu_nail\n本甲修长无卸甲需求，周末全天方便配合拍图\n[[HAND_PHOTOS:${JSON.stringify([SHOWCASE_WORKS[3].coverUrl, SHOWCASE_WORKS[0].coverUrl])}]]`,
+        status: 'pending',
+      },
+      {
+        activityId: handModelActivity.id,
+        technicianId: tech.id,
+        clientName: '周温言（演示）',
+        clientPhone: `${options.prefix}_19900000202`,
+        preferredDate: formatDay(3),
+        note: `微信号：wenyan_09\n偏爱清冷裸透风，已入选待约具体到店时段\n[[HAND_PHOTOS:${JSON.stringify([SHOWCASE_WORKS[2].coverUrl])}]]`,
+        status: 'confirmed',
+      },
+      {
+        activityId: handModelActivity.id,
+        technicianId: tech.id,
+        clientName: '沈安安（演示）',
+        clientPhone: `${options.prefix}_19900000203`,
+        preferredDate: formatDay(4),
+        note: `微信号：anan_hz\n自然本甲、肤色偏白，工作日晚上可约\n[[HAND_PHOTOS:${JSON.stringify([SHOWCASE_WORKS[1].coverUrl])}]]`,
+        status: 'pending',
+      },
+    ],
+  });
+
+  await prisma.technicianActivity.create({
+    data: {
+      technicianId: tech.id,
+      activityType: 'promo',
+      title: '春节美甲早鸟档期预热（草稿示例）',
+      coverUrl: SHOWCASE_WORKS[6].coverUrl,
+      recommendToHero: false,
+      contentBlocks: JSON.stringify([
+        { type: 'text', title: '早鸟说明', content: '提前锁定节前黄金时段，赠送精致指缘养护一次。' },
+      ]),
+      status: 'draft',
+      startTime: new Date(now.getTime() + 7 * 24 * 3600 * 1000),
+      endTime: new Date(now.getTime() + 40 * 24 * 3600 * 1000),
+      viewCount: 0,
     },
   });
 

@@ -109,7 +109,12 @@ export class MarketingActivitiesController {
   delete(
     @Req() req: { user: { technicianId: number } },
     @Param('id', ParseIntPipe) id: number,
+    @Query('force') force?: string,
   ) {
-    return this.service.deleteActivity(req.user.technicianId, id);
+    return this.service.deleteActivity(
+      req.user.technicianId,
+      id,
+      force === '1' || force === 'true',
+    );
   }
 }
