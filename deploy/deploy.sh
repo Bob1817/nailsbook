@@ -3,9 +3,9 @@
 # OnlyNail 一键部署脚本（在 ECS 服务器上运行）
 #
 # 用法:
-#   ./deploy/deploy.sh              # 自动检测变更，按需构建
-#   ./deploy/deploy.sh all          # 全量重建所有服务
-#   ./deploy/deploy.sh backend      # 仅重建后端
+#   ./deploy/deploy.sh              # 自动检测变更并切换已导入的镜像（不在服务器上构建）
+#   ./deploy/deploy.sh all          # 切换所有服务
+#   ./deploy/deploy.sh backend      # 仅切换后端
 #   ./deploy/deploy.sh client-web   # 仅重建用户端
 #   ./deploy/deploy.sh admin-web    # 仅重建管理后台
 #   ./deploy/deploy.sh tech-web     # 仅重建美甲师端
@@ -103,9 +103,13 @@ for SVC in $SERVICES; do
         log "$SVC 镜像拉取完成 ✓"
         continue
     fi
-    log "构建 $SVC ..."
-    docker compose build "$SVC" 2>&1 || err "$SVC 构建失败"
-    log "$SVC 构建完成 ✓"
+    # 生产机只有 2GB 内存，且同时运行后端、数据库和各站点。在服务器上执行镜像构建
+    # 会把内存占满，导致线上服务全部无响应（2026-12-24 事故）。
+    # 镜像必须在本机构建后导入服务器，本机执行：
+    #   docker buildx build --platform linux/amd64 --load -t <镜像名> ./<目录>
+    #   docker save <镜像名> | gzip | ssh root@47.96.159.106 'gunzip | docker load'
+    # 然后把 .env 中对应的 *_IMAGE 指向该镜像，再执行本脚本。
+    err "禁止在生产机上构建 $SVC：请在本机构建镜像并导入服务器后再部署"
 done
 
 # ---------- 4. 重启服务 ----------
