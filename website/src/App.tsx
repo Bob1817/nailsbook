@@ -17,6 +17,8 @@ import GuideDetailPage from './pages/GuideDetailPage'
 import ManualListPage from './pages/ManualListPage'
 import ManualDetailPage from './pages/ManualDetailPage'
 import NotFoundPage from './pages/NotFoundPage'
+import AssistantPage from './pages/AssistantPage'
+import AssistantDeliverPage from './pages/AssistantDeliverPage'
 import { QuoteCalculatorPage } from './pages/quote/QuoteCalculatorPage'
 import { QuoteDetailPage } from './pages/quote/QuoteDetailPage'
 
@@ -35,6 +37,14 @@ function ScrollToTop() {
     }
     window.scrollTo(0, 0)
   }, [pathname, hash])
+  return null
+}
+
+function AdminAssistantRedirect() {
+  useEffect(() => {
+    const adminOrigin = ['https:', '', 'admin.lunails.cn'].join('/')
+    window.location.replace(`${adminOrigin}/admin/assistant`)
+  }, [])
   return null
 }
 
@@ -60,6 +70,9 @@ export function AppRoutes() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/application-info" element={<ApplicationInfoPage />} />
+        <Route path="/assistant" element={<AssistantPage />} />
+        <Route path="/assistant/deliver/:token" element={<AssistantDeliverPage />} />
+        <Route path="/admin/assistant" element={<AdminAssistantRedirect />} />
         <Route path="/quote" element={<QuoteCalculatorPage />} />
         <Route path="/q/:token" element={<QuoteDetailPage />} />
         <Route path="*" element={<NotFoundPage />} />

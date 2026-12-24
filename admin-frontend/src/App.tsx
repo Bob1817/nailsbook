@@ -34,6 +34,9 @@ import BookingNotifications from './pages/BookingNotifications';
 import Releases from './pages/Releases';
 import Campaigns from './pages/Campaigns';
 import SystemErrors from './pages/SystemErrors';
+import SystemNotifications from './pages/SystemNotifications';
+import OfficialContactConfig from './pages/OfficialContactConfig';
+import AssistantAdmin from './pages/AssistantAdmin';
 
 const MobileDashboard = lazy(() => import('./mobile/MobileDashboard'));
 const MobileTechnicians = lazy(() => import('./mobile/MobileTechnicians'));
@@ -302,6 +305,10 @@ const App: React.FC = () => {
               <Route path="wechat-official" element={<ProtectedRoute permission="feature_flag:view"><WechatOfficial /></ProtectedRoute>} />
               <Route path="wechat-messages" element={<ProtectedRoute permission="feature_flag:view"><WechatMessages /></ProtectedRoute>} />
               <Route path="launch-config" element={<ProtectedRoute permission="feature_flag:view"><LaunchConfig /></ProtectedRoute>} />
+              <Route path="system-notifications" element={<ProtectedRoute superAdmin><SystemNotifications /></ProtectedRoute>} />
+              <Route path="official-contact" element={<ProtectedRoute superAdmin><OfficialContactConfig /></ProtectedRoute>} />
+              <Route path="admin/assistant" element={<ProtectedRoute superAdmin><AssistantAdmin /></ProtectedRoute>} />
+              <Route path="assistant" element={<Navigate to="/admin/assistant" replace />} />
               <Route path="releases" element={<ProtectedRoute superAdmin><Releases /></ProtectedRoute>} />
               <Route path="admin-users" element={<ProtectedRoute superAdmin><AdminUsers /></ProtectedRoute>} />
               <Route path="roles" element={<ProtectedRoute superAdmin><Roles /></ProtectedRoute>} />

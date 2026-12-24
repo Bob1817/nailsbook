@@ -1,0 +1,821 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  Sparkles,
+  Check,
+  Copy,
+  ArrowRight,
+  ExternalLink,
+  MessageSquare,
+  RefreshCw,
+  ChevronDown,
+  ShoppingBag,
+  HelpCircle,
+  BookOpen,
+  History,
+  Layers,
+  UserCheck,
+  QrCode,
+  ShieldCheck,
+} from 'lucide-react'
+import NavBar from '../components/NavBar'
+import SiteFooter from '../components/SiteFooter'
+import ScanQrModal from '../components/ScanQrModal'
+import { Meta } from '../components/Meta'
+import { ASSISTANT_CONFIG } from '../content/assistant'
+import {
+  getPublicAssistantConfig,
+  type PublicAssistantConfig,
+} from '../services/api'
+
+function copyToClipboard(text: string, onDone: () => void) {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    navigator.clipboard
+      .writeText(text)
+      .then(onDone)
+      .catch(() => fallbackCopy(text, onDone))
+    return
+  }
+  fallbackCopy(text, onDone)
+}
+
+function fallbackCopy(text: string, onDone: () => void) {
+  try {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+    onDone()
+  } catch {
+    // 静默降级
+  }
+}
+
+function composePriceNote(
+  originalPrice: string | undefined,
+  promoNote: string | undefined,
+  fallbackNote: string,
+): string {
+  const parts: string[] = []
+  if (originalPrice) parts.push(`原价 ${originalPrice}`)
+  if (promoNote) parts.push(promoNote)
+  return parts.length > 0 ? parts.join(' · ') : fallbackNote
+}
+
+const QUICK_NAV = [
+  { href: '#audience', label: '适合谁' },
+  { href: '#features', label: '功能清单' },
+  { href: '#pricing', label: '版本与价格' },
+  { href: '#guide', label: '使用说明' },
+  { href: '#changelog', label: '更新日志' },
+  { href: '#purchase', label: '购买入口' },
+  { href: '#faq', label: '常见问题' },
+]
+
+export default function AssistantPage() {
+  const cfg = ASSISTANT_CONFIG
+  const [remoteCfg, setRemoteCfg] = useState<PublicAssistantConfig | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
+  const [showFollowModal, setShowFollowModal] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    getPublicAssistantConfig()
+      .then((data) => {
+        if (!cancelled) setRemoteCfg(data)
+      })
+      .catch(() => {
+        // 接口不可用或未配置时静默回退到 assistant.ts 默认值
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const mergedPlans = useMemo(() => {
+    return cfg.plans.map((plan) => {
+      if (plan.key === 'basic') {
+        return {
+          ...plan,
+          price: remoteCfg?.basicPrice || plan.price,
+          priceNote: composePriceNote(
+            remoteCfg?.basicOriginalPrice,
+            remoteCfg?.basicPromoNote,
+            plan.priceNote,
+          ),
+        }
+      }
+      if (plan.key === 'pro') {
+        return {
+          ...plan,
+          price: remoteCfg?.proPrice || plan.price,
+          priceNote: composePriceNote(
+            remoteCfg?.proOriginalPrice,
+            remoteCfg?.proPromoNote,
+            plan.priceNote,
+          ),
+        }
+      }
+      return plan
+    })
+  }, [cfg.plans, remoteCfg])
+
+  const mergedPurchaseChannels = useMemo(() => {
+    return cfg.purchaseChannels.map((ch) => {
+      if (ch.key === 'xianyu') {
+        return { ...ch, url: remoteCfg?.xianyuUrl || ch.url }
+      }
+      if (ch.key === 'coze') {
+        return { ...ch, url: remoteCfg?.cozeUrl || ch.url }
+      }
+      return ch
+    })
+  }, [cfg.purchaseChannels, remoteCfg])
+
+  const mergedChangelog = useMemo(() => {
+    if (remoteCfg?.changelog && remoteCfg.changelog.length > 0) {
+      return remoteCfg.changelog
+    }
+    return cfg.changelog
+  }, [cfg.changelog, remoteCfg])
+
+  const mergedFaqs = useMemo(() => {
+    if (remoteCfg?.faqs && remoteCfg.faqs.length > 0) {
+      return remoteCfg.faqs
+    }
+    return cfg.faqs
+  }, [cfg.faqs, remoteCfg])
+
+  const promoBannerNote = remoteCfg?.promoBannerNote || ''
+  const xianyuAccount = remoteCfg?.xianyuAccount || ''
+  const officialWechatQrUrl = remoteCfg?.officialWechatQrUrl || ''
+  const trialShareQrUrl = remoteCfg?.trialShareQrUrl || ''
+  const trialShareUrl = remoteCfg?.trialShareUrl || ''
+
+  const handleCopy = (key: string, text: string) => {
+    copyToClipboard(text, () => {
+      setCopiedKey(key)
+      setTimeout(() => {
+        setCopiedKey((current) => (current === key ? null : current))
+      }, 2000)
+    })
+  }
+
+  const shareUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}${cfg.routePath}`
+    : `${['https:', '', 'lunails.cn'].join('/')}${cfg.routePath}`
+
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: `OnlyNail ${cfg.productName}`,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'iOS, Android, Web (豆包)',
+      url: shareUrl,
+      description: cfg.tagline,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'CNY',
+        description: '提供免费体验版，另设基础版与进阶版',
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: mergedFaqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      })),
+    },
+  ]
+
+  return (
+    <div className="min-h-screen bg-brand-bg text-ink">
+      <Meta
+        title="美甲师助手 — 给独立美甲师的 AI 助手"
+        description={`${cfg.tagline} 涵盖接单评估、第一单回复、图片报价、排期提醒、起名定价、内容生成、老客唤醒与经营复盘，无需下载文件，手机扫码或点链接即可导入豆包使用。`}
+        keywords="美甲师助手,独立美甲师AI助手,美甲报价话术,美甲回复客户,豆包美甲技能,美甲起名定价,OnlyNail"
+        canonicalPath={cfg.routePath}
+        jsonLd={jsonLd}
+      />
+
+      <NavBar />
+
+      <main id="main" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-16 sm:space-y-20">
+        {/* Hero：一句话定位 + 快捷操作 */}
+        <section className="rounded-[28px] border border-line bg-surface p-6 sm:p-10 lg:p-12">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3.5 py-1 text-xs font-semibold text-ink">
+              <Sparkles size={13} />
+              <span>{cfg.eyebrow}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => handleCopy('page-link', shareUrl)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-brand-bg hover:text-ink"
+            >
+              {copiedKey === 'page-link' ? <Check size={13} /> : <Copy size={13} />}
+              <span>{copiedKey === 'page-link' ? '已复制本页链接' : '复制本页链接发给客户/朋友'}</span>
+            </button>
+          </div>
+
+          <h1 className="mt-6 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-ink leading-[1.18]">
+            {cfg.headline}
+          </h1>
+          <p className="mt-4 max-w-3xl text-base sm:text-lg leading-relaxed text-ink-muted">
+            {cfg.tagline}
+          </p>
+          <p className="mt-2 text-xs sm:text-sm text-ink-muted">
+            {cfg.subNote}
+          </p>
+
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <a
+              href="#guide"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+            >
+              <BookOpen size={16} />
+              <span>看 3 步导入与体验版入口</span>
+            </a>
+            <a
+              href="#purchase"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-brand-bg px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-active-surface"
+            >
+              <ShoppingBag size={16} />
+              <span>闲鱼 / 扣子获取</span>
+            </a>
+            <a
+              href="#pricing"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink-muted transition hover:text-ink hover:bg-brand-bg"
+            >
+              <span>对比版本权益</span>
+              <ArrowRight size={15} />
+            </a>
+          </div>
+
+          <nav
+            aria-label="本页目录"
+            className="mt-8 flex flex-wrap items-center gap-2 border-t border-line pt-5"
+          >
+            {QUICK_NAV.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="inline-flex min-h-[34px] items-center rounded-full border border-line bg-brand-bg px-3.5 py-1 text-xs font-medium text-ink-muted transition hover:text-ink hover:bg-active-surface"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </section>
+
+        {/* 1. 适合谁 */}
+        <section id="audience" className="scroll-mt-24">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">WHO IT IS FOR</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">适合谁用</h2>
+            <p className="mt-2 text-sm sm:text-base text-ink-muted">
+              不管你还在准备单干，还是已经每天独立接单，都可以直接从对应的场景切入。
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+            {cfg.audiences.map((item) => (
+              <article
+                key={item.title}
+                className="rounded-3xl border border-line bg-surface p-6 sm:p-7 flex flex-col justify-between"
+              >
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
+                    <UserCheck size={13} />
+                    {item.tag}
+                  </span>
+                  <h3 className="mt-4 text-xl font-bold text-ink">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{item.summary}</p>
+                  <ul className="mt-5 space-y-2.5">
+                    {item.points.map((point) => (
+                      <li key={point} className="flex items-start gap-2.5 text-sm text-ink">
+                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-bg border border-line text-ink">
+                          <Check size={12} />
+                        </span>
+                        <span className="leading-relaxed">{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 2. 功能清单（8 项） */}
+        <section id="features" className="scroll-mt-24">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">8 CORE CAPABILITIES</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">功能清单</h2>
+            <p className="mt-2 text-sm sm:text-base text-ink-muted">
+              围绕独立美甲师从「评估起步」到「成交复购」的 8 个高频环节拆解，发一句话就能直接出结果。
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {cfg.features.map((feat) => (
+              <article
+                key={feat.key}
+                className="rounded-2xl border border-line bg-surface p-5 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold tracking-wider text-ink-muted">{feat.index}</span>
+                    <Layers size={15} className="text-ink-muted" />
+                  </div>
+                  <h3 className="mt-3 text-base font-bold text-ink">{feat.title}</h3>
+                  <p className="mt-2 text-xs sm:text-sm leading-relaxed text-ink-muted">{feat.summary}</p>
+                </div>
+                <div className="mt-4 rounded-xl border border-line bg-brand-bg p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-ink-muted">示例提问</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(`feat-${feat.key}`, feat.examplePrompt)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink hover:underline"
+                    >
+                      {copiedKey === `feat-${feat.key}` ? <Check size={11} /> : <Copy size={11} />}
+                      <span>{copiedKey === `feat-${feat.key}` ? '已复制' : '复制'}</span>
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink">「{feat.examplePrompt}」</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. 版本与价格 */}
+        <section id="pricing" className="scroll-mt-24">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">PLANS & PRICING</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">版本与价格</h2>
+            <p className="mt-2 text-sm sm:text-base text-ink-muted">
+              先用免费的体验版确认顺手，再按你的接单阶段选择基础版或进阶版。
+            </p>
+            {promoBannerNote && (
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink">
+                <Sparkles size={13} />
+                <span>{promoBannerNote}</span>
+              </p>
+            )}
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
+            {mergedPlans.map((plan) => (
+              <article
+                key={plan.key}
+                className={`rounded-3xl border p-6 sm:p-7 flex flex-col justify-between ${
+                  plan.highlighted
+                    ? 'border-ink bg-surface shadow-sm'
+                    : 'border-line bg-surface'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xl font-bold text-ink">{plan.name}</h3>
+                    {plan.badge && (
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          plan.highlighted
+                            ? 'bg-ink text-inverse'
+                            : 'border border-line bg-brand-bg text-ink'
+                        }`}
+                      >
+                        {plan.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-5">
+                    <div className="flex items-baseline gap-2">
+                      {plan.price ? (
+                        <span className="text-3xl font-bold tracking-tight text-ink">{plan.price}</span>
+                      ) : (
+                        <span className="text-2xl font-bold tracking-tight text-ink">定价公布中</span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{plan.priceNote}</p>
+                  </div>
+
+                  <p className="mt-3 text-sm leading-relaxed text-ink-muted">{plan.summary}</p>
+
+                  <ul className="mt-5 space-y-2.5 border-t border-line pt-5">
+                    {plan.features.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-sm text-ink">
+                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-bg border border-line text-ink">
+                          <Check size={12} />
+                        </span>
+                        <span className="leading-relaxed">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-7">
+                  <a
+                    href={plan.ctaTarget === 'install' ? '#guide' : '#purchase'}
+                    className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+                      plan.highlighted
+                        ? 'bg-ink text-inverse hover:bg-action-pressed'
+                        : 'border border-line bg-brand-bg text-ink hover:bg-active-surface'
+                    }`}
+                  >
+                    <span>{plan.ctaLabel}</span>
+                    <ArrowRight size={15} />
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 4. 使用说明（导入三步 + 体验版公开入口 + 第一句话 + 常用指令 + 更新方法） */}
+        <section id="guide" className="scroll-mt-24 space-y-8">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">USER GUIDE</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">使用说明</h2>
+            <p className="mt-2 text-sm sm:text-base text-ink-muted">
+              无需下载文件，手机扫码或点链接即可导入豆包，打开就能直接开始评估和使用，不需要额外看图册文档。
+            </p>
+          </div>
+
+          {/* 4.1 导入三步 + 公开页仅展示体验版入口 */}
+          <div className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-6">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-brand-bg text-ink">
+                <QrCode size={17} />
+              </span>
+              <div>
+                <h3 className="text-lg font-bold text-ink">导入三步（手机扫码 / 链接直达）</h3>
+                <p className="text-xs text-ink-muted">无需下载文件，手机扫码即可导入，后续更新也走同一链接</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {cfg.installSteps.map((s) => (
+                <div key={s.step} className="rounded-2xl border border-line bg-brand-bg p-5">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-bold text-inverse">
+                    {s.step}
+                  </span>
+                  <h4 className="mt-3 text-base font-bold text-ink">{s.title}</h4>
+                  <p className="mt-2 text-xs sm:text-sm leading-relaxed text-ink-muted">{s.detail}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* 体验版公开导入入口（完整版仅在专属交付页展示） */}
+            <div className="rounded-2xl border border-line bg-brand-bg p-5 flex flex-col sm:flex-row sm:items-center gap-5">
+              {trialShareQrUrl && (
+                <img
+                  src={trialShareQrUrl}
+                  alt="免费体验版导入二维码"
+                  className="h-32 w-32 shrink-0 rounded-xl border border-line bg-surface object-contain p-1.5"
+                />
+              )}
+              <div className="flex-1 space-y-2">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-0.5 text-xs font-semibold text-ink">
+                  <ShieldCheck size={12} />
+                  <span>免费体验版入口</span>
+                </div>
+                <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
+                  官网公开页提供免费体验版导入；购买基础版或进阶版后，官方会发放限时专属交付链接用于导入完整版。
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  {trialShareUrl ? (
+                    <a
+                      href={trialShareUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                    >
+                      <span>打开免费体验版导入链接</span>
+                      <ExternalLink size={13} />
+                    </a>
+                  ) : !trialShareQrUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowFollowModal(true)}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                    >
+                      <QrCode size={14} />
+                      <span>扫码联系官方领取体验版链接</span>
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4.2 第一句话 */}
+          <div className="rounded-3xl border border-line bg-surface p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-brand-bg text-ink">
+                  <MessageSquare size={17} />
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold text-ink">打开后的第一句话</h3>
+                  <p className="text-xs text-ink-muted">第一句随便发即可触发约 1 分钟接单评估，也可以直接复制下面这句</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy('first-sentence', cfg.firstSentence)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+              >
+                {copiedKey === 'first-sentence' ? <Check size={14} /> : <Copy size={14} />}
+                <span>{copiedKey === 'first-sentence' ? '已复制第一句话' : '一键复制'}</span>
+              </button>
+            </div>
+            <div className="mt-4 rounded-2xl border border-line bg-brand-bg p-4 sm:p-5 text-sm sm:text-base leading-relaxed text-ink">
+              「{cfg.firstSentence}」
+            </div>
+          </div>
+
+          {/* 4.3 常用指令 */}
+          <div className="rounded-3xl border border-line bg-surface p-6 sm:p-8">
+            <h3 className="text-lg font-bold text-ink">日常常用指令</h3>
+            <p className="mt-1 text-xs sm:text-sm text-ink-muted">
+              点击任意指令右侧「复制」，把【】里的内容换成你的实际情况直接发送即可。
+            </p>
+
+            <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2">
+              {cfg.commonCommands.map((cmd) => {
+                const key = `cmd-${cmd.category}`
+                return (
+                  <div
+                    key={cmd.category}
+                    className="rounded-2xl border border-line bg-brand-bg p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-ink">
+                          {cmd.category}
+                        </span>
+                        <span className="text-xs font-medium text-ink-muted">{cmd.label}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(key, cmd.prompt)}
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                      >
+                        {copiedKey === key ? <Check size={12} /> : <Copy size={12} />}
+                        <span>{copiedKey === key ? '已复制' : '复制'}</span>
+                      </button>
+                    </div>
+                    <p className="text-xs sm:text-sm leading-relaxed text-ink">{cmd.prompt}</p>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* 4.4 更新方法 */}
+          <div className="rounded-3xl border border-line bg-surface p-6 sm:p-8">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-brand-bg text-ink">
+                <RefreshCw size={17} />
+              </span>
+              <div>
+                <h3 className="text-lg font-bold text-ink">更新方法</h3>
+                <p className="text-xs text-ink-muted">无需下载文件，后续更新统一走同一分享链接</p>
+              </div>
+            </div>
+            <ol className="mt-5 space-y-3">
+              {cfg.updateMethod.map((stepText, idx) => (
+                <li key={stepText} className="flex items-start gap-3 text-sm text-ink">
+                  <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-brand-bg text-xs font-bold text-ink">
+                    {idx + 1}
+                  </span>
+                  <span className="leading-relaxed text-ink-muted">{stepText}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 5. 更新日志 */}
+        <section id="changelog" className="scroll-mt-24">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">CHANGELOG</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">更新日志</h2>
+            <p className="mt-2 text-sm sm:text-base text-ink-muted">
+              每次技能迭代都会在此记录版本号、发布日期与具体改动，方便老用户按需更新。
+            </p>
+          </div>
+
+          <div className="mt-6 space-y-4">
+            {mergedChangelog.map((entry) => (
+              <article
+                key={`${entry.version}-${entry.date}`}
+                className="rounded-3xl border border-line bg-surface p-6 sm:p-7"
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-xs font-bold text-inverse">
+                    <History size={12} />
+                    {entry.version}
+                  </span>
+                  <time className="text-xs sm:text-sm font-medium text-ink-muted" dateTime={entry.date}>
+                    {entry.date}
+                  </time>
+                  {entry.tag && (
+                    <span className="rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-xs font-medium text-ink">
+                      {entry.tag}
+                    </span>
+                  )}
+                </div>
+                <ul className="mt-4 space-y-2">
+                  {entry.changes.map((line) => (
+                    <li key={line} className="flex items-start gap-2.5 text-sm text-ink-muted">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ink" aria-hidden="true" />
+                      <span className="leading-relaxed">{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 6. 购买入口（闲鱼 / 扣子） */}
+        <section id="purchase" className="scroll-mt-24">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">GET ACCESS</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">购买与获取入口</h2>
+            <p className="mt-2 text-sm sm:text-base text-ink-muted">
+              支持通过闲鱼或扣子购买基础版 / 进阶版，下单后发放限时专属交付链接；如需先领免费体验版或咨询问题，也可联系官方客服。
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+            {mergedPurchaseChannels.map((ch) => (
+              <article
+                key={ch.key}
+                className="rounded-3xl border border-line bg-surface p-6 sm:p-7 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xl font-bold text-ink">{ch.name}</h3>
+                    <span className="rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
+                      {ch.badge}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-muted">{ch.description}</p>
+                  {ch.key === 'xianyu' && xianyuAccount && (
+                    <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-line bg-brand-bg px-3.5 py-2 text-xs">
+                      <span className="text-ink-muted">闲鱼号：</span>
+                      <span className="font-semibold text-ink">{xianyuAccount}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy('xianyu-id', xianyuAccount)}
+                        className="inline-flex items-center gap-1 font-semibold text-ink hover:underline"
+                      >
+                        {copiedKey === 'xianyu-id' ? <Check size={11} /> : <Copy size={11} />}
+                        <span>{copiedKey === 'xianyu-id' ? '已复制' : '复制'}</span>
+                      </button>
+                    </div>
+                  )}
+                  {!ch.url && (
+                    <p className="mt-3 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted">
+                      {ch.pendingHint}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  {ch.url ? (
+                    <a
+                      href={ch.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                    >
+                      <span>{ch.ctaLabel}</span>
+                      <ExternalLink size={15} />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowFollowModal(true)}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                    >
+                      <QrCode size={15} />
+                      <span>关注公众号领体验版 / 上架通知</span>
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 7. 常见问题 */}
+        <section id="faq" className="scroll-mt-24">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">FAQ</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">常见问题</h2>
+            <p className="mt-2 text-sm sm:text-base text-ink-muted">
+              关于导入、版本更新与售后退款的说明都在这里。
+            </p>
+          </div>
+
+          <div className="mt-6 space-y-3">
+            {mergedFaqs.map((item, idx) => {
+              const isOpen = openFaqIndex === idx
+              return (
+                <div
+                  key={item.q}
+                  className="rounded-2xl border border-line bg-surface overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 px-5 sm:px-6 py-4 text-left"
+                  >
+                    <span className="flex items-center gap-2.5 text-sm sm:text-base font-semibold text-ink">
+                      <HelpCircle size={17} className="shrink-0 text-ink-muted" />
+                      <span>{item.q}</span>
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      className={`shrink-0 text-ink-muted transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="border-t border-line px-5 sm:px-6 py-4 text-sm leading-relaxed text-ink-muted">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* 底部辅助入口 */}
+        <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div className="max-w-xl">
+            <h2 className="text-xl font-bold text-ink">导入遇到问题，或想搭配 OnlyNail 小程序一起用？</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              美甲师助手负责帮你评估、聊单、报价和写文案；接单后的作品主页、客户档案与排期管理可以直接搭配 OnlyNail 免费工作台使用。
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            {officialWechatQrUrl ? (
+              <div className="flex items-center gap-3 rounded-2xl border border-line bg-brand-bg px-3.5 py-2.5">
+                <img
+                  src={officialWechatQrUrl}
+                  alt="官方微信二维码"
+                  className="h-16 w-16 rounded-lg border border-line bg-surface object-cover"
+                />
+                <div className="text-xs">
+                  <p className="font-semibold text-ink">官方微信客服</p>
+                  <p className="mt-0.5 text-ink-muted">扫码获取体验版或协助</p>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowFollowModal(true)}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+              >
+                <QrCode size={15} />
+                <span>联系官方公众号</span>
+              </button>
+            )}
+            <Link
+              to="/contact"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-brand-bg px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-active-surface"
+            >
+              <span>更多联系方式</span>
+              <ArrowRight size={15} />
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+
+      {showFollowModal && <ScanQrModal type="follow" onClose={() => setShowFollowModal(false)} />}
+    </div>
+  )
+}

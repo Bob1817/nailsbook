@@ -2391,4 +2391,114 @@ model PlatformFunnelEvent {
   @@index([visitorId, eventType, createdAt])
 }
 
+model SystemAnnouncement {
+  id                  Int       @id @default(autoincrement())
+  title               String
+  summary             String?
+  content             String
+  audience            String    @default("all") // all | client | technician
+  deliveryMode        String    @default("message") // message | popup
+  showOfficialContact Boolean   @default(false)
+  developerWechat     String?
+  developerQrCodeUrl  String?
+  groupName           String?
+  groupDesc           String?
+  groupQrCodeUrl      String?
+  status              String    @default("draft") // draft | published | revoked
+  publishedAt         DateTime?
+  dispatchedCount     Int       @default(0)
+  createdBy           Int?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @default(now()) @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([audience, status])
+}
+
+/// 官方联系页面全局配置，单例记录（id = 1）。
+model OfficialContactConfig {
+  id                   Int      @id @default(1)
+  title                String   @default("官方联系")
+  subtitle             String?
+  officialAccountName  String?
+  officialAccountId    String?
+  officialAccountDesc  String?
+  officialAccountQrUrl String?
+  developerLabel       String?
+  developerWechat      String?
+  developerDesc        String?
+  developerQrUrl       String?
+  groupName            String?
+  groupDesc            String?
+  groupQrUrl           String?
+  serviceHours         String?
+  updatedBy            Int?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @default(now()) @updatedAt
+}
+
+/// 官网 /assistant 美甲师助手页面全局配置，单例记录（id = 1）。
+model AssistantConfig {
+  id                  Int      @id @default(1)
+  basicPrice          String?
+  basicOriginalPrice  String?
+  basicPromoNote      String?
+  proPrice            String?
+  proOriginalPrice    String?
+  proPromoNote        String?
+  promoBannerNote     String?
+  xianyuUrl           String?
+  cozeUrl             String?
+  xianyuAccount       String?
+  officialWechatQrUrl String?
+  trialShareQrUrl     String?
+  trialShareUrl       String?
+  basicShareQrUrl     String?
+  basicShareUrl       String?
+  proShareQrUrl       String?
+  proShareUrl         String?
+  changelogJson       String?
+  faqsJson            String?
+  updatedBy           Int?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @default(now()) @updatedAt
+}
+
+/// 美甲师助手配置修改留痕（字段级旧值 / 新值审计）。
+model AssistantConfigChangeLog {
+  id          Int      @id @default(autoincrement())
+  adminUserId Int?
+  adminName   String?
+  fieldKey    String
+  fieldLabel  String
+  oldValue    String?
+  newValue    String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([fieldKey, createdAt])
+}
+
+/// 美甲师助手专属交付链接（限时 4 小时、限打开 3 次、支持作废）。
+model AssistantDeliveryLink {
+  id                 Int       @id @default(autoincrement())
+  token              String    @unique
+  tier               String // basic | pro
+  orderNote          String?
+  maxOpens           Int       @default(3)
+  openCount          Int       @default(0)
+  expiresAt          DateTime
+  revokedAt          DateTime?
+  lastOpenedAt       DateTime?
+  createdByAdminId   Int?
+  createdByAdminName String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @default(now()) @updatedAt
+
+  @@index([createdAt])
+  @@index([tier, expiresAt])
+}
+
+
+
 

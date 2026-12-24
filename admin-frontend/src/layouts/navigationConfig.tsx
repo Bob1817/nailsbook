@@ -61,6 +61,9 @@ export const navigationGroups: NavigationGroup[] = [
   },
   {
     key: 'platform', icon: <WechatOutlined />, label: '消息与配置', children: [
+      { key: '/system-notifications', icon: <NotificationOutlined />, label: '系统通知管理', shortLabel: '系统通知', superAdmin: true },
+      { key: '/official-contact', icon: <WechatOutlined />, label: '官方联系配置', shortLabel: '官方联系', superAdmin: true },
+      { key: '/admin/assistant', icon: <RocketOutlined />, label: '美甲师助手管理', shortLabel: '助手管理', superAdmin: true },
       { key: '/booking-notifications', icon: <NotificationOutlined />, label: '消息推送与通知', shortLabel: '推送', permission: 'booking:view' },
       { key: '/wechat-messages', icon: <MessageOutlined />, label: '公众号消息', shortLabel: '公号消息', permission: 'feature_flag:view' },
       { key: '/wechat-config', icon: <SettingOutlined />, label: '微信能力配置', shortLabel: '微信配置', permission: 'feature_flag:view' },

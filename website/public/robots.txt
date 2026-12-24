@@ -2,20 +2,32 @@ User-agent: *
 Allow: /
 Allow: /guides
 Allow: /guides/
+Disallow: /assistant/deliver/
+Disallow: /admin/
 
 User-agent: GPTBot
 Allow: /
+Disallow: /assistant/deliver/
+Disallow: /admin/
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /assistant/deliver/
+Disallow: /admin/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /assistant/deliver/
+Disallow: /admin/
 
 User-agent: Baiduspider
 Allow: /
+Disallow: /assistant/deliver/
+Disallow: /admin/
 
 User-agent: Googlebot
 Allow: /
+Disallow: /assistant/deliver/
+Disallow: /admin/
 
 Sitemap: https://lunails.cn/sitemap.xml

@@ -10,6 +10,7 @@ interface MetaProps {
   canonicalPath?: string
   image?: string
   type?: 'website' | 'article'
+  noIndex?: boolean
   jsonLd?: Array<Record<string, unknown>>
   children?: ReactNode
 }
@@ -25,6 +26,7 @@ export function Meta({
   canonicalPath,
   image,
   type = 'website',
+  noIndex = false,
   jsonLd,
   children,
 }: MetaProps) {
@@ -73,6 +75,7 @@ export function Meta({
   return (
     <Helmet>
       <title>{pageTitle}</title>
+      {noIndex && <meta name="robots" content="noindex, nofollow" />}
       <meta name="description" content={pageDescription} />
       <meta name="keywords" content={pageKeywords} />
       {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}

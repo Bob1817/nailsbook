@@ -187,3 +187,80 @@ export async function getQuickQuoteDetail(token: string) {
   return response.json();
 }
 
+/* ─── Assistant Public Config & Exclusive Delivery ─── */
+
+export interface PublicAssistantChangelogEntry {
+  version: string
+  date: string
+  tag?: string
+  changes: string[]
+}
+
+export interface PublicAssistantFaqEntry {
+  q: string
+  a: string
+}
+
+export interface PublicAssistantConfig {
+  basicPrice: string
+  basicOriginalPrice: string
+  basicPromoNote: string
+  proPrice: string
+  proOriginalPrice: string
+  proPromoNote: string
+  promoBannerNote: string
+  xianyuUrl: string
+  cozeUrl: string
+  xianyuAccount: string
+  officialWechatQrUrl: string
+  trialShareQrUrl: string
+  trialShareUrl: string
+  changelog: PublicAssistantChangelogEntry[] | null
+  faqs: PublicAssistantFaqEntry[] | null
+  updatedAt: string | null
+}
+
+export async function getPublicAssistantConfig(): Promise<PublicAssistantConfig> {
+  const res = await fetch(`${API_BASE}/public/assistant/config`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error('get assistant config failed')
+  return res.json() as Promise<PublicAssistantConfig>
+}
+
+export type AssistantDeliveryResponse =
+  | {
+      valid: true
+      tier: 'basic' | 'pro'
+      tierLabel: string
+      expiresAt: string
+      serverNow: string
+      openCount: number
+      maxOpens: number
+      remainingOpens: number
+      shareQrUrl: string
+      shareUrl: string
+      officialWechatQrUrl: string
+      xianyuAccount: string
+    }
+  | {
+      valid: false
+      reason: 'not_found' | 'revoked' | 'expired' | 'exhausted'
+      message: string
+      officialWechatQrUrl: string
+      xianyuAccount: string
+    }
+
+export async function consumeAssistantDelivery(token: string): Promise<AssistantDeliveryResponse> {
+  const res = await fetch(`${API_BASE}/public/assistant/deliver/${encodeURIComponent(token)}`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    throw new Error('加载交付链接失败，请稍后重试')
+  }
+  return res.json() as Promise<AssistantDeliveryResponse>
+}
+
+

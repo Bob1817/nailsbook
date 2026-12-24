@@ -97,8 +97,8 @@ for SVC in $SERVICES; do
         NEED_NGINX_RESTART=true
         continue
     fi
-    if [ "$SVC" = "backend" ] || [ "$SVC" = "admin-web" ] || [ "$SVC" = "website" ]; then
-        log "拉取 $SVC 镜像 ..."
+    if [ "${USE_GHCR:-0}" = "1" ] && { [ "$SVC" = "backend" ] || [ "$SVC" = "admin-web" ] || [ "$SVC" = "website" ]; }; then
+        log "拉取 $SVC 镜像 (USE_GHCR=1) ..."
         docker compose pull "$SVC" 2>&1 || err "$SVC 镜像拉取失败"
         log "$SVC 镜像拉取完成 ✓"
         continue

@@ -1,7 +1,9 @@
 services:
   backend:
-    # 镜像由 GitHub Actions 构建；生产机只拉取，不在 ECS 上执行 npm ci/build。
     image: ${BACKEND_IMAGE:-ghcr.io/bob1817/nailsbook-backend:latest}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     restart: always
     env_file: ./backend/.env.production
     mem_limit: 512m
@@ -32,8 +34,10 @@ services:
 
   # 管理后台（静态 SPA，内部 nginx 提供服务）
   admin-web:
-    # 镜像由 GitHub Actions 构建；生产机只拉取，不在 ECS 上执行 npm ci/build。
     image: ${ADMIN_WEB_IMAGE:-ghcr.io/bob1817/nailsbook-admin-web:latest}
+    build:
+      context: ./admin-frontend
+      dockerfile: Dockerfile
     restart: always
     mem_limit: 48m
     memswap_limit: 48m
@@ -57,8 +61,10 @@ services:
 
   # 官网（静态 SPA，内部 nginx 提供服务）
   website:
-    # 镜像由 GitHub Actions 构建；生产机只拉取，不在 ECS 上执行 npm ci/build。
     image: ${WEBSITE_IMAGE:-ghcr.io/bob1817/nailsbook-website:latest}
+    build:
+      context: ./website
+      dockerfile: Dockerfile
     restart: always
     mem_limit: 48m
     memswap_limit: 48m

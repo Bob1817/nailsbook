@@ -68,12 +68,16 @@ import { SystemErrorsModule } from './system-errors/system-errors.module';
 import { DemoModule } from './demo/demo.module';
 import { DemoPolicyInterceptor } from './demo/demo.policy.interceptor';
 import { SecurityModule } from './common/security/security.module';
+import { SystemNotificationsModule } from './system-notifications/system-notifications.module';
+import { AssistantAdminModule } from './assistant-admin/assistant-admin.module';
 
 @Module({
   imports: [
     ScheduleModule.forRoot(),
     DemoModule,
     ReleasesModule,
+    SystemNotificationsModule,
+    AssistantAdminModule,
     AccountDeletionModule,
     ActionTasksModule,
     BookingQuotesModule,
