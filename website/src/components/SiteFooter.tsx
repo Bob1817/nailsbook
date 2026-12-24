@@ -30,6 +30,11 @@ export default function SiteFooter() {
             <h3 className="text-xs font-bold uppercase tracking-wider text-ink">产品与工具</h3>
             <ul className="mt-3.5 space-y-2.5 text-sm text-ink-muted">
               <li>
+                <Link to="/assistant" className="hover:text-ink transition">
+                  美甲师助手
+                </Link>
+              </li>
+              <li>
                 <Link to="/quote" className="hover:text-ink transition">
                   10 秒报价试算
                 </Link>

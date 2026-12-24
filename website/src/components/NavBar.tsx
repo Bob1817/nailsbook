@@ -22,6 +22,7 @@ export default function NavBar() {
 
   const links: NavLinkItem[] = [
     { href: '/#features', label: '核心功能', sectionId: 'features' },
+    { href: '/assistant', label: '美甲师助手', badge: 'AI' },
     { href: '/quote', label: '报价试算', badge: '免费' },
     { href: '/demo', label: '在线演示' },
     { href: '/#pricing', label: '版本价格', sectionId: 'pricing' },
