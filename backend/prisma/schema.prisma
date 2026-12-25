@@ -2483,6 +2483,7 @@ model AssistantConfigChangeLog {
 model AssistantSkillPackage {
   id             Int                     @id @default(autoincrement())
   name           String
+  version        String                  @default("v1.0")
   stage          String
   targetAudience String
   price          String
@@ -2500,6 +2501,7 @@ model AssistantSkillPackage {
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @default(now()) @updatedAt
   deliveryLinks  AssistantDeliveryLink[]
+  orders         AssistantOrder[]
 
   @@index([isListed, sortOrder])
   @@index([stage, sortOrder])
@@ -2525,26 +2527,68 @@ model AssistantAutoReplyTemplate {
 
 /// 美甲师助手专属交付链接（限时 4 小时、限打开 3 次、支持作废；支持按技能包生成并兼容历史 basic/pro）。
 model AssistantDeliveryLink {
-  id                 Int                    @id @default(autoincrement())
-  token              String                 @unique
-  tier               String                 @default("package") // package | basic | pro
-  packageId          Int?
-  packageName        String?
-  orderNote          String?
-  maxOpens           Int                    @default(3)
-  openCount          Int                    @default(0)
-  expiresAt          DateTime
-  revokedAt          DateTime?
-  lastOpenedAt       DateTime?
-  createdByAdminId   Int?
-  createdByAdminName String?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @default(now()) @updatedAt
-  skillPackage       AssistantSkillPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  id                    Int                    @id @default(autoincrement())
+  token                 String                 @unique
+  tier                  String                 @default("package") // package | basic | pro
+  packageId             Int?
+  packageName           String?
+  sourceUrlSnapshot     String?
+  sourceVersionSnapshot String?
+  orderNote             String?
+  maxOpens              Int                    @default(3)
+  openCount             Int                    @default(0)
+  expiresAt             DateTime
+  revokedAt             DateTime?
+  lastOpenedAt          DateTime?
+  createdByAdminId      Int?
+  createdByAdminName    String?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @default(now()) @updatedAt
+  skillPackage          AssistantSkillPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  orders                AssistantOrder[]
 
   @@index([createdAt])
   @@index([tier, expiresAt])
   @@index([packageId, createdAt])
+}
+
+/// 美甲师助手官网微信支付订单（支付回调自动生成限时交付链接并发送短信，支持手机号查单与原路退款）。
+model AssistantOrder {
+  id                   Int                    @id @default(autoincrement())
+  orderNo              String                 @unique
+  packageId            Int
+  packageName          String
+  packageVersion       String                 @default("v1.0")
+  phone                String
+  amountCents          Int
+  channel              String                 @default("wechat")
+  tradeType            String                 @default("native")
+  status               String                 @default("pending")
+  providerTradeNo      String?                @unique
+  payPayloadJson       String?
+  agreedRefundPolicyAt DateTime
+  deliveryLinkId       Int?
+  reissueCount         Int                    @default(0)
+  smsSentAt            DateTime?
+  smsError             String?
+  paidAt               DateTime?
+  refundNo             String?                @unique
+  providerRefundId     String?
+  refundAmountCents    Int?
+  refundReason         String?
+  refundRequestedAt    DateTime?
+  refundedAt           DateTime?
+  refundedByAdminId    Int?
+  refundedByAdminName  String?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @default(now()) @updatedAt
+  skillPackage         AssistantSkillPackage  @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  deliveryLink         AssistantDeliveryLink? @relation(fields: [deliveryLinkId], references: [id], onDelete: SetNull)
+
+  @@index([phone, createdAt])
+  @@index([status, createdAt])
+  @@index([packageId, createdAt])
+  @@index([deliveryLinkId])
 }
 
 

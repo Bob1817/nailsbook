@@ -87,6 +87,99 @@ export class SmsService {
     throw lastError instanceof Error ? lastError : new Error('短信发送失败');
   }
 
+  /**
+   * 发送技能包专属交付链接通知短信（非阻塞，未配置交付模板时记录日志但不阻断订单）。
+   */
+  async sendDeliveryLinkSms(
+    phone: string,
+    payload: {
+      packageName: string;
+      deliveryUrl: string;
+      expiresHours?: number;
+    },
+  ): Promise<{ sent: boolean; skipped?: boolean; error?: string }> {
+    const expiresHours = payload.expiresHours ?? 4;
+    if (phone.startsWith('199000000')) {
+      this.logger.log(
+        `[DEMO SANDBOX] 拦截发往演示号码 ${this.mask(phone)} 的技能包交付短信：${payload.packageName} -> ${payload.deliveryUrl}`,
+      );
+      return { sent: true, skipped: true };
+    }
+    if (!this.provider) {
+      this.logger.warn(
+        `[SMS 未配置] 向 ${phone} 发送「${payload.packageName}」交付链接：${payload.deliveryUrl}（${expiresHours}小时有效）`,
+      );
+      return { sent: true, skipped: true };
+    }
+    if (this.provider !== 'aliyun') {
+      this.logger.warn(
+        `[SMS:${this.provider}] 暂不支持交付短信模板，目标 ${this.mask(phone)}，链接：${payload.deliveryUrl}`,
+      );
+      return { sent: false, skipped: true, error: `不支持的短信通道：${this.provider}` };
+    }
+
+    const signName = this.configService.get<string>('ALIYUN_SMS_SIGN_NAME');
+    const templateCode = this.configService
+      .get<string>('ALIYUN_SMS_DELIVERY_TEMPLATE_CODE', '')
+      .trim();
+    if (!signName || !templateCode) {
+      this.logger.warn(
+        `[SMS:aliyun] 未配置 ALIYUN_SMS_DELIVERY_TEMPLATE_CODE，跳过交付通知短信（${this.mask(phone)}，${payload.packageName} -> ${payload.deliveryUrl}）`,
+      );
+      return {
+        sent: false,
+        skipped: true,
+        error: '未配置阿里云交付通知短信模板 ALIYUN_SMS_DELIVERY_TEMPLATE_CODE',
+      };
+    }
+
+    const total = this.maxRetries + 1;
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= total; attempt++) {
+      try {
+        const client = this.getAliyunClient();
+        const request = new SendSmsRequest({
+          phoneNumbers: phone,
+          signName,
+          templateCode,
+          templateParam: JSON.stringify({
+            name: payload.packageName.slice(0, 20),
+            url: payload.deliveryUrl,
+            hours: String(expiresHours),
+          }),
+        });
+        const runtime = new RuntimeOptions({
+          readTimeout: this.timeoutMs,
+          connectTimeout: this.timeoutMs,
+        });
+        const response = await client.sendSmsWithOptions(request, runtime);
+        const body = response?.body;
+        if (!body || body.code !== 'OK') {
+          const err = new Error(
+            `阿里云交付短信返回 ${body?.code ?? '未知'}：${body?.message ?? ''}`,
+          ) as Error & { code?: string };
+          err.code = body?.code;
+          throw err;
+        }
+        this.logger.log(
+          `[SMS:aliyun] 交付链接短信发送成功 ${this.mask(phone)}（${payload.packageName}）`,
+        );
+        return { sent: true };
+      } catch (error) {
+        lastError = error;
+        const retryable = this.isRetryable(error);
+        this.logger.warn(
+          `[SMS:aliyun] 交付短信 ${this.mask(phone)} 第 ${attempt}/${total} 次失败：${(error as Error).message}`,
+        );
+        if (!retryable || attempt >= total) break;
+        await this.sleep(this.backoffMs(attempt));
+      }
+    }
+    const errMsg = (lastError as Error)?.message || '交付短信发送失败';
+    this.logger.error(`[SMS:aliyun] 交付短信 ${this.mask(phone)} 最终失败：${errMsg}`);
+    return { sent: false, error: errMsg };
+  }
+
   private async dispatch(phone: string, code: string, scene: string): Promise<void> {
     if (this.provider === 'aliyun') {
       await this.sendViaAliyun(phone, code);

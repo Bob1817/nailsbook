@@ -1,8 +1,9 @@
-import { randomBytes } from 'crypto';
+import { randomBytes, timingSafeEqual } from 'crypto';
 import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import {
@@ -11,6 +12,7 @@ import {
   CreateAssistantAutoReplyTemplateDto,
   CreateAssistantDeliveryLinkDto,
   CreateAssistantSkillPackageDto,
+  TriggerOrderDeliveryLinkDto,
   UpdateAssistantAutoReplyTemplateDto,
   UpdateAssistantConfigDto,
   UpdateAssistantSkillPackageDto,
@@ -42,6 +44,7 @@ export interface AssistantConfigRecord {
 export interface PublicAssistantSkillPackage {
   id: number;
   name: string;
+  version: string;
   stage: string;
   targetAudience: string;
   price: string;
@@ -52,6 +55,9 @@ export interface PublicAssistantSkillPackage {
   xianyuUrl: string;
   sortOrder: number;
 }
+
+const WEBSITE_PUBLIC_ORIGIN =
+  process.env.WEBSITE_PUBLIC_ORIGIN || ['https:', '', 'lunails.cn'].join('/');
 
 const FIELD_LABELS: Record<string, string> = {
   basicPrice: '基础版价格',
@@ -265,6 +271,7 @@ export class AssistantAdminService {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
+      version: row.version || 'v1.0',
       stage: row.stage,
       targetAudience: row.targetAudience,
       price: row.price,
@@ -474,6 +481,7 @@ export class AssistantAdminService {
     adminUser?: AdminActor,
   ) {
     const name = requireText(dto.name, '技能包名称');
+    const version = cleanText(dto.version) || 'v1.0';
     const stage = requireText(dto.stage, '所属阶段');
     const targetAudience = requireText(dto.targetAudience, '适用对象');
     const price = requireText(dto.price, '价格');
@@ -482,6 +490,7 @@ export class AssistantAdminService {
     const created = await this.prisma.assistantSkillPackage.create({
       data: {
         name,
+        version,
         stage,
         targetAudience,
         price,
@@ -489,7 +498,7 @@ export class AssistantAdminService {
         description,
         coverImageUrl: validateOptionalUrl(cleanText(dto.coverImageUrl), '首图'),
         deliveryQrUrl: validateOptionalUrl(cleanText(dto.deliveryQrUrl), '交付二维码'),
-        deliveryUrl: validateOptionalUrl(cleanText(dto.deliveryUrl), '交付链接'),
+        deliveryUrl: validateOptionalUrl(cleanText(dto.deliveryUrl), '真实导入源链接'),
         installGuide: cleanText(dto.installGuide),
         xianyuUrl: validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼链接'),
         isListed: dto.isListed ?? true,
@@ -504,7 +513,7 @@ export class AssistantAdminService {
       `package:${created.id}`,
       `新增技能包「${created.name}」`,
       null,
-      `阶段:${created.stage} | 价格:${created.price} | 状态:${created.isListed ? '上架' : '下架'}`,
+      `版本:${created.version} | 阶段:${created.stage} | 价格:${created.price} | 状态:${created.isListed ? '上架' : '下架'}`,
     );
 
     return created;
@@ -522,10 +531,18 @@ export class AssistantAdminService {
       throw new NotFoundException('技能包不存在');
     }
 
+    const nextDeliveryUrl =
+      dto.deliveryUrl !== undefined
+        ? validateOptionalUrl(cleanText(dto.deliveryUrl), '真实导入源链接')
+        : existing.deliveryUrl;
+
     const updated = await this.prisma.assistantSkillPackage.update({
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: requireText(dto.name, '技能包名称') } : {}),
+        ...(dto.version !== undefined
+          ? { version: cleanText(dto.version) || 'v1.0' }
+          : {}),
         ...(dto.stage !== undefined ? { stage: requireText(dto.stage, '所属阶段') } : {}),
         ...(dto.targetAudience !== undefined
           ? { targetAudience: requireText(dto.targetAudience, '适用对象') }
@@ -543,9 +560,7 @@ export class AssistantAdminService {
         ...(dto.deliveryQrUrl !== undefined
           ? { deliveryQrUrl: validateOptionalUrl(cleanText(dto.deliveryQrUrl), '交付二维码') }
           : {}),
-        ...(dto.deliveryUrl !== undefined
-          ? { deliveryUrl: validateOptionalUrl(cleanText(dto.deliveryUrl), '交付链接') }
-          : {}),
+        ...(dto.deliveryUrl !== undefined ? { deliveryUrl: nextDeliveryUrl } : {}),
         ...(dto.installGuide !== undefined
           ? { installGuide: cleanText(dto.installGuide) }
           : {}),
@@ -562,9 +577,21 @@ export class AssistantAdminService {
       adminUser,
       `package:${updated.id}`,
       `更新技能包「${updated.name}」`,
-      `阶段:${existing.stage} | 价格:${existing.price} | 状态:${existing.isListed ? '上架' : '下架'}`,
-      `阶段:${updated.stage} | 价格:${updated.price} | 状态:${updated.isListed ? '上架' : '下架'}`,
+      `版本:${existing.version || 'v1.0'} | 阶段:${existing.stage} | 价格:${existing.price} | 状态:${existing.isListed ? '上架' : '下架'}`,
+      `版本:${updated.version || 'v1.0'} | 阶段:${updated.stage} | 价格:${updated.price} | 状态:${updated.isListed ? '上架' : '下架'}`,
     );
+
+    if (dto.deliveryUrl !== undefined && existing.deliveryUrl !== nextDeliveryUrl) {
+      await this.recordAuditLog(
+        adminUser,
+        `package:${updated.id}:source_url`,
+        `轮换源链接「${updated.name}」`,
+        existing.deliveryUrl ? '(已配置旧源链接)' : '(空)',
+        nextDeliveryUrl
+          ? '(已更新新源链接：新生成交付链接自动生效，旧链接按原规则失效)'
+          : '(已清空)',
+      );
+    }
 
     return updated;
   }
@@ -734,6 +761,59 @@ export class AssistantAdminService {
     });
   }
 
+  private buildDeliveryUrl(token: string): string {
+    return `${WEBSITE_PUBLIC_ORIGIN.replace(/\/+$/, '')}/assistant/deliver/${token}`;
+  }
+
+  private async renderAutoReplyForDelivery(params: {
+    packageId: number | null;
+    packageName: string;
+    version: string;
+    deliveryUrl: string;
+    expiresInHours: number;
+    maxOpens: number;
+  }): Promise<string> {
+    const { packageId, packageName, version, deliveryUrl, expiresInHours, maxOpens } =
+      params;
+    const expiresLabel = `${expiresInHours} 小时内有效（最多打开 ${maxOpens} 次）`;
+
+    const activeTemplates = await this.prisma.assistantAutoReplyTemplate.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { id: 'desc' }],
+    });
+
+    const matched =
+      (packageId
+        ? activeTemplates.find(
+            (t) =>
+              t.packageId === packageId &&
+              (t.content.includes('{deliver_url}') ||
+                t.content.includes('{{交付链接}}') ||
+                t.scene.includes('发货')),
+          )
+        : undefined) ||
+      activeTemplates.find(
+        (t) =>
+          !t.packageId &&
+          (t.content.includes('{deliver_url}') ||
+            t.content.includes('{{交付链接}}') ||
+            t.scene.includes('发货')),
+      );
+
+    const rawTemplate =
+      matched?.content ||
+      '感谢拍下「{package_name}」（{version}）～\n这是你的专属限时交付链接：{deliver_url}\n提示：{expires_in}，请在手机端打开一键导入豆包；如链接过期或次数用完，请随时联系客服重新获取。';
+
+    return rawTemplate
+      .replace(/\{deliver_url\}/g, deliveryUrl)
+      .replace(/\{package_name\}/g, packageName)
+      .replace(/\{version\}/g, version)
+      .replace(/\{expires_in\}/g, expiresLabel)
+      .replace(/\{\{交付链接\}\}/g, deliveryUrl)
+      .replace(/\{\{技能包名称\}\}/g, packageName)
+      .replace(/\{\{有效期\}\}/g, expiresLabel);
+  }
+
   async listDeliveryLinks(limit = 100) {
     const take = Math.min(Math.max(limit, 1), 200);
     const rows = await this.prisma.assistantDeliveryLink.findMany({
@@ -744,6 +824,7 @@ export class AssistantAdminService {
           select: {
             id: true,
             name: true,
+            version: true,
             stage: true,
             price: true,
             isListed: true,
@@ -752,10 +833,12 @@ export class AssistantAdminService {
       },
     });
     const now = new Date();
-    return rows.map((row) => ({
+    return rows.map(({ sourceUrlSnapshot, ...row }) => ({
       ...row,
+      hasSourceUrlSnapshot: Boolean(sourceUrlSnapshot),
       status: computeDeliveryLinkStatus(row, now),
       path: `/assistant/deliver/${row.token}`,
+      deliveryUrl: this.buildDeliveryUrl(row.token),
     }));
   }
 
@@ -772,6 +855,8 @@ export class AssistantAdminService {
     let packageId: number | null = null;
     let packageName: string | null = null;
     let tier: string = dto.tier || 'package';
+    let sourceUrlSnapshot: string | null = null;
+    let sourceVersionSnapshot: string | null = 'v1.0';
 
     if (dto.packageId) {
       const pkg = await this.prisma.assistantSkillPackage.findUnique({
@@ -780,10 +865,22 @@ export class AssistantAdminService {
       if (!pkg) {
         throw new NotFoundException('所选技能包不存在');
       }
+      if (!pkg.deliveryUrl && !pkg.deliveryQrUrl) {
+        throw new BadRequestException(
+          `技能包「${pkg.name}」尚未配置真实导入源链接（豆包分享链接），请先编辑配置后再生成交付链接`,
+        );
+      }
       packageId = pkg.id;
       packageName = pkg.name;
       tier = 'package';
-    } else if (dto.tier !== 'basic' && dto.tier !== 'pro') {
+      sourceUrlSnapshot = pkg.deliveryUrl || null;
+      sourceVersionSnapshot = pkg.version || 'v1.0';
+    } else if (dto.tier === 'basic' || dto.tier === 'pro') {
+      const cfg = await this.getAdminConfig();
+      sourceUrlSnapshot =
+        (dto.tier === 'pro' ? cfg.proShareUrl : cfg.basicShareUrl) || null;
+      packageName = dto.tier === 'pro' ? '进阶版' : '基础版';
+    } else {
       throw new BadRequestException('请选择要生成交付链接的技能包');
     }
 
@@ -793,6 +890,8 @@ export class AssistantAdminService {
         tier,
         packageId,
         packageName,
+        sourceUrlSnapshot,
+        sourceVersionSnapshot,
         orderNote: cleanText(dto.orderNote),
         maxOpens,
         openCount: 0,
@@ -805,6 +904,7 @@ export class AssistantAdminService {
           select: {
             id: true,
             name: true,
+            version: true,
             stage: true,
             price: true,
             isListed: true,
@@ -813,10 +913,27 @@ export class AssistantAdminService {
       },
     });
 
+    const deliveryUrl = this.buildDeliveryUrl(created.token);
+    const resolvedName = created.skillPackage?.name || created.packageName || 'OnlyNail 技能包';
+    const resolvedVersion =
+      created.sourceVersionSnapshot || created.skillPackage?.version || 'v1.0';
+    const autoReplyText = await this.renderAutoReplyForDelivery({
+      packageId: created.packageId,
+      packageName: resolvedName,
+      version: resolvedVersion,
+      deliveryUrl,
+      expiresInHours,
+      maxOpens,
+    });
+
+    const { sourceUrlSnapshot: _snap, ...safeCreated } = created;
     return {
-      ...created,
+      ...safeCreated,
+      hasSourceUrlSnapshot: Boolean(_snap),
       status: computeDeliveryLinkStatus(created, now),
       path: `/assistant/deliver/${created.token}`,
+      deliveryUrl,
+      autoReplyText,
     };
   }
 
@@ -828,6 +945,7 @@ export class AssistantAdminService {
           select: {
             id: true,
             name: true,
+            version: true,
             stage: true,
             price: true,
             isListed: true,
@@ -839,10 +957,13 @@ export class AssistantAdminService {
       throw new NotFoundException('交付链接不存在');
     }
     if (existing.revokedAt) {
+      const { sourceUrlSnapshot: _snap, ...safeExisting } = existing;
       return {
-        ...existing,
+        ...safeExisting,
+        hasSourceUrlSnapshot: Boolean(_snap),
         status: 'revoked' as DeliveryLinkStatus,
         path: `/assistant/deliver/${existing.token}`,
+        deliveryUrl: this.buildDeliveryUrl(existing.token),
       };
     }
     const updated = await this.prisma.assistantDeliveryLink.update({
@@ -853,6 +974,7 @@ export class AssistantAdminService {
           select: {
             id: true,
             name: true,
+            version: true,
             stage: true,
             price: true,
             isListed: true,
@@ -860,16 +982,111 @@ export class AssistantAdminService {
         },
       },
     });
+    const { sourceUrlSnapshot: _snap, ...safeUpdated } = updated;
     return {
-      ...updated,
+      ...safeUpdated,
+      hasSourceUrlSnapshot: Boolean(_snap),
       status: 'revoked' as DeliveryLinkStatus,
       path: `/assistant/deliver/${updated.token}`,
+      deliveryUrl: this.buildDeliveryUrl(updated.token),
+    };
+  }
+
+  async regenerateDeliveryLink(id: number, adminUser?: AdminActor) {
+    const existing = await this.prisma.assistantDeliveryLink.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException('原交付链接不存在');
+    }
+
+    if (!existing.revokedAt) {
+      await this.prisma.assistantDeliveryLink.update({
+        where: { id },
+        data: { revokedAt: new Date() },
+      });
+    }
+
+    const regenerated = await this.createDeliveryLink(
+      {
+        packageId: existing.packageId ?? undefined,
+        tier:
+          existing.packageId
+            ? 'package'
+            : ((existing.tier === 'pro' ? 'pro' : 'basic') as 'basic' | 'pro'),
+        orderNote: existing.orderNote || undefined,
+        expiresInHours: 4,
+        maxOpens: existing.maxOpens || 3,
+      },
+      adminUser,
+    );
+
+    await this.recordAuditLog(
+      adminUser,
+      `delivery_link:${existing.id}:regenerate`,
+      `重新生成交付链接「${regenerated.packageName || regenerated.tier}」`,
+      `原记录 #${existing.id}（已作废）`,
+      `新记录 #${regenerated.id}（版本:${regenerated.sourceVersionSnapshot || 'v1.0'}）`,
+    );
+
+    return {
+      ...regenerated,
+      regeneratedFromId: existing.id,
+    };
+  }
+
+  async triggerOrderDeliveryLink(
+    dto: TriggerOrderDeliveryLinkDto,
+    secret?: string,
+  ) {
+    const expected = (process.env.ASSISTANT_ORDER_WEBHOOK_SECRET || '').trim();
+    if (!expected) {
+      throw new UnauthorizedException(
+        '订单自动发货 Webhook 尚未配置密钥（ASSISTANT_ORDER_WEBHOOK_SECRET）',
+      );
+    }
+    const provided = (secret || '').trim();
+    const expectedBuf = Buffer.from(expected, 'utf8');
+    const providedBuf = Buffer.from(provided, 'utf8');
+    if (
+      expectedBuf.length !== providedBuf.length ||
+      !timingSafeEqual(expectedBuf, providedBuf)
+    ) {
+      throw new UnauthorizedException('Webhook 密钥校验失败');
+    }
+
+    const noteParts = [
+      dto.orderNo ? `订单:${dto.orderNo.trim()}` : '',
+      dto.buyerNote ? dto.buyerNote.trim() : '',
+    ].filter(Boolean);
+
+    const created = await this.createDeliveryLink(
+      {
+        packageId: dto.packageId,
+        orderNote: noteParts.join(' | ') || '闲鱼订单自动发货',
+        expiresInHours: dto.expiresInHours ?? 4,
+        maxOpens: dto.maxOpens ?? 3,
+      },
+      { realName: '闲鱼订单自动触发' },
+    );
+
+    return {
+      id: created.id,
+      token: created.token,
+      deliveryUrl: created.deliveryUrl,
+      path: created.path,
+      packageId: created.packageId,
+      packageName: created.packageName,
+      version: created.sourceVersionSnapshot || 'v1.0',
+      expiresAt: created.expiresAt,
+      maxOpens: created.maxOpens,
+      autoReplyText: created.autoReplyText,
     };
   }
 
   /**
    * 公开校验并消费一次交付链接打开次数。
-   * 支持按技能包交付（自动带出该包二维码、导入链接与安装说明），并兼容历史 basic/pro 链接。
+   * 优先使用该链接生成时快照的源链接（支持源链接轮换：新链接用新源链接，旧链接按原过期规则失效）。
    */
   async consumeDeliveryLink(token: string) {
     const normalizedToken = String(token || '').trim();
@@ -883,7 +1100,7 @@ export class AssistantAdminService {
       return {
         valid: false as const,
         reason: 'not_found' as const,
-        message: '交付链接无效或不存在，请核对链接是否完整。',
+        message: '交付链接无效或不存在，请核对链接或联系客服重新获取。',
         ...supportFallback,
       };
     }
@@ -897,7 +1114,7 @@ export class AssistantAdminService {
       return {
         valid: false as const,
         reason: 'not_found' as const,
-        message: '交付链接无效或不存在，请核对链接是否完整。',
+        message: '交付链接无效或不存在，请核对链接或联系客服重新获取。',
         ...supportFallback,
       };
     }
@@ -907,7 +1124,7 @@ export class AssistantAdminService {
       return {
         valid: false as const,
         reason: 'revoked' as const,
-        message: '该专属交付链接已被管理员作废，如需重新获取请联系官方客服。',
+        message: '该专属交付链接已失效或已作废，请联系客服重新获取。',
         ...supportFallback,
       };
     }
@@ -916,7 +1133,7 @@ export class AssistantAdminService {
       return {
         valid: false as const,
         reason: 'expired' as const,
-        message: '该专属交付链接已超过 4 小时有效期，请联系官方客服重新发放。',
+        message: '该专属交付链接已超过 4 小时有效期，请联系客服重新获取。',
         ...supportFallback,
       };
     }
@@ -925,7 +1142,7 @@ export class AssistantAdminService {
       return {
         valid: false as const,
         reason: 'exhausted' as const,
-        message: `该专属交付链接已达到最大打开次数上限（${link.maxOpens} 次），如需协助请联系官方客服。`,
+        message: `该专属交付链接已超过最多打开次数限制（${link.maxOpens} 次），请联系客服重新获取。`,
         ...supportFallback,
       };
     }
@@ -947,7 +1164,7 @@ export class AssistantAdminService {
       return {
         valid: false as const,
         reason: 'exhausted' as const,
-        message: '该专属交付链接已失效或已达打开次数上限，请联系官方客服重新获取。',
+        message: '该专属交付链接已过期或已达打开次数上限，请联系客服重新获取。',
         ...supportFallback,
       };
     }
@@ -956,12 +1173,15 @@ export class AssistantAdminService {
 
     if (link.skillPackage) {
       const pkg = link.skillPackage;
+      const effectiveShareUrl = link.sourceUrlSnapshot || pkg.deliveryUrl || '';
+      const effectiveVersion = link.sourceVersionSnapshot || pkg.version || 'v1.0';
       return {
         valid: true as const,
         tier: 'package' as const,
         tierLabel: pkg.name,
         packageId: pkg.id,
         packageName: pkg.name,
+        version: effectiveVersion,
         stage: pkg.stage,
         targetAudience: pkg.targetAudience,
         description: pkg.description,
@@ -973,18 +1193,21 @@ export class AssistantAdminService {
         maxOpens: link.maxOpens,
         remainingOpens: Math.max(0, link.maxOpens - nextOpenCount),
         shareQrUrl: pkg.deliveryQrUrl || '',
-        shareUrl: pkg.deliveryUrl || '',
+        shareUrl: effectiveShareUrl,
         ...supportFallback,
       };
     }
 
     const isPro = link.tier === 'pro';
+    const legacyShareUrl =
+      link.sourceUrlSnapshot || (isPro ? cfg.proShareUrl : cfg.basicShareUrl);
     return {
       valid: true as const,
       tier: (isPro ? 'pro' : 'basic') as 'basic' | 'pro',
       tierLabel: link.packageName || (isPro ? '进阶版' : '基础版'),
       packageId: link.packageId,
       packageName: link.packageName || (isPro ? '进阶版' : '基础版'),
+      version: link.sourceVersionSnapshot || 'v1.0',
       stage: '',
       targetAudience: '',
       description: '',
@@ -996,7 +1219,7 @@ export class AssistantAdminService {
       maxOpens: link.maxOpens,
       remainingOpens: Math.max(0, link.maxOpens - nextOpenCount),
       shareQrUrl: isPro ? cfg.proShareQrUrl : cfg.basicShareQrUrl,
-      shareUrl: isPro ? cfg.proShareUrl : cfg.basicShareUrl,
+      shareUrl: legacyShareUrl,
       ...supportFallback,
     };
   }

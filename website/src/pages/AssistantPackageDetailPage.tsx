@@ -15,10 +15,13 @@ import {
   ShoppingBag,
   Sparkles,
   UserCheck,
+  Wallet,
+  FileSearch,
 } from 'lucide-react'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
 import XianyuBuyModal from '../components/XianyuBuyModal'
+import WechatPayBuyModal from '../components/WechatPayBuyModal'
 import { Meta } from '../components/Meta'
 import {
   getPublicAssistantConfig,
@@ -66,6 +69,7 @@ export default function AssistantPackageDetailPage() {
   const [config, setConfig] = useState<PublicAssistantConfig | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [showXianyuModal, setShowXianyuModal] = useState(false)
+  const [showWechatModal, setShowWechatModal] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
@@ -317,31 +321,47 @@ export default function AssistantPackageDetailPage() {
                             </Link>
                           )
                         }
-                        if (isMobile && effectiveXianyuUrl) {
-                          return (
-                            <a
-                              href={effectiveXianyuUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setShowWechatModal(true)}
                               className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-inverse transition hover:bg-action-pressed"
                             >
-                              <ShoppingBag size={15} />
-                              <span>去闲鱼购买该技能包</span>
-                              <ExternalLink size={15} />
-                            </a>
-                          )
-                        }
-                        return (
-                          <button
-                            type="button"
-                            onClick={() => setShowXianyuModal(true)}
-                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-inverse transition hover:bg-action-pressed"
-                          >
-                            <QrCode size={15} />
-                            <span>
-                              {effectiveXianyuUrl ? '扫码去闲鱼购买' : '去闲鱼购买该技能包'}
-                            </span>
-                          </button>
+                              <Wallet size={15} />
+                              <span>微信支付购买</span>
+                            </button>
+                            {isMobile && effectiveXianyuUrl ? (
+                              <a
+                                href={effectiveXianyuUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-line bg-brand-bg px-5 text-sm font-semibold text-ink transition hover:bg-active-surface"
+                              >
+                                <ShoppingBag size={15} />
+                                <span>闲鱼购买</span>
+                                <ExternalLink size={14} />
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setShowXianyuModal(true)}
+                                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-line bg-brand-bg px-5 text-sm font-semibold text-ink transition hover:bg-active-surface"
+                              >
+                                <QrCode size={15} />
+                                <span>
+                                  {effectiveXianyuUrl ? '扫码闲鱼购买' : '闲鱼购买'}
+                                </span>
+                              </button>
+                            )}
+                            <Link
+                              to="/assistant/orders"
+                              className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink-muted transition hover:bg-brand-bg hover:text-ink"
+                            >
+                              <FileSearch size={14} />
+                              <span>已购查单</span>
+                            </Link>
+                          </>
                         )
                       })()}
 
@@ -483,6 +503,17 @@ export default function AssistantPackageDetailPage() {
           xianyuUrl={(pkg.xianyuUrl || config?.xianyuUrl || '').trim()}
           xianyuAccount={config?.xianyuAccount || ''}
           onClose={() => setShowXianyuModal(false)}
+        />
+      )}
+      {showWechatModal && pkg && (
+        <WechatPayBuyModal
+          pkg={pkg}
+          isMobile={isMobile}
+          onClose={() => setShowWechatModal(false)}
+          onSwitchToXianyu={() => {
+            setShowWechatModal(false)
+            setShowXianyuModal(true)
+          }}
         />
       )}
     </div>

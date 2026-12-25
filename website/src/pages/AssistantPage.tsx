@@ -17,16 +17,20 @@ import {
   UserCheck,
   QrCode,
   ShieldCheck,
+  FileSearch,
+  Wallet,
 } from 'lucide-react'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
 import ScanQrModal from '../components/ScanQrModal'
 import XianyuBuyModal from '../components/XianyuBuyModal'
+import WechatPayBuyModal from '../components/WechatPayBuyModal'
 import { Meta } from '../components/Meta'
 import { ASSISTANT_CONFIG } from '../content/assistant'
 import {
   getPublicAssistantConfig,
   type PublicAssistantConfig,
+  type PublicAssistantSkillPackage,
 } from '../services/api'
 
 function parsePriceNumber(raw: string): string {
@@ -97,6 +101,7 @@ export default function AssistantPage() {
     originalPrice?: string
     xianyuUrl?: string
   } | null>(null)
+  const [wechatModalPkg, setWechatModalPkg] = useState<PublicAssistantSkillPackage | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -302,19 +307,19 @@ export default function AssistantPage() {
               <span>看 3 步导入与体验版入口</span>
             </a>
             <a
-              href="#purchase"
+              href="#pricing"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-brand-bg px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-active-surface"
             >
               <ShoppingBag size={16} />
-              <span>闲鱼 / 扣子获取</span>
+              <span>挑选技能包</span>
             </a>
-            <a
-              href="#pricing"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink-muted transition hover:text-ink hover:bg-brand-bg"
+            <Link
+              to="/assistant/orders"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-brand-bg"
             >
-              <span>对比版本权益</span>
-              <ArrowRight size={15} />
-            </a>
+              <FileSearch size={15} />
+              <span>已购订单查询</span>
+            </Link>
           </div>
 
           <nav
@@ -559,54 +564,72 @@ export default function AssistantPage() {
                               {pkg.description}
                             </p>
 
-                            <div className="mt-5 pt-4 border-t border-line flex items-center justify-between gap-3">
-                              <Link
-                                to={`/assistant/packages/${pkg.id}`}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition hover:text-ink"
-                              >
-                                <span>查看详情</span>
-                                <ArrowRight
-                                  size={13}
-                                  className="transition-transform group-hover:translate-x-0.5"
-                                />
-                              </Link>
+                            <div className="mt-5 pt-4 border-t border-line space-y-2.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <Link
+                                  to={`/assistant/packages/${pkg.id}`}
+                                  className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition hover:text-ink"
+                                >
+                                  <span>查看详情</span>
+                                  <ArrowRight
+                                    size={13}
+                                    className="transition-transform group-hover:translate-x-0.5"
+                                  />
+                                </Link>
+                                {pkg.version && (
+                                  <span className="text-[11px] text-ink-muted">
+                                    {pkg.version}
+                                  </span>
+                                )}
+                              </div>
 
                               {isFree ? (
                                 <a
                                   href="#guide"
-                                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
+                                  className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
                                 >
                                   <span>免费导入</span>
                                   <ArrowRight size={13} />
                                 </a>
-                              ) : isMobile && effectiveXianyuUrl ? (
-                                <a
-                                  href={effectiveXianyuUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
-                                >
-                                  <ShoppingBag size={13} />
-                                  <span>去闲鱼购买</span>
-                                  <ExternalLink size={12} />
-                                </a>
                               ) : (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setXianyuModalTarget({
-                                      pkgName: pkg.name,
-                                      stage: pkg.stage,
-                                      price: pkg.price,
-                                      originalPrice: pkg.originalPrice,
-                                      xianyuUrl: effectiveXianyuUrl,
-                                    })
-                                  }
-                                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
-                                >
-                                  <QrCode size={13} />
-                                  <span>{effectiveXianyuUrl ? '扫码去闲鱼' : '去闲鱼购买'}</span>
-                                </button>
+                                <div className="grid grid-cols-2 gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setWechatModalPkg(pkg)}
+                                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-ink px-3 text-xs font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
+                                  >
+                                    <Wallet size={13} />
+                                    <span>微信支付</span>
+                                  </button>
+                                  {isMobile && effectiveXianyuUrl ? (
+                                    <a
+                                      href={effectiveXianyuUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 text-xs font-semibold text-ink transition hover:bg-active-surface active:scale-[0.98]"
+                                    >
+                                      <ShoppingBag size={13} />
+                                      <span>闲鱼购买</span>
+                                    </a>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setXianyuModalTarget({
+                                          pkgName: pkg.name,
+                                          stage: pkg.stage,
+                                          price: pkg.price,
+                                          originalPrice: pkg.originalPrice,
+                                          xianyuUrl: effectiveXianyuUrl,
+                                        })
+                                      }
+                                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 text-xs font-semibold text-ink transition hover:bg-active-surface active:scale-[0.98]"
+                                    >
+                                      <QrCode size={13} />
+                                      <span>闲鱼购买</span>
+                                    </button>
+                                  )}
+                                </div>
                               )}
                             </div>
                           </div>
@@ -1096,6 +1119,24 @@ export default function AssistantPage() {
           xianyuUrl={xianyuModalTarget.xianyuUrl}
           xianyuAccount={xianyuAccount}
           onClose={() => setXianyuModalTarget(null)}
+        />
+      )}
+      {wechatModalPkg && (
+        <WechatPayBuyModal
+          pkg={wechatModalPkg}
+          isMobile={isMobile}
+          onClose={() => setWechatModalPkg(null)}
+          onSwitchToXianyu={() => {
+            const target = wechatModalPkg
+            setWechatModalPkg(null)
+            setXianyuModalTarget({
+              pkgName: target.name,
+              stage: target.stage,
+              price: target.price,
+              originalPrice: target.originalPrice,
+              xianyuUrl: (target.xianyuUrl || remoteCfg?.xianyuUrl || '').trim(),
+            })
+          }}
         />
       )}
     </div>

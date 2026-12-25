@@ -10,12 +10,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../common/prisma/prisma.service';
 import * as crypto from 'crypto';
-import { Optional } from '@nestjs/common';
+import { forwardRef, Inject, Optional } from '@nestjs/common';
 import { ReferralQualificationService } from '../referrals/referral-qualification.service';
 import { revenueSnapshot } from '../orders/order-accounting';
 import { WechatPlatformConfigService } from '../wechat-platform-config/wechat-platform-config.service';
 import { WechatPayService } from './wechat-pay.service';
 import { WechatAuthService } from '../wechat-auth/wechat-auth.service';
+import { AssistantOrdersService } from '../assistant-admin/assistant-orders.service';
 import {
   assertMiniProgramFeatureDisabled,
   isMiniProgramLaunchMode,
@@ -44,6 +45,9 @@ export class PaymentsService {
     private readonly wechatPay?: WechatPayService,
     @Optional() private readonly chatGateway?: ChatGateway,
     @Optional() private readonly wechatAuth?: WechatAuthService,
+    @Optional()
+    @Inject(forwardRef(() => AssistantOrdersService))
+    private readonly assistantOrders?: AssistantOrdersService,
   ) {}
 
   async createOrderPayment(
@@ -769,6 +773,12 @@ export class PaymentsService {
       headers,
       rawBody,
     );
+    if (
+      transaction.out_trade_no?.startsWith('AST') &&
+      this.assistantOrders
+    ) {
+      return this.assistantOrders.handleWechatPaidNotification(transaction);
+    }
     const payment = await this.prisma.paymentOrder.findUnique({
       where: { paymentNo: transaction.out_trade_no },
     });

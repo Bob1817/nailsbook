@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   Param,
   ParseIntPipe,
   Patch,
@@ -17,15 +18,24 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SuperAdminGuard } from '../auth/super-admin.guard';
 import { OperationLog } from '../auth/operation-log.decorator';
 import {
+  AdminRefundAssistantOrderDto,
+  ConfirmMockAssistantOrderDto,
   CreateAssistantAutoReplyTemplateDto,
   CreateAssistantDeliveryLinkDto,
+  CreateAssistantOrderDto,
   CreateAssistantSkillPackageDto,
+  ListAdminAssistantOrdersQueryDto,
+  RequestAssistantOrderRefundDto,
+  SendAssistantOrderSmsDto,
   ToggleAssistantSkillPackageListingDto,
+  TriggerOrderDeliveryLinkDto,
   UpdateAssistantAutoReplyTemplateDto,
   UpdateAssistantConfigDto,
   UpdateAssistantSkillPackageDto,
+  VerifyAssistantOrderSmsDto,
 } from './assistant-admin.dto';
 import { AssistantAdminService } from './assistant-admin.service';
+import { AssistantOrdersService } from './assistant-orders.service';
 
 interface AdminReqUser {
   id?: number;
@@ -33,10 +43,32 @@ interface AdminReqUser {
   realName?: string;
 }
 
+function extractClientIp(req: {
+  headers?: Record<string, unknown>;
+  ip?: string;
+  socket?: { remoteAddress?: string };
+}): string {
+  const xff = req.headers?.['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.trim()) {
+    return xff.split(',')[0].trim();
+  }
+  if (Array.isArray(xff) && xff.length > 0) {
+    return String(xff[0]).split(',')[0].trim();
+  }
+  const realIp = req.headers?.['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim()) {
+    return realIp.trim();
+  }
+  return (req.ip || req.socket?.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
+}
+
 @Controller('admin/assistant')
 @UseGuards(JwtAuthGuard, SuperAdminGuard)
 export class AdminAssistantController {
-  constructor(private readonly service: AssistantAdminService) {}
+  constructor(
+    private readonly service: AssistantAdminService,
+    private readonly ordersService: AssistantOrdersService,
+  ) {}
 
   @Get('config')
   getConfig() {
@@ -160,11 +192,40 @@ export class AdminAssistantController {
   revokeDeliveryLink(@Param('id', ParseIntPipe) id: number) {
     return this.service.revokeDeliveryLink(id);
   }
+
+  @Post('delivery-links/:id/regenerate')
+  @OperationLog({ module: 'assistant', action: 'regenerate_delivery_link' })
+  regenerateDeliveryLink(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.regenerateDeliveryLink(id, req.user);
+  }
+
+  // ==================== 官网微信支付订单与退款 ====================
+
+  @Get('orders')
+  listOrders(@Query() query: ListAdminAssistantOrdersQueryDto) {
+    return this.ordersService.listAdminOrders(query);
+  }
+
+  @Post('orders/:id/refund')
+  @OperationLog({ module: 'assistant', action: 'refund_order' })
+  refundOrder(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AdminRefundAssistantOrderDto,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.ordersService.adminRefundOrder(id, dto.reason, req.user);
+  }
 }
 
 @Controller('public/assistant')
 export class PublicAssistantController {
-  constructor(private readonly service: AssistantAdminService) {}
+  constructor(
+    private readonly service: AssistantAdminService,
+    private readonly ordersService: AssistantOrdersService,
+  ) {}
 
   @Get('config')
   getPublicConfig() {
@@ -177,8 +238,83 @@ export class PublicAssistantController {
   }
 
   @Get('deliver/:token')
-  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @Throttle({ default: { limit: 12, ttl: 60000 } })
   consumeDeliveryLink(@Param('token') token: string) {
     return this.service.consumeDeliveryLink(token);
   }
+
+  @Post('order-deliver')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  triggerOrderDelivery(
+    @Body() dto: TriggerOrderDeliveryLinkDto,
+    @Headers('x-assistant-webhook-secret') secret?: string,
+  ) {
+    return this.service.triggerOrderDeliveryLink(dto, secret);
+  }
+
+  // ==================== 官网微信支付下单 & 手机号查单 ====================
+
+  @Post('orders')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  createOrder(
+    @Body() dto: CreateAssistantOrderDto,
+    @Req() req: { headers?: Record<string, unknown>; ip?: string; socket?: { remoteAddress?: string } },
+  ) {
+    return this.ordersService.createOrder(dto, extractClientIp(req));
+  }
+
+  @Get('orders/:orderNo/status')
+  @Throttle({ default: { limit: 40, ttl: 60000 } })
+  getOrderStatus(
+    @Param('orderNo') orderNo: string,
+    @Query('phone') phone: string,
+  ) {
+    return this.ordersService.getOrderStatus(orderNo, phone);
+  }
+
+  @Post('orders/:orderNo/mock-confirm')
+  confirmMockOrder(
+    @Param('orderNo') orderNo: string,
+    @Body() dto: ConfirmMockAssistantOrderDto,
+  ) {
+    return this.ordersService.confirmMockOrder(orderNo, dto.phone);
+  }
+
+  @Post('orders/sms/send')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  sendOrderLookupSms(@Body() dto: SendAssistantOrderSmsDto) {
+    return this.ordersService.sendOrderLookupSms(dto.phone);
+  }
+
+  @Post('orders/sms/verify')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  verifyOrderLookupSms(@Body() dto: VerifyAssistantOrderSmsDto) {
+    return this.ordersService.verifyOrderLookupSms(dto.phone, dto.code);
+  }
+
+  @Get('my-orders')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  listMyOrders(@Headers('x-assistant-order-session') sessionToken?: string) {
+    return this.ordersService.listBuyerOrders(sessionToken);
+  }
+
+  @Post('my-orders/:orderNo/reissue')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  reissueMyOrderLink(
+    @Param('orderNo') orderNo: string,
+    @Headers('x-assistant-order-session') sessionToken?: string,
+  ) {
+    return this.ordersService.reissueBuyerDeliveryLink(sessionToken, orderNo);
+  }
+
+  @Post('my-orders/:orderNo/refund-request')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  requestMyOrderRefund(
+    @Param('orderNo') orderNo: string,
+    @Body() dto: RequestAssistantOrderRefundDto,
+    @Headers('x-assistant-order-session') sessionToken?: string,
+  ) {
+    return this.ordersService.requestBuyerRefund(sessionToken, orderNo, dto.reason);
+  }
 }
+

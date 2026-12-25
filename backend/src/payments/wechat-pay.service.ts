@@ -129,6 +129,114 @@ export class WechatPayService {
     };
   }
 
+  async createH5Payment(input: {
+    paymentNo: string;
+    amountCents: number;
+    description: string;
+    payerClientIp: string;
+    wapUrl?: string;
+    wapName?: string;
+  }) {
+    const credentials = await this.platformConfig.getPaymentCredentials({
+      allowInLaunchMode: true,
+    });
+    const path = '/v3/pay/transactions/h5';
+    const body = JSON.stringify({
+      appid: credentials.appId,
+      mchid: credentials.merchantId,
+      description: input.description.slice(0, 127),
+      out_trade_no: input.paymentNo,
+      notify_url: credentials.paymentNotifyUrl,
+      amount: { total: input.amountCents, currency: 'CNY' },
+      scene_info: {
+        payer_client_ip: input.payerClientIp || '127.0.0.1',
+        h5_info: {
+          type: 'Wap',
+          app_name: input.wapName || 'OnlyNail美甲师助手',
+          app_url: input.wapUrl || ['https:', '', 'lunails.cn'].join('/'),
+        },
+      },
+    });
+    const response = await fetch(`https://api.mch.weixin.qq.com${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: this.authorization('POST', path, body, credentials),
+        Accept: 'application/json',
+        'Accept-Language': 'zh-CN',
+        'Content-Type': 'application/json',
+        'User-Agent': 'Luanails-Backend/1.0',
+      },
+      body,
+      signal: AbortSignal.timeout(8000),
+    });
+    const result = (await response.json()) as {
+      h5_url?: string;
+      code?: string;
+      message?: string;
+    };
+    if (!response.ok || !result.h5_url) {
+      throw new ServiceUnavailableException(
+        `微信H5支付下单失败：${result.message || result.code || response.status}`,
+      );
+    }
+    return {
+      tradeType: 'h5' as const,
+      h5Url: result.h5_url,
+    };
+  }
+
+  async createRefund(input: {
+    outTradeNo: string;
+    outRefundNo: string;
+    refundCents: number;
+    totalCents: number;
+    reason?: string;
+  }) {
+    const credentials = await this.platformConfig.getPaymentCredentials({
+      allowInLaunchMode: true,
+    });
+    const path = '/v3/refund/domestic/refunds';
+    const body = JSON.stringify({
+      out_trade_no: input.outTradeNo,
+      out_refund_no: input.outRefundNo,
+      reason: (input.reason || '虚拟技能包未打开原路退款').slice(0, 80),
+      amount: {
+        refund: input.refundCents,
+        total: input.totalCents,
+        currency: 'CNY',
+      },
+    });
+    const response = await fetch(`https://api.mch.weixin.qq.com${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: this.authorization('POST', path, body, credentials),
+        Accept: 'application/json',
+        'Accept-Language': 'zh-CN',
+        'Content-Type': 'application/json',
+        'User-Agent': 'Luanails-Backend/1.0',
+      },
+      body,
+      signal: AbortSignal.timeout(8000),
+    });
+    const result = (await response.json()) as {
+      refund_id?: string;
+      out_refund_no?: string;
+      status?: string;
+      code?: string;
+      message?: string;
+    };
+    if (!response.ok || !result.refund_id) {
+      throw new ServiceUnavailableException(
+        `微信原路退款失败：${result.message || result.code || response.status}`,
+      );
+    }
+    return {
+      refundId: result.refund_id,
+      outRefundNo: result.out_refund_no || input.outRefundNo,
+      status: result.status || 'PROCESSING',
+    };
+  }
+
   async queryTransactionByOutTradeNo(paymentNo: string) {
     const credentials = await this.platformConfig.getPaymentCredentials({
       allowInLaunchMode: true,

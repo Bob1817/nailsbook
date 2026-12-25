@@ -9,6 +9,7 @@ Allow: /quote
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /assistant/deliver/
+Disallow: /assistant/orders
 Disallow: /q/
 Disallow: /admin/
 

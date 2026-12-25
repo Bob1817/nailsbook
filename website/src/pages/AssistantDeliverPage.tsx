@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import QRCode from 'qrcode'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -69,6 +70,7 @@ export default function AssistantDeliverPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [result, setResult] = useState<AssistantDeliveryResponse | null>(null)
   const [remainingMs, setRemainingMs] = useState<number>(0)
+  const [generatedQrDataUrl, setGeneratedQrDataUrl] = useState<string>('')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [showFollowModal, setShowFollowModal] = useState(false)
 
@@ -120,7 +122,33 @@ export default function AssistantDeliverPage() {
     return () => window.clearInterval(timer)
   }, [result?.valid, remainingMs > 0])
 
+  useEffect(() => {
+    let cancelled = false
+    if (!result?.valid || !result.shareUrl) {
+      setGeneratedQrDataUrl('')
+      return
+    }
+    QRCode.toDataURL(result.shareUrl, {
+      width: 280,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+    })
+      .then((dataUrl) => {
+        if (!cancelled) setGeneratedQrDataUrl(dataUrl)
+      })
+      .catch(() => {
+        if (!cancelled) setGeneratedQrDataUrl('')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [result?.valid, result?.valid ? result.shareUrl : ''])
+
   const isExpiredByTimer = Boolean(result?.valid && remainingMs <= 0)
+  const effectiveQrSrc = result?.valid
+    ? generatedQrDataUrl || result.shareQrUrl || ''
+    : ''
+  const displayVersion = result?.valid ? result.version || 'v1.0' : 'v1.0'
 
   const renderSupportCard = (officialWechatQrUrl?: string, xianyuAccount?: string) => (
     <div className="mt-6 rounded-2xl border border-line bg-brand-bg p-5 text-left">
@@ -245,13 +273,16 @@ export default function AssistantDeliverPage() {
           </section>
         ) : (
           <div className="space-y-8">
-            {/* 头部：技能包信息 + 倒计时 + 剩余打开次数 */}
+            {/* 头部：技能包信息 + 版本 + 倒计时 + 剩余打开次数 */}
             <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1 text-xs font-semibold text-inverse">
                     <Sparkles size={13} />
                     <span>OnlyNail AI助手 · {displayName}</span>
+                  </span>
+                  <span className="inline-flex items-center rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
+                    版本 {displayVersion}
                   </span>
                   {result.stage && (
                     <span className="inline-flex items-center rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
@@ -260,13 +291,13 @@ export default function AssistantDeliverPage() {
                   )}
                   <span className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-medium text-ink-muted">
                     <ShieldCheck size={13} />
-                    <span>本次为第 {result.openCount} / {result.maxOpens} 次打开（剩余 {result.remainingOpens} 次）</span>
+                    <span>第 {result.openCount} / {result.maxOpens} 次打开（剩余 {result.remainingOpens} 次）</span>
                   </span>
                 </div>
 
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3.5 py-1.5 text-xs font-semibold text-ink">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3.5 py-1.5 text-xs font-semibold text-ink tabular-nums">
                   <Clock size={13} />
-                  <span>链接剩余有效期：{formatCountdown(remainingMs)}</span>
+                  <span>倒计时：{formatCountdown(remainingMs)}</span>
                 </div>
               </div>
 
@@ -280,7 +311,10 @@ export default function AssistantDeliverPage() {
                 )}
                 <div className="flex-1">
                   <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-                    {displayName} · 专属交付页
+                    {displayName}
+                    <span className="ml-2.5 align-middle text-sm font-semibold text-ink-muted">
+                      {displayVersion}
+                    </span>
                   </h1>
                   {result.targetAudience && (
                     <p className="mt-1.5 text-xs sm:text-sm font-medium text-ink">
@@ -289,30 +323,31 @@ export default function AssistantDeliverPage() {
                   )}
                   <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                     {result.description ||
-                      '请尽快在有效期内完成扫码或链接导入，导入豆包后可长期在「我的技能」中使用，后续更新也走同一链接。'}
+                      '请尽快在有效期内完成扫码或一键导入，导入豆包后可长期在「我的技能」中使用。'}
                   </p>
                 </div>
               </div>
 
-              {/* 核心交付区：技能导入二维码 / 链接 */}
+              {/* 核心交付区：由源链接自动生成的导入二维码 + 一键导入按钮 */}
               <div className="mt-6 rounded-2xl border border-line bg-brand-bg p-5 sm:p-6">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-                  {result.shareQrUrl ? (
-                    <div className="shrink-0">
+                  {effectiveQrSrc ? (
+                    <div className="shrink-0 text-center">
                       <img
-                        src={result.shareQrUrl}
-                        alt={`${displayName}技能导入二维码`}
+                        src={effectiveQrSrc}
+                        alt={`${displayName}豆包导入二维码`}
                         className="h-44 w-44 rounded-2xl border border-line bg-surface object-contain p-2"
                       />
+                      <p className="mt-2 text-[11px] text-ink-muted">手机扫码导入豆包</p>
                     </div>
                   ) : null}
 
                   <div className="flex-1 space-y-3">
                     <h2 className="text-base font-bold text-ink">
-                      {displayName} 导入入口
+                      {displayName} · 一键导入豆包
                     </h2>
                     <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
-                      无需下载任何文件，直接用手机扫描二维码或点击下方按钮，一键导入到豆包 App。
+                      无需下载任何文件，手机端可直接点击「一键导入豆包」，电脑端可用手机扫描左侧二维码完成导入。
                     </p>
 
                     {result.shareUrl ? (
@@ -321,23 +356,23 @@ export default function AssistantDeliverPage() {
                           href={result.shareUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
                         >
-                          <span>打开导入链接</span>
+                          <span>一键导入豆包</span>
                           <ExternalLink size={15} />
                         </a>
                         <button
                           type="button"
                           onClick={() => handleCopy('share-url', result.shareUrl)}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition hover:bg-active-surface"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-active-surface"
                         >
                           {copiedKey === 'share-url' ? <Check size={15} /> : <Copy size={15} />}
                           <span>{copiedKey === 'share-url' ? '已复制导入链接' : '复制导入链接'}</span>
                         </button>
                       </div>
-                    ) : !result.shareQrUrl ? (
+                    ) : !effectiveQrSrc ? (
                       <p className="rounded-xl border border-line bg-surface px-4 py-3 text-xs text-ink-muted">
-                        管理员暂未在后台上传该技能包的二维码或导入链接，请通过下方官方客服联系获取。
+                        管理员暂未配置该技能包的导入源链接，请通过下方官方客服联系获取。
                       </p>
                     ) : null}
                   </div>

@@ -204,6 +204,7 @@ export interface PublicAssistantFaqEntry {
 export interface PublicAssistantSkillPackage {
   id: number
   name: string
+  version?: string
   stage: string
   targetAudience: string
   price: string
@@ -251,6 +252,7 @@ export type AssistantDeliveryResponse =
       tierLabel: string
       packageId?: number | null
       packageName?: string | null
+      version?: string
       stage?: string
       targetAudience?: string
       description?: string
@@ -283,6 +285,242 @@ export async function consumeAssistantDelivery(token: string): Promise<Assistant
     throw new Error('加载交付链接失败，请稍后重试')
   }
   return res.json() as Promise<AssistantDeliveryResponse>
+}
+
+/* ─── Assistant WeChat Pay Orders, SMS Lookup & Refunds ─── */
+
+export interface CreateAssistantOrderPayload {
+  packageId: number
+  phone: string
+  agreedRefundPolicy: boolean
+  tradeType?: 'native' | 'h5'
+}
+
+export interface CreateAssistantOrderResponse {
+  orderNo: string
+  amountCents: number
+  amount: number
+  packageId: number
+  packageName: string
+  version: string
+  tradeType: 'native' | 'h5'
+  codeUrl?: string
+  h5Url?: string
+  fallbackNotice?: string
+  mock?: boolean
+}
+
+export interface AssistantOrderStatusResponse {
+  orderNo: string
+  status: string
+  paid: boolean
+  amountCents: number
+  amount: number
+  packageId: number
+  packageName: string
+  version: string
+  paidAt: string | null
+  smsSent: boolean
+  smsSentAt: string | null
+  smsError: string | null
+  delivery?: {
+    token: string
+    deliveryUrl: string | null
+    expiresAt: string
+    maxOpens: number
+    openCount: number
+    status: 'active' | 'expired' | 'exhausted' | 'revoked' | 'none'
+    shareUrl: string
+    shareQrUrl: string
+    installGuide: string
+  }
+}
+
+export interface BuyerOrderItem {
+  orderNo: string
+  packageId: number
+  packageName: string
+  version: string
+  stage: string
+  amountCents: number
+  amount: number
+  status: 'paid' | 'refund_pending' | 'refunded' | string
+  paidAt: string | null
+  createdAt: string
+  reissueCount: number
+  maxReissueCount: number
+  remainingReissues: number
+  canReissue: boolean
+  canRequestRefund: boolean
+  isDuplicatePackage: boolean
+  refundEligibilityNote: string
+  refundReason: string | null
+  refundRequestedAt: string | null
+  refundedAt: string | null
+  delivery: {
+    token: string
+    deliveryUrl: string
+    status: 'active' | 'expired' | 'exhausted' | 'revoked' | 'none'
+    openCount: number
+    maxOpens: number
+    expiresAt: string
+  } | null
+}
+
+async function parseApiError(res: Response, fallback: string): Promise<string> {
+  try {
+    const data = (await res.json()) as { message?: string | string[] }
+    if (Array.isArray(data?.message)) return data.message[0] || fallback
+    if (typeof data?.message === 'string' && data.message.trim()) return data.message
+  } catch {
+    // 忽略 JSON 解析异常
+  }
+  return fallback
+}
+
+export async function createAssistantOrder(
+  payload: CreateAssistantOrderPayload,
+): Promise<CreateAssistantOrderResponse> {
+  const res = await fetch(`${API_BASE}/public/assistant/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '创建微信支付订单失败'))
+  }
+  return res.json() as Promise<CreateAssistantOrderResponse>
+}
+
+export async function getAssistantOrderStatus(
+  orderNo: string,
+  phone: string,
+): Promise<AssistantOrderStatusResponse> {
+  const res = await fetch(
+    `${API_BASE}/public/assistant/orders/${encodeURIComponent(orderNo)}/status?phone=${encodeURIComponent(phone.trim())}`,
+    {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    },
+  )
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '查询支付状态失败'))
+  }
+  return res.json() as Promise<AssistantOrderStatusResponse>
+}
+
+export async function confirmMockAssistantOrder(
+  orderNo: string,
+  phone: string,
+): Promise<AssistantOrderStatusResponse> {
+  const res = await fetch(
+    `${API_BASE}/public/assistant/orders/${encodeURIComponent(orderNo)}/mock-confirm`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ phone: phone.trim() }),
+    },
+  )
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '模拟支付确认失败'))
+  }
+  return res.json() as Promise<AssistantOrderStatusResponse>
+}
+
+export async function sendAssistantOrderSms(phone: string): Promise<{
+  sent: boolean
+  maskedPhone: string
+  expiresInSeconds: number
+  devCode?: string
+}> {
+  const res = await fetch(`${API_BASE}/public/assistant/orders/sms/send`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ phone: phone.trim() }),
+  })
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '发送短信验证码失败'))
+  }
+  return res.json()
+}
+
+export async function verifyAssistantOrderSms(
+  phone: string,
+  code: string,
+): Promise<{ sessionToken: string; expiresAt: string; phone: string }> {
+  const res = await fetch(`${API_BASE}/public/assistant/orders/sms/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ phone: phone.trim(), code: code.trim() }),
+  })
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '验证码校验失败'))
+  }
+  return res.json()
+}
+
+export async function listMyAssistantOrders(
+  sessionToken: string,
+): Promise<{ phone: string; orders: BuyerOrderItem[] }> {
+  const res = await fetch(`${API_BASE}/public/assistant/my-orders`, {
+    headers: {
+      Accept: 'application/json',
+      'x-assistant-order-session': sessionToken,
+    },
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '获取订单列表失败'))
+  }
+  return res.json()
+}
+
+export async function reissueMyAssistantOrderLink(
+  sessionToken: string,
+  orderNo: string,
+): Promise<{
+  orderNo: string
+  reissueCount: number
+  remainingReissues: number
+  delivery: NonNullable<BuyerOrderItem['delivery']>
+}> {
+  const res = await fetch(
+    `${API_BASE}/public/assistant/my-orders/${encodeURIComponent(orderNo)}/reissue`,
+    {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'x-assistant-order-session': sessionToken,
+      },
+    },
+  )
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '重新获取交付链接失败'))
+  }
+  return res.json()
+}
+
+export async function requestMyAssistantOrderRefund(
+  sessionToken: string,
+  orderNo: string,
+  reason?: string,
+): Promise<{ orderNo: string; status: string; message: string }> {
+  const res = await fetch(
+    `${API_BASE}/public/assistant/my-orders/${encodeURIComponent(orderNo)}/refund-request`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'x-assistant-order-session': sessionToken,
+      },
+      body: JSON.stringify({ reason: reason?.trim() || undefined }),
+    },
+  )
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '提交退款申请失败'))
+  }
+  return res.json()
 }
 
 

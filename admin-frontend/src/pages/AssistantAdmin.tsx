@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   AutoComplete,
+  Badge,
   Button,
   Card,
   Col,
@@ -16,6 +17,7 @@ import {
   Select,
   Space,
   Spin,
+  Statistic,
   Switch,
   Table,
   Tabs,
@@ -36,8 +38,10 @@ import {
   MessageOutlined,
   PlusOutlined,
   ReloadOutlined,
+  RollbackOutlined,
   SaveOutlined,
   SettingOutlined,
+  ShoppingCartOutlined,
   StopOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
@@ -50,6 +54,8 @@ import {
   type AssistantChangelogEntry,
   type AssistantDeliveryLinkItem,
   type AssistantFaqEntry,
+  type AssistantOrderItem,
+  type AssistantOrdersSummary,
   type AssistantSkillPackageItem,
   type AssistantSkillPackagePayload,
   type DeliveryLinkStatus,
@@ -163,6 +169,15 @@ const STATUS_TAG_MAP: Record<DeliveryLinkStatus, { color: string; label: string 
   revoked: { color: 'red', label: '已作废' },
 };
 
+const ORDER_STATUS_TAG_MAP: Record<string, { color: string; label: string }> = {
+  pending: { color: 'default', label: '待支付' },
+  paid: { color: 'green', label: '已支付' },
+  refund_pending: { color: 'orange', label: '待处理退款' },
+  refunded: { color: 'purple', label: '已原路退款' },
+  closed: { color: 'default', label: '已关闭' },
+  failed: { color: 'red', label: '下单失败' },
+};
+
 const AssistantAdmin: React.FC = () => {
   const [activeTab, setActiveTab] = useState('packages');
 
@@ -195,9 +210,13 @@ const AssistantAdmin: React.FC = () => {
   const [deliveryLinks, setDeliveryLinks] = useState<AssistantDeliveryLinkItem[]>([]);
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [creatingLink, setCreatingLink] = useState(false);
+  const [quickGeneratingPkgId, setQuickGeneratingPkgId] = useState<number | null>(null);
+  const [regeneratingLinkId, setRegeneratingLinkId] = useState<number | null>(null);
   const [lastCreatedLink, setLastCreatedLink] = useState<{
     url: string;
     packageName: string;
+    version?: string;
+    autoReplyText?: string;
   } | null>(null);
   const [deliveryForm] = Form.useForm<{
     targetKey: string;
@@ -207,6 +226,21 @@ const AssistantAdmin: React.FC = () => {
   // 修改记录状态
   const [changeLogs, setChangeLogs] = useState<AssistantChangeLogItem[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+
+  // 微信支付订单与退款状态
+  const [orders, setOrders] = useState<AssistantOrderItem[]>([]);
+  const [ordersSummary, setOrdersSummary] = useState<AssistantOrdersSummary>({
+    paidCount: 0,
+    paidRevenueCents: 0,
+    pendingRefundCount: 0,
+    refundedCount: 0,
+  });
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+  const [orderKeyword, setOrderKeyword] = useState<string>('');
+  const [refundModalOrder, setRefundModalOrder] = useState<AssistantOrderItem | null>(null);
+  const [refundReasonInput, setRefundReasonInput] = useState<string>('');
+  const [refundingOrder, setRefundingOrder] = useState(false);
 
   const packageNameMap = useMemo(() => {
     const m = new Map<number, AssistantSkillPackageItem>();
@@ -303,12 +337,53 @@ const AssistantAdmin: React.FC = () => {
     }
   };
 
+  const loadOrders = async (statusOverride?: string, keywordOverride?: string) => {
+    setLoadingOrders(true);
+    try {
+      const statusVal = statusOverride ?? orderStatusFilter;
+      const keywordVal = keywordOverride ?? orderKeyword;
+      const res = await assistantAdminApi.listOrders({
+        status: statusVal === 'all' ? undefined : statusVal,
+        keyword: keywordVal.trim() || undefined,
+        limit: 100,
+      });
+      setOrders(res.items || []);
+      if (res.summary) setOrdersSummary(res.summary);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '加载订单列表失败');
+    } finally {
+      setLoadingOrders(false);
+    }
+  };
+
+  const handleConfirmAdminRefund = async () => {
+    if (!refundModalOrder) return;
+    setRefundingOrder(true);
+    try {
+      const res = await assistantAdminApi.refundOrder(
+        refundModalOrder.id,
+        refundReasonInput,
+      );
+      message.success(
+        `订单 ${res.orderNo} 已发起微信原路退款（退款单号：${res.refundNo}）`,
+      );
+      setRefundModalOrder(null);
+      setRefundReasonInput('');
+      await Promise.all([loadOrders(), loadDeliveryLinks(), loadChangeLogs()]);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '执行原路退款失败');
+    } finally {
+      setRefundingOrder(false);
+    }
+  };
+
   useEffect(() => {
     loadPackages();
     loadTemplates();
     loadConfig();
     loadDeliveryLinks();
     loadChangeLogs();
+    loadOrders();
   }, []);
 
   // ==================== 技能包 CRUD ====================
@@ -317,6 +392,7 @@ const AssistantAdmin: React.FC = () => {
     setEditingPkg(null);
     pkgForm.resetFields();
     pkgForm.setFieldsValue({
+      version: 'v1.0',
       isListed: true,
       sortOrder: packages.length * 10,
     });
@@ -327,6 +403,7 @@ const AssistantAdmin: React.FC = () => {
     setEditingPkg(record);
     pkgForm.setFieldsValue({
       name: record.name,
+      version: record.version || 'v1.0',
       stage: record.stage,
       targetAudience: record.targetAudience,
       price: record.price,
@@ -349,6 +426,7 @@ const AssistantAdmin: React.FC = () => {
       setSavingPkg(true);
       const payload: AssistantSkillPackagePayload = {
         name: values.name.trim(),
+        version: values.version?.trim() || 'v1.0',
         stage: values.stage.trim(),
         targetAudience: values.targetAudience.trim(),
         price: values.price.trim(),
@@ -422,9 +500,36 @@ const AssistantAdmin: React.FC = () => {
     },
   });
 
-  const handleQuickJumpDeliver = (pkg: AssistantSkillPackageItem) => {
-    setActiveTab('delivery');
-    deliveryForm.setFieldsValue({ targetKey: `pkg:${pkg.id}` });
+  const handleQuickGenerateDeliver = async (pkg: AssistantSkillPackageItem) => {
+    if (!pkg.deliveryUrl && !pkg.deliveryQrUrl) {
+      message.warning(`请先为「${pkg.name}」配置真实导入源链接（豆包分享链接）`);
+      openEditPkgModal(pkg);
+      return;
+    }
+    setQuickGeneratingPkgId(pkg.id);
+    try {
+      const created = await assistantAdminApi.createDeliveryLink({
+        packageId: pkg.id,
+        expiresInHours: 4,
+        maxOpens: 3,
+      });
+      const fullUrl = created.deliveryUrl || `${WEBSITE_ORIGIN}${created.path}`;
+      const pkgLabel = created.skillPackage?.name || created.packageName || pkg.name;
+      setLastCreatedLink({
+        url: fullUrl,
+        packageName: pkgLabel,
+        version: created.sourceVersionSnapshot || pkg.version || 'v1.0',
+        autoReplyText: created.autoReplyText,
+      });
+      await copyText(fullUrl, `已一键生成并复制「${pkgLabel}」专属交付链接（4小时/3次有效）`);
+      deliveryForm.setFieldsValue({ targetKey: `pkg:${pkg.id}` });
+      setActiveTab('delivery');
+      await loadDeliveryLinks();
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '一键生成交付链接失败');
+    } finally {
+      setQuickGeneratingPkgId(null);
+    }
   };
 
   // ==================== 自动回复模板 CRUD ====================
@@ -496,11 +601,17 @@ const AssistantAdmin: React.FC = () => {
   const renderFilledTemplate = (tpl: AssistantAutoReplyTemplateItem) => {
     const linkedPkg = tpl.packageId ? packageNameMap.get(tpl.packageId) : undefined;
     const pkgLabel = linkedPkg?.name || lastCreatedLink?.packageName || 'OnlyNail 技能包';
+    const versionLabel = linkedPkg?.version || lastCreatedLink?.version || 'v1.0';
     const deliverUrl = lastCreatedLink?.url || `${WEBSITE_ORIGIN}/assistant`;
+    const expiresLabel = '4 小时内有效（最多打开 3 次）';
     return tpl.content
+      .replace(/\{deliver_url\}/g, deliverUrl)
+      .replace(/\{package_name\}/g, pkgLabel)
+      .replace(/\{version\}/g, versionLabel)
+      .replace(/\{expires_in\}/g, expiresLabel)
       .replace(/\{\{技能包名称\}\}/g, pkgLabel)
       .replace(/\{\{交付链接\}\}/g, deliverUrl)
-      .replace(/\{\{有效期\}\}/g, '4 小时内有效（最多打开 3 次）');
+      .replace(/\{\{有效期\}\}/g, expiresLabel);
   };
 
   // ==================== 全局配置 ====================
@@ -624,15 +735,20 @@ const AssistantAdmin: React.FC = () => {
           };
 
       const created = await assistantAdminApi.createDeliveryLink(payload);
-      const fullUrl = `${WEBSITE_ORIGIN}${created.path}`;
+      const fullUrl = created.deliveryUrl || `${WEBSITE_ORIGIN}${created.path}`;
       const pkgLabel =
         created.skillPackage?.name ||
         created.packageName ||
         (created.tier === 'pro' ? '进阶版' : '基础版');
 
-      setLastCreatedLink({ url: fullUrl, packageName: pkgLabel });
+      setLastCreatedLink({
+        url: fullUrl,
+        packageName: pkgLabel,
+        version: created.sourceVersionSnapshot || created.skillPackage?.version || 'v1.0',
+        autoReplyText: created.autoReplyText,
+      });
       deliveryForm.resetFields(['orderNote']);
-      message.success(`已为「${pkgLabel}」生成专属交付链接（4 小时有效，最多打开 3 次）`);
+      await copyText(fullUrl, `已为「${pkgLabel}」生成并复制专属交付链接（4 小时有效，最多打开 3 次）`);
       await loadDeliveryLinks();
     } catch (err: any) {
       if (err?.errorFields) return;
@@ -649,6 +765,30 @@ const AssistantAdmin: React.FC = () => {
       await loadDeliveryLinks();
     } catch (err: any) {
       message.error(err?.response?.data?.message || '作废失败');
+    }
+  };
+
+  const handleRegenerateLink = async (id: number) => {
+    setRegeneratingLinkId(id);
+    try {
+      const created = await assistantAdminApi.regenerateDeliveryLink(id);
+      const fullUrl = created.deliveryUrl || `${WEBSITE_ORIGIN}${created.path}`;
+      const pkgLabel =
+        created.skillPackage?.name ||
+        created.packageName ||
+        (created.tier === 'pro' ? '进阶版' : '基础版');
+      setLastCreatedLink({
+        url: fullUrl,
+        packageName: pkgLabel,
+        version: created.sourceVersionSnapshot || created.skillPackage?.version || 'v1.0',
+        autoReplyText: created.autoReplyText,
+      });
+      await copyText(fullUrl, `已为「${pkgLabel}」重新生成并复制新交付链接（旧链接已作废）`);
+      await Promise.all([loadDeliveryLinks(), loadChangeLogs()]);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '重新生成失败');
+    } finally {
+      setRegeneratingLinkId(null);
     }
   };
 
@@ -674,10 +814,13 @@ const AssistantAdmin: React.FC = () => {
     {
       title: '技能包名称',
       dataIndex: 'name',
-      width: 180,
+      width: 200,
       render: (name: string, record) => (
         <Space direction="vertical" size={2}>
-          <Text strong>{name}</Text>
+          <Space size={6} wrap>
+            <Text strong>{name}</Text>
+            <Tag>{record.version || 'v1.0'}</Tag>
+          </Space>
           <Text type="secondary" style={{ fontSize: 12 }}>
             对象：{record.targetAudience}
           </Text>
@@ -706,19 +849,19 @@ const AssistantAdmin: React.FC = () => {
       ),
     },
     {
-      title: '交付资产 & 说明',
+      title: '源链接 & 交付配置',
       key: 'deliveryAssets',
-      width: 190,
+      width: 210,
       render: (_: unknown, record) => (
         <Space size={4} wrap>
-          <Tag color={record.deliveryQrUrl ? 'green' : 'default'}>
-            {record.deliveryQrUrl ? '已配二维码' : '无二维码'}
+          <Tag color={record.deliveryUrl ? 'green' : 'orange'}>
+            {record.deliveryUrl ? '已配源链接' : '未配源链接'}
           </Tag>
-          <Tag color={record.deliveryUrl ? 'green' : 'default'}>
-            {record.deliveryUrl ? '已配交付链接' : '无交付链接'}
+          <Tag color={record.deliveryUrl ? 'blue' : record.deliveryQrUrl ? 'green' : 'default'}>
+            {record.deliveryUrl ? '自动生成二维码' : record.deliveryQrUrl ? '自定义二维码' : '无二维码'}
           </Tag>
           <Tag color={record.installGuide ? 'blue' : 'default'}>
-            {record.installGuide ? '已配安装说明' : '默认说明'}
+            {record.installGuide ? '专属安装说明' : '默认说明'}
           </Tag>
           <Tag color={record.xianyuUrl ? 'cyan' : 'default'}>
             {record.xianyuUrl ? '已配闲鱼' : '无闲鱼'}
@@ -747,15 +890,18 @@ const AssistantAdmin: React.FC = () => {
     {
       title: '操作',
       key: 'actions',
-      width: 230,
+      width: 250,
       render: (_: unknown, record) => (
         <Space size="small" wrap>
           <Button
             size="small"
+            type="primary"
+            ghost
             icon={<LinkOutlined />}
-            onClick={() => handleQuickJumpDeliver(record)}
+            loading={quickGeneratingPkgId === record.id}
+            onClick={() => handleQuickGenerateDeliver(record)}
           >
-            发交付链接
+            一键生成链接
           </Button>
           <Button
             size="small"
@@ -782,26 +928,35 @@ const AssistantAdmin: React.FC = () => {
 
   const deliveryColumns: ColumnsType<AssistantDeliveryLinkItem> = [
     {
-      title: '创建时间',
+      title: '生成时间',
       dataIndex: 'createdAt',
       width: 165,
       render: (val: string) => formatDateTime(val),
     },
     {
-      title: '交付技能包 / 版本',
+      title: '技能包 / 版本',
       key: 'packageInfo',
-      width: 210,
+      width: 230,
       render: (_: unknown, record) => {
+        const ver = record.sourceVersionSnapshot || record.skillPackage?.version || 'v1.0';
         if (record.skillPackage) {
           return (
             <Space direction="vertical" size={2}>
-              <Text strong>{record.skillPackage.name}</Text>
+              <Space size={6} wrap>
+                <Text strong>{record.skillPackage.name}</Text>
+                <Tag>{ver}</Tag>
+              </Space>
               <Tag color="geekblue">{record.skillPackage.stage}</Tag>
             </Space>
           );
         }
         if (record.packageName) {
-          return <Tag color="blue">{record.packageName}</Tag>;
+          return (
+            <Space size={6} wrap>
+              <Tag color="blue">{record.packageName}</Tag>
+              <Tag>{ver}</Tag>
+            </Space>
+          );
         }
         return (
           <Tag color={record.tier === 'pro' ? 'purple' : 'blue'}>
@@ -844,11 +999,11 @@ const AssistantAdmin: React.FC = () => {
     {
       title: '操作',
       key: 'actions',
-      width: 160,
+      width: 240,
       render: (_: unknown, record) => {
-        const fullUrl = `${WEBSITE_ORIGIN}${record.path}`;
+        const fullUrl = record.deliveryUrl || `${WEBSITE_ORIGIN}${record.path}`;
         return (
-          <Space size="small">
+          <Space size="small" wrap>
             <Button
               size="small"
               icon={<CopyOutlined />}
@@ -856,6 +1011,21 @@ const AssistantAdmin: React.FC = () => {
             >
               复制
             </Button>
+            <Popconfirm
+              title="确认重新生成新的专属交付链接？"
+              description="若当前链接仍有效将自动作废，新链接自动使用该包最新源链接（4 小时/3 次有效）。"
+              okText="确认重新生成"
+              cancelText="取消"
+              onConfirm={() => handleRegenerateLink(record.id)}
+            >
+              <Button
+                size="small"
+                icon={<ReloadOutlined />}
+                loading={regeneratingLinkId === record.id}
+              >
+                重新生成
+              </Button>
+            </Popconfirm>
             {record.status === 'active' && (
               <Popconfirm
                 title="确认立即作废此交付链接？"
@@ -1012,6 +1182,182 @@ const AssistantAdmin: React.FC = () => {
     },
   ];
 
+  const orderColumns: ColumnsType<AssistantOrderItem> = [
+    {
+      title: '订单号 / 下单时间',
+      key: 'orderNo',
+      width: 210,
+      render: (_: unknown, record) => (
+        <Space direction="vertical" size={2}>
+          <Text code style={{ fontSize: 12 }}>
+            {record.orderNo}
+          </Text>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            {formatDateTime(record.createdAt)}
+          </Text>
+        </Space>
+      ),
+    },
+    {
+      title: '技能包 / 版本',
+      key: 'pkg',
+      width: 200,
+      render: (_: unknown, record) => (
+        <Space direction="vertical" size={2}>
+          <Space size={4} wrap>
+            <Text strong>{record.packageName}</Text>
+            <Tag>{record.packageVersion || 'v1.0'}</Tag>
+          </Space>
+          {record.stage && <Tag color="geekblue">{record.stage}</Tag>}
+        </Space>
+      ),
+    },
+    {
+      title: '买家手机号',
+      dataIndex: 'phone',
+      width: 125,
+      render: (val: string) => <Text copyable>{val}</Text>,
+    },
+    {
+      title: '金额 / 方式',
+      key: 'amount',
+      width: 110,
+      render: (_: unknown, record) => (
+        <Space direction="vertical" size={2}>
+          <Text strong>¥{record.amount.toFixed(2)}</Text>
+          <Text type="secondary" style={{ fontSize: 11 }}>
+            微信 {record.tradeType === 'h5' ? 'H5' : 'Native'}
+          </Text>
+        </Space>
+      ),
+    },
+    {
+      title: '订单状态',
+      dataIndex: 'status',
+      width: 110,
+      render: (status: string, record) => {
+        const meta = ORDER_STATUS_TAG_MAP[status] || { color: 'default', label: status };
+        return (
+          <Space direction="vertical" size={2}>
+            <Tag color={meta.color}>{meta.label}</Tag>
+            {record.paidAt && (
+              <Text type="secondary" style={{ fontSize: 11 }}>
+                {formatDateTime(record.paidAt).slice(5, 16)}
+              </Text>
+            )}
+          </Space>
+        );
+      },
+    },
+    {
+      title: '交付链接与打开次数',
+      key: 'delivery',
+      width: 190,
+      render: (_: unknown, record) => {
+        if (!record.deliveryLink) return <Text type="secondary">未生成</Text>;
+        const linkMeta = STATUS_TAG_MAP[record.deliveryLink.status] || {
+          color: 'default',
+          label: record.deliveryLink.status,
+        };
+        return (
+          <Space direction="vertical" size={2}>
+            <Space size={4}>
+              <Tag color={linkMeta.color}>{linkMeta.label}</Tag>
+              <Text style={{ fontSize: 12 }}>
+                {record.deliveryLink.openCount} / {record.deliveryLink.maxOpens} 次
+              </Text>
+            </Space>
+            <Button
+              size="small"
+              type="link"
+              style={{ padding: 0, height: 'auto' }}
+              icon={<CopyOutlined />}
+              onClick={() =>
+                copyText(record.deliveryLink!.deliveryUrl, '已复制专属交付链接')
+              }
+            >
+              复制链接{record.reissueCount > 0 ? `（重发${record.reissueCount}次）` : ''}
+            </Button>
+          </Space>
+        );
+      },
+    },
+    {
+      title: '短信发货',
+      key: 'sms',
+      width: 120,
+      render: (_: unknown, record) => {
+        if (record.smsSentAt) {
+          return <Tag color="green">已发送</Tag>;
+        }
+        if (record.smsError) {
+          return (
+            <Tag color="orange" title={record.smsError}>
+              未送达
+            </Tag>
+          );
+        }
+        return <Text type="secondary">-</Text>;
+      },
+    },
+    {
+      title: '退款记录',
+      key: 'refundInfo',
+      width: 180,
+      render: (_: unknown, record) => {
+        if (record.status === 'refunded') {
+          return (
+            <Space direction="vertical" size={2}>
+              <Text style={{ fontSize: 12 }}>
+                已退 ¥{((record.refundAmountCents || record.amountCents) / 100).toFixed(2)}
+              </Text>
+              <Text type="secondary" style={{ fontSize: 11 }}>
+                {record.refundReason || '-'}（{record.refundedByAdminName || '超管'}）
+              </Text>
+            </Space>
+          );
+        }
+        if (record.status === 'refund_pending') {
+          return (
+            <Text type="warning" style={{ fontSize: 12 }}>
+              申请原因：{record.refundReason || '用户申请退款'}
+            </Text>
+          );
+        }
+        return <Text type="secondary">-</Text>;
+      },
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 115,
+      fixed: 'right',
+      render: (_: unknown, record) => {
+        const canRefund = record.status === 'paid' || record.status === 'refund_pending';
+        if (!canRefund) return <Text type="secondary">-</Text>;
+        return (
+          <Button
+            size="small"
+            danger={record.status === 'refund_pending'}
+            type={record.status === 'refund_pending' ? 'primary' : 'default'}
+            icon={<RollbackOutlined />}
+            onClick={() => {
+              setRefundModalOrder(record);
+              setRefundReasonInput(
+                record.refundReason ||
+                  (record.deliveryLink?.openCount === 0
+                    ? '未打开交付链接原路退款'
+                    : '客服核实原路退款'),
+              );
+            }}
+          >
+            原路退款
+          </Button>
+        );
+      },
+    },
+  ];
+
   const renderQrField = (
     name: 'officialWechatQrUrl' | 'trialShareQrUrl' | 'basicShareQrUrl' | 'proShareQrUrl',
     label: string,
@@ -1077,6 +1423,10 @@ const AssistantAdmin: React.FC = () => {
               保存并即时生效
             </Button>
           </Space>
+        ) : activeTab === 'orders' ? (
+          <Button icon={<ReloadOutlined />} onClick={() => loadOrders()}>
+            刷新订单
+          </Button>
         ) : activeTab === 'delivery' ? (
           <Button icon={<ReloadOutlined />} onClick={loadDeliveryLinks}>
             刷新列表
@@ -1092,6 +1442,100 @@ const AssistantAdmin: React.FC = () => {
         activeKey={activeTab}
         onChange={setActiveTab}
         items={[
+          {
+            key: 'orders',
+            label: (
+              <Space size={6}>
+                <ShoppingCartOutlined />
+                <span>订单与退款</span>
+                {ordersSummary.pendingRefundCount > 0 && (
+                  <Badge count={ordersSummary.pendingRefundCount} size="small" />
+                )}
+              </Space>
+            ),
+            children: (
+              <Space direction="vertical" style={{ width: '100%' }} size={16}>
+                <Row gutter={16}>
+                  <Col xs={12} md={6}>
+                    <Card size="small">
+                      <Statistic title="已支付订单" value={ordersSummary.paidCount} suffix="笔" />
+                    </Card>
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Card size="small">
+                      <Statistic
+                        title="有效成交总额"
+                        value={ordersSummary.paidRevenueCents / 100}
+                        precision={2}
+                        prefix="¥"
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Card size="small">
+                      <Statistic
+                        title="待处理退款"
+                        value={ordersSummary.pendingRefundCount}
+                        suffix="笔"
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Card size="small">
+                      <Statistic
+                        title="已完成退款"
+                        value={ordersSummary.refundedCount}
+                        suffix="笔"
+                      />
+                    </Card>
+                  </Col>
+                </Row>
+
+                <Alert
+                  type="info"
+                  showIcon
+                  message="微信支付直购自动发货与原路退款"
+                  description="复用美甲师订阅微信支付商户通道。买家支付回调验签成功后自动生成 4 小时/3 次专属交付链接并短信通知；对于未打开交付链接或重复购买的订单，可在此执行微信原路退款并自动作废交付链接。"
+                />
+
+                <Space wrap>
+                  <Select
+                    style={{ width: 150 }}
+                    value={orderStatusFilter}
+                    onChange={(val) => {
+                      setOrderStatusFilter(val);
+                      loadOrders(val, orderKeyword);
+                    }}
+                    options={[
+                      { value: 'all', label: '全部状态' },
+                      { value: 'paid', label: '已支付' },
+                      { value: 'refund_pending', label: '待处理退款' },
+                      { value: 'refunded', label: '已原路退款' },
+                      { value: 'pending', label: '待支付' },
+                      { value: 'closed', label: '已关闭' },
+                    ]}
+                  />
+                  <Input.Search
+                    style={{ width: 280 }}
+                    allowClear
+                    placeholder="搜索订单号 / 手机号 / 技能包名"
+                    value={orderKeyword}
+                    onChange={(e) => setOrderKeyword(e.target.value)}
+                    onSearch={(val) => loadOrders(orderStatusFilter, val)}
+                  />
+                </Space>
+
+                <Table
+                  rowKey="id"
+                  loading={loadingOrders}
+                  columns={orderColumns}
+                  dataSource={orders}
+                  pagination={{ pageSize: 20 }}
+                  scroll={{ x: 1350 }}
+                />
+              </Space>
+            ),
+          },
           {
             key: 'packages',
             label: (
@@ -1168,20 +1612,36 @@ const AssistantAdmin: React.FC = () => {
                       style={{ marginTop: 14 }}
                       type="success"
                       showIcon
-                      message={`已为「${lastCreatedLink.packageName}」生成交付链接，交付页将自动带出该包安装说明`}
+                      message={`已为「${lastCreatedLink.packageName}」（${lastCreatedLink.version || 'v1.0'}）生成专属交付链接`}
                       description={
-                        <Space wrap>
-                          <Text code copyable={false}>
-                            {lastCreatedLink.url}
-                          </Text>
-                          <Button
-                            size="small"
-                            type="primary"
-                            icon={<CopyOutlined />}
-                            onClick={() => copyText(lastCreatedLink.url, '已复制专属交付链接')}
-                          >
-                            一键复制链接
-                          </Button>
+                        <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                          <Space wrap>
+                            <Text code copyable={false}>
+                              {lastCreatedLink.url}
+                            </Text>
+                            <Button
+                              size="small"
+                              type="primary"
+                              icon={<CopyOutlined />}
+                              onClick={() => copyText(lastCreatedLink.url, '已复制专属交付链接')}
+                            >
+                              复制专属链接
+                            </Button>
+                            {lastCreatedLink.autoReplyText && (
+                              <Button
+                                size="small"
+                                icon={<MessageOutlined />}
+                                onClick={() =>
+                                  copyText(
+                                    lastCreatedLink.autoReplyText!,
+                                    '已复制闲鱼发货文案（已自动替换 {deliver_url}）',
+                                  )
+                                }
+                              >
+                                复制发货文案
+                              </Button>
+                            )}
+                          </Space>
                         </Space>
                       }
                     />
@@ -1194,7 +1654,7 @@ const AssistantAdmin: React.FC = () => {
                   columns={deliveryColumns}
                   dataSource={deliveryLinks}
                   pagination={{ pageSize: 20 }}
-                  scroll={{ x: 920 }}
+                  scroll={{ x: 1020 }}
                 />
               </Space>
             ),
@@ -1211,8 +1671,8 @@ const AssistantAdmin: React.FC = () => {
                 <Alert
                   type="info"
                   showIcon
-                  message="支持占位符变量与一键带交付链接复制"
-                  description="正文中可使用 {{技能包名称}}、{{交付链接}}、{{有效期}} 占位符；在「专属交付链接」生成链接后，回到本页点「带链接复制」即可自动替换变量，直接粘贴到闲鱼或微信发送给买家。"
+                  message="闲鱼自动发货文案支持 {deliver_url} 变量自动替换"
+                  description="正文中预留 {deliver_url}（专属交付链接）、{package_name}（技能包名）、{version}（版本号）、{expires_in}（有效期说明），同时兼容 {{交付链接}} / {{技能包名称}} / {{有效期}}。生成交付链接或订单自动触发后将自动替换为买家专属限时链接。"
                 />
                 <Table
                   rowKey="id"
@@ -1524,7 +1984,7 @@ const AssistantAdmin: React.FC = () => {
       >
         <Form form={pkgForm} layout="vertical" style={{ marginTop: 12 }}>
           <Row gutter={16}>
-            <Col xs={24} md={12}>
+            <Col xs={24} md={10}>
               <Form.Item
                 name="name"
                 label="技能包名称"
@@ -1533,7 +1993,12 @@ const AssistantAdmin: React.FC = () => {
                 <Input placeholder="例如：独立接单基础包" maxLength={100} />
               </Form.Item>
             </Col>
-            <Col xs={24} md={12}>
+            <Col xs={24} md={6}>
+              <Form.Item name="version" label="版本号">
+                <Input placeholder="v1.0" maxLength={40} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={8}>
               <Form.Item
                 name="stage"
                 label="所属阶段"
@@ -1611,15 +2076,21 @@ const AssistantAdmin: React.FC = () => {
             )}
           </Form.Item>
 
-          <Divider titlePlacement="start">交付资产（仅在有效的专属交付页可见，官网公开页绝不下发）</Divider>
-          <Form.Item name="deliveryUrl" label="交付导入链接">
-            <Input placeholder="粘贴豆包技能分享链接" maxLength={1000} />
+          <Divider titlePlacement="start">真实源链接配置（仅后台可见，公开页绝不下发，支持自动轮换）</Divider>
+          <Form.Item
+            name="deliveryUrl"
+            label="真实导入源链接（豆包分享链接）"
+            extra="每个技能包配置一次即可。交付页将自动由源链接生成导入二维码与一键导入按钮；后续更新源链接时，新生成的交付链接自动使用新源链接，旧交付链接按原过期规则失效。"
+          >
+            <Input placeholder="粘贴豆包技能真实分享链接" maxLength={1000} />
           </Form.Item>
 
-          <Form.Item label="交付二维码图片">
+          <Form.Item
+            label="自定义二维码图片（选填，留空则交付页自动由源链接生成）"
+          >
             <Space align="start" wrap>
               <Form.Item name="deliveryQrUrl" noStyle>
-                <Input placeholder="上传技能导入二维码或粘贴 URL" style={{ width: 420 }} />
+                <Input placeholder="留空自动生成；如需覆盖可上传二维码图片或粘贴 URL" style={{ width: 420 }} />
               </Form.Item>
               <Upload {...createPkgUploadProps('deliveryQrUrl')}>
                 <Button
@@ -1733,12 +2204,12 @@ const AssistantAdmin: React.FC = () => {
           <Form.Item
             name="content"
             label="自动回复正文"
-            extra="支持占位符：{{技能包名称}}、{{交付链接}}、{{有效期}}"
+            extra="预留变量：{deliver_url}（专属交付链接）、{package_name}（包名）、{version}（版本）、{expires_in}（有效期），兼容 {{交付链接}}"
             rules={[{ required: true, message: '请填写自动回复正文' }]}
           >
             <Input.TextArea
               rows={6}
-              placeholder={'例如：\n感谢拍下「{{技能包名称}}」～\n这是你的专属交付链接：{{交付链接}}\n注意：{{有效期}}，请尽快在手机端打开扫码导入豆包，导入后即可长期使用！'}
+              placeholder={'例如：\n感谢拍下「{package_name}」（{version}）～\n这是你的专属限时交付链接：{deliver_url}\n提示：{expires_in}，请尽快在手机端打开一键导入豆包；过期或超次请联系客服重新获取！'}
               maxLength={4000}
             />
           </Form.Item>
@@ -1756,6 +2227,48 @@ const AssistantAdmin: React.FC = () => {
             </Col>
           </Row>
         </Form>
+      </Modal>
+
+      {/* 微信支付原路退款确认弹窗 */}
+      <Modal
+        title={
+          refundModalOrder
+            ? `确认原路退款：${refundModalOrder.orderNo}`
+            : '确认原路退款'
+        }
+        open={Boolean(refundModalOrder)}
+        onOk={handleConfirmAdminRefund}
+        onCancel={() => {
+          setRefundModalOrder(null);
+          setRefundReasonInput('');
+        }}
+        confirmLoading={refundingOrder}
+        okText="确认执行微信原路退款"
+        okButtonProps={{ danger: true }}
+        cancelText="取消"
+        destroyOnHidden
+      >
+        {refundModalOrder && (
+          <Space direction="vertical" style={{ width: '100%' }} size={12}>
+            <Alert
+              type="warning"
+              showIcon
+              message={`将向买家微信支付账户原路全额退回 ¥${refundModalOrder.amount.toFixed(2)}`}
+              description={`技能包：${refundModalOrder.packageName}（${refundModalOrder.packageVersion || 'v1.0'}）｜ 手机号：${refundModalOrder.phone} ｜ 交付链接打开次数：${refundModalOrder.deliveryLink?.openCount ?? 0} / ${refundModalOrder.deliveryLink?.maxOpens ?? 3} 次。退款成功后交付链接将自动作废。`}
+            />
+            <div>
+              <Text strong>退款原因（将写入微信退款单与操作日志）：</Text>
+              <Input.TextArea
+                style={{ marginTop: 8 }}
+                rows={3}
+                maxLength={200}
+                value={refundReasonInput}
+                onChange={(e) => setRefundReasonInput(e.target.value)}
+                placeholder="例如：未打开交付链接原路退款 / 重复购买退一笔"
+              />
+            </div>
+          </Space>
+        )}
       </Modal>
     </Card>
   );

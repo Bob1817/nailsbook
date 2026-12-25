@@ -145,6 +145,11 @@ export class CreateAssistantSkillPackageDto {
   @MaxLength(100)
   name!: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  version?: string;
+
   @IsString()
   @MaxLength(60)
   stage!: string;
@@ -207,6 +212,11 @@ export class UpdateAssistantSkillPackageDto {
   @IsString()
   @MaxLength(100)
   name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  version?: string;
 
   @IsOptional()
   @IsString()
@@ -303,6 +313,34 @@ export class CreateAssistantDeliveryLinkDto {
   maxOpens?: number;
 }
 
+export class TriggerOrderDeliveryLinkDto {
+  @IsInt()
+  @Min(1)
+  packageId!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  orderNo?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  buyerNote?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(72)
+  expiresInHours?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  maxOpens?: number;
+}
+
 export class CreateAssistantAutoReplyTemplateDto {
   @IsString()
   @MaxLength(100)
@@ -373,3 +411,74 @@ export class UpdateAssistantAutoReplyTemplateDto {
   @Max(9999)
   sortOrder?: number;
 }
+
+export class CreateAssistantOrderDto {
+  @IsInt()
+  @Min(1)
+  packageId!: number;
+
+  @IsString()
+  @MaxLength(20)
+  phone!: string;
+
+  @IsBoolean()
+  agreedRefundPolicy!: boolean;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['native', 'h5'])
+  tradeType?: 'native' | 'h5';
+}
+
+export class ConfirmMockAssistantOrderDto {
+  @IsString()
+  @MaxLength(20)
+  phone!: string;
+}
+
+export class SendAssistantOrderSmsDto {
+  @IsString()
+  @MaxLength(20)
+  phone!: string;
+}
+
+export class VerifyAssistantOrderSmsDto {
+  @IsString()
+  @MaxLength(20)
+  phone!: string;
+
+  @IsString()
+  @MaxLength(10)
+  code!: string;
+}
+
+export class RequestAssistantOrderRefundDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  reason?: string;
+}
+
+export class AdminRefundAssistantOrderDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  reason?: string;
+}
+
+export class ListAdminAssistantOrdersQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  status?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  keyword?: string;
+
+  @IsOptional()
+  @IsString()
+  limit?: string;
+}
+

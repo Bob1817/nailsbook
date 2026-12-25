@@ -38,6 +38,7 @@ export interface AssistantAdminConfigData {
 export interface AssistantSkillPackageItem {
   id: number;
   name: string;
+  version?: string;
   stage: string;
   targetAudience: string;
   price: string;
@@ -56,6 +57,7 @@ export interface AssistantSkillPackageItem {
 
 export interface AssistantSkillPackagePayload {
   name: string;
+  version?: string;
   stage: string;
   targetAudience: string;
   price: string;
@@ -112,9 +114,12 @@ export interface AssistantDeliveryLinkItem {
   tier: 'basic' | 'pro' | 'package';
   packageId?: number | null;
   packageName?: string | null;
+  sourceVersionSnapshot?: string | null;
+  hasSourceUrlSnapshot?: boolean;
   skillPackage?: {
     id: number;
     name: string;
+    version?: string;
     stage: string;
     price: string;
     isListed: boolean;
@@ -130,6 +135,9 @@ export interface AssistantDeliveryLinkItem {
   createdAt: string;
   status: DeliveryLinkStatus;
   path: string;
+  deliveryUrl?: string;
+  autoReplyText?: string;
+  regeneratedFromId?: number;
 }
 
 export const assistantAdminApi = {
@@ -222,6 +230,10 @@ export const assistantAdminApi = {
     const res = await api.post(`/assistant/delivery-links/${id}/revoke`);
     return res.data;
   },
+  regenerateDeliveryLink: async (id: number): Promise<AssistantDeliveryLinkItem> => {
+    const res = await api.post(`/assistant/delivery-links/${id}/regenerate`);
+    return res.data;
+  },
   uploadImage: async (file: File): Promise<{ url: string }> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -231,4 +243,80 @@ export const assistantAdminApi = {
     });
     return res.data;
   },
+
+  // 微信支付订单与原路退款
+  listOrders: async (params?: {
+    status?: string;
+    keyword?: string;
+    limit?: number;
+  }): Promise<AssistantOrdersListResponse> => {
+    const res = await api.get('/assistant/orders', { params });
+    return res.data;
+  },
+  refundOrder: async (
+    id: number,
+    reason?: string,
+  ): Promise<{
+    id: number;
+    orderNo: string;
+    status: string;
+    refundNo: string;
+    providerRefundId: string;
+    refundAmountCents: number;
+    refundedAt: string | null;
+  }> => {
+    const res = await api.post(`/assistant/orders/${id}/refund`, {
+      reason: reason?.trim() || undefined,
+    });
+    return res.data;
+  },
 };
+
+export interface AssistantOrdersSummary {
+  paidCount: number;
+  paidRevenueCents: number;
+  pendingRefundCount: number;
+  refundedCount: number;
+}
+
+export interface AssistantOrderItem {
+  id: number;
+  orderNo: string;
+  packageId: number;
+  packageName: string;
+  packageVersion: string;
+  stage: string;
+  phone: string;
+  amountCents: number;
+  amount: number;
+  channel: string;
+  tradeType: string;
+  status: 'pending' | 'paid' | 'refund_pending' | 'refunded' | 'closed' | 'failed' | string;
+  providerTradeNo?: string | null;
+  reissueCount: number;
+  smsSentAt?: string | null;
+  smsError?: string | null;
+  paidAt?: string | null;
+  refundNo?: string | null;
+  providerRefundId?: string | null;
+  refundAmountCents?: number | null;
+  refundReason?: string | null;
+  refundRequestedAt?: string | null;
+  refundedAt?: string | null;
+  refundedByAdminName?: string | null;
+  createdAt: string;
+  deliveryLink?: {
+    id: number;
+    token: string;
+    deliveryUrl: string;
+    status: DeliveryLinkStatus;
+    openCount: number;
+    maxOpens: number;
+    expiresAt: string;
+  } | null;
+}
+
+export interface AssistantOrdersListResponse {
+  summary: AssistantOrdersSummary;
+  items: AssistantOrderItem[];
+}

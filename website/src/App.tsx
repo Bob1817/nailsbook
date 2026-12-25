@@ -20,6 +20,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import AssistantPage from './pages/AssistantPage'
 import AssistantDeliverPage from './pages/AssistantDeliverPage'
 import AssistantPackageDetailPage from './pages/AssistantPackageDetailPage'
+import AssistantOrdersPage from './pages/AssistantOrdersPage'
 import PricingPage from './pages/PricingPage'
 import FeaturesPage from './pages/FeaturesPage'
 import { QuoteCalculatorPage } from './pages/quote/QuoteCalculatorPage'
@@ -77,6 +78,7 @@ export function AppRoutes() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/application-info" element={<ApplicationInfoPage />} />
         <Route path="/assistant" element={<AssistantPage />} />
+        <Route path="/assistant/orders" element={<AssistantOrdersPage />} />
         <Route path="/assistant/packages/:id" element={<AssistantPackageDetailPage />} />
         <Route path="/assistant/deliver/:token" element={<AssistantDeliverPage />} />
         <Route path="/admin/assistant" element={<AdminAssistantRedirect />} />
