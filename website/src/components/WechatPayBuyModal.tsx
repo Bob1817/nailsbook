@@ -74,10 +74,16 @@ function fallbackCopy(text: string, onDone: () => void) {
   }
 }
 
-const DEFAULT_INSTALL_STEPS = [
-  '手机扫码或点击下方「一键导入豆包」按钮打开豆包 App',
-  '确认导入技能包后，在豆包「技能 / 我的技能」中找到并打开',
-  '随便发一句话（如「你好」）即可开始使用，安装后永久有效',
+const DEFAULT_DOUBAO_STEPS = [
+  '请用豆包 App 扫一扫或手机系统浏览器打开（微信内直接点「去豆包添加技能」可能无响应）',
+  '点「安装」后若未弹成功提示属正常，打开豆包新建对话 → 点输入框下方「更多技能」确认已出现',
+  '选中技能后发一句话开始使用；若已有【OnlyNail 美甲师档案卡】一起贴进来可跳过基础题',
+]
+
+const DEFAULT_WORKBUDDY_STEPS = [
+  '点上方「打开交付页 / 下载技能包」，点击「下载技能包」保存 SKILL.md 文件（仅几 KB）',
+  '打开 WorkBuddy，在技能管理 / 本地技能中导入该 SKILL.md 文件（或直接上传文件说「按这个技能帮我执行」）',
+  '新建对话选中技能即可使用；后续如需更新，前往官网「订单查询」获取新版链接',
 ]
 
 export default function WechatPayBuyModal({
@@ -101,16 +107,20 @@ export default function WechatPayBuyModal({
   const [paidResult, setPaidResult] = useState<AssistantOrderStatusResponse | null>(null)
   const [importQrDataUrl, setImportQrDataUrl] = useState<string | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [installTab, setInstallTab] = useState<'doubao' | 'workbuddy'>('doubao')
 
-  const installSteps = useMemo(() => {
+  const doubaoSteps = useMemo(() => {
     const raw = (paidResult?.delivery?.installGuide || '').trim()
-    if (!raw) return DEFAULT_INSTALL_STEPS
+    if (!raw) return DEFAULT_DOUBAO_STEPS
     const lines = raw
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean)
-    return lines.length > 0 ? lines : DEFAULT_INSTALL_STEPS
+    return lines.length > 0 ? lines : DEFAULT_DOUBAO_STEPS
   }, [paidResult?.delivery?.installGuide])
+
+  const activeInstallSteps =
+    installTab === 'workbuddy' ? DEFAULT_WORKBUDDY_STEPS : doubaoSteps
 
   // 生成微信支付 Native 二维码
   useEffect(() => {
@@ -560,29 +570,45 @@ export default function WechatPayBuyModal({
                 <p className="mt-2 text-xs font-medium text-ink">
                   手机扫码或点击下方按钮一键导入豆包
                 </p>
+                <p className="mt-1 text-center text-[11px] leading-relaxed text-ink-muted">
+                  请用豆包 App 扫一扫或系统浏览器打开；微信内点击可能无响应，未弹提示请直接进「更多技能」查看
+                </p>
               </div>
             )}
 
             {/* 主操作按钮 */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {paidResult.delivery.shareUrl && (
-                <a
-                  href={paidResult.delivery.shareUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
-                >
-                  <span>一键导入豆包</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              )}
+            <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {paidResult.delivery.shareUrl && (
+                  <a
+                    href={paidResult.delivery.shareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                  >
+                    <span>一键导入豆包</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+                {paidResult.delivery.deliveryUrl && (
+                  <a
+                    href={paidResult.delivery.deliveryUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-4 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                  >
+                    <span>打开交付页 / 下载技能包</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
               {paidResult.delivery.deliveryUrl && (
                 <button
                   type="button"
                   onClick={() =>
                     handleCopy('deliver-url', paidResult.delivery!.deliveryUrl!)
                   }
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-4 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                  className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink-muted transition hover:bg-brand-bg hover:text-ink"
                 >
                   {copiedKey === 'deliver-url' ? (
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -616,12 +642,38 @@ export default function WechatPayBuyModal({
               </div>
             )}
 
-            {/* 安装说明 */}
-            <div className="rounded-2xl border border-line bg-brand-bg p-3.5 space-y-2">
-              <p className="text-xs font-semibold text-ink">安装说明</p>
+            {/* 安装说明（豆包 / WorkBuddy 双标签切换） */}
+            <div className="rounded-2xl border border-line bg-brand-bg p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-ink">安装说明</p>
+                <div className="inline-flex rounded-full border border-line bg-surface p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setInstallTab('doubao')}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      installTab === 'doubao'
+                        ? 'bg-ink text-inverse'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    豆包
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInstallTab('workbuddy')}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      installTab === 'workbuddy'
+                        ? 'bg-ink text-inverse'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    WorkBuddy
+                  </button>
+                </div>
+              </div>
               <ol className="space-y-1.5 text-xs text-ink-muted list-decimal pl-4">
-                {installSteps.map((line, i) => (
-                  <li key={i} className="leading-relaxed">
+                {activeInstallSteps.map((line, i) => (
+                  <li key={`${installTab}-${i}`} className="leading-relaxed">
                     {line}
                   </li>
                 ))}

@@ -75,6 +75,7 @@ export default function AssistantDeliverPage() {
   const [generatedQrDataUrl, setGeneratedQrDataUrl] = useState<string>('')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [showFollowModal, setShowFollowModal] = useState(false)
+  const [installTab, setInstallTab] = useState<'doubao' | 'workbuddy'>('doubao')
 
   const handleCopy = (key: string, text: string) => {
     copyText(text, () => {
@@ -339,7 +340,7 @@ export default function AssistantDeliverPage() {
                     <img
                       src={deliverCover}
                       alt={displayName}
-                      className="h-32 w-24 shrink-0 rounded-2xl border border-line object-cover bg-[#FAF9F7]"
+                      className="h-24 w-32 shrink-0 rounded-2xl border border-line object-cover bg-[#FAF8F5]"
                     />
                   ) : null
                 })()}
@@ -504,23 +505,81 @@ export default function AssistantDeliverPage() {
 
             {/* 安装与使用说明（优先自动带出该包专属安装说明，未配置时回退默认三步） */}
             <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-6">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-brand-bg text-ink">
-                  <BookOpen size={17} />
-                </span>
-                <div>
-                  <h2 className="text-lg font-bold text-ink">
-                    {customInstallLines.length > 0 ? `${displayName} · 安装说明` : '导入与上手三步'}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-ink-muted">
-                    {customInstallLines.length > 0
-                      ? '请按以下专属步骤完成导入与初始化'
-                      : '约 1 分钟即可完成初始化评估，之后随时发图报价、回客户、写文案。'}
-                  </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-brand-bg text-ink">
+                    <BookOpen size={17} />
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-bold text-ink">
+                      {installTab === 'workbuddy'
+                        ? `${displayName} · WorkBuddy 安装说明`
+                        : customInstallLines.length > 0
+                          ? `${displayName} · 豆包安装说明`
+                          : '导入与上手三步'}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-ink-muted">
+                      {installTab === 'workbuddy'
+                        ? '支持下载 SKILL.md 文件或通过 WorkBuddy 链接直接导入'
+                        : '请用豆包 App 扫一扫或系统浏览器打开；微信内点击可能无响应'}
+                    </p>
+                  </div>
+                </div>
+                <div className="inline-flex rounded-full border border-line bg-brand-bg p-1">
+                  <button
+                    type="button"
+                    onClick={() => setInstallTab('doubao')}
+                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                      installTab === 'doubao'
+                        ? 'bg-ink text-inverse'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    豆包安装说明
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInstallTab('workbuddy')}
+                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                      installTab === 'workbuddy'
+                        ? 'bg-ink text-inverse'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    WorkBuddy 安装说明
+                  </button>
                 </div>
               </div>
 
-              {customInstallLines.length > 0 ? (
+              {installTab === 'workbuddy' ? (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {[
+                    {
+                      step: '01',
+                      title: '下载技能包文件',
+                      detail: `在上方「方式二」点击「下载技能包」，保存 ${result.skillCode || 'onlynail-skill'}-SKILL.md（仅几 KB）。`,
+                    },
+                    {
+                      step: '02',
+                      title: '导入到 WorkBuddy',
+                      detail: '打开 WorkBuddy 的技能管理 / 本地技能导入该 SKILL.md；若已开通直达链接，也可直接点「打开 WorkBuddy」。',
+                    },
+                    {
+                      step: '03',
+                      title: '对话选中即可使用',
+                      detail: '新建对话选中该技能，直接发一句话或贴入【OnlyNail 美甲师档案卡】即可开始个性化分析。',
+                    },
+                  ].map((s) => (
+                    <div key={s.step} className="rounded-2xl border border-line bg-brand-bg p-4">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-bold text-inverse">
+                        {s.step}
+                      </span>
+                      <h3 className="mt-3 text-sm font-bold text-ink">{s.title}</h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{s.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : customInstallLines.length > 0 ? (
                 <div className="rounded-2xl border border-line bg-brand-bg p-5 space-y-2.5">
                   {customInstallLines.map((line, idx) => (
                     <div key={`${idx}-${line}`} className="flex items-start gap-2.5 text-sm text-ink">

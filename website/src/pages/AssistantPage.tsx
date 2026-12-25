@@ -80,7 +80,7 @@ function composePriceNote(
 const QUICK_NAV = [
   { href: '#audience', label: '适合谁' },
   { href: '#features', label: '功能清单' },
-  { href: '#personalization', label: '个性化引擎' },
+  { href: '#personalization', label: '更懂你' },
   { href: '#pricing', label: '版本与价格' },
   { href: '#guide', label: '使用说明' },
   { href: '#changelog', label: '更新日志' },
@@ -423,56 +423,47 @@ export default function AssistantPage() {
           </div>
         </section>
 
-        {/* 2.5 个性化设计亮点：共享档案卡 + 三级条件打分 */}
+        {/* 2.5 因人而异：只讲结果与体感，不暴露实现机制 */}
         <section id="personalization" className="scroll-mt-24">
           <div className="rounded-[28px] border border-line bg-surface p-6 sm:p-8 lg:p-10 space-y-6">
             <div className="max-w-3xl">
-              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">PERSONALIZED ENGINE</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">TAILORED FOR YOU</p>
               <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-                不是千篇一律的通用模板，而是基于你本人条件的分析
+                不是千篇一律的通用答案，而是更懂你本人情况的建议
               </h2>
               <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-ink-muted">
-                同一套技能，杭州 24 岁全职熟手和 33 岁兼职宝妈拿到的结论完全不同。所有技能统一接入「共享档案卡 + 三级条件打分 + 红线一票降级」机制：
+                同样的问题，杭州 24 岁全职熟手和 33 岁兼职宝妈拿到的建议完全不同。每个技能都会结合你的实际情况给出贴合的结论：
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <article className="rounded-2xl border border-line bg-brand-bg p-5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-[11px] font-bold text-inverse">
-                    01 · 共享档案卡
-                  </span>
-                  <span className="text-[11px] font-semibold text-ink-muted">跨阶段免重填</span>
-                </div>
-                <h3 className="text-base font-bold text-ink">一份档案打通 6 大阶段</h3>
+                <span className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-[11px] font-bold text-inverse">
+                  01 · 越用越懂你
+                </span>
+                <h3 className="text-base font-bold text-ink">不用每次从头交代背景</h3>
                 <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
-                  对话结尾自动生成 8 行「我的美甲师档案卡」，下次打开其他技能直接贴进去，跳过重复基础问答，越用越懂你。
+                  随着你从入门走到开店，跨阶段切换技能也能延续你的个人情况，越用越省心、越贴合当下。
                 </p>
               </article>
 
               <article className="rounded-2xl border border-line bg-brand-bg p-5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-[11px] font-bold text-inverse">
-                    02 · 三级条件采集
-                  </span>
-                  <span className="text-[11px] font-semibold text-ink-muted">不逼问问卷</span>
-                </div>
-                <h3 className="text-base font-bold text-ink">必要必问 · 次要静默录入</h3>
+                <span className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-[11px] font-bold text-inverse">
+                  02 · 像顾问聊天一样轻松
+                </span>
+                <h3 className="text-base font-bold text-ink">不给你一堆网上套话</h3>
                 <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
-                  开场只用数字选项问清 5 项必要条件（60分）；家庭、精力、团购占比等次要（25分）与软性条件（15分）在聊天中自动识别纳入计算。
+                  不用填复杂问卷，简单聊几句就能抓住你的现实顾虑与真实目标，给出来的建议更接地气。
                 </p>
               </article>
 
               <article className="rounded-2xl border border-line bg-brand-bg p-5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-[11px] font-bold text-inverse">
-                    03 · 100分与红线
-                  </span>
-                  <span className="text-[11px] font-semibold text-ink-muted">可验证结论</span>
-                </div>
-                <h3 className="text-base font-bold text-ink">说清不该做什么与翻转阈值</h3>
+                <span className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-[11px] font-bold text-inverse">
+                  03 · 敢帮你踩刹车
+                </span>
+                <h3 className="text-base font-bold text-ink">结论清晰，少走弯路</h3>
                 <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
-                  触发资金/房租/基本功红线强制降级；直接给出「现阶段不适合你的做法」以及条件达到什么数字才能升级下一档。
+                  该推进时给你明确步骤，条件还不稳妥时会直接提醒暂缓，并说清接下来先补哪一步。
                 </p>
               </article>
             </div>
@@ -569,7 +560,7 @@ export default function AssistantPage() {
                           {coverSrc && (
                             <Link
                               to={`/assistant/packages/${pkg.id}`}
-                              className="block aspect-[3/4] w-full overflow-hidden border-b border-line bg-[#FAF9F7]"
+                              className="block aspect-[4/3] w-full overflow-hidden border-b border-line bg-[#FAF8F5]"
                             >
                               <img
                                 src={coverSrc}
