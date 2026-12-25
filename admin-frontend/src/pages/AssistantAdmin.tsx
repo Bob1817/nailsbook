@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  AutoComplete,
   Button,
   Card,
   Col,
@@ -8,11 +9,14 @@ import {
   Form,
   Image,
   Input,
+  InputNumber,
+  Modal,
   Popconfirm,
   Row,
   Select,
   Space,
   Spin,
+  Switch,
   Table,
   Tabs,
   Tag,
@@ -23,10 +27,13 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import type { UploadProps } from 'antd';
 import {
+  AppstoreOutlined,
   CopyOutlined,
   DeleteOutlined,
+  EditOutlined,
   HistoryOutlined,
   LinkOutlined,
+  MessageOutlined,
   PlusOutlined,
   ReloadOutlined,
   SaveOutlined,
@@ -37,14 +44,33 @@ import {
 import {
   assistantAdminApi,
   type AssistantAdminConfigData,
+  type AssistantAutoReplyTemplateItem,
+  type AssistantAutoReplyTemplatePayload,
   type AssistantChangeLogItem,
   type AssistantChangelogEntry,
   type AssistantDeliveryLinkItem,
   type AssistantFaqEntry,
+  type AssistantSkillPackageItem,
+  type AssistantSkillPackagePayload,
   type DeliveryLinkStatus,
 } from '../services/assistantAdmin';
 
 const { Paragraph, Text } = Typography;
+
+const STAGE_SUGGESTIONS = [
+  { value: '阶段一：入门体验' },
+  { value: '阶段二：起步接单' },
+  { value: '阶段三：进阶增长' },
+  { value: '阶段四：高阶复购' },
+];
+
+const REPLY_SCENE_SUGGESTIONS = [
+  { value: '闲鱼拍下自动发货' },
+  { value: '闲鱼售前咨询' },
+  { value: '小红书私信引流' },
+  { value: '微信客服接待' },
+  { value: '售后与链接失效处理' },
+];
 
 const DEFAULT_CHANGELOG: AssistantChangelogEntry[] = [
   {
@@ -138,21 +164,79 @@ const STATUS_TAG_MAP: Record<DeliveryLinkStatus, { color: string; label: string 
 };
 
 const AssistantAdmin: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('config');
+  const [activeTab, setActiveTab] = useState('packages');
+
+  // 技能包状态
+  const [packages, setPackages] = useState<AssistantSkillPackageItem[]>([]);
+  const [loadingPackages, setLoadingPackages] = useState(false);
+  const [pkgModalOpen, setPkgModalOpen] = useState(false);
+  const [editingPkg, setEditingPkg] = useState<AssistantSkillPackageItem | null>(null);
+  const [savingPkg, setSavingPkg] = useState(false);
+  const [uploadingPkgField, setUploadingPkgField] = useState<string | null>(null);
+  const [pkgForm] = Form.useForm<AssistantSkillPackagePayload>();
+  const watchedPkg = Form.useWatch([], pkgForm);
+
+  // 自动回复模板状态
+  const [templates, setTemplates] = useState<AssistantAutoReplyTemplateItem[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [tplModalOpen, setTplModalOpen] = useState(false);
+  const [editingTpl, setEditingTpl] = useState<AssistantAutoReplyTemplateItem | null>(null);
+  const [savingTpl, setSavingTpl] = useState(false);
+  const [tplForm] = Form.useForm<AssistantAutoReplyTemplatePayload>();
+
+  // 全局配置状态
   const [loadingConfig, setLoadingConfig] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [form] = Form.useForm<ConfigFormValues>();
   const watched = Form.useWatch([], form);
 
+  // 专属交付链接状态
   const [deliveryLinks, setDeliveryLinks] = useState<AssistantDeliveryLinkItem[]>([]);
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [creatingLink, setCreatingLink] = useState(false);
-  const [lastCreatedLink, setLastCreatedLink] = useState<string | null>(null);
-  const [deliveryForm] = Form.useForm<{ tier: 'basic' | 'pro'; orderNote?: string }>();
+  const [lastCreatedLink, setLastCreatedLink] = useState<{
+    url: string;
+    packageName: string;
+  } | null>(null);
+  const [deliveryForm] = Form.useForm<{
+    targetKey: string;
+    orderNote?: string;
+  }>();
 
+  // 修改记录状态
   const [changeLogs, setChangeLogs] = useState<AssistantChangeLogItem[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+
+  const packageNameMap = useMemo(() => {
+    const m = new Map<number, AssistantSkillPackageItem>();
+    packages.forEach((p) => m.set(p.id, p));
+    return m;
+  }, [packages]);
+
+  const loadPackages = async () => {
+    setLoadingPackages(true);
+    try {
+      const list = await assistantAdminApi.listPackages();
+      setPackages(list);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '加载技能包列表失败');
+    } finally {
+      setLoadingPackages(false);
+    }
+  };
+
+  const loadTemplates = async () => {
+    setLoadingTemplates(true);
+    try {
+      const list = await assistantAdminApi.listReplyTemplates();
+      setTemplates(list);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '加载自动回复模板失败');
+    } finally {
+      setLoadingTemplates(false);
+    }
+  };
 
   const loadConfig = async () => {
     setLoadingConfig(true);
@@ -220,10 +304,206 @@ const AssistantAdmin: React.FC = () => {
   };
 
   useEffect(() => {
+    loadPackages();
+    loadTemplates();
     loadConfig();
     loadDeliveryLinks();
     loadChangeLogs();
   }, []);
+
+  // ==================== 技能包 CRUD ====================
+
+  const openCreatePkgModal = () => {
+    setEditingPkg(null);
+    pkgForm.resetFields();
+    pkgForm.setFieldsValue({
+      isListed: true,
+      sortOrder: packages.length * 10,
+    });
+    setPkgModalOpen(true);
+  };
+
+  const openEditPkgModal = (record: AssistantSkillPackageItem) => {
+    setEditingPkg(record);
+    pkgForm.setFieldsValue({
+      name: record.name,
+      stage: record.stage,
+      targetAudience: record.targetAudience,
+      price: record.price,
+      originalPrice: record.originalPrice || '',
+      description: record.description,
+      coverImageUrl: record.coverImageUrl || '',
+      deliveryQrUrl: record.deliveryQrUrl || '',
+      deliveryUrl: record.deliveryUrl || '',
+      installGuide: record.installGuide || '',
+      xianyuUrl: record.xianyuUrl || '',
+      isListed: record.isListed,
+      sortOrder: record.sortOrder,
+    });
+    setPkgModalOpen(true);
+  };
+
+  const handleSavePkg = async () => {
+    try {
+      const values = await pkgForm.validateFields();
+      setSavingPkg(true);
+      const payload: AssistantSkillPackagePayload = {
+        name: values.name.trim(),
+        stage: values.stage.trim(),
+        targetAudience: values.targetAudience.trim(),
+        price: values.price.trim(),
+        originalPrice: values.originalPrice?.trim() || '',
+        description: values.description.trim(),
+        coverImageUrl: values.coverImageUrl?.trim() || '',
+        deliveryQrUrl: values.deliveryQrUrl?.trim() || '',
+        deliveryUrl: values.deliveryUrl?.trim() || '',
+        installGuide: values.installGuide?.trim() || '',
+        xianyuUrl: values.xianyuUrl?.trim() || '',
+        isListed: values.isListed ?? true,
+        sortOrder: Number.isFinite(values.sortOrder) ? values.sortOrder : 0,
+      };
+      if (editingPkg) {
+        await assistantAdminApi.updatePackage(editingPkg.id, payload);
+        message.success('技能包已更新并即时生效');
+      } else {
+        await assistantAdminApi.createPackage(payload);
+        message.success('技能包已创建并即时生效');
+      }
+      setPkgModalOpen(false);
+      await Promise.all([loadPackages(), loadChangeLogs()]);
+    } catch (err: any) {
+      if (err?.errorFields) return;
+      message.error(err?.response?.data?.message || '保存技能包失败');
+    } finally {
+      setSavingPkg(false);
+    }
+  };
+
+  const handleTogglePkgListing = async (record: AssistantSkillPackageItem, next: boolean) => {
+    try {
+      await assistantAdminApi.togglePackageListing(record.id, next);
+      message.success(next ? `「${record.name}」已上架` : `「${record.name}」已下架`);
+      await Promise.all([loadPackages(), loadChangeLogs()]);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '切换上下架状态失败');
+    }
+  };
+
+  const handleDeletePkg = async (id: number) => {
+    try {
+      await assistantAdminApi.deletePackage(id);
+      message.success('技能包已删除');
+      await Promise.all([loadPackages(), loadChangeLogs()]);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '删除技能包失败');
+    }
+  };
+
+  const createPkgUploadProps = (fieldName: 'coverImageUrl' | 'deliveryQrUrl'): UploadProps => ({
+    accept: 'image/*',
+    showUploadList: false,
+    customRequest: async ({ file, onSuccess, onError }) => {
+      setUploadingPkgField(fieldName);
+      try {
+        const res = await assistantAdminApi.uploadImage(file as File);
+        if (res?.url) {
+          pkgForm.setFieldValue(fieldName, res.url);
+          message.success('图片上传成功');
+          onSuccess?.(res);
+        } else {
+          throw new Error('未返回图片地址');
+        }
+      } catch (err: any) {
+        message.error(err?.response?.data?.message || err?.message || '上传失败');
+        onError?.(err);
+      } finally {
+        setUploadingPkgField(null);
+      }
+    },
+  });
+
+  const handleQuickJumpDeliver = (pkg: AssistantSkillPackageItem) => {
+    setActiveTab('delivery');
+    deliveryForm.setFieldsValue({ targetKey: `pkg:${pkg.id}` });
+  };
+
+  // ==================== 自动回复模板 CRUD ====================
+
+  const openCreateTplModal = () => {
+    setEditingTpl(null);
+    tplForm.resetFields();
+    tplForm.setFieldsValue({
+      isActive: true,
+      sortOrder: templates.length * 10,
+    });
+    setTplModalOpen(true);
+  };
+
+  const openEditTplModal = (record: AssistantAutoReplyTemplateItem) => {
+    setEditingTpl(record);
+    tplForm.setFieldsValue({
+      title: record.title,
+      scene: record.scene,
+      triggerKeywords: record.triggerKeywords || '',
+      content: record.content,
+      packageId: record.packageId ?? undefined,
+      isActive: record.isActive,
+      sortOrder: record.sortOrder,
+    });
+    setTplModalOpen(true);
+  };
+
+  const handleSaveTpl = async () => {
+    try {
+      const values = await tplForm.validateFields();
+      setSavingTpl(true);
+      const payload: AssistantAutoReplyTemplatePayload = {
+        title: values.title.trim(),
+        scene: values.scene.trim(),
+        triggerKeywords: values.triggerKeywords?.trim() || '',
+        content: values.content.trim(),
+        packageId: values.packageId ?? null,
+        isActive: values.isActive ?? true,
+        sortOrder: Number.isFinite(values.sortOrder) ? values.sortOrder : 0,
+      };
+      if (editingTpl) {
+        await assistantAdminApi.updateReplyTemplate(editingTpl.id, payload);
+        message.success('自动回复模板已更新');
+      } else {
+        await assistantAdminApi.createReplyTemplate(payload);
+        message.success('自动回复模板已创建');
+      }
+      setTplModalOpen(false);
+      await Promise.all([loadTemplates(), loadChangeLogs()]);
+    } catch (err: any) {
+      if (err?.errorFields) return;
+      message.error(err?.response?.data?.message || '保存模板失败');
+    } finally {
+      setSavingTpl(false);
+    }
+  };
+
+  const handleDeleteTpl = async (id: number) => {
+    try {
+      await assistantAdminApi.deleteReplyTemplate(id);
+      message.success('模板已删除');
+      await Promise.all([loadTemplates(), loadChangeLogs()]);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '删除模板失败');
+    }
+  };
+
+  const renderFilledTemplate = (tpl: AssistantAutoReplyTemplateItem) => {
+    const linkedPkg = tpl.packageId ? packageNameMap.get(tpl.packageId) : undefined;
+    const pkgLabel = linkedPkg?.name || lastCreatedLink?.packageName || 'OnlyNail 技能包';
+    const deliverUrl = lastCreatedLink?.url || `${WEBSITE_ORIGIN}/assistant`;
+    return tpl.content
+      .replace(/\{\{技能包名称\}\}/g, pkgLabel)
+      .replace(/\{\{交付链接\}\}/g, deliverUrl)
+      .replace(/\{\{有效期\}\}/g, '4 小时内有效（最多打开 3 次）');
+  };
+
+  // ==================== 全局配置 ====================
 
   const createQrUploadProps = (
     fieldName:
@@ -310,20 +590,49 @@ const AssistantAdmin: React.FC = () => {
     }
   };
 
+  // ==================== 专属交付链接 ====================
+
+  const deliveryTargetOptions = useMemo(() => {
+    const pkgOpts = packages.map((pkg) => ({
+      value: `pkg:${pkg.id}`,
+      label: `[${pkg.stage}] ${pkg.name}（${pkg.price}）${pkg.isListed ? '' : ' [已下架]'}`,
+    }));
+    return [
+      ...pkgOpts,
+      { value: 'legacy:basic', label: '兼容旧版：基础版（全局配置）' },
+      { value: 'legacy:pro', label: '兼容旧版：进阶版（全局配置）' },
+    ];
+  }, [packages]);
+
   const handleCreateDeliveryLink = async () => {
     try {
       const values = await deliveryForm.validateFields();
       setCreatingLink(true);
-      const created = await assistantAdminApi.createDeliveryLink({
-        tier: values.tier,
-        orderNote: values.orderNote?.trim() || undefined,
-        expiresInHours: 4,
-        maxOpens: 3,
-      });
+      const targetKey = values.targetKey || '';
+      const payload = targetKey.startsWith('pkg:')
+        ? {
+            packageId: Number(targetKey.replace('pkg:', '')),
+            orderNote: values.orderNote?.trim() || undefined,
+            expiresInHours: 4,
+            maxOpens: 3,
+          }
+        : {
+            tier: (targetKey === 'legacy:pro' ? 'pro' : 'basic') as 'basic' | 'pro',
+            orderNote: values.orderNote?.trim() || undefined,
+            expiresInHours: 4,
+            maxOpens: 3,
+          };
+
+      const created = await assistantAdminApi.createDeliveryLink(payload);
       const fullUrl = `${WEBSITE_ORIGIN}${created.path}`;
-      setLastCreatedLink(fullUrl);
+      const pkgLabel =
+        created.skillPackage?.name ||
+        created.packageName ||
+        (created.tier === 'pro' ? '进阶版' : '基础版');
+
+      setLastCreatedLink({ url: fullUrl, packageName: pkgLabel });
       deliveryForm.resetFields(['orderNote']);
-      message.success('专属交付链接已生成（4 小时有效，最多打开 3 次）');
+      message.success(`已为「${pkgLabel}」生成专属交付链接（4 小时有效，最多打开 3 次）`);
       await loadDeliveryLinks();
     } catch (err: any) {
       if (err?.errorFields) return;
@@ -343,22 +652,163 @@ const AssistantAdmin: React.FC = () => {
     }
   };
 
+  // ==================== 表格列定义 ====================
+
+  const packageColumns: ColumnsType<AssistantSkillPackageItem> = [
+    {
+      title: '首图',
+      dataIndex: 'coverImageUrl',
+      width: 84,
+      render: (url?: string | null) =>
+        url ? (
+          <Image
+            src={url}
+            width={56}
+            height={40}
+            style={{ objectFit: 'cover', borderRadius: 6, border: '1px solid var(--nb-line)' }}
+          />
+        ) : (
+          <Text type="secondary">无</Text>
+        ),
+    },
+    {
+      title: '技能包名称',
+      dataIndex: 'name',
+      width: 180,
+      render: (name: string, record) => (
+        <Space direction="vertical" size={2}>
+          <Text strong>{name}</Text>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            对象：{record.targetAudience}
+          </Text>
+        </Space>
+      ),
+    },
+    {
+      title: '所属阶段',
+      dataIndex: 'stage',
+      width: 130,
+      render: (stage: string) => <Tag color="geekblue">{stage}</Tag>,
+    },
+    {
+      title: '价格',
+      dataIndex: 'price',
+      width: 110,
+      render: (price: string, record) => (
+        <Space direction="vertical" size={0}>
+          <Text strong>{price}</Text>
+          {record.originalPrice && (
+            <Text type="secondary" delete style={{ fontSize: 12 }}>
+              {record.originalPrice}
+            </Text>
+          )}
+        </Space>
+      ),
+    },
+    {
+      title: '交付资产 & 说明',
+      key: 'deliveryAssets',
+      width: 190,
+      render: (_: unknown, record) => (
+        <Space size={4} wrap>
+          <Tag color={record.deliveryQrUrl ? 'green' : 'default'}>
+            {record.deliveryQrUrl ? '已配二维码' : '无二维码'}
+          </Tag>
+          <Tag color={record.deliveryUrl ? 'green' : 'default'}>
+            {record.deliveryUrl ? '已配交付链接' : '无交付链接'}
+          </Tag>
+          <Tag color={record.installGuide ? 'blue' : 'default'}>
+            {record.installGuide ? '已配安装说明' : '默认说明'}
+          </Tag>
+          <Tag color={record.xianyuUrl ? 'cyan' : 'default'}>
+            {record.xianyuUrl ? '已配闲鱼' : '无闲鱼'}
+          </Tag>
+        </Space>
+      ),
+    },
+    {
+      title: '排序',
+      dataIndex: 'sortOrder',
+      width: 70,
+    },
+    {
+      title: '上下架',
+      dataIndex: 'isListed',
+      width: 95,
+      render: (isListed: boolean, record) => (
+        <Switch
+          checked={isListed}
+          checkedChildren="上架"
+          unCheckedChildren="下架"
+          onChange={(checked) => handleTogglePkgListing(record, checked)}
+        />
+      ),
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 230,
+      render: (_: unknown, record) => (
+        <Space size="small" wrap>
+          <Button
+            size="small"
+            icon={<LinkOutlined />}
+            onClick={() => handleQuickJumpDeliver(record)}
+          >
+            发交付链接
+          </Button>
+          <Button
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => openEditPkgModal(record)}
+          >
+            编辑
+          </Button>
+          <Popconfirm
+            title={`确认删除技能包「${record.name}」？`}
+            description="已发出的历史交付链接不会删除，但将无法读取该包配置。"
+            okText="确认删除"
+            cancelText="取消"
+            onConfirm={() => handleDeletePkg(record.id)}
+          >
+            <Button size="small" danger icon={<DeleteOutlined />}>
+              删除
+            </Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
   const deliveryColumns: ColumnsType<AssistantDeliveryLinkItem> = [
     {
       title: '创建时间',
       dataIndex: 'createdAt',
-      width: 170,
+      width: 165,
       render: (val: string) => formatDateTime(val),
     },
     {
-      title: '版本',
-      dataIndex: 'tier',
-      width: 96,
-      render: (tier: 'basic' | 'pro') => (
-        <Tag color={tier === 'pro' ? 'purple' : 'blue'}>
-          {tier === 'pro' ? '进阶版' : '基础版'}
-        </Tag>
-      ),
+      title: '交付技能包 / 版本',
+      key: 'packageInfo',
+      width: 210,
+      render: (_: unknown, record) => {
+        if (record.skillPackage) {
+          return (
+            <Space direction="vertical" size={2}>
+              <Text strong>{record.skillPackage.name}</Text>
+              <Tag color="geekblue">{record.skillPackage.stage}</Tag>
+            </Space>
+          );
+        }
+        if (record.packageName) {
+          return <Tag color="blue">{record.packageName}</Tag>;
+        }
+        return (
+          <Tag color={record.tier === 'pro' ? 'purple' : 'blue'}>
+            {record.tier === 'pro' ? '进阶版' : '基础版'}
+          </Tag>
+        );
+      },
     },
     {
       title: '订单备注',
@@ -369,7 +819,7 @@ const AssistantAdmin: React.FC = () => {
     {
       title: '状态',
       dataIndex: 'status',
-      width: 100,
+      width: 96,
       render: (status: DeliveryLinkStatus) => {
         const meta = STATUS_TAG_MAP[status] || { color: 'default', label: status };
         return <Tag color={meta.color}>{meta.label}</Tag>;
@@ -378,7 +828,7 @@ const AssistantAdmin: React.FC = () => {
     {
       title: '打开次数',
       key: 'opens',
-      width: 100,
+      width: 96,
       render: (_: unknown, record) => (
         <Text>
           {record.openCount} / {record.maxOpens}
@@ -388,13 +838,13 @@ const AssistantAdmin: React.FC = () => {
     {
       title: '过期时间',
       dataIndex: 'expiresAt',
-      width: 170,
+      width: 165,
       render: (val: string) => formatDateTime(val),
     },
     {
       title: '操作',
       key: 'actions',
-      width: 170,
+      width: 160,
       render: (_: unknown, record) => {
         const fullUrl = `${WEBSITE_ORIGIN}${record.path}`;
         return (
@@ -425,6 +875,104 @@ const AssistantAdmin: React.FC = () => {
     },
   ];
 
+  const templateColumns: ColumnsType<AssistantAutoReplyTemplateItem> = [
+    {
+      title: '适用场景',
+      dataIndex: 'scene',
+      width: 150,
+      render: (scene: string) => <Tag color="blue">{scene}</Tag>,
+    },
+    {
+      title: '模板标题',
+      dataIndex: 'title',
+      width: 180,
+      render: (title: string, record) => (
+        <Space direction="vertical" size={2}>
+          <Text strong>{title}</Text>
+          {record.triggerKeywords && (
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              关键词：{record.triggerKeywords}
+            </Text>
+          )}
+        </Space>
+      ),
+    },
+    {
+      title: '关联技能包',
+      dataIndex: 'packageId',
+      width: 150,
+      render: (pkgId?: number | null) => {
+        if (!pkgId) return <Text type="secondary">通用</Text>;
+        const pkg = packageNameMap.get(pkgId);
+        return pkg ? <Tag color="geekblue">{pkg.name}</Tag> : <Text type="secondary">#{pkgId}</Text>;
+      },
+    },
+    {
+      title: '回复正文',
+      dataIndex: 'content',
+      render: (text: string) => (
+        <Paragraph
+          ellipsis={{ rows: 2, expandable: true, symbol: '展开' }}
+          style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}
+        >
+          {text}
+        </Paragraph>
+      ),
+    },
+    {
+      title: '状态',
+      dataIndex: 'isActive',
+      width: 80,
+      render: (isActive: boolean) => (
+        <Tag color={isActive ? 'green' : 'default'}>{isActive ? '启用' : '停用'}</Tag>
+      ),
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 240,
+      render: (_: unknown, record) => (
+        <Space size="small" wrap>
+          <Button
+            size="small"
+            icon={<CopyOutlined />}
+            onClick={() => copyText(record.content, '已复制模板原文')}
+          >
+            复制
+          </Button>
+          {lastCreatedLink && (
+            <Button
+              size="small"
+              type="primary"
+              ghost
+              icon={<CopyOutlined />}
+              onClick={() =>
+                copyText(renderFilledTemplate(record), '已填入最新交付链接并复制')
+              }
+            >
+              带链接复制
+            </Button>
+          )}
+          <Button
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => openEditTplModal(record)}
+          >
+            编辑
+          </Button>
+          <Popconfirm
+            title={`确认删除模板「${record.title}」？`}
+            okText="确认删除"
+            cancelText="取消"
+            onConfirm={() => handleDeleteTpl(record.id)}
+          >
+            <Button size="small" danger icon={<DeleteOutlined />} />
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
   const changeLogColumns: ColumnsType<AssistantChangeLogItem> = [
     {
       title: '修改时间',
@@ -439,9 +987,9 @@ const AssistantAdmin: React.FC = () => {
       render: (val?: string | null) => val || '超管',
     },
     {
-      title: '修改字段',
+      title: '修改字段 / 项目',
       dataIndex: 'fieldLabel',
-      width: 150,
+      width: 180,
       render: (val: string) => <Tag>{val}</Tag>,
     },
     {
@@ -495,9 +1043,27 @@ const AssistantAdmin: React.FC = () => {
 
   return (
     <Card
-      title="美甲师助手官网配置与专属交付"
+      title="美甲师助手 · 技能包与交付管理"
       extra={
-        activeTab === 'config' ? (
+        activeTab === 'packages' ? (
+          <Space>
+            <Button icon={<ReloadOutlined />} onClick={loadPackages}>
+              刷新
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreatePkgModal}>
+              新增技能包
+            </Button>
+          </Space>
+        ) : activeTab === 'templates' ? (
+          <Space>
+            <Button icon={<ReloadOutlined />} onClick={loadTemplates}>
+              刷新
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateTplModal}>
+              新增回复模板
+            </Button>
+          </Space>
+        ) : activeTab === 'config' ? (
           <Space>
             <Button icon={<ReloadOutlined />} onClick={loadConfig}>
               刷新
@@ -527,10 +1093,143 @@ const AssistantAdmin: React.FC = () => {
         onChange={setActiveTab}
         items={[
           {
+            key: 'packages',
+            label: (
+              <span>
+                <AppstoreOutlined /> 技能包管理 ({packages.length})
+              </span>
+            ),
+            children: (
+              <Space direction="vertical" style={{ width: '100%' }} size={14}>
+                <Alert
+                  type="info"
+                  showIcon
+                  message="官网 /assistant 自动按阶段展示已上架技能包"
+                  description="仅「上架」状态的技能包会出现在官网 /assistant，且公开接口严格过滤交付二维码与交付链接；买家仅在有效的专属交付页 /assistant/deliver/{token} 才能看到该包的二维码、导入链接和专属安装说明。"
+                />
+                <Table
+                  rowKey="id"
+                  loading={loadingPackages}
+                  columns={packageColumns}
+                  dataSource={packages}
+                  pagination={{ pageSize: 20 }}
+                  scroll={{ x: 1050 }}
+                />
+              </Space>
+            ),
+          },
+          {
+            key: 'delivery',
+            label: (
+              <span>
+                <LinkOutlined /> 专属交付链接
+              </span>
+            ),
+            children: (
+              <Space direction="vertical" style={{ width: '100%' }} size={16}>
+                <Card size="small" title="按技能包生成买家专属交付链接（4 小时有效 · 最多打开 3 次）">
+                  <Form
+                    form={deliveryForm}
+                    layout="inline"
+                    onFinish={handleCreateDeliveryLink}
+                  >
+                    <Form.Item
+                      name="targetKey"
+                      label="选择技能包"
+                      rules={[{ required: true, message: '请选择技能包' }]}
+                    >
+                      <Select
+                        style={{ width: 320 }}
+                        placeholder="请选择要交付的技能包"
+                        options={deliveryTargetOptions}
+                      />
+                    </Form.Item>
+                    <Form.Item name="orderNote" label="订单备注">
+                      <Input
+                        style={{ width: 260 }}
+                        placeholder="例如：闲鱼订单号 / 买家昵称"
+                        maxLength={200}
+                      />
+                    </Form.Item>
+                    <Form.Item>
+                      <Button
+                        type="primary"
+                        htmlType="submit"
+                        icon={<PlusOutlined />}
+                        loading={creatingLink}
+                      >
+                        生成交付链接
+                      </Button>
+                    </Form.Item>
+                  </Form>
+
+                  {lastCreatedLink && (
+                    <Alert
+                      style={{ marginTop: 14 }}
+                      type="success"
+                      showIcon
+                      message={`已为「${lastCreatedLink.packageName}」生成交付链接，交付页将自动带出该包安装说明`}
+                      description={
+                        <Space wrap>
+                          <Text code copyable={false}>
+                            {lastCreatedLink.url}
+                          </Text>
+                          <Button
+                            size="small"
+                            type="primary"
+                            icon={<CopyOutlined />}
+                            onClick={() => copyText(lastCreatedLink.url, '已复制专属交付链接')}
+                          >
+                            一键复制链接
+                          </Button>
+                        </Space>
+                      }
+                    />
+                  )}
+                </Card>
+
+                <Table
+                  rowKey="id"
+                  loading={loadingLinks}
+                  columns={deliveryColumns}
+                  dataSource={deliveryLinks}
+                  pagination={{ pageSize: 20 }}
+                  scroll={{ x: 920 }}
+                />
+              </Space>
+            ),
+          },
+          {
+            key: 'templates',
+            label: (
+              <span>
+                <MessageOutlined /> 自动回复模板 ({templates.length})
+              </span>
+            ),
+            children: (
+              <Space direction="vertical" style={{ width: '100%' }} size={14}>
+                <Alert
+                  type="info"
+                  showIcon
+                  message="支持占位符变量与一键带交付链接复制"
+                  description="正文中可使用 {{技能包名称}}、{{交付链接}}、{{有效期}} 占位符；在「专属交付链接」生成链接后，回到本页点「带链接复制」即可自动替换变量，直接粘贴到闲鱼或微信发送给买家。"
+                />
+                <Table
+                  rowKey="id"
+                  loading={loadingTemplates}
+                  columns={templateColumns}
+                  dataSource={templates}
+                  pagination={{ pageSize: 20 }}
+                  scroll={{ x: 980 }}
+                />
+              </Space>
+            ),
+          },
+          {
             key: 'config',
             label: (
               <span>
-                <SettingOutlined /> 页面与定价配置
+                <SettingOutlined /> 页面与全局配置
               </span>
             ),
             children: (
@@ -539,12 +1238,12 @@ const AssistantAdmin: React.FC = () => {
                   type="info"
                   showIcon
                   style={{ marginBottom: 20 }}
-                  message="即时生效 & 权限隔离"
-                  description="留空字段自动回退到官网 assistant.ts 默认值。官网公开页 /assistant 仅展示体验版导入入口；基础版和进阶版的交付二维码/链接仅在有效的专属交付页 /assistant/deliver/{token} 中展示，绝不会下发到公开接口。"
+                  message="全局兜底配置与体验版公开入口"
+                  description="当「技能包管理」已有上架技能包时，官网 /assistant 会优先按阶段展示技能包；此处的体验版入口、官方微信二维码、闲鱼号、更新日志和 FAQ 仍即时生效。"
                 />
 
                 <Form form={form} layout="vertical">
-                  <Divider titlePlacement="start">版本价格与活动说明</Divider>
+                  <Divider titlePlacement="start">默认三档价格与活动说明（无上架技能包时兜底）</Divider>
                   <Row gutter={16}>
                     <Col xs={24} md={8}>
                       <Form.Item name="basicPrice" label="基础版现价">
@@ -581,19 +1280,19 @@ const AssistantAdmin: React.FC = () => {
                     </Col>
                   </Row>
 
-                  <Form.Item name="promoBannerNote" label="全局活动说明（展示在版本与价格顶部）">
+                  <Form.Item name="promoBannerNote" label="全局活动说明（展示在官网顶部价格区）">
                     <Input placeholder="例如：新品首发限时优惠，买断均含一年内版本更新" maxLength={300} />
                   </Form.Item>
 
                   <Divider titlePlacement="start">购买入口与官方联系方式</Divider>
                   <Row gutter={16}>
                     <Col xs={24} md={12}>
-                      <Form.Item name="xianyuUrl" label="闲鱼购买链接">
+                      <Form.Item name="xianyuUrl" label="闲鱼总入口链接">
                         <Input placeholder="留空时官网自动降级为微信二维码引导" maxLength={1000} />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={12}>
-                      <Form.Item name="cozeUrl" label="扣子购买链接">
+                      <Form.Item name="cozeUrl" label="扣子总入口链接">
                         <Input placeholder="留空时官网自动降级为微信二维码引导" maxLength={1000} />
                       </Form.Item>
                     </Col>
@@ -625,19 +1324,17 @@ const AssistantAdmin: React.FC = () => {
                     '展示在官网公开页 /assistant，方便用户扫码导入免费体验版',
                   )}
 
-                  <Divider titlePlacement="start">
-                    付费版交付内容（仅有效专属交付页展示，绝不公开）
-                  </Divider>
+                  <Divider titlePlacement="start">兼容旧版交付内容（仅兼容旧版基础/进阶链接）</Divider>
                   <Row gutter={16}>
                     <Col xs={24} md={12}>
                       <Form.Item name="basicShareUrl" label="基础版技能导入链接">
-                        <Input placeholder="仅通过基础版专属交付链接展示" maxLength={1000} />
+                        <Input placeholder="仅通过旧版基础版交付链接展示" maxLength={1000} />
                       </Form.Item>
                       {renderQrField('basicShareQrUrl', '基础版分享二维码图片')}
                     </Col>
                     <Col xs={24} md={12}>
                       <Form.Item name="proShareUrl" label="进阶版技能导入链接">
-                        <Input placeholder="仅通过进阶版专属交付链接展示" maxLength={1000} />
+                        <Input placeholder="仅通过旧版进阶版交付链接展示" maxLength={1000} />
                       </Form.Item>
                       {renderQrField('proShareQrUrl', '进阶版分享二维码图片')}
                     </Col>
@@ -788,90 +1485,6 @@ const AssistantAdmin: React.FC = () => {
             ),
           },
           {
-            key: 'delivery',
-            label: (
-              <span>
-                <LinkOutlined /> 专属交付链接
-              </span>
-            ),
-            children: (
-              <Space direction="vertical" style={{ width: '100%' }} size={16}>
-                <Card size="small" title="生成买家专属交付链接（4 小时有效 · 最多打开 3 次）">
-                  <Form
-                    form={deliveryForm}
-                    layout="inline"
-                    initialValues={{ tier: 'basic' }}
-                    onFinish={handleCreateDeliveryLink}
-                  >
-                    <Form.Item
-                      name="tier"
-                      label="交付版本"
-                      rules={[{ required: true, message: '请选择版本' }]}
-                    >
-                      <Select
-                        style={{ width: 140 }}
-                        options={[
-                          { value: 'basic', label: '基础版' },
-                          { value: 'pro', label: '进阶版' },
-                        ]}
-                      />
-                    </Form.Item>
-                    <Form.Item name="orderNote" label="订单备注">
-                      <Input
-                        style={{ width: 280 }}
-                        placeholder="例如：闲鱼订单号 / 买家昵称"
-                        maxLength={200}
-                      />
-                    </Form.Item>
-                    <Form.Item>
-                      <Button
-                        type="primary"
-                        htmlType="submit"
-                        icon={<PlusOutlined />}
-                        loading={creatingLink}
-                      >
-                        生成交付链接
-                      </Button>
-                    </Form.Item>
-                  </Form>
-
-                  {lastCreatedLink && (
-                    <Alert
-                      style={{ marginTop: 14 }}
-                      type="success"
-                      showIcon
-                      message="已生成新交付链接，请复制发送给买家"
-                      description={
-                        <Space wrap>
-                          <Text code copyable={false}>
-                            {lastCreatedLink}
-                          </Text>
-                          <Button
-                            size="small"
-                            type="primary"
-                            icon={<CopyOutlined />}
-                            onClick={() => copyText(lastCreatedLink, '已复制专属交付链接')}
-                          >
-                            一键复制链接
-                          </Button>
-                        </Space>
-                      }
-                    />
-                  )}
-                </Card>
-
-                <Table
-                  rowKey="id"
-                  loading={loadingLinks}
-                  columns={deliveryColumns}
-                  dataSource={deliveryLinks}
-                  pagination={{ pageSize: 20 }}
-                  scroll={{ x: 860 }}
-                />
-              </Space>
-            ),
-          },
-          {
             key: 'logs',
             label: (
               <span>
@@ -881,7 +1494,7 @@ const AssistantAdmin: React.FC = () => {
             children: (
               <Space direction="vertical" style={{ width: '100%' }} size={12}>
                 <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-                  自动记录每次超管修改美甲师助手配置的时间、字段、旧值与新值。
+                  自动记录每次超管修改技能包、回复模板及全局配置的时间、操作人与变更明细。
                 </Paragraph>
                 <Table
                   rowKey="id"
@@ -896,6 +1509,254 @@ const AssistantAdmin: React.FC = () => {
           },
         ]}
       />
+
+      {/* 技能包新增 / 编辑弹窗 */}
+      <Modal
+        title={editingPkg ? `编辑技能包：${editingPkg.name}` : '新增技能包'}
+        open={pkgModalOpen}
+        onOk={handleSavePkg}
+        onCancel={() => setPkgModalOpen(false)}
+        confirmLoading={savingPkg}
+        width={760}
+        okText="保存"
+        cancelText="取消"
+        destroyOnHidden
+      >
+        <Form form={pkgForm} layout="vertical" style={{ marginTop: 12 }}>
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Form.Item
+                name="name"
+                label="技能包名称"
+                rules={[{ required: true, message: '请填写技能包名称' }]}
+              >
+                <Input placeholder="例如：独立接单基础包" maxLength={100} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item
+                name="stage"
+                label="所属阶段"
+                rules={[{ required: true, message: '请选择或填写所属阶段' }]}
+              >
+                <AutoComplete
+                  options={STAGE_SUGGESTIONS}
+                  placeholder="例如：阶段二：起步接单"
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Form.Item
+                name="targetAudience"
+                label="适用对象"
+                rules={[{ required: true, message: '请填写适用对象' }]}
+              >
+                <Input placeholder="例如：刚准备单干或刚开始接单的独立美甲师" maxLength={200} />
+              </Form.Item>
+            </Col>
+            <Col xs={12} md={6}>
+              <Form.Item
+                name="price"
+                label="现价"
+                rules={[{ required: true, message: '请填写价格' }]}
+              >
+                <Input placeholder="例如：¥19.9" maxLength={40} />
+              </Form.Item>
+            </Col>
+            <Col xs={12} md={6}>
+              <Form.Item name="originalPrice" label="原价（选填）">
+                <Input placeholder="例如：¥99" maxLength={40} />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item
+            name="description"
+            label="技能包说明"
+            rules={[{ required: true, message: '请填写技能包说明' }]}
+          >
+            <Input.TextArea
+              rows={3}
+              placeholder="介绍该技能包包含的核心能力、交付形式与更新权益"
+              maxLength={2000}
+            />
+          </Form.Item>
+
+          <Form.Item label="首图（展示在官网卡片与交付页顶部）">
+            <Space align="start" wrap>
+              <Form.Item name="coverImageUrl" noStyle>
+                <Input placeholder="上传首图或粘贴图片 URL" style={{ width: 420 }} />
+              </Form.Item>
+              <Upload {...createPkgUploadProps('coverImageUrl')}>
+                <Button
+                  icon={<UploadOutlined />}
+                  loading={uploadingPkgField === 'coverImageUrl'}
+                >
+                  上传首图
+                </Button>
+              </Upload>
+            </Space>
+            {watchedPkg?.coverImageUrl && (
+              <div style={{ marginTop: 8 }}>
+                <Image
+                  src={watchedPkg.coverImageUrl}
+                  width={144}
+                  height={90}
+                  style={{ objectFit: 'cover', borderRadius: 8, border: '1px solid var(--nb-line)' }}
+                />
+              </div>
+            )}
+          </Form.Item>
+
+          <Divider titlePlacement="start">交付资产（仅在有效的专属交付页可见，官网公开页绝不下发）</Divider>
+          <Form.Item name="deliveryUrl" label="交付导入链接">
+            <Input placeholder="粘贴豆包技能分享链接" maxLength={1000} />
+          </Form.Item>
+
+          <Form.Item label="交付二维码图片">
+            <Space align="start" wrap>
+              <Form.Item name="deliveryQrUrl" noStyle>
+                <Input placeholder="上传技能导入二维码或粘贴 URL" style={{ width: 420 }} />
+              </Form.Item>
+              <Upload {...createPkgUploadProps('deliveryQrUrl')}>
+                <Button
+                  icon={<UploadOutlined />}
+                  loading={uploadingPkgField === 'deliveryQrUrl'}
+                >
+                  上传二维码
+                </Button>
+              </Upload>
+            </Space>
+            {watchedPkg?.deliveryQrUrl && (
+              <div style={{ marginTop: 8 }}>
+                <Image
+                  src={watchedPkg.deliveryQrUrl}
+                  width={108}
+                  height={108}
+                  style={{ objectFit: 'cover', borderRadius: 8, border: '1px solid var(--nb-line)' }}
+                />
+              </div>
+            )}
+          </Form.Item>
+
+          <Form.Item
+            name="installGuide"
+            label="安装说明（交付页自动带出，每行一步）"
+          >
+            <Input.TextArea
+              rows={4}
+              placeholder={'例如：\n手机扫码或点击上方导入链接打开豆包 App\n确认导入「OnlyNail AI助手」后进入「我的技能」\n随便发送一句话完成约 1 分钟接单评估即可开始使用'}
+              maxLength={4000}
+            />
+          </Form.Item>
+
+          <Divider titlePlacement="start">购买入口与上架设置</Divider>
+          <Form.Item name="xianyuUrl" label="闲鱼购买链接（选填）">
+            <Input placeholder="留空时官网按钮自动降级为联系官方二维码" maxLength={1000} />
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col xs={12} md={8}>
+              <Form.Item name="sortOrder" label="排序权重（越小越靠前）">
+                <InputNumber min={0} max={9999} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col xs={12} md={8}>
+              <Form.Item name="isListed" label="上下架状态" valuePropName="checked">
+                <Switch checkedChildren="上架展示" unCheckedChildren="下架隐藏" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Form>
+      </Modal>
+
+      {/* 自动回复模板新增 / 编辑弹窗 */}
+      <Modal
+        title={editingTpl ? `编辑模板：${editingTpl.title}` : '新增自动回复模板'}
+        open={tplModalOpen}
+        onOk={handleSaveTpl}
+        onCancel={() => setTplModalOpen(false)}
+        confirmLoading={savingTpl}
+        width={680}
+        okText="保存"
+        cancelText="取消"
+        destroyOnHidden
+      >
+        <Form form={tplForm} layout="vertical" style={{ marginTop: 12 }}>
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Form.Item
+                name="title"
+                label="模板标题"
+                rules={[{ required: true, message: '请填写模板标题' }]}
+              >
+                <Input placeholder="例如：闲鱼拍下自动发货话术" maxLength={100} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item
+                name="scene"
+                label="适用场景"
+                rules={[{ required: true, message: '请选择或填写适用场景' }]}
+              >
+                <AutoComplete
+                  options={REPLY_SCENE_SUGGESTIONS}
+                  placeholder="例如：闲鱼拍下自动发货"
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Form.Item name="packageId" label="关联技能包（选填）">
+                <Select
+                  allowClear
+                  placeholder="留空表示通用模板"
+                  options={packages.map((p) => ({
+                    value: p.id,
+                    label: `[${p.stage}] ${p.name}`,
+                  }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name="triggerKeywords" label="触发关键词 / 备注（选填）">
+                <Input placeholder="例如：怎么买, 拍下了, 发货" maxLength={300} />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item
+            name="content"
+            label="自动回复正文"
+            extra="支持占位符：{{技能包名称}}、{{交付链接}}、{{有效期}}"
+            rules={[{ required: true, message: '请填写自动回复正文' }]}
+          >
+            <Input.TextArea
+              rows={6}
+              placeholder={'例如：\n感谢拍下「{{技能包名称}}」～\n这是你的专属交付链接：{{交付链接}}\n注意：{{有效期}}，请尽快在手机端打开扫码导入豆包，导入后即可长期使用！'}
+              maxLength={4000}
+            />
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col xs={12} md={8}>
+              <Form.Item name="sortOrder" label="排序权重（越小越靠前）">
+                <InputNumber min={0} max={9999} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col xs={12} md={8}>
+              <Form.Item name="isActive" label="启用状态" valuePropName="checked">
+                <Switch checkedChildren="启用" unCheckedChildren="停用" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Form>
+      </Modal>
     </Card>
   );
 };

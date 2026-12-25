@@ -1,3 +1,9 @@
+x-default-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   backend:
     image: ${BACKEND_IMAGE:-ghcr.io/bob1817/nailsbook-backend:latest}
@@ -5,9 +11,16 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     restart: always
+    logging: *default-logging
     env_file: ./backend/.env.production
     mem_limit: 512m
     memswap_limit: 512m  # 禁止 swap，避免磁盘颠簸
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
     volumes:
       - backend_db:/app/data
       - ./backend/uploads:/app/uploads  # bind mount，rsync 同步后容器立即可见；迁移 OSS 完成后可移除
@@ -19,19 +32,6 @@ services:
     networks:
       - internal
 
-  # 用户端 WebApp（静态 SPA，内部 nginx 提供服务）
-  client-web:
-    build:
-      context: ./client-frontend
-      dockerfile: Dockerfile
-    restart: always
-    mem_limit: 48m
-    memswap_limit: 48m
-    expose:
-      - "80"
-    networks:
-      - internal
-
   # 管理后台（静态 SPA，内部 nginx 提供服务）
   admin-web:
     image: ${ADMIN_WEB_IMAGE:-ghcr.io/bob1817/nailsbook-admin-web:latest}
@@ -39,21 +39,9 @@ services:
       context: ./admin-frontend
       dockerfile: Dockerfile
     restart: always
-    mem_limit: 48m
-    memswap_limit: 48m
-    expose:
-      - "80"
-    networks:
-      - internal
-
-  # 美甲师端（静态 SPA，内部 nginx 提供服务）
-  tech-web:
-    build:
-      context: ./technician-frontend
-      dockerfile: Dockerfile
-    restart: always
-    mem_limit: 48m
-    memswap_limit: 48m
+    logging: *default-logging
+    mem_limit: 32m
+    memswap_limit: 32m
     expose:
       - "80"
     networks:
@@ -66,8 +54,9 @@ services:
       context: ./website
       dockerfile: Dockerfile
     restart: always
-    mem_limit: 48m
-    memswap_limit: 48m
+    logging: *default-logging
+    mem_limit: 32m
+    memswap_limit: 32m
     expose:
       - "80"
     networks:
@@ -76,6 +65,7 @@ services:
   nginx:
     image: nginx:alpine
     restart: always
+    logging: *default-logging
     mem_limit: 64m
     memswap_limit: 64m
     ports:
@@ -87,9 +77,7 @@ services:
       - certbot_certs:/etc/letsencrypt:ro
     depends_on:
       - backend
-      - client-web
       - admin-web
-      - tech-web
       - website
     networks:
       - internal

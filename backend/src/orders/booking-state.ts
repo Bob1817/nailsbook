@@ -18,6 +18,8 @@ export const BOOKING_TRANSITIONS: Record<string, string[]> = {
   pending_quote: ['pending_agree', 'cancelled', 'rejected', 'expired'],
   pending_agree: [
     'pending_confirm',
+    'pending_home',
+    'pending_shop',
     'pending_quote',
     'cancelled',
     'rejected',
@@ -32,6 +34,8 @@ export const BOOKING_TRANSITIONS: Record<string, string[]> = {
   ],
   pending_client_confirm: [
     'pending_confirm',
+    'pending_home',
+    'pending_shop',
     'cancelled',
     'rejected',
     'expired',

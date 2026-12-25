@@ -18,6 +18,7 @@ import {
   BookingQuoteLineDto,
   CreateBookingQuoteDto,
 } from './dto/create-booking-quote.dto';
+import { UpdateBookingQuoteDto } from './dto/update-booking-quote.dto';
 import * as crypto from 'crypto';
 
 type ShopAddress = {
@@ -131,7 +132,11 @@ export class BookingQuotesService {
       totals.serviceSubtotalFen +
       totals.materialSubtotalFen +
       totals.surchargeSubtotalFen;
-    const finalPriceFen = dto.finalPriceFen ?? calculatedFen;
+    const promoLineDiscountFen = lines
+      .filter((l) => l.lineType === 'promo_discount')
+      .reduce((sum, l) => sum + Math.abs(l.subtotalFen), 0);
+    const defaultAfterPromoFen = Math.max(0, calculatedFen - promoLineDiscountFen);
+    const finalPriceFen = dto.finalPriceFen ?? defaultAfterPromoFen;
     if (finalPriceFen < 1) throw new BadRequestException('最终报价必须大于 0');
     const isHome = dto.serviceType === '上门美甲';
     const shops = this.parseJson<ShopAddress[]>(technician.shopAddresses, []);
@@ -206,6 +211,155 @@ export class BookingQuotesService {
     return this.mapQuote(quote, true);
   }
 
+  async update(technicianId: number, id: number, dto: UpdateBookingQuoteDto) {
+    const existing = await this.prisma.bookingQuote.findFirst({
+      where: { id, technicianId },
+      include: { lines: { orderBy: { sortOrder: 'asc' } } },
+    });
+    if (!existing) throw new NotFoundException('报价不存在');
+    if (
+      !['issued', 'viewed', 'accepted_pending_schedule'].includes(existing.status) ||
+      existing.orderId !== null
+    ) {
+      throw new BadRequestException('仅客户未确认预约前的报价可直接改价');
+    }
+    if (dto.version !== undefined && existing.version !== Number(dto.version)) {
+      throw new BadRequestException('报价已更新，请刷新后重试');
+    }
+
+    let linesToSave: Array<ReturnType<BookingQuotesService['normalizeLine']>> | null = null;
+    let totals = {
+      serviceSubtotalFen: existing.serviceSubtotalFen,
+      materialSubtotalFen: existing.materialSubtotalFen,
+      surchargeSubtotalFen: existing.surchargeSubtotalFen,
+      totalDurationMinutes: existing.totalDurationMinutes,
+    };
+    let calculatedFen =
+      existing.serviceSubtotalFen +
+      existing.materialSubtotalFen +
+      existing.surchargeSubtotalFen;
+    let promoLineDiscountFen = (existing.lines || [])
+      .filter((l: any) => l.lineType === 'promo_discount')
+      .reduce((sum: number, l: any) => sum + Math.abs(l.subtotalFen), 0);
+
+    if (dto.lines !== undefined) {
+      if (!dto.lines.length) throw new BadRequestException('请至少添加一项报价明细');
+      const serviceIds = dto.lines
+        .filter((line) => line.lineType === 'service')
+        .map((line) => line.servicePublicId)
+        .filter((pid): pid is string => Boolean(pid));
+      const services = serviceIds.length
+        ? await this.prisma.service.findMany({
+            where: {
+              technicianId,
+              publicId: { in: serviceIds },
+              archivedAt: null,
+              isBookable: true,
+            },
+          })
+        : [];
+      const servicesByPublicId = new Map(
+        services.map((item) => [item.publicId, item]),
+      );
+      linesToSave = dto.lines.map((line, index) =>
+        this.normalizeLine(line, index, servicesByPublicId),
+      );
+      if (
+        serviceIds.length !==
+        linesToSave.filter((line) => line.lineType === 'service').length
+      ) {
+        throw new BadRequestException('基础服务已变更，请重新选择');
+      }
+      totals = linesToSave.reduce(
+        (sum, line) => {
+          sum.totalDurationMinutes += line.durationMinutes * line.quantity;
+          if (line.lineType === 'service') sum.serviceSubtotalFen += line.subtotalFen;
+          if (line.lineType === 'material') sum.materialSubtotalFen += line.subtotalFen;
+          if (line.lineType === 'surcharge') sum.surchargeSubtotalFen += line.subtotalFen;
+          return sum;
+        },
+        {
+          serviceSubtotalFen: 0,
+          materialSubtotalFen: 0,
+          surchargeSubtotalFen: 0,
+          totalDurationMinutes: 0,
+        },
+      );
+      calculatedFen =
+        totals.serviceSubtotalFen +
+        totals.materialSubtotalFen +
+        totals.surchargeSubtotalFen;
+      promoLineDiscountFen = linesToSave
+        .filter((l) => l.lineType === 'promo_discount')
+        .reduce((sum, l) => sum + Math.abs(l.subtotalFen), 0);
+    }
+
+    const totalDurationMinutes =
+      dto.totalDurationMinutes ?? totals.totalDurationMinutes;
+    if (totalDurationMinutes < 1) {
+      throw new BadRequestException('请填写预计服务时长');
+    }
+    const defaultAfterPromoFen = Math.max(0, calculatedFen - promoLineDiscountFen);
+    const finalPriceFen =
+      dto.finalPriceFen !== undefined
+        ? dto.finalPriceFen
+        : dto.lines !== undefined
+          ? defaultAfterPromoFen
+          : existing.finalPriceFen;
+    if (finalPriceFen < 1) throw new BadRequestException('最终报价必须大于 0');
+
+    const expiresAt =
+      dto.validDays !== undefined
+        ? new Date(Date.now() + dto.validDays * 86400000)
+        : undefined;
+
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.bookingQuote.updateMany({
+        where: {
+          id,
+          technicianId,
+          status: { in: ['issued', 'viewed', 'accepted_pending_schedule'] },
+          orderId: null,
+          ...(dto.version !== undefined ? { version: Number(dto.version) } : { version: existing.version }),
+        },
+        data: {
+          ...(dto.clientName !== undefined ? { clientName: dto.clientName.trim() || null } : {}),
+          ...(dto.requirement !== undefined ? { requirement: dto.requirement.trim() || null } : {}),
+          ...(dto.referenceImages !== undefined
+            ? { referenceImages: dto.referenceImages.length ? JSON.stringify(dto.referenceImages) : null }
+            : {}),
+          ...(dto.serviceType !== undefined ? { serviceType: dto.serviceType } : {}),
+          ...(dto.themeKey !== undefined ? { themeKey: dto.themeKey } : {}),
+          ...(dto.greetingNote !== undefined ? { greetingNote: dto.greetingNote.trim() || null } : {}),
+          ...(expiresAt ? { expiresAt } : {}),
+          serviceSubtotalFen: totals.serviceSubtotalFen,
+          materialSubtotalFen: totals.materialSubtotalFen,
+          surchargeSubtotalFen: totals.surchargeSubtotalFen,
+          totalDurationMinutes,
+          discountAmountFen: Math.max(0, calculatedFen - finalPriceFen),
+          finalPriceFen,
+          version: { increment: 1 },
+        },
+      });
+      if (claimed.count !== 1) {
+        throw new BadRequestException('报价状态已变化或已更新，请刷新后重试');
+      }
+      if (linesToSave) {
+        await tx.bookingQuoteLine.deleteMany({ where: { bookingQuoteId: id } });
+        await tx.bookingQuoteLine.createMany({
+          data: linesToSave.map(({ lineType, ...line }) => ({
+            bookingQuoteId: id,
+            lineType,
+            ...line,
+          })),
+        });
+      }
+    });
+
+    this.chatGateway?.broadcastBookingChanged?.({ id, technicianId });
+    return this.detail(technicianId, id);
+  }
+
   // 报价单下载图：底部按钮区替换为小程序码，扫码直达报价确认页。
   async renderImage(technicianId: number, id: number) {
     const quote = await this.prisma.bookingQuote.findFirst({
@@ -254,11 +408,14 @@ export class BookingQuotesService {
     const lineSvg = (quote.lines || [])
       .map((line: any) => {
         const quantity = Number(line.quantity || 1);
-        const svg = `<text x="84" y="${y}" fill="#1D1D1F" font-size="28">${this.escapeXml(
+        const isDiscount = line.lineType === 'promo_discount' || Number(line.subtotalFen) < 0;
+        const amountText = isDiscount
+          ? `-¥${money(Math.abs(Number(line.subtotalFen || 0)))}`
+          : `¥${money(line.subtotalFen)}`;
+        const color = isDiscount ? '#E53935' : '#1D1D1F';
+        const svg = `<text x="84" y="${y}" fill="${color}" font-size="28">${this.escapeXml(
           short(String(line.nameSnapshot || ''), 14),
-        )}${quantity > 1 ? ` × ${quantity}` : ''}</text><text x="666" y="${y}" text-anchor="end" fill="#1D1D1F" font-size="28">¥${money(
-          line.subtotalFen,
-        )}</text>`;
+        )}${quantity > 1 ? ` × ${quantity}` : ''}</text><text x="666" y="${y}" text-anchor="end" fill="${color}" font-size="28">${amountText}</text>`;
         y += 64;
         return svg;
       })
@@ -676,13 +833,14 @@ export class BookingQuotesService {
   }
 
   /**
-   * 免登录快捷报价预约：客户无需注册/登录，选择时间后填写手机号（上门则补填地址）即可提交预约。
-   * 服务端静默按手机号匹配已有客户，未命中则创建待美甲师维护的免登录客户；响应不回显任何历史隐私数据。
+   * 免登录快捷报价预约：客户无需注册/登录，选择时间后填写手机号或微信号（上门则补填地址）即可提交预约。
+   * 服务端静默按手机号/微信号匹配已有客户，未命中则创建待美甲师维护的免登录客户；响应不回显任何历史隐私数据。
    */
   async guestBook(
     token: string,
     dto: {
-      phone: string;
+      phone?: string;
+      wechat?: string;
       clientName?: string;
       customerName?: string;
       serviceDate: string;
@@ -694,10 +852,23 @@ export class BookingQuotesService {
       bookingRulesAccepted?: boolean;
     },
   ) {
-    const phone = String(dto.phone || '').trim().replace(/^\+86/, '');
-    if (!/^1[3-9]\d{9}$/.test(phone)) {
+    const rawPhone = String(dto.phone || '').trim().replace(/^\+86/, '');
+    const rawWechat = String(dto.wechat || '').trim();
+    const hasPhone = rawPhone.length > 0;
+    const hasWechat = rawWechat.length > 0;
+    if (!hasPhone && !hasWechat) {
+      throw new BadRequestException('请至少填写手机号或微信号');
+    }
+    if (hasPhone && !/^1[3-9]\d{9}$/.test(rawPhone)) {
       throw new BadRequestException('请输入正确的 11 位手机号');
     }
+    if (hasWechat && (rawWechat.length < 2 || rawWechat.length > 40)) {
+      throw new BadRequestException('请输入有效的微信号（2-40位）');
+    }
+    const phone = hasPhone ? rawPhone : null;
+    const wechat = hasWechat ? rawWechat : null;
+    const wechatTag = wechat ? `微信号：${wechat}` : null;
+
     const serviceDate = String(dto.serviceDate || '').trim();
     const startTimeStr = String(dto.startTime || '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(serviceDate) || !/^\d{1,2}:\d{2}$/.test(startTimeStr)) {
@@ -732,10 +903,12 @@ export class BookingQuotesService {
     const recentPendingCount = await this.prisma.order.count({
       where: {
         technicianId: quote.technicianId,
-        status: 'pending_confirm',
+        status: { in: ['pending_confirm', 'pending_home', 'pending_shop'] },
         source: { in: ['quote_guest', 'guest_booking'] },
         createdAt: { gte: dayAgo },
-        customer: { phone },
+        customer: phone
+          ? { phone }
+          : { notes: { contains: wechatTag! } },
       },
     });
     if (recentPendingCount >= 3) {
@@ -744,32 +917,60 @@ export class BookingQuotesService {
 
     const durationMins = Math.max(30, Number(quote.totalDurationMinutes || 60));
     const endAt = new Date(startAt.getTime() + durationMins * 60_000);
+    const targetStatus = isHome ? 'pending_home' : 'pending_shop';
     const now = new Date();
     const orderNo = `ONG${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
+    const rawRemark = String(dto.remark || dto.note || '').trim();
+    const orderRemark = [wechatTag, rawRemark].filter(Boolean).join(' · ') || null;
+
     const result = await this.prisma.$transaction(async (tx) => {
-      let customer = await tx.customer.findFirst({
-        where: { technicianId: quote.technicianId, phone, archivedAt: null },
-        orderBy: { id: 'asc' },
+      const conflict = await tx.blockedTimeSlot.findFirst({
+        where: {
+          techId: quote.technicianId,
+          startTime: { lt: endAt },
+          endTime: { gt: startAt },
+        },
+        select: { id: true },
       });
+      if (conflict) {
+        throw new BadRequestException('该时段已被预约，请重新选择时间');
+      }
+
+      let customer = phone
+        ? await tx.customer.findFirst({
+            where: { technicianId: quote.technicianId, phone, archivedAt: null },
+            orderBy: { id: 'asc' },
+          })
+        : await tx.customer.findFirst({
+            where: { technicianId: quote.technicianId, notes: { contains: wechatTag! }, archivedAt: null },
+            orderBy: { id: 'asc' },
+          });
       const isNewGuestCustomer = !customer;
       if (!customer) {
         const displayName =
           String(dto.clientName || dto.customerName || '').trim().slice(0, 20) ||
           quote.clientName ||
-          `访客${phone.slice(-4)}`;
+          (phone ? `访客${phone.slice(-4)}` : `访客(${wechat!.slice(0, 8)})`);
         customer = await tx.customer.create({
           data: {
             technicianId: quote.technicianId,
             clientUserId: null,
             name: displayName,
             phone,
+            notes: wechatTag,
             address: isHome ? guestAddress : null,
             sourceType: 'guest_booking',
             sourceRef: quote.quoteNo,
             pendingProfileReview: true,
             lifecycleStage: 'potential',
           },
+        });
+      } else if (wechatTag && !(customer.notes || '').includes(wechatTag)) {
+        const nextNotes = [customer.notes, wechatTag].filter(Boolean).join('\n');
+        await tx.customer.update({
+          where: { id: customer.id },
+          data: { notes: nextNotes },
         });
       }
 
@@ -800,12 +1001,15 @@ export class BookingQuotesService {
           endTime: endAt,
           serviceType: quote.serviceType,
           address: isHome ? guestAddress : quote.shopAddressSnapshot,
-          remark: String(dto.remark || '').trim() || null,
+          remark: orderRemark,
           customTitle: `报价 ${quote.quoteNo}`,
           customDescription: quote.requirement || '免登录快捷报价预约',
           customImages: quote.referenceImages,
-          status: 'pending_confirm',
-          bookingPhase: 'application',
+          status: targetStatus,
+          bookingPhase: 'booking',
+          confirmedAt: now,
+          confirmedStartTime: startAt,
+          confirmedEndTime: endAt,
           source: 'quote_guest',
           quotePrice: quote.finalPriceFen / 100,
           serviceSubtotalFen:
@@ -835,6 +1039,16 @@ export class BookingQuotesService {
               sortOrder: line.sortOrder,
             })),
           },
+        },
+      });
+
+      await tx.blockedTimeSlot.create({
+        data: {
+          techId: quote.technicianId,
+          orderId: order.id,
+          startTime: startAt,
+          endTime: endAt,
+          reason: 'booking',
         },
       });
 
@@ -919,9 +1133,24 @@ export class BookingQuotesService {
         sortOrder,
       };
     }
+    if (input.lineType === 'promo_discount') {
+      const name = input.name?.trim() || '活动优惠';
+      const absFen = Math.abs(Math.round(Number(input.unitPriceFen || 0)));
+      return {
+        lineType: 'promo_discount',
+        serviceId: null,
+        servicePublicIdSnapshot: null,
+        nameSnapshot: name,
+        unitPriceFen: -absFen,
+        durationMinutes: 0,
+        quantity: 1,
+        subtotalFen: -absFen,
+        sortOrder,
+      };
+    }
     const name = input.name?.trim();
     if (!name) throw new BadRequestException('请填写材料或附加项名称');
-    const unitPriceFen = input.unitPriceFen ?? 0;
+    const unitPriceFen = Math.max(0, input.unitPriceFen ?? 0);
     const quantity = input.quantity ?? 1;
     return {
       lineType: input.lineType,
@@ -947,6 +1176,8 @@ export class BookingQuotesService {
         technician: {
           select: {
             id: true,
+            phone: true,
+            socialMedia: true,
             city: true,
             province: true,
             serviceArea: true,
@@ -1076,6 +1307,18 @@ export class BookingQuotesService {
       technicianId: quote.technicianId,
       technicianName: quote.technicianNameSnapshot,
       technicianAvatarUrl: toAbsoluteUrl(quote.technicianAvatarSnapshot),
+      technicianPhone: quote.technician?.phone || null,
+      technicianWechat: (() => {
+        const raw = quote.technician?.socialMedia;
+        if (!raw) return null;
+        if (typeof raw === 'object') return raw.wechat || null;
+        try {
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? (parsed.wechat || null) : null;
+        } catch {
+          return null;
+        }
+      })(),
       technicianCity: quote.technician?.city || null,
       technicianProvince: quote.technician?.province || null,
       technicianServiceArea: quote.technician?.serviceArea || null,
@@ -1158,7 +1401,7 @@ export class BookingQuotesService {
     let heroBuffer: Buffer | null = null;
     if (heroSource) {
       try {
-        heroBuffer = await sharp(heroSource)
+        heroBuffer = await sharp(heroSource, { limitInputPixels: 25_000_000 })
           .resize(750, 400, { fit: 'cover' })
           .png()
           .toBuffer();

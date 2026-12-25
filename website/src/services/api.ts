@@ -201,6 +201,20 @@ export interface PublicAssistantFaqEntry {
   a: string
 }
 
+export interface PublicAssistantSkillPackage {
+  id: number
+  name: string
+  stage: string
+  targetAudience: string
+  price: string
+  originalPrice: string
+  description: string
+  coverImageUrl: string
+  installGuide: string
+  xianyuUrl: string
+  sortOrder: number
+}
+
 export interface PublicAssistantConfig {
   basicPrice: string
   basicOriginalPrice: string
@@ -217,6 +231,7 @@ export interface PublicAssistantConfig {
   trialShareUrl: string
   changelog: PublicAssistantChangelogEntry[] | null
   faqs: PublicAssistantFaqEntry[] | null
+  packages?: PublicAssistantSkillPackage[]
   updatedAt: string | null
 }
 
@@ -232,8 +247,15 @@ export async function getPublicAssistantConfig(): Promise<PublicAssistantConfig>
 export type AssistantDeliveryResponse =
   | {
       valid: true
-      tier: 'basic' | 'pro'
+      tier: 'basic' | 'pro' | 'package'
       tierLabel: string
+      packageId?: number | null
+      packageName?: string | null
+      stage?: string
+      targetAudience?: string
+      description?: string
+      coverImageUrl?: string
+      installGuide?: string
       expiresAt: string
       serverNow: string
       openCount: number

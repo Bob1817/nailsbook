@@ -23,6 +23,8 @@ export class CreateClientOrderDto {
   @IsOptional() @IsInt() expectedDepositValue?: number;
   @IsOptional() @IsInt() expectedPriceFen?: number;
   @IsOptional() @IsInt() expectedHomeServiceFeeFen?: number;
+  @IsOptional() @IsInt() appliedActivityId?: number;
+  @IsOptional() @IsInt() expectedDiscountFen?: number;
   @IsOptional() @IsBoolean() quickBooking?: boolean;
   @IsOptional() @IsBoolean() referenceOnly?: boolean;
 

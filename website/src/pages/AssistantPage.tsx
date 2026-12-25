@@ -79,6 +79,7 @@ const QUICK_NAV = [
 export default function AssistantPage() {
   const cfg = ASSISTANT_CONFIG
   const [remoteCfg, setRemoteCfg] = useState<PublicAssistantConfig | null>(null)
+  const [selectedStage, setSelectedStage] = useState<string>('全部阶段')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
   const [showFollowModal, setShowFollowModal] = useState(false)
@@ -96,6 +97,33 @@ export default function AssistantPage() {
       cancelled = true
     }
   }, [])
+
+  const dynamicPackages = useMemo(
+    () => (Array.isArray(remoteCfg?.packages) ? remoteCfg.packages : []),
+    [remoteCfg?.packages],
+  )
+
+  const stageGroups = useMemo(() => {
+    const order: string[] = []
+    const map = new Map<string, typeof dynamicPackages>()
+    for (const pkg of dynamicPackages) {
+      const stageName = (pkg.stage || '通用阶段').trim()
+      if (!map.has(stageName)) {
+        order.push(stageName)
+        map.set(stageName, [])
+      }
+      map.get(stageName)!.push(pkg)
+    }
+    return order.map((stage) => ({
+      stage,
+      items: map.get(stage) || [],
+    }))
+  }, [dynamicPackages])
+
+  const visibleStageGroups = useMemo(() => {
+    if (selectedStage === '全部阶段') return stageGroups
+    return stageGroups.filter((g) => g.stage === selectedStage)
+  }, [stageGroups, selectedStage])
 
   const mergedPlans = useMemo(() => {
     return cfg.plans.map((plan) => {
@@ -362,13 +390,19 @@ export default function AssistantPage() {
           </div>
         </section>
 
-        {/* 3. 版本与价格 */}
+        {/* 3. 技能包与版本价格（优先按后台技能包分阶段展示，未配置时回退默认三档） */}
         <section id="pricing" className="scroll-mt-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">PLANS & PRICING</p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">版本与价格</h2>
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+              {stageGroups.length > 0 ? 'SKILL PACKAGES BY STAGE' : 'PLANS & PRICING'}
+            </p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+              {stageGroups.length > 0 ? '按阶段选技能包' : '版本与价格'}
+            </h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
-              先用免费的体验版确认顺手，再按你的接单阶段选择基础版或进阶版。
+              {stageGroups.length > 0
+                ? '根据你当前所处的接单阶段选择对应技能包；下单后通过限时专属交付链接导入豆包，完整版交付入口仅在有效交付页展示。'
+                : '先用免费的体验版确认顺手，再按你的接单阶段选择基础版或进阶版。'}
             </p>
             {promoBannerNote && (
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink">
@@ -378,73 +412,200 @@ export default function AssistantPage() {
             )}
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
-            {mergedPlans.map((plan) => (
-              <article
-                key={plan.key}
-                className={`rounded-3xl border p-6 sm:p-7 flex flex-col justify-between ${
-                  plan.highlighted
-                    ? 'border-ink bg-surface shadow-sm'
-                    : 'border-line bg-surface'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xl font-bold text-ink">{plan.name}</h3>
-                    {plan.badge && (
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          plan.highlighted
+          {stageGroups.length > 0 ? (
+            <div className="mt-6 space-y-8">
+              {stageGroups.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {['全部阶段', ...stageGroups.map((g) => g.stage)].map((stageLabel) => {
+                    const active = selectedStage === stageLabel
+                    return (
+                      <button
+                        key={stageLabel}
+                        type="button"
+                        onClick={() => setSelectedStage(stageLabel)}
+                        className={`inline-flex min-h-[36px] items-center rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                          active
                             ? 'bg-ink text-inverse'
-                            : 'border border-line bg-brand-bg text-ink'
+                            : 'border border-line bg-surface text-ink-muted hover:bg-active-surface hover:text-ink'
                         }`}
                       >
-                        {plan.badge}
-                      </span>
-                    )}
+                        {stageLabel}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+
+              {visibleStageGroups.map((group, groupIdx) => (
+                <div key={group.stage} className="space-y-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-ink px-2 text-xs font-bold text-inverse">
+                      {String(groupIdx + 1).padStart(2, '0')}
+                    </span>
+                    <h3 className="text-lg sm:text-xl font-bold text-ink">{group.stage}</h3>
+                    <span className="text-xs text-ink-muted">({group.items.length} 个技能包)</span>
                   </div>
 
-                  <div className="mt-5">
-                    <div className="flex items-baseline gap-2">
-                      {plan.price ? (
-                        <span className="text-3xl font-bold tracking-tight text-ink">{plan.price}</span>
-                      ) : (
-                        <span className="text-2xl font-bold tracking-tight text-ink">定价公布中</span>
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                    {group.items.map((pkg) => {
+                      const isFree =
+                        pkg.price === '0' ||
+                        pkg.price === '¥0' ||
+                        pkg.price === '免费' ||
+                        pkg.price === '￥0'
+                      return (
+                        <article
+                          key={pkg.id}
+                          className="rounded-3xl border border-line bg-surface overflow-hidden flex flex-col justify-between"
+                        >
+                          <div>
+                            {pkg.coverImageUrl && (
+                              <div className="aspect-[16/10] w-full overflow-hidden border-b border-line bg-brand-bg">
+                                <img
+                                  src={pkg.coverImageUrl}
+                                  alt={pkg.name}
+                                  className="h-full w-full object-cover"
+                                  loading="lazy"
+                                />
+                              </div>
+                            )}
+                            <div className="p-6">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="inline-flex items-center rounded-full border border-line bg-brand-bg px-3 py-0.5 text-xs font-semibold text-ink">
+                                  {pkg.stage}
+                                </span>
+                                <span className="text-xs text-ink-muted">适用：{pkg.targetAudience}</span>
+                              </div>
+
+                              <h4 className="mt-3 text-xl font-bold text-ink">{pkg.name}</h4>
+
+                              <div className="mt-4 flex items-baseline gap-2">
+                                <span className="text-3xl font-bold tracking-tight text-ink">
+                                  {pkg.price.startsWith('¥') || pkg.price.startsWith('￥') || pkg.price === '免费'
+                                    ? pkg.price
+                                    : `¥${pkg.price}`}
+                                </span>
+                                {pkg.originalPrice && (
+                                  <span className="text-sm text-ink-muted line-through">
+                                    {pkg.originalPrice.startsWith('¥') || pkg.originalPrice.startsWith('￥')
+                                      ? pkg.originalPrice
+                                      : `¥${pkg.originalPrice}`}
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="mt-3 text-sm leading-relaxed text-ink-muted whitespace-pre-line">
+                                {pkg.description}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="px-6 pb-6 pt-2">
+                            {isFree ? (
+                              <a
+                                href="#guide"
+                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-active-surface"
+                              >
+                                <span>查看体验版导入入口</span>
+                                <ArrowRight size={15} />
+                              </a>
+                            ) : pkg.xianyuUrl ? (
+                              <a
+                                href={pkg.xianyuUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                              >
+                                <span>去闲鱼获取该技能包</span>
+                                <ExternalLink size={15} />
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setShowFollowModal(true)}
+                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                              >
+                                <QrCode size={15} />
+                                <span>联系官方获取该技能包</span>
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
+              {mergedPlans.map((plan) => (
+                <article
+                  key={plan.key}
+                  className={`rounded-3xl border p-6 sm:p-7 flex flex-col justify-between ${
+                    plan.highlighted
+                      ? 'border-ink bg-surface shadow-sm'
+                      : 'border-line bg-surface'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xl font-bold text-ink">{plan.name}</h3>
+                      {plan.badge && (
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                            plan.highlighted
+                              ? 'bg-ink text-inverse'
+                              : 'border border-line bg-brand-bg text-ink'
+                          }`}
+                        >
+                          {plan.badge}
+                        </span>
                       )}
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{plan.priceNote}</p>
+
+                    <div className="mt-5">
+                      <div className="flex items-baseline gap-2">
+                        {plan.price ? (
+                          <span className="text-3xl font-bold tracking-tight text-ink">{plan.price}</span>
+                        ) : (
+                          <span className="text-2xl font-bold tracking-tight text-ink">定价公布中</span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{plan.priceNote}</p>
+                    </div>
+
+                    <p className="mt-3 text-sm leading-relaxed text-ink-muted">{plan.summary}</p>
+
+                    <ul className="mt-5 space-y-2.5 border-t border-line pt-5">
+                      {plan.features.map((item) => (
+                        <li key={item} className="flex items-start gap-2.5 text-sm text-ink">
+                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-bg border border-line text-ink">
+                            <Check size={12} />
+                          </span>
+                          <span className="leading-relaxed">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
-                  <p className="mt-3 text-sm leading-relaxed text-ink-muted">{plan.summary}</p>
-
-                  <ul className="mt-5 space-y-2.5 border-t border-line pt-5">
-                    {plan.features.map((item) => (
-                      <li key={item} className="flex items-start gap-2.5 text-sm text-ink">
-                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-bg border border-line text-ink">
-                          <Check size={12} />
-                        </span>
-                        <span className="leading-relaxed">{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-7">
-                  <a
-                    href={plan.ctaTarget === 'install' ? '#guide' : '#purchase'}
-                    className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-                      plan.highlighted
-                        ? 'bg-ink text-inverse hover:bg-action-pressed'
-                        : 'border border-line bg-brand-bg text-ink hover:bg-active-surface'
-                    }`}
-                  >
-                    <span>{plan.ctaLabel}</span>
-                    <ArrowRight size={15} />
-                  </a>
-                </div>
-              </article>
-            ))}
-          </div>
+                  <div className="mt-7">
+                    <a
+                      href={plan.ctaTarget === 'install' ? '#guide' : '#purchase'}
+                      className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+                        plan.highlighted
+                          ? 'bg-ink text-inverse hover:bg-action-pressed'
+                          : 'border border-line bg-brand-bg text-ink hover:bg-active-surface'
+                      }`}
+                    >
+                      <span>{plan.ctaLabel}</span>
+                      <ArrowRight size={15} />
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* 4. 使用说明（导入三步 + 体验版公开入口 + 第一句话 + 常用指令 + 更新方法） */}

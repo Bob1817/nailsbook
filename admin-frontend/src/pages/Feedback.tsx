@@ -154,17 +154,22 @@ const Feedback: React.FC = () => {
     {
       title: '提交人',
       key: 'submitter',
-      width: 150,
-      render: (_, record) => (
-        <div>
-          <div>{record.sourceName || '—'}</div>
-          {record.sourcePhone && (
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              {record.sourcePhone}
-            </Text>
-          )}
-        </div>
-      ),
+      width: 130,
+      render: (_, record) => <div>{record.sourceName || '—'}</div>,
+    },
+    {
+      title: '联系方式',
+      dataIndex: 'sourcePhone',
+      key: 'sourcePhone',
+      width: 160,
+      render: (phone: string | null) =>
+        phone ? (
+          <Text copyable style={{ fontSize: 13, fontWeight: 500 }}>
+            {phone}
+          </Text>
+        ) : (
+          <Text type="secondary">未填写</Text>
+        ),
     },
     {
       title: '标题与内容',
@@ -327,8 +332,16 @@ const Feedback: React.FC = () => {
                         {record.content}
                       </Paragraph>
                       <Text type="secondary" style={{ fontSize: 12 }}>
-                        提交人：{record.sourceName || '—'} {record.sourcePhone || ''}
+                        提交人：{record.sourceName || '—'}
                       </Text>
+                      <div style={{ fontSize: 12 }}>
+                        <Text type="secondary">联系方式：</Text>
+                        {record.sourcePhone ? (
+                          <Text copyable strong style={{ fontSize: 12 }}>{record.sourcePhone}</Text>
+                        ) : (
+                          <Text type="secondary">未填写</Text>
+                        )}
+                      </div>
                       {record.attachmentUrls?.length > 0 && (
                         <Image.PreviewGroup>
                           <Space wrap size={6}>
@@ -400,7 +413,14 @@ const Feedback: React.FC = () => {
         {detail && (
           <Space direction="vertical" size={18} style={{ width: '100%' }}>
             <Descriptions bordered size="small" column={isMobile ? 1 : 2}>
-              <Descriptions.Item label="提交人">{detail.sourceName || '—'} {detail.sourcePhone || ''}</Descriptions.Item>
+              <Descriptions.Item label="提交人">{detail.sourceName || '—'}</Descriptions.Item>
+              <Descriptions.Item label="联系方式">
+                {detail.sourcePhone ? (
+                  <Text copyable strong>{detail.sourcePhone}</Text>
+                ) : (
+                  <Text type="secondary">未填写</Text>
+                )}
+              </Descriptions.Item>
               <Descriptions.Item label="来源身份">{SOURCE_MAP[detail.sourceType] ?? detail.sourceType}</Descriptions.Item>
               <Descriptions.Item label="业务分类">{detail.type}</Descriptions.Item>
               <Descriptions.Item label="提交时间">{new Date(detail.createdAt).toLocaleString()}</Descriptions.Item>

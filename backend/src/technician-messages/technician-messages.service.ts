@@ -113,6 +113,7 @@ export class TechnicianMessagesService {
         eventType: {
           in: [
             'platform_campaign',
+            'system_notice',
             'booking_quote_booked',
             'booking_quote_declined',
           ],
@@ -129,23 +130,29 @@ export class TechnicianMessagesService {
       } catch {
         payload = {};
       }
+      const isSystemNotice = event.eventType === 'system_notice';
       const defaultCategory =
         event.eventType === 'booking_quote_booked'
           ? '报价成单'
           : event.eventType === 'booking_quote_declined'
             ? '报价反馈'
-            : '活动通知';
+            : isSystemNotice
+              ? '系统通知'
+              : '活动通知';
       const defaultTitle =
         event.eventType === 'booking_quote_booked'
           ? '客户已同意报价并完成预约'
           : event.eventType === 'booking_quote_declined'
             ? '客户暂未接受报价'
-            : '官方活动通知';
+            : isSystemNotice
+              ? '系统通知'
+              : '官方活动通知';
       return {
         id: event.id,
         eventType: event.eventType,
         type: event.eventType === 'booking_quote_booked' ? 'booking' : 'system',
         categoryLabel: payload.categoryLabel || defaultCategory,
+        announcementId: payload.announcementId ?? null,
         campaignId: payload.campaignId ?? null,
         quoteId: payload.quoteId ?? null,
         quoteNo: payload.quoteNo ?? null,
@@ -155,6 +162,15 @@ export class TechnicianMessagesService {
         clientName: payload.clientName ?? null,
         title: payload.title || defaultTitle,
         summary: payload.summary || '点击查看详情',
+        content: payload.content || payload.summary || '',
+        deliveryMode:
+          payload.deliveryMode === 'popup' ? 'popup' : 'message',
+        showOfficialContact: Boolean(payload.showOfficialContact),
+        developerWechat: payload.developerWechat || '',
+        developerQrCodeUrl: payload.developerQrCodeUrl || '',
+        groupName: payload.groupName || '',
+        groupDesc: payload.groupDesc || '',
+        groupQrCodeUrl: payload.groupQrCodeUrl || '',
         badgeText: payload.badgeText || payload.categoryLabel || defaultCategory,
         coverUrl: payload.coverUrl || '',
         actionType: payload.actionType || 'page',
@@ -176,6 +192,7 @@ export class TechnicianMessagesService {
       eventType: {
         in: [
           'platform_campaign',
+          'system_notice',
           'booking_quote_booked',
           'booking_quote_declined',
         ],

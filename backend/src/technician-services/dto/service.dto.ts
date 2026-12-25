@@ -20,7 +20,7 @@ export class CreateServiceDto {
   @IsString() @MaxLength(80) name: string;
   @IsOptional() @IsString() @MaxLength(500) description?: string;
   @IsString() @IsIn(CATEGORIES) category: any;
-  @IsOptional() @IsString() @IsIn(['fixed', 'range']) priceType?: string;
+  @IsOptional() @IsString() @IsIn(['fixed', 'starting', 'range']) priceType?: string;
   @IsOptional() @IsNumber() @Min(0) price?: number;
   @IsOptional() @IsNumber() @Min(0) priceMin?: number;
   @IsOptional() @IsNumber() @Min(0) priceMax?: number;
@@ -33,7 +33,7 @@ export class UpdateServiceDto {
   @IsOptional() @IsString() @MaxLength(80) name?: string;
   @IsOptional() @IsString() @MaxLength(500) description?: string;
   @IsOptional() @IsString() @IsIn(CATEGORIES) category?: any;
-  @IsOptional() @IsString() @IsIn(['fixed', 'range']) priceType?: string;
+  @IsOptional() @IsString() @IsIn(['fixed', 'starting', 'range']) priceType?: string;
   @IsOptional() @IsNumber() @Min(0) price?: number;
   @IsOptional() @IsNumber() @Min(0) priceMin?: number;
   @IsOptional() @IsNumber() @Min(0) priceMax?: number;

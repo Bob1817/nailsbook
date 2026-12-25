@@ -40,6 +40,7 @@ import {
   summarizeSnapshotLines,
 } from './booking-pricing';
 import { WechatSubscribeMessagesService } from '../wechat-subscribe-messages/wechat-subscribe-messages.service';
+import { MarketingCampaignsService } from '../marketing-campaigns/marketing-campaigns.service';
 
 import * as crypto from 'crypto';
 
@@ -78,6 +79,7 @@ export class ClientOrdersService {
     @Optional() private readonly bookingDays?: BookingDaysService,
     @Optional() private readonly orders?: OrdersService,
     @Optional() private readonly wechatSubscribe?: WechatSubscribeMessagesService,
+    @Optional() private readonly marketingCampaigns?: MarketingCampaignsService,
   ) {}
 
   async findTradeOrders(clientUserId: number, status?: string) {
@@ -348,24 +350,68 @@ export class ClientOrdersService {
     if (dto.serviceType === '上门美甲' && dto.expectedHomeServiceFeeFen !== undefined && dto.expectedHomeServiceFeeFen !== homeServiceFeeFen) {
       throw new BadRequestException('上门费用已更新，请重新确认地址和费用后提交');
     }
-    const basePriceFen =
+    const preDiscountBaseFen =
       quoteOverride?.finalPriceFen ??
       (bookingType === 'work'
         ? sourceWork!.standardPriceFen
         : bookingType === 'standard'
           ? serviceSubtotalFen
           : null);
+    let promoDiscountFen = 0;
+    let appliedPromoSnapshot: Record<string, any> | null = null;
+    let appliedActivityId: number | null = null;
+    if (
+      dto.appliedActivityId &&
+      !quoteOverride &&
+      bookingType !== 'custom' &&
+      preDiscountBaseFen != null &&
+      this.marketingCampaigns
+    ) {
+      const matchedPromo = await this.marketingCampaigns.resolvePromoForOrder({
+        technicianId: dto.techId,
+        clientUserId,
+        appliedActivityId: dto.appliedActivityId,
+        serviceDate: dto.serviceDate,
+        startTime: dto.startTime,
+        items: serviceLines.map((line) => ({
+          servicePublicId: line.servicePublicIdSnapshot || undefined,
+          name: line.nameSnapshot,
+          unitPriceFen: line.unitPriceFen,
+          quantity: line.quantity,
+        })),
+        sourceWorkId: bookingType === 'work' ? dto.sourceWorkId ?? null : null,
+        sourceWorkPriceFen: bookingType === 'work' ? sourceWork?.standardPriceFen ?? null : null,
+        subtotalFen: preDiscountBaseFen,
+      });
+      if (
+        dto.expectedDiscountFen !== undefined &&
+        dto.expectedDiscountFen !== matchedPromo.discountFen
+      ) {
+        throw new BadRequestException('活动优惠金额已更新，请重新确认后提交');
+      }
+      promoDiscountFen = Math.min(preDiscountBaseFen, matchedPromo.discountFen);
+      appliedActivityId = matchedPromo.activityId;
+      appliedPromoSnapshot = matchedPromo.snapshot;
+    }
+    const basePriceFen =
+      preDiscountBaseFen == null
+        ? null
+        : Math.max(0, preDiscountBaseFen - promoDiscountFen);
     const finalPriceFen = basePriceFen == null ? null : basePriceFen + homeServiceFeeFen;
-    // Calculate deposit from per-service deposit settings
+    // Calculate deposit from per-service deposit settings (percentage based on post-discount total)
     let defaultDepositFen = 0;
     let depositModeSnapshot = 'none';
     let depositValueSnapshot = 0;
     if (bookingType === 'standard' && selectedServices.length > 0) {
+      const discountRatio =
+        preDiscountBaseFen && preDiscountBaseFen > 0 && basePriceFen != null
+          ? basePriceFen / preDiscountBaseFen
+          : 1;
       for (const svc of selectedServices) {
         if (svc.depositMode === 'fixed' && svc.depositValue > 0) {
           defaultDepositFen += svc.depositValue;
         } else if (svc.depositMode === 'percentage' && svc.depositValue > 0 && svc.priceMinFen) {
-          defaultDepositFen += Math.round(svc.priceMinFen * svc.depositValue / 10000);
+          defaultDepositFen += Math.round(svc.priceMinFen * discountRatio * svc.depositValue / 10000);
         }
       }
       depositModeSnapshot = defaultDepositFen > 0 ? 'fixed' : 'none';
@@ -508,11 +554,20 @@ export class ClientOrdersService {
               depositModeSnapshot, depositValueSnapshot,
             }, serviceLines),
             serviceSubtotalFen,
-            discountAmountFen: Math.max(
-              0,
-              serviceSubtotalFen - (basePriceFen ?? serviceSubtotalFen),
-            ),
+            discountAmountFen:
+              promoDiscountFen > 0
+                ? promoDiscountFen
+                : Math.max(
+                    0,
+                    serviceSubtotalFen - (basePriceFen ?? serviceSubtotalFen),
+                  ),
             finalPriceFen,
+            pricingDetails: appliedPromoSnapshot
+              ? JSON.stringify({
+                  appliedActivityId,
+                  promoSnapshot: appliedPromoSnapshot,
+                })
+              : undefined,
             totalDurationMinutes,
             serviceLines:
               serviceLines.length > 0
@@ -1117,7 +1172,7 @@ export class ClientOrdersService {
     }
 
     if (order.quoteVersion > 0 && ['pending_quote', 'pending_confirm', 'pending_agree'].includes(order.status)) throw new BadRequestException('请联系美甲师在确认方案中调整预约时间');
-    if (order.quickBooking && (!order.totalDurationMinutes || order.status === 'pending_agree')) throw new BadRequestException('请先拒绝报价，联系美甲师在报价时调整安排');
+    if (order.quickBooking && (!order.totalDurationMinutes || order.status === 'pending_agree')) throw new BadRequestException('请联系美甲师沟通调整时间或报价');
     if (!this.canUpdateOrder(order)) {
       throw new BadRequestException('当前订单状态不支持修改');
     }
@@ -1292,16 +1347,40 @@ export class ClientOrdersService {
 
     let systemMessage: any = null;
     let conversationId: number | null = null;
-    const isCustomQuote = order.bookingType === 'custom';
-    const nextStatus = isCustomQuote ? 'pending_shop' : 'pending_confirm';
+    const nextStatus = order.serviceType === '上门美甲' ? 'pending_home' : 'pending_shop';
 
     const updatedOrder = await this.prisma.$transaction(async (tx) => {
+      const durationMinutes = Math.max(
+        1,
+        order.totalDurationMinutes || DEFAULT_BOOKING_DURATION_MINUTES,
+      );
+      const blockEndTime = new Date(
+        new Date(order.startTime).getTime() + durationMinutes * 60000,
+      );
+      const preparedSlot = this.bookingDays
+        ? await this.bookingDays.prepareSlot(
+            tx,
+            order.technicianId,
+            businessDate(order.startTime),
+            blockEndTime,
+            id,
+            true,
+            'client',
+          )
+        : null;
+      const effectiveBlockEnd = preparedSlot ? preparedSlot.blockEndTime : blockEndTime;
+      await this.assertNoBlockedConflict(
+        tx,
+        order.technicianId,
+        new Date(order.startTime),
+        effectiveBlockEnd,
+        id,
+        preparedSlot?.slotCapacity,
+      );
       if (order.quickBooking) {
         if (!order.totalDurationMinutes || order.startTime <= new Date()) throw new BadRequestException('预约时间已失效，请联系美甲师重新安排');
         const claimed = await tx.order.updateMany({ where: { id, clientUserId, status: order.status, updatedAt: order.updatedAt }, data: { status: nextStatus } });
         if (!claimed.count) throw new BadRequestException('预约已更新，请刷新后确认最新安排');
-        const slot = await tx.blockedTimeSlot.findFirst({ where: { orderId: id, startTime: order.startTime, endTime: order.endTime } });
-        if (!slot) throw new BadRequestException('预约档期已失效，请联系美甲师');
       }
       if (this.rewardFunds && !isMiniProgramLaunchMode()) {
         await this.rewardFunds.redeemForOrder(tx, {
@@ -1318,18 +1397,27 @@ export class ClientOrdersService {
         where: { id },
         data: {
           status: nextStatus,
-          bookingPhase: isCustomQuote ? 'booking' : order.bookingPhase,
+          bookingPhase: 'booking',
           confirmedAt: new Date(),
-          confirmedStartTime: isCustomQuote ? order.startTime : undefined,
-          confirmedEndTime: isCustomQuote ? order.endTime : undefined,
+          confirmedStartTime: order.startTime,
+          confirmedEndTime: order.endTime,
           fundDiscountAmount: fundAmount,
         },
         include: this.orderInclude(),
       });
 
-      const preview = isCustomQuote
-        ? '客户已同意服务组合与报价，预约已确认～'
-        : '客户已同意报价，请确认接单～';
+      await tx.blockedTimeSlot.deleteMany({ where: { orderId: id } });
+      await tx.blockedTimeSlot.create({
+        data: {
+          techId: order.technicianId,
+          orderId: id,
+          startTime: order.startTime,
+          endTime: effectiveBlockEnd,
+          reason: 'booking',
+        },
+      });
+
+      const preview = '客户已确认报价，预约已生效～';
       const conversation = await tx.conversation.upsert({
         where: {
           clientId_techId: {
@@ -1822,6 +1910,7 @@ export class ClientOrdersService {
           name: true,
           phone: true,
           avatarUrl: true,
+          socialMedia: true,
           shopAddresses: true,
           homeServiceSettings:true,
           serviceSchedule: true,
@@ -1963,6 +2052,17 @@ export class ClientOrdersService {
             name: order.technician.name,
             phone: order.technician.phone,
             avatarUrl: order.technician.avatarUrl,
+            wechat: (() => {
+              const raw = order.technician.socialMedia;
+              if (!raw) return null;
+              if (typeof raw === 'object') return raw.wechat || null;
+              try {
+                const parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' ? (parsed.wechat || null) : null;
+              } catch {
+                return null;
+              }
+            })(),
           }
         : null,
       shopAddress: matchedShopAddress

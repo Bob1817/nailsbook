@@ -2023,7 +2023,7 @@ export class ClientAuthService {
       throw new BadRequestException('新密码不能与当前密码相同');
     }
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await this.prisma.clientUser.update({
+    const updated = await this.prisma.clientUser.update({
       where: { id: clientUserId },
       data: {
         passwordHash,
@@ -2031,7 +2031,19 @@ export class ClientAuthService {
         tokenVersion: { increment: 1 },
       },
     });
-    return { success: true };
+    return {
+      success: true,
+      accessToken: this.signToken(
+        updated.id,
+        updated.phone,
+        updated.tokenVersion,
+      ),
+      refreshToken: this.signRefreshToken(
+        updated.id,
+        updated.phone,
+        updated.tokenVersion,
+      ),
+    };
   }
 
   private async findActiveTechnicianByInviteCode(

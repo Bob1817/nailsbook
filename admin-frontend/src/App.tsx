@@ -8,35 +8,36 @@ import ProtectedRoute from './components/ProtectedRoute';
 import MainLayout from './layouts/MainLayout';
 import { useViewportMode } from './hooks/useViewportMode';
 import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Technicians from './pages/Technicians';
-import Customers from './pages/Customers';
-import Revenues from './pages/Revenues';
-import Subscriptions from './pages/Subscriptions';
-import OperationLogs from './pages/OperationLogs';
 import Forbidden from './pages/Forbidden';
-import FeatureFlags from './pages/FeatureFlags';
-import AdminUsers from './pages/AdminUsers';
-import Roles from './pages/Roles';
-import InviteKeys from './pages/InviteKeys';
-import Works from './pages/Works';
-import Comments from './pages/Comments';
-import Reports from './pages/Reports';
-import Feedback from './pages/Feedback';
-import AccountDeletions from './pages/AccountDeletions';
-import ArtistApplications from './pages/ArtistApplications';
-import WechatConfig from './pages/WechatConfig';
-import WechatOfficial from './pages/WechatOfficial';
-import WechatMessages from './pages/WechatMessages';
-import LaunchConfig from './pages/LaunchConfig';
-import Orders from './pages/Orders';
-import BookingNotifications from './pages/BookingNotifications';
-import Releases from './pages/Releases';
-import Campaigns from './pages/Campaigns';
-import SystemErrors from './pages/SystemErrors';
-import SystemNotifications from './pages/SystemNotifications';
-import OfficialContactConfig from './pages/OfficialContactConfig';
-import AssistantAdmin from './pages/AssistantAdmin';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Technicians = lazy(() => import('./pages/Technicians'));
+const Customers = lazy(() => import('./pages/Customers'));
+const Revenues = lazy(() => import('./pages/Revenues'));
+const Subscriptions = lazy(() => import('./pages/Subscriptions'));
+const OperationLogs = lazy(() => import('./pages/OperationLogs'));
+const FeatureFlags = lazy(() => import('./pages/FeatureFlags'));
+const AdminUsers = lazy(() => import('./pages/AdminUsers'));
+const Roles = lazy(() => import('./pages/Roles'));
+const InviteKeys = lazy(() => import('./pages/InviteKeys'));
+const Works = lazy(() => import('./pages/Works'));
+const Comments = lazy(() => import('./pages/Comments'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Feedback = lazy(() => import('./pages/Feedback'));
+const AccountDeletions = lazy(() => import('./pages/AccountDeletions'));
+const ArtistApplications = lazy(() => import('./pages/ArtistApplications'));
+const WechatConfig = lazy(() => import('./pages/WechatConfig'));
+const WechatOfficial = lazy(() => import('./pages/WechatOfficial'));
+const WechatMessages = lazy(() => import('./pages/WechatMessages'));
+const LaunchConfig = lazy(() => import('./pages/LaunchConfig'));
+const Orders = lazy(() => import('./pages/Orders'));
+const BookingNotifications = lazy(() => import('./pages/BookingNotifications'));
+const Releases = lazy(() => import('./pages/Releases'));
+const Campaigns = lazy(() => import('./pages/Campaigns'));
+const SystemErrors = lazy(() => import('./pages/SystemErrors'));
+const SystemNotifications = lazy(() => import('./pages/SystemNotifications'));
+const OfficialContactConfig = lazy(() => import('./pages/OfficialContactConfig'));
+const AssistantAdmin = lazy(() => import('./pages/AssistantAdmin'));
 
 const MobileDashboard = lazy(() => import('./mobile/MobileDashboard'));
 const MobileTechnicians = lazy(() => import('./mobile/MobileTechnicians'));
@@ -174,7 +175,14 @@ const App: React.FC = () => {
     >
       <BrowserRouter>
         <AuthProvider>
-          <Routes>
+          <Suspense
+            fallback={
+              <div className="admin-loading">
+                <Spin size="large" />
+              </div>
+            }
+          >
+            <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/403" element={<Forbidden />} />
             <Route
@@ -315,7 +323,8 @@ const App: React.FC = () => {
               <Route path="invite-keys" element={<ProtectedRoute permission="technician:create"><InviteKeys /></ProtectedRoute>} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </AuthProvider>
       </BrowserRouter>
     </ConfigProvider>

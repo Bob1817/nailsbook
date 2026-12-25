@@ -18,6 +18,7 @@ import { BookingQuotesService } from './booking-quotes.service';
 import { BookBookingQuoteDto } from './dto/book-booking-quote.dto';
 import { CreateBookingQuoteDto } from './dto/create-booking-quote.dto';
 import { DeclineBookingQuoteDto } from './dto/decline-booking-quote.dto';
+import { UpdateBookingQuoteDto } from './dto/update-booking-quote.dto';
 
 @Controller('technician/booking-quotes')
 @UseGuards(TechnicianJwtAuthGuard, TouristGuard)
@@ -43,6 +44,13 @@ export class TechnicianBookingQuotesController {
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.quotes.renderImage(req.user.technicianId, id);
+  }
+  @Patch(':id') update(
+    @Req() req: { user: { technicianId: number } },
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateBookingQuoteDto,
+  ) {
+    return this.quotes.update(req.user.technicianId, id, dto);
   }
   @Patch(':id/withdraw') withdraw(
     @Req() req: { user: { technicianId: number } },
@@ -78,7 +86,8 @@ export class PublicBookingQuotesController {
     @Param('token') token: string,
     @Body()
     body: {
-      phone: string;
+      phone?: string;
+      wechat?: string;
       clientName?: string;
       serviceDate: string;
       startTime: string;

@@ -10,11 +10,13 @@ import {
   ServiceCategory,
 } from '../common/default-service-items';
 
+type ServicePriceType = 'fixed' | 'starting' | 'range';
 type ServiceItem = {
   id: string;
   name: string;
   description?: string;
   category: ServiceCategory;
+  priceType: ServicePriceType;
   price: number;
   durationMinutes: number;
   isActive: boolean;
@@ -28,6 +30,7 @@ type CreateServiceDto = {
   name: string;
   description?: string;
   category: ServiceCategory;
+  priceType?: 'fixed' | 'starting';
   price?: number;
   durationMinutes?: number;
   depositMode?: string;
@@ -95,12 +98,14 @@ export class TechnicianServicesService {
 
   async create(technicianId: number, dto: CreateServiceDto) {
     this.assertValidService(dto);
+    const priceType = this.normalizePriceType(dto.priceType, dto.category);
     const { depositMode, depositValue } = this.assertValidDeposit(dto.depositMode, dto.depositValue, Number(dto.price));
     await this.ensureImported(technicianId);
     const count = await this.prisma.service.count({
       where: { technicianId, archivedAt: null },
     });
     const publicId = `svc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const priceFen = this.toFen(Number(dto.price));
     await this.prisma.service.create({
       data: {
         publicId,
@@ -109,9 +114,9 @@ export class TechnicianServicesService {
         description: dto.description?.trim() || null,
         category: dto.category,
         durationMinutes: Number(dto.durationMinutes),
-        priceType: 'fixed',
-        priceMinFen: this.toFen(Number(dto.price)),
-        priceMaxFen: this.toFen(Number(dto.price)),
+        priceType,
+        priceMinFen: priceFen,
+        priceMaxFen: priceType === 'starting' ? null : priceFen,
         isBookable: true,
         sortOrder: count + 1,
         depositMode,
@@ -130,9 +135,10 @@ export class TechnicianServicesService {
       where: { technicianId, publicId: id, archivedAt: null },
     });
     if (!existing) throw new NotFoundException('服务不存在');
+    const nextCategory = dto.category ?? existing.category;
     this.assertValidService({
       name: dto.name ?? existing.name,
-      category: dto.category ?? existing.category,
+      category: nextCategory,
       price:
         dto.price ??
         (existing.priceMinFen == null
@@ -140,6 +146,15 @@ export class TechnicianServicesService {
           : existing.priceMinFen / 100),
       durationMinutes: dto.durationMinutes ?? existing.durationMinutes,
     });
+    const nextPriceType =
+      dto.priceType !== undefined
+        ? this.normalizePriceType(dto.priceType, nextCategory)
+        : SURCHARGE_CATEGORIES.includes(nextCategory)
+          ? 'fixed'
+          : (existing.priceType || 'fixed');
+    const shouldUpdatePriceType =
+      dto.priceType !== undefined ||
+      (dto.category !== undefined && SURCHARGE_CATEGORIES.includes(nextCategory));
     const price = dto.price ?? (existing.priceMinFen == null ? 0 : existing.priceMinFen / 100);
     let depositUpdate: { depositMode?: string; depositValue?: number } = {};
     if (dto.depositMode !== undefined || dto.depositValue !== undefined) {
@@ -150,6 +165,7 @@ export class TechnicianServicesService {
       );
       depositUpdate = { depositMode, depositValue };
     }
+    const priceFen = dto.price !== undefined ? this.toFen(dto.price) : existing.priceMinFen;
     await this.prisma.service.update({
       where: { id: existing.id },
       data: {
@@ -158,12 +174,17 @@ export class TechnicianServicesService {
           ? { description: dto.description.trim() || null }
           : {}),
         ...(dto.category !== undefined ? { category: dto.category } : {}),
+        ...(shouldUpdatePriceType ? { priceType: nextPriceType } : {}),
         ...(dto.price !== undefined
           ? {
-              priceMinFen: this.toFen(dto.price),
-              priceMaxFen: this.toFen(dto.price),
+              priceMinFen: priceFen,
+              priceMaxFen: nextPriceType === 'starting' ? null : priceFen,
             }
-          : {}),
+          : shouldUpdatePriceType
+            ? {
+                priceMaxFen: nextPriceType === 'starting' ? null : priceFen,
+              }
+            : {}),
         ...(dto.durationMinutes !== undefined
           ? { durationMinutes: Number(dto.durationMinutes) }
           : {}),
@@ -224,6 +245,11 @@ export class TechnicianServicesService {
       ) {
         continue;
       }
+      const importedPriceType =
+        item.priceType === 'starting' && !SURCHARGE_CATEGORIES.includes(item.category || '')
+          ? 'starting'
+          : 'fixed';
+      const priceFen = this.toFen(Number(item.price));
       await this.prisma.service.create({
         data: {
           publicId: String(item.id),
@@ -232,9 +258,9 @@ export class TechnicianServicesService {
           description: item.description?.trim() || null,
           category: item.category,
           durationMinutes: Number(item.durationMinutes),
-          priceType: 'fixed',
-          priceMinFen: this.toFen(Number(item.price)),
-          priceMaxFen: this.toFen(Number(item.price)),
+          priceType: importedPriceType,
+          priceMinFen: priceFen,
+          priceMaxFen: importedPriceType === 'starting' ? null : priceFen,
           isBookable: item.isActive !== false,
           sortOrder: Number(item.sortOrder) || index + 1,
         },
@@ -253,6 +279,9 @@ export class TechnicianServicesService {
       name: item.name,
       description: item.description || undefined,
       category: item.category as ServiceCategory,
+      priceType: (item.priceType === 'starting' || item.priceType === 'range'
+        ? item.priceType
+        : 'fixed') as ServicePriceType,
       price: (item.priceMinFen ?? 0) / 100,
       durationMinutes: item.durationMinutes ?? 0,
       isActive: item.isBookable,
@@ -274,6 +303,15 @@ export class TechnicianServicesService {
   }
   private toFen(value: number) {
     return Math.round(Number(value) * 100);
+  }
+  private normalizePriceType(
+    priceType: string | undefined,
+    category: string,
+  ): 'fixed' | 'starting' {
+    if (SURCHARGE_CATEGORIES.includes(category)) return 'fixed';
+    if (!priceType || priceType === 'fixed') return 'fixed';
+    if (priceType === 'starting') return 'starting';
+    throw new BadRequestException('价格类型无效');
   }
   private assertValidDeposit(mode?: string, value?: number, _price?: number): { depositMode: string; depositValue: number } {
     const m = mode || 'none';

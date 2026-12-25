@@ -576,18 +576,80 @@ export class CustomersService {
   ) {
     const existing = await this.assertOwned(id, technicianId);
     const nextName = String(remarkName || '').trim() || existing.name;
-    return this.prisma.customer.update({
-      where: { id },
-      data: {
-        name: nextName,
-        pendingProfileReview: false,
-      },
-      select: {
-        id: true,
-        name: true,
-        phone: true,
-        pendingProfileReview: true,
-      },
+    const normalizedPhone = String(existing.phone || '').trim().replace(/^\+86/, '');
+    const hasValidPhone = /^1[3-9]\d{9}$/.test(normalizedPhone);
+
+    return this.prisma.$transaction(async (tx) => {
+      let linkedClientUserId: number | null = existing.clientUserId ?? null;
+
+      if (hasValidPhone && !linkedClientUserId) {
+        let clientUser = await tx.clientUser.findUnique({
+          where: { phone: normalizedPhone },
+        });
+        if (!clientUser) {
+          clientUser = await tx.clientUser.create({
+            data: {
+              phone: normalizedPhone,
+              nickname: nextName,
+              status: 'active',
+              isDemo: false,
+            },
+          });
+        }
+        linkedClientUserId = clientUser.id;
+
+        const hasDefault = await tx.clientTechBinding.count({
+          where: { clientId: clientUser.id, status: 'active', isDefault: true },
+        });
+        await tx.clientTechBinding.upsert({
+          where: {
+            clientId_techId: {
+              clientId: clientUser.id,
+              techId: technicianId,
+            },
+          },
+          update: {
+            status: 'active',
+            bindSource: 'guest_import',
+          },
+          create: {
+            clientId: clientUser.id,
+            techId: technicianId,
+            bindSource: 'guest_import',
+            isDefault: hasDefault === 0,
+            status: 'active',
+          },
+        });
+
+        await tx.order.updateMany({
+          where: {
+            technicianId,
+            customerId: id,
+            clientUserId: null,
+          },
+          data: {
+            clientUserId: clientUser.id,
+          },
+        });
+      }
+
+      return tx.customer.update({
+        where: { id },
+        data: {
+          name: nextName,
+          pendingProfileReview: false,
+          ...(linkedClientUserId && !existing.clientUserId
+            ? { clientUserId: linkedClientUserId }
+            : {}),
+        },
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          clientUserId: true,
+          pendingProfileReview: true,
+        },
+      });
     });
   }
 

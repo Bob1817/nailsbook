@@ -2479,24 +2479,72 @@ model AssistantConfigChangeLog {
   @@index([fieldKey, createdAt])
 }
 
-/// 美甲师助手专属交付链接（限时 4 小时、限打开 3 次、支持作废）。
+/// 美甲师助手技能包（超管 CRUD，官网 /assistant 按阶段展示已上架包；交付二维码/链接仅有效交付页可见）。
+model AssistantSkillPackage {
+  id             Int                     @id @default(autoincrement())
+  name           String
+  stage          String
+  targetAudience String
+  price          String
+  originalPrice  String?
+  description    String
+  coverImageUrl  String?
+  deliveryQrUrl  String?
+  deliveryUrl    String?
+  installGuide   String?
+  xianyuUrl      String?
+  isListed       Boolean                 @default(true)
+  sortOrder      Int                     @default(0)
+  createdBy      Int?
+  updatedBy      Int?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @default(now()) @updatedAt
+  deliveryLinks  AssistantDeliveryLink[]
+
+  @@index([isListed, sortOrder])
+  @@index([stage, sortOrder])
+}
+
+/// 美甲师助手自动回复模板（闲鱼拍下/咨询/小红书/售后等场景话术管理）。
+model AssistantAutoReplyTemplate {
+  id              Int      @id @default(autoincrement())
+  title           String
+  scene           String
+  triggerKeywords String?
+  content         String
+  packageId       Int?
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdBy       Int?
+  updatedBy       Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
+
+  @@index([scene, isActive, sortOrder])
+}
+
+/// 美甲师助手专属交付链接（限时 4 小时、限打开 3 次、支持作废；支持按技能包生成并兼容历史 basic/pro）。
 model AssistantDeliveryLink {
-  id                 Int       @id @default(autoincrement())
-  token              String    @unique
-  tier               String // basic | pro
+  id                 Int                    @id @default(autoincrement())
+  token              String                 @unique
+  tier               String                 @default("package") // package | basic | pro
+  packageId          Int?
+  packageName        String?
   orderNote          String?
-  maxOpens           Int       @default(3)
-  openCount          Int       @default(0)
+  maxOpens           Int                    @default(3)
+  openCount          Int                    @default(0)
   expiresAt          DateTime
   revokedAt          DateTime?
   lastOpenedAt       DateTime?
   createdByAdminId   Int?
   createdByAdminName String?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @default(now()) @updatedAt
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @default(now()) @updatedAt
+  skillPackage       AssistantSkillPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([tier, expiresAt])
+  @@index([packageId, createdAt])
 }
 
 

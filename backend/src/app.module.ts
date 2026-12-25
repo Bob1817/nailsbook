@@ -57,7 +57,6 @@ import { MarketingMaterialsModule } from './marketing-materials/marketing-materi
 import { MarketingCampaignsModule } from './marketing-campaigns/marketing-campaigns.module';
 import { WechatAuthModule } from './wechat-auth/wechat-auth.module';
 import { WechatPlatformConfigModule } from './wechat-platform-config/wechat-platform-config.module';
-import { ThrottlerCleanupService } from './common/throttler-cleanup.service';
 import { ConversionEventsModule } from './conversion-events/conversion-events.module';
 import { WechatSubscribeMessagesModule } from './wechat-subscribe-messages/wechat-subscribe-messages.module';
 import { WechatOfficialModule } from './wechat-official/wechat-official.module';
@@ -158,7 +157,6 @@ import { AssistantAdminModule } from './assistant-admin/assistant-admin.module';
     DevelopmentDemoSeedService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: DemoPolicyInterceptor },
-    ThrottlerCleanupService,
   ],
 })
 export class AppModule {}

@@ -110,7 +110,9 @@ export class ClientMessagesService {
       where: {
         recipientRole: 'client',
         recipientId: clientUserId,
-        eventType: 'platform_campaign',
+        eventType: {
+          in: ['platform_campaign', 'system_notice'],
+        },
       },
       orderBy: { createdAt: 'desc' },
       take: 50,
@@ -123,15 +125,31 @@ export class ClientMessagesService {
       } catch {
         payload = {};
       }
+      const isSystemNotice = event.eventType === 'system_notice';
       return {
         id: event.id,
         eventType: event.eventType,
         type: 'system',
-        categoryLabel: '活动通知',
+        categoryLabel:
+          payload.categoryLabel || (isSystemNotice ? '系统通知' : '活动通知'),
+        announcementId: payload.announcementId ?? null,
         campaignId: payload.campaignId ?? null,
-        title: payload.title || '官方活动通知',
-        summary: payload.summary || '点击查看官方活动详情',
-        badgeText: payload.badgeText || '活动通知',
+        title:
+          payload.title || (isSystemNotice ? '系统通知' : '官方活动通知'),
+        summary:
+          payload.summary ||
+          (isSystemNotice ? '点击查看系统通知详情' : '点击查看官方活动详情'),
+        content: payload.content || payload.summary || '',
+        deliveryMode:
+          payload.deliveryMode === 'popup' ? 'popup' : 'message',
+        showOfficialContact: Boolean(payload.showOfficialContact),
+        developerWechat: payload.developerWechat || '',
+        developerQrCodeUrl: payload.developerQrCodeUrl || '',
+        groupName: payload.groupName || '',
+        groupDesc: payload.groupDesc || '',
+        groupQrCodeUrl: payload.groupQrCodeUrl || '',
+        badgeText:
+          payload.badgeText || (isSystemNotice ? '系统通知' : '活动通知'),
         coverUrl: payload.coverUrl || '',
         actionType: payload.actionType || 'page',
         actionUrl: payload.actionUrl || '',
@@ -149,7 +167,9 @@ export class ClientMessagesService {
     const where: any = {
       recipientRole: 'client',
       recipientId: clientUserId,
-      eventType: 'platform_campaign',
+      eventType: {
+        in: ['platform_campaign', 'system_notice'],
+      },
       status: 'pending',
     };
     if (!all) {

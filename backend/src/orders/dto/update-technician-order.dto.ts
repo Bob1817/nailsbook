@@ -1,4 +1,4 @@
-import { IsNumber, IsString, IsBoolean, IsOptional, Min } from 'class-validator';
+import { IsNumber, IsString, IsBoolean, IsOptional, IsInt, Min } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateTechnicianOrderDto {
@@ -27,6 +27,12 @@ export class UpdateTechnicianOrderDto {
   @IsNumber()
   @Min(0)
   price?: number;
+
+  @ApiPropertyOptional({ description: '报价版本号（用于并发校验）', example: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  quoteVersion?: number;
 
   @ApiPropertyOptional({ description: '备注', example: '请准时到达' })
   @IsOptional()

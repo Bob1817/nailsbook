@@ -14,6 +14,9 @@ RUN npm run build --ignore-scripts
 
 # ---- production stage ----
 FROM nginx:alpine AS runner
+# 2GB ECS 静态容器单 worker 即可满足并发，降低常驻内存占用
+RUN sed -i 's/worker_processes\s\+auto;/worker_processes 1;/' /etc/nginx/nginx.conf \
+  && sed -i 's/worker_connections\s\+[0-9]\+;/worker_connections 256;/' /etc/nginx/nginx.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 EXPOSE 80

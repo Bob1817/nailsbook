@@ -124,12 +124,13 @@ export class PublicGuestOrdersController {
   ) {}
 
   @Post('guest-book')
-  @ApiOperation({ summary: '客户免登录直接提交预约（选时间 + 填手机号，上门则填地址）' })
+  @ApiOperation({ summary: '客户免登录直接提交预约（选时间 + 填手机号或微信号，上门则填地址）' })
   async guestBook(
     @Body()
     body: {
       technicianId: number;
-      phone: string;
+      phone?: string;
+      wechat?: string;
       clientName?: string;
       customerName?: string;
       serviceType?: string;
@@ -146,10 +147,23 @@ export class PublicGuestOrdersController {
     if (!Number.isInteger(technicianId) || technicianId <= 0) {
       throw new BadRequestException('缺少有效的美甲师信息');
     }
-    const phone = String(body.phone || '').trim().replace(/^\+86/, '');
-    if (!/^1[3-9]\d{9}$/.test(phone)) {
+    const rawPhone = String(body.phone || '').trim().replace(/^\+86/, '');
+    const rawWechat = String(body.wechat || '').trim();
+    const hasPhone = rawPhone.length > 0;
+    const hasWechat = rawWechat.length > 0;
+    if (!hasPhone && !hasWechat) {
+      throw new BadRequestException('请至少填写手机号或微信号');
+    }
+    if (hasPhone && !/^1[3-9]\d{9}$/.test(rawPhone)) {
       throw new BadRequestException('请输入正确的 11 位手机号');
     }
+    if (hasWechat && (rawWechat.length < 2 || rawWechat.length > 40)) {
+      throw new BadRequestException('请输入有效的微信号（2-40位）');
+    }
+    const phone = hasPhone ? rawPhone : null;
+    const wechat = hasWechat ? rawWechat : null;
+    const wechatTag = wechat ? `微信号：${wechat}` : null;
+
     const serviceDate = String(body.serviceDate || '').trim();
     const startTimeStr = String(body.startTime || '').trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(serviceDate) || !/^\d{1,2}:\d{2}$/.test(startTimeStr)) {
@@ -194,7 +208,7 @@ export class PublicGuestOrdersController {
       throw new BadRequestException('上门美甲请填写详细上门地址');
     }
 
-    // 防刷单限流：24 小时内同一手机号向同一美甲师最多 3 笔待确认免登录预约
+    // 防刷单限流：24 小时内同一手机号/微信号向同一美甲师最多 3 笔待确认免登录预约
     const dayAgo = new Date(Date.now() - 24 * 3600_000);
     const recentPendingCount = await this.prisma.order.count({
       where: {
@@ -202,7 +216,9 @@ export class PublicGuestOrdersController {
         status: 'pending_confirm',
         source: { in: ['guest_booking', 'quote_guest'] },
         createdAt: { gte: dayAgo },
-        customer: { phone },
+        customer: phone
+          ? { phone }
+          : { notes: { contains: wechatTag! } },
       },
     });
     if (recentPendingCount >= 3) {
@@ -247,27 +263,42 @@ export class PublicGuestOrdersController {
     const randomSuffix = Math.random().toString(16).slice(2, 10).toUpperCase();
     const orderNo = `ONG${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${randomSuffix}`;
 
+    const rawRemark = String(body.remark || body.note || '').trim();
+    const orderRemark = [wechatTag, rawRemark].filter(Boolean).join(' · ') || null;
+
     const result = await this.prisma.$transaction(async (tx) => {
-      let customer = await tx.customer.findFirst({
-        where: { technicianId, phone, archivedAt: null },
-        orderBy: { id: 'asc' },
-      });
+      let customer = phone
+        ? await tx.customer.findFirst({
+            where: { technicianId, phone, archivedAt: null },
+            orderBy: { id: 'asc' },
+          })
+        : await tx.customer.findFirst({
+            where: { technicianId, notes: { contains: wechatTag! }, archivedAt: null },
+            orderBy: { id: 'asc' },
+          });
       const isNewGuestCustomer = !customer;
       if (!customer) {
         const displayName =
           String(body.clientName || body.customerName || '').trim().slice(0, 20) ||
-          `访客${phone.slice(-4)}`;
+          (phone ? `访客${phone.slice(-4)}` : `访客(${wechat!.slice(0, 8)})`);
         customer = await tx.customer.create({
           data: {
             technicianId,
             clientUserId: null,
             name: displayName,
             phone,
+            notes: wechatTag,
             address: isHome ? guestAddress : null,
             sourceType: 'guest_booking',
             pendingProfileReview: true,
             lifecycleStage: 'potential',
           },
+        });
+      } else if (wechatTag && !(customer.notes || '').includes(wechatTag)) {
+        const nextNotes = [customer.notes, wechatTag].filter(Boolean).join('\n');
+        await tx.customer.update({
+          where: { id: customer.id },
+          data: { notes: nextNotes },
         });
       }
 
@@ -282,7 +313,7 @@ export class PublicGuestOrdersController {
           endTime: endAt,
           serviceType: isHome ? '上门美甲' : '到店美甲',
           address: isHome ? guestAddress : shopAddress,
-          remark: String(body.remark || body.note || '').trim() || null,
+          remark: orderRemark,
           customTitle: '免登录线上预约',
           status: 'pending_confirm',
           bookingPhase: 'application',

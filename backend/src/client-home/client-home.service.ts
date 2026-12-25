@@ -814,25 +814,37 @@ export class ClientHomeService {
   }
 
   private parseImageUrls(images: string | null, coverUrl: string | null) {
-    if (!images) {
-      return coverUrl ? [coverUrl] : [];
-    }
-
-    try {
-      const parsed = JSON.parse(images);
-      if (Array.isArray(parsed)) {
-        return parsed.filter(
-          (item): item is string => typeof item === 'string',
-        );
+    let list: string[] = [];
+    if (images) {
+      try {
+        const parsed = JSON.parse(images);
+        if (Array.isArray(parsed)) {
+          list = parsed.filter(
+            (item): item is string => typeof item === 'string',
+          );
+        }
+      } catch {
+        list = images
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean);
       }
-    } catch {
-      return images
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean);
     }
 
-    return coverUrl ? [coverUrl] : [];
+    const merged: string[] = [];
+    const seen = new Set<string>();
+    const pushUnique = (raw: string | null | undefined) => {
+      const trimmed = typeof raw === 'string' ? raw.trim() : '';
+      if (!trimmed) return;
+      const abs = this.absoluteUrl(trimmed);
+      if (seen.has(abs)) return;
+      seen.add(abs);
+      merged.push(trimmed);
+    };
+
+    if (coverUrl) pushUnique(coverUrl);
+    list.forEach(pushUnique);
+    return merged;
   }
 
   private parseTags(tags: string | null) {

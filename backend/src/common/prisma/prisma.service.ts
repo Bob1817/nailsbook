@@ -59,10 +59,15 @@ export class PrismaService
 
   async onModuleInit() {
     await this.$connect();
-    // SQLite 并发写保护：单连接排队 + busy_timeout 防 SQLITE_BUSY + WAL/NORMAL 降低写锁与落盘开销
+    // SQLite 并发写保护 + 低内存容器调优：
+    // 单连接排队 + busy_timeout 防 SQLITE_BUSY + WAL/NORMAL 降低写锁与落盘开销，
+    // 限制页缓存为 8MB 并关闭 mmap，避免 512MB 容器因 SQLite 缓存膨胀触发 OOM
     await this.$queryRawUnsafe('PRAGMA busy_timeout = 5000');
     await this.$queryRawUnsafe('PRAGMA journal_mode = WAL');
     await this.$queryRawUnsafe('PRAGMA synchronous = NORMAL');
+    await this.$queryRawUnsafe('PRAGMA cache_size = -8000');
+    await this.$queryRawUnsafe('PRAGMA temp_store = MEMORY');
+    await this.$queryRawUnsafe('PRAGMA mmap_size = 0');
   }
 
   async onModuleDestroy() {

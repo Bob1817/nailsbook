@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Put,
   Query,
@@ -15,8 +17,13 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SuperAdminGuard } from '../auth/super-admin.guard';
 import { OperationLog } from '../auth/operation-log.decorator';
 import {
+  CreateAssistantAutoReplyTemplateDto,
   CreateAssistantDeliveryLinkDto,
+  CreateAssistantSkillPackageDto,
+  ToggleAssistantSkillPackageListingDto,
+  UpdateAssistantAutoReplyTemplateDto,
   UpdateAssistantConfigDto,
+  UpdateAssistantSkillPackageDto,
 } from './assistant-admin.dto';
 import { AssistantAdminService } from './assistant-admin.service';
 
@@ -44,6 +51,88 @@ export class AdminAssistantController {
   ) {
     return this.service.updateAdminConfig(dto, req.user);
   }
+
+  // ==================== 技能包 CRUD ====================
+
+  @Get('packages')
+  listPackages() {
+    return this.service.listSkillPackages();
+  }
+
+  @Post('packages')
+  @OperationLog({ module: 'assistant', action: 'create_package' })
+  createPackage(
+    @Body() dto: CreateAssistantSkillPackageDto,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.createSkillPackage(dto, req.user);
+  }
+
+  @Put('packages/:id')
+  @OperationLog({ module: 'assistant', action: 'update_package' })
+  updatePackage(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateAssistantSkillPackageDto,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.updateSkillPackage(id, dto, req.user);
+  }
+
+  @Patch('packages/:id/listing')
+  @OperationLog({ module: 'assistant', action: 'toggle_package_listing' })
+  togglePackageListing(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ToggleAssistantSkillPackageListingDto,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.toggleSkillPackageListing(id, dto.isListed, req.user);
+  }
+
+  @Delete('packages/:id')
+  @OperationLog({ module: 'assistant', action: 'delete_package' })
+  deletePackage(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.deleteSkillPackage(id, req.user);
+  }
+
+  // ==================== 自动回复模板 CRUD ====================
+
+  @Get('reply-templates')
+  listReplyTemplates() {
+    return this.service.listAutoReplyTemplates();
+  }
+
+  @Post('reply-templates')
+  @OperationLog({ module: 'assistant', action: 'create_reply_template' })
+  createReplyTemplate(
+    @Body() dto: CreateAssistantAutoReplyTemplateDto,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.createAutoReplyTemplate(dto, req.user);
+  }
+
+  @Put('reply-templates/:id')
+  @OperationLog({ module: 'assistant', action: 'update_reply_template' })
+  updateReplyTemplate(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateAssistantAutoReplyTemplateDto,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.updateAutoReplyTemplate(id, dto, req.user);
+  }
+
+  @Delete('reply-templates/:id')
+  @OperationLog({ module: 'assistant', action: 'delete_reply_template' })
+  deleteReplyTemplate(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.deleteAutoReplyTemplate(id, req.user);
+  }
+
+  // ==================== 修改日志 & 交付链接 ====================
 
   @Get('change-logs')
   listChangeLogs(@Query('limit') limit?: string) {
@@ -80,6 +169,11 @@ export class PublicAssistantController {
   @Get('config')
   getPublicConfig() {
     return this.service.getPublicConfig();
+  }
+
+  @Get('packages')
+  listPublicPackages() {
+    return this.service.listPublicSkillPackages();
   }
 
   @Get('deliver/:token')

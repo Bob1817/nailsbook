@@ -13,8 +13,8 @@ import {
 } from 'class-validator';
 
 export class BookingQuoteLineDto {
-  @IsIn(['service', 'material', 'surcharge'])
-  lineType: 'service' | 'material' | 'surcharge';
+  @IsIn(['service', 'material', 'surcharge', 'promo_discount'])
+  lineType: 'service' | 'material' | 'surcharge' | 'promo_discount';
 
   @IsOptional()
   @IsString()
@@ -28,7 +28,7 @@ export class BookingQuoteLineDto {
 
   @IsOptional()
   @IsInt()
-  @Min(0)
+  @Min(-100000000)
   @Max(100000000)
   unitPriceFen?: number;
 
@@ -98,4 +98,18 @@ export class CreateBookingQuoteDto {
   @IsString()
   @MaxLength(60)
   greetingNote?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  appliedActivityId?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100000000)
+  discountFen?: number;
+
+  @IsOptional()
+  promoSnapshot?: Record<string, any>;
 }

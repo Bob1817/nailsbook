@@ -58,9 +58,9 @@ export type OrderStatus =
 
 export const STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   pending_quote: ['pending_agree', 'cancelled', 'rejected', 'expired'],
-  pending_agree: ['pending_confirm', 'pending_quote', 'cancelled', 'expired'],
+  pending_agree: ['pending_confirm', 'pending_home', 'pending_shop', 'pending_quote', 'cancelled', 'expired'],
   pending_confirm: ['pending_agree', 'pending_home', 'pending_shop', 'cancelled', 'expired'],
-  pending_client_confirm: ['pending_confirm', 'cancelled', 'expired'],
+  pending_client_confirm: ['pending_confirm', 'pending_home', 'pending_shop', 'cancelled', 'expired'],
   pending_home: ['in_progress', 'cancelled'],
   pending_shop: ['in_progress', 'cancelled'],
   in_progress: ['completed', 'cancelled'],
@@ -1149,17 +1149,35 @@ export class OrdersService {
       note?: string;
       depositAmount?: number;
       isDepositPaid?: boolean;
+      quoteVersion?: number;
     },
   ) {
     assertLaunchShopService(dto.serviceType);
     const order = await this.findOneForTechnician(id, technicianId);
 
+    const canDirectOverridePrice = ['pending_quote', 'pending_agree', 'pending_client_confirm'].includes(order.status);
     if ((order.acceptedProposal || order.quoteVersion > 0) && ['pending_quote', 'pending_confirm', 'pending_agree'].includes(order.status)) {
-      if (dto.price !== undefined || dto.depositAmount !== undefined || dto.isDepositPaid !== undefined) {
+      if (dto.depositAmount !== undefined || dto.isDepositPaid !== undefined) {
+        throw new BadRequestException('请在报价方案中修改价格或定金，调整后由客户确认');
+      }
+      if (dto.price !== undefined && !canDirectOverridePrice) {
         throw new BadRequestException('请在报价方案中修改价格或定金，调整后由客户确认');
       }
     }
-    if (order.quickBooking && dto.price !== undefined) throw new BadRequestException('报价已提交，调整报价需先由客户拒绝后重新报价');
+    const isDirectPriceOverride =
+      dto.price !== undefined &&
+      canDirectOverridePrice &&
+      dto.startTime === undefined &&
+      dto.endTime === undefined;
+    if (dto.price !== undefined) {
+      if (!Number.isFinite(dto.price) || dto.price <= 0 || dto.price > 1000000) {
+        throw new BadRequestException('报价金额需大于 0 且不超过 100 万元');
+      }
+    }
+    const currentQuoteVersion = order.quoteVersion || 0;
+    if (dto.quoteVersion !== undefined && Number(dto.quoteVersion) !== currentQuoteVersion) {
+      throw new BadRequestException('报价已更新，请刷新后重试');
+    }
     const updateData: any = {};
     const timeChanged =
       dto.startTime !== undefined || dto.endTime !== undefined;
@@ -1174,6 +1192,10 @@ export class OrdersService {
         0,
         (order.serviceSubtotalFen ?? 0) - finalPriceFen,
       );
+      if (canDirectOverridePrice) {
+        updateData.quotedAt = new Date();
+        updateData.quoteVersion = { increment: 1 };
+      }
     }
     if (dto.note !== undefined) updateData.remark = dto.note;
     if (dto.depositAmount !== undefined)
@@ -1185,6 +1207,32 @@ export class OrdersService {
     }
 
     if (!timeChanged) {
+      if (isDirectPriceOverride) {
+        const updated = await this.prisma.$transaction(async (tx) => {
+          const claimed = await tx.order.updateMany({
+            where: {
+              id,
+              status: order.status,
+              quoteVersion: currentQuoteVersion,
+            },
+            data: updateData,
+          });
+          if (claimed.count !== 1) {
+            throw new BadRequestException('报价已更新或状态已变化，请刷新后重试');
+          }
+          const latest = await tx.order.findUniqueOrThrow({ where: { id } });
+          await this.wechatSubscribe?.enqueueBookingStatusEvent(
+            tx,
+            { ...order, ...latest },
+            'client',
+            '已改价',
+            '美甲师已更新报价，请查看并确认',
+          );
+          return latest;
+        });
+        this.chatGateway.broadcastBookingChanged?.(updated);
+        return updated;
+      }
       return this.prisma.order.update({
         where: { id },
         data: updateData,

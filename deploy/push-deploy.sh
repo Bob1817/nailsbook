@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# NailBook 本地一键发布脚本（在本地 Mac 上运行）
+# OnlyNail 本地一键发布脚本（在本地 Mac 上运行）
 #
 # 用法:
 #   ./deploy/push-deploy.sh                    # 提交并部署（自动检测变更）
@@ -54,13 +54,14 @@ fi
 log "推送到 origin/$BRANCH ..."
 git push origin "$BRANCH" 2>&1
 
-# ---------- 3. SSH 触发远程部署 ----------
+# ---------- 3. SSH 触发远程部署（默认拉取 GHCR 镜像，不在 2GB ECS 本机构建）----------
 log "SSH 连接 ECS ($ECS_HOST) ..."
 
+USE_GHCR=${USE_GHCR:-1}
 if [ -n "$DEPLOY_TARGET" ]; then
-    REMOTE_CMD="cd /opt/nailbook && DEPLOY_BRANCH=$BRANCH ./deploy/deploy.sh $DEPLOY_TARGET"
+    REMOTE_CMD="cd /opt/nailbook && USE_GHCR=$USE_GHCR DEPLOY_BRANCH=$BRANCH ./deploy/deploy.sh $DEPLOY_TARGET"
 else
-    REMOTE_CMD="cd /opt/nailbook && DEPLOY_BRANCH=$BRANCH ./deploy/deploy.sh"
+    REMOTE_CMD="cd /opt/nailbook && USE_GHCR=$USE_GHCR DEPLOY_BRANCH=$BRANCH ./deploy/deploy.sh"
 fi
 
 ssh -o ConnectTimeout=10 "$ECS_USER@$ECS_HOST" "$REMOTE_CMD"

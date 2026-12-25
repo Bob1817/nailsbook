@@ -13,6 +13,7 @@ import { ChatModule } from '../chat/chat.module';
 import { BookingMutexService } from './booking-mutex.service';
 import { ReferralsModule } from '../referrals/referrals.module';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
+import { MarketingCampaignsModule } from '../marketing-campaigns/marketing-campaigns.module';
 import { AdminOrdersController } from './admin-orders.controller';
 import { AdminOrdersService } from './admin-orders.service';
 import { CalendarSubscriptionService } from './calendar-subscription.service';
@@ -22,7 +23,7 @@ import {
 } from './calendar-subscription.controller';
 
 @Module({
-  imports: [PrismaModule, ChatModule, ReferralsModule, SubscriptionsModule],
+  imports: [PrismaModule, ChatModule, ReferralsModule, SubscriptionsModule, MarketingCampaignsModule],
   controllers: [
     TechnicianOrdersController,
     ClientOrdersController,

@@ -29,6 +29,9 @@ export class CreateActivityDto {
   modelConfig?: string; // JSON string of hand-model config
 
   @IsOptional()
+  promoConfig?: string | Record<string, any>; // JSON string or object of promo config
+
+  @IsOptional()
   @IsBoolean()
   recommendToHero?: boolean;
 
@@ -74,6 +77,9 @@ export class UpdateActivityDto {
   @IsOptional()
   @IsString()
   modelConfig?: string;
+
+  @IsOptional()
+  promoConfig?: string | Record<string, any>;
 
   @IsOptional()
   @IsBoolean()
@@ -147,4 +153,66 @@ export class UpdateActivityBookingStatusDto {
   @IsNotEmpty()
   @IsIn(['pending', 'confirmed', 'cancelled'], { message: '报名状态不正确' })
   status: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120, { message: '婉拒原因最多120个字符' })
+  rejectReason?: string;
+}
+
+export class MatchPromoLineDto {
+  @IsOptional()
+  @IsString()
+  servicePublicId?: string;
+
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  unitPriceFen?: number;
+
+  @IsOptional()
+  quantity?: number;
+}
+
+export class MatchPromoDto {
+  @IsOptional()
+  techId?: number;
+
+  @IsOptional()
+  clientUserId?: number;
+
+  @IsOptional()
+  customerId?: number;
+
+  @IsOptional()
+  @IsString()
+  serviceDate?: string;
+
+  @IsOptional()
+  @IsString()
+  startTime?: string;
+
+  @IsOptional()
+  @IsString()
+  serviceType?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  selectedServiceIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  items?: MatchPromoLineDto[];
+
+  @IsOptional()
+  sourceWorkId?: number;
+
+  @IsOptional()
+  sourceWorkPriceFen?: number;
+
+  @IsOptional()
+  subtotalFen?: number;
 }

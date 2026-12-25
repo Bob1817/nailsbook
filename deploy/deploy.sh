@@ -3,14 +3,12 @@
 # OnlyNail 一键部署脚本（在 ECS 服务器上运行）
 #
 # 用法:
-#   ./deploy/deploy.sh              # 自动检测变更，按需构建
-#   ./deploy/deploy.sh all          # 全量重建所有服务
-#   ./deploy/deploy.sh backend      # 仅重建后端
-#   ./deploy/deploy.sh client-web   # 仅重建用户端
-#   ./deploy/deploy.sh admin-web    # 仅重建管理后台
-#   ./deploy/deploy.sh tech-web     # 仅重建美甲师端
-#   ./deploy/deploy.sh website      # 仅拉取并更新官网
-#   ./deploy/deploy.sh nginx        # 仅重启 nginx（配置变更）
+#   ./deploy/deploy.sh              # 自动检测变更，按需更新
+#   ./deploy/deploy.sh all          # 更新全部线上服务 (backend / admin-web / website)
+#   ./deploy/deploy.sh backend      # 仅更新后端
+#   ./deploy/deploy.sh admin-web    # 仅更新管理后台
+#   ./deploy/deploy.sh website      # 仅更新官网
+#   ./deploy/deploy.sh nginx        # 仅平滑重载 nginx（配置变更）
 # ============================================================
 set -e
 
@@ -53,7 +51,7 @@ if [ -n "$TARGET" ] && [ "$TARGET" != "all" ]; then
     # 手动指定服务
     SERVICES="$TARGET"
 elif [ "$TARGET" = "all" ]; then
-    SERVICES="backend client-web admin-web tech-web website"
+    SERVICES="backend admin-web website"
 else
     # 自动检测变更文件（排除 client-wxapp / mobile-flutter / docs 等非 Web 目录）
     ALL_CHANGED=$(git diff --name-only "$BEFORE" "$AFTER" 2>/dev/null || echo "")
@@ -68,13 +66,11 @@ else
     SERVICES=""
 
     echo "$CHANGED" | grep -q "^backend/"              && SERVICES="$SERVICES backend"
-    echo "$CHANGED" | grep -q "^client-frontend/"      && SERVICES="$SERVICES client-web"
     echo "$CHANGED" | grep -q "^admin-frontend/"       && SERVICES="$SERVICES admin-web"
-    echo "$CHANGED" | grep -q "^technician-frontend/"  && SERVICES="$SERVICES tech-web"
     echo "$CHANGED" | grep -q "^website/"              && SERVICES="$SERVICES website"
 
-    # docker-compose 或 nginx 配置变更 → 全量重建
-    echo "$CHANGED" | grep -q "^docker-compose.yml"    && SERVICES="backend client-web admin-web tech-web website"
+    # docker-compose 或 nginx 配置变更 → 更新线上核心服务
+    echo "$CHANGED" | grep -q "^docker-compose.yml"    && SERVICES="backend admin-web website"
     echo "$CHANGED" | grep -q "^deploy/nginx/"         && SERVICES="$SERVICES nginx-restart"
 
     # 如果过滤后仍无具体 Web 服务变更，跳过
@@ -89,7 +85,13 @@ SERVICES=$(echo "$SERVICES" | tr ' ' '\n' | sort -u | tr '\n' ' ' | xargs)
 
 log "变更服务: $SERVICES"
 
-# ---------- 3. 拉取外部构建镜像并逐个构建其余服务（避免 OOM）----------
+# ---------- 3. 部署前资源检查 + 拉取外部镜像（禁止 2GB ECS 直接构建）----------
+log "宿主机资源状态:"
+free -m 2>/dev/null | awk 'NR==1 || NR==2 {print "  " $0}' || true
+df -h / 2>/dev/null | awk 'NR==1 || NR==2 {print "  " $0}' || true
+
+USE_GHCR=${USE_GHCR:-1}
+TOTAL_MEM_MB=$(awk '/MemTotal/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || echo "0")
 NEED_NGINX_RESTART=false
 
 for SVC in $SERVICES; do
@@ -97,33 +99,57 @@ for SVC in $SERVICES; do
         NEED_NGINX_RESTART=true
         continue
     fi
-    if [ "${USE_GHCR:-0}" = "1" ] && { [ "$SVC" = "backend" ] || [ "$SVC" = "admin-web" ] || [ "$SVC" = "website" ]; }; then
+    if [ "$USE_GHCR" = "1" ] && { [ "$SVC" = "backend" ] || [ "$SVC" = "admin-web" ] || [ "$SVC" = "website" ]; }; then
         log "拉取 $SVC 镜像 (USE_GHCR=1) ..."
         docker compose pull "$SVC" 2>&1 || err "$SVC 镜像拉取失败"
         log "$SVC 镜像拉取完成 ✓"
         continue
+    fi
+    if [ "$TOTAL_MEM_MB" -gt 0 ] && [ "$TOTAL_MEM_MB" -lt 2500 ] && [ "${ALLOW_LOCAL_BUILD:-0}" != "1" ]; then
+        err "检测到宿主机内存仅 ${TOTAL_MEM_MB}MB，禁止在 ECS 直接执行 docker compose build $SVC（极易导致卡死）。请使用 CI/GHCR 镜像（USE_GHCR=1）或在本地构建后推送；如确需强行本机构建，请显式传 ALLOW_LOCAL_BUILD=1。"
     fi
     log "构建 $SVC ..."
     docker compose build "$SVC" 2>&1 || err "$SVC 构建失败"
     log "$SVC 构建完成 ✓"
 done
 
-# ---------- 4. 重启服务 ----------
+# ---------- 4. 串行重启服务（避免多容器同时启动引发内存/CPU 峰值）----------
 RESTART_LIST=""
 for SVC in $SERVICES; do
     [ "$SVC" = "nginx-restart" ] && continue
     RESTART_LIST="$RESTART_LIST $SVC"
 done
 
-if [ -n "$RESTART_LIST" ]; then
-    log "重启服务:$RESTART_LIST ..."
-    docker compose up -d $RESTART_LIST 2>&1
-fi
+for SVC in $RESTART_LIST; do
+    log "串行更新服务: $SVC ..."
+    docker compose up -d --no-deps --no-build "$SVC" 2>&1
+    if [ "$SVC" = "backend" ]; then
+        log "等待 backend 健康就绪 ..."
+        READY=0
+        for _ in $(seq 1 20); do
+            if curl -sf --max-time 2 "http://127.0.0.1:3001/api/health" >/dev/null 2>&1; then
+                READY=1
+                break
+            fi
+            sleep 2
+        done
+        if [ "$READY" = "1" ]; then
+            log "backend 已就绪 ✓"
+        else
+            warn "backend 40s 内未返回 200 /api/health，请检查 docker compose logs backend"
+        fi
+    else
+        sleep 2
+    fi
+done
 
 if $NEED_NGINX_RESTART; then
-    log "重启 nginx ..."
-    docker compose restart nginx 2>&1
+    log "平滑重载 nginx ..."
+    docker compose exec -T nginx nginx -t 2>&1 && docker compose exec -T nginx nginx -s reload 2>&1 || docker compose restart nginx 2>&1
 fi
+
+# 清理悬空镜像，防止低配 ECS 磁盘与缓存膨胀
+docker image prune -f >/dev/null 2>&1 || true
 
 # ---------- 5. 健康检查 ----------
 log "等待服务启动 (8s) ..."
@@ -141,9 +167,7 @@ check() {
 }
 
 check "api.lunails.cn   " "https://api.lunails.cn/api/admin/feature-flags" "401"
-check "m.lunails.cn     " "https://m.lunails.cn/"                          "200"
 check "admin.lunails.cn " "https://admin.lunails.cn/"                      "200"
-check "tech.lunails.cn  " "https://tech.lunails.cn/"                       "200"
 check "lunails.cn       " "https://lunails.cn/"                            "200"
 
 # ---------- 6. 容器状态 ----------

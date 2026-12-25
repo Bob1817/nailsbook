@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowLeft,
+  BookOpen,
   Check,
   Clock,
   Copy,
@@ -169,6 +170,18 @@ export default function AssistantDeliverPage() {
     </div>
   )
 
+  const displayName = result?.valid
+    ? result.packageName || result.tierLabel
+    : '美甲师助手'
+
+  const customInstallLines =
+    result?.valid && result.installGuide
+      ? result.installGuide
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+      : []
+
   return (
     <div className="min-h-screen bg-brand-bg text-ink">
       <Meta
@@ -232,14 +245,19 @@ export default function AssistantDeliverPage() {
           </section>
         ) : (
           <div className="space-y-8">
-            {/* 头部：版本 + 倒计时 + 剩余打开次数 */}
+            {/* 头部：技能包信息 + 倒计时 + 剩余打开次数 */}
             <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1 text-xs font-semibold text-inverse">
                     <Sparkles size={13} />
-                    <span>OnlyNail AI助手 · {result.tierLabel}专属交付</span>
+                    <span>OnlyNail AI助手 · {displayName}</span>
                   </span>
+                  {result.stage && (
+                    <span className="inline-flex items-center rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
+                      {result.stage}
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-medium text-ink-muted">
                     <ShieldCheck size={13} />
                     <span>本次为第 {result.openCount} / {result.maxOpens} 次打开（剩余 {result.remainingOpens} 次）</span>
@@ -252,12 +270,29 @@ export default function AssistantDeliverPage() {
                 </div>
               </div>
 
-              <h1 className="mt-5 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-                欢迎使用 OnlyNail 美甲师助手（{result.tierLabel}）
-              </h1>
-              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                请尽快在有效期内完成扫码或链接导入，导入豆包后可长期在「我的技能」中使用，后续更新也走同一链接。
-              </p>
+              <div className="mt-5 flex flex-col sm:flex-row gap-5 items-start">
+                {result.coverImageUrl && (
+                  <img
+                    src={result.coverImageUrl}
+                    alt={displayName}
+                    className="h-24 w-36 shrink-0 rounded-2xl border border-line object-cover bg-brand-bg"
+                  />
+                )}
+                <div className="flex-1">
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+                    {displayName} · 专属交付页
+                  </h1>
+                  {result.targetAudience && (
+                    <p className="mt-1.5 text-xs sm:text-sm font-medium text-ink">
+                      适用对象：{result.targetAudience}
+                    </p>
+                  )}
+                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                    {result.description ||
+                      '请尽快在有效期内完成扫码或链接导入，导入豆包后可长期在「我的技能」中使用，后续更新也走同一链接。'}
+                  </p>
+                </div>
+              </div>
 
               {/* 核心交付区：技能导入二维码 / 链接 */}
               <div className="mt-6 rounded-2xl border border-line bg-brand-bg p-5 sm:p-6">
@@ -266,7 +301,7 @@ export default function AssistantDeliverPage() {
                     <div className="shrink-0">
                       <img
                         src={result.shareQrUrl}
-                        alt={`${result.tierLabel}技能导入二维码`}
+                        alt={`${displayName}技能导入二维码`}
                         className="h-44 w-44 rounded-2xl border border-line bg-surface object-contain p-2"
                       />
                     </div>
@@ -274,10 +309,10 @@ export default function AssistantDeliverPage() {
 
                   <div className="flex-1 space-y-3">
                     <h2 className="text-base font-bold text-ink">
-                      {result.tierLabel}技能导入入口
+                      {displayName} 导入入口
                     </h2>
                     <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
-                      无需下载任何文件，直接用手机扫描二维码或点击下方按钮，一键导入「OnlyNail AI助手」到豆包 App。
+                      无需下载任何文件，直接用手机扫描二维码或点击下方按钮，一键导入到豆包 App。
                     </p>
 
                     {result.shareUrl ? (
@@ -288,7 +323,7 @@ export default function AssistantDeliverPage() {
                           rel="noopener noreferrer"
                           className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
                         >
-                          <span>打开{result.tierLabel}导入链接</span>
+                          <span>打开导入链接</span>
                           <ExternalLink size={15} />
                         </a>
                         <button
@@ -302,7 +337,7 @@ export default function AssistantDeliverPage() {
                       </div>
                     ) : !result.shareQrUrl ? (
                       <p className="rounded-xl border border-line bg-surface px-4 py-3 text-xs text-ink-muted">
-                        管理员暂未在后台上传{result.tierLabel}的二维码或导入链接，请通过下方官方客服联系获取。
+                        管理员暂未在后台上传该技能包的二维码或导入链接，请通过下方官方客服联系获取。
                       </p>
                     ) : null}
                   </div>
@@ -310,26 +345,48 @@ export default function AssistantDeliverPage() {
               </div>
             </section>
 
-            {/* 使用说明（三步 + 第一句话） */}
+            {/* 安装与使用说明（优先自动带出该包专属安装说明，未配置时回退默认三步） */}
             <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-6">
-              <div>
-                <h2 className="text-lg font-bold text-ink">导入与上手三步</h2>
-                <p className="mt-1 text-xs sm:text-sm text-ink-muted">
-                  约 1 分钟即可完成初始化评估，之后随时发图报价、回客户、写文案。
-                </p>
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-brand-bg text-ink">
+                  <BookOpen size={17} />
+                </span>
+                <div>
+                  <h2 className="text-lg font-bold text-ink">
+                    {customInstallLines.length > 0 ? `${displayName} · 安装说明` : '导入与上手三步'}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-ink-muted">
+                    {customInstallLines.length > 0
+                      ? '请按以下专属步骤完成导入与初始化'
+                      : '约 1 分钟即可完成初始化评估，之后随时发图报价、回客户、写文案。'}
+                  </p>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {cfg.installSteps.map((s) => (
-                  <div key={s.step} className="rounded-2xl border border-line bg-brand-bg p-4">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-bold text-inverse">
-                      {s.step}
-                    </span>
-                    <h3 className="mt-3 text-sm font-bold text-ink">{s.title}</h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{s.detail}</p>
-                  </div>
-                ))}
-              </div>
+              {customInstallLines.length > 0 ? (
+                <div className="rounded-2xl border border-line bg-brand-bg p-5 space-y-2.5">
+                  {customInstallLines.map((line, idx) => (
+                    <div key={`${idx}-${line}`} className="flex items-start gap-2.5 text-sm text-ink">
+                      <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-inverse">
+                        {idx + 1}
+                      </span>
+                      <p className="leading-relaxed whitespace-pre-wrap">{line}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {cfg.installSteps.map((s) => (
+                    <div key={s.step} className="rounded-2xl border border-line bg-brand-bg p-4">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-bold text-inverse">
+                        {s.step}
+                      </span>
+                      <h3 className="mt-3 text-sm font-bold text-ink">{s.title}</h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{s.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="rounded-2xl border border-line bg-brand-bg p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">

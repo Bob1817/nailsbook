@@ -8,8 +8,12 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import {
   AssistantChangelogEntryDto,
   AssistantFaqEntryDto,
+  CreateAssistantAutoReplyTemplateDto,
   CreateAssistantDeliveryLinkDto,
+  CreateAssistantSkillPackageDto,
+  UpdateAssistantAutoReplyTemplateDto,
   UpdateAssistantConfigDto,
+  UpdateAssistantSkillPackageDto,
 } from './assistant-admin.dto';
 
 export interface AssistantConfigRecord {
@@ -33,6 +37,20 @@ export interface AssistantConfigRecord {
   changelog: AssistantChangelogEntryDto[] | null;
   faqs: AssistantFaqEntryDto[] | null;
   updatedAt: string | null;
+}
+
+export interface PublicAssistantSkillPackage {
+  id: number;
+  name: string;
+  stage: string;
+  targetAudience: string;
+  price: string;
+  originalPrice: string;
+  description: string;
+  coverImageUrl: string;
+  installGuide: string;
+  xianyuUrl: string;
+  sortOrder: number;
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -61,6 +79,14 @@ function cleanText(value?: string | null): string | null {
   if (value === undefined || value === null) return null;
   const trimmed = String(value).trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function requireText(value: string | undefined | null, label: string): string {
+  const cleaned = cleanText(value);
+  if (!cleaned) {
+    throw new BadRequestException(`${label}不能为空`);
+  }
+  return cleaned;
 }
 
 function validateOptionalUrl(value: string | null, label: string): string | null {
@@ -146,9 +172,34 @@ function computeDeliveryLinkStatus(
   return 'active';
 }
 
+interface AdminActor {
+  id?: number;
+  username?: string;
+  realName?: string;
+}
+
 @Injectable()
 export class AssistantAdminService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private async recordAuditLog(
+    adminUser: AdminActor | undefined,
+    fieldKey: string,
+    fieldLabel: string,
+    oldValue: string | null,
+    newValue: string | null,
+  ) {
+    await this.prisma.assistantConfigChangeLog.create({
+      data: {
+        adminUserId: adminUser?.id ?? null,
+        adminName: adminUser?.realName || adminUser?.username || null,
+        fieldKey,
+        fieldLabel,
+        oldValue,
+        newValue,
+      },
+    });
+  }
 
   private toConfigRecord(row: {
     basicPrice: string | null;
@@ -204,10 +255,36 @@ export class AssistantAdminService {
   }
 
   /**
-   * 公开官网配置接口：仅返回公开字段与体验版入口，绝不下发基础版/进阶版交付二维码或导入链接。
+   * 公开官网技能包列表：仅返回已上架技能包，严格不返回 deliveryQrUrl 与 deliveryUrl。
+   */
+  async listPublicSkillPackages(): Promise<PublicAssistantSkillPackage[]> {
+    const rows = await this.prisma.assistantSkillPackage.findMany({
+      where: { isListed: true },
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      stage: row.stage,
+      targetAudience: row.targetAudience,
+      price: row.price,
+      originalPrice: row.originalPrice || '',
+      description: row.description,
+      coverImageUrl: row.coverImageUrl || '',
+      installGuide: row.installGuide || '',
+      xianyuUrl: row.xianyuUrl || '',
+      sortOrder: row.sortOrder,
+    }));
+  }
+
+  /**
+   * 公开官网配置接口：仅返回公开字段、体验版入口与已上架技能包，绝不下发付费技能包交付二维码或导入链接。
    */
   async getPublicConfig() {
-    const cfg = await this.getAdminConfig();
+    const [cfg, packages] = await Promise.all([
+      this.getAdminConfig(),
+      this.listPublicSkillPackages(),
+    ]);
     return {
       basicPrice: cfg.basicPrice,
       basicOriginalPrice: cfg.basicOriginalPrice,
@@ -224,13 +301,14 @@ export class AssistantAdminService {
       trialShareUrl: cfg.trialShareUrl,
       changelog: cfg.changelog,
       faqs: cfg.faqs,
+      packages,
       updatedAt: cfg.updatedAt,
     };
   }
 
   async updateAdminConfig(
     dto: UpdateAssistantConfigDto,
-    adminUser?: { id?: number; username?: string; realName?: string },
+    adminUser?: AdminActor,
   ) {
     const existing = await this.prisma.assistantConfig.findUnique({
       where: { id: 1 },
@@ -383,6 +461,271 @@ export class AssistantAdminService {
     };
   }
 
+  // ==================== 技能包 CRUD ====================
+
+  async listSkillPackages() {
+    return this.prisma.assistantSkillPackage.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  async createSkillPackage(
+    dto: CreateAssistantSkillPackageDto,
+    adminUser?: AdminActor,
+  ) {
+    const name = requireText(dto.name, '技能包名称');
+    const stage = requireText(dto.stage, '所属阶段');
+    const targetAudience = requireText(dto.targetAudience, '适用对象');
+    const price = requireText(dto.price, '价格');
+    const description = requireText(dto.description, '说明');
+
+    const created = await this.prisma.assistantSkillPackage.create({
+      data: {
+        name,
+        stage,
+        targetAudience,
+        price,
+        originalPrice: cleanText(dto.originalPrice),
+        description,
+        coverImageUrl: validateOptionalUrl(cleanText(dto.coverImageUrl), '首图'),
+        deliveryQrUrl: validateOptionalUrl(cleanText(dto.deliveryQrUrl), '交付二维码'),
+        deliveryUrl: validateOptionalUrl(cleanText(dto.deliveryUrl), '交付链接'),
+        installGuide: cleanText(dto.installGuide),
+        xianyuUrl: validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼链接'),
+        isListed: dto.isListed ?? true,
+        sortOrder: dto.sortOrder ?? 0,
+        createdBy: adminUser?.id ?? null,
+        updatedBy: adminUser?.id ?? null,
+      },
+    });
+
+    await this.recordAuditLog(
+      adminUser,
+      `package:${created.id}`,
+      `新增技能包「${created.name}」`,
+      null,
+      `阶段:${created.stage} | 价格:${created.price} | 状态:${created.isListed ? '上架' : '下架'}`,
+    );
+
+    return created;
+  }
+
+  async updateSkillPackage(
+    id: number,
+    dto: UpdateAssistantSkillPackageDto,
+    adminUser?: AdminActor,
+  ) {
+    const existing = await this.prisma.assistantSkillPackage.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException('技能包不存在');
+    }
+
+    const updated = await this.prisma.assistantSkillPackage.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined ? { name: requireText(dto.name, '技能包名称') } : {}),
+        ...(dto.stage !== undefined ? { stage: requireText(dto.stage, '所属阶段') } : {}),
+        ...(dto.targetAudience !== undefined
+          ? { targetAudience: requireText(dto.targetAudience, '适用对象') }
+          : {}),
+        ...(dto.price !== undefined ? { price: requireText(dto.price, '价格') } : {}),
+        ...(dto.originalPrice !== undefined
+          ? { originalPrice: cleanText(dto.originalPrice) }
+          : {}),
+        ...(dto.description !== undefined
+          ? { description: requireText(dto.description, '说明') }
+          : {}),
+        ...(dto.coverImageUrl !== undefined
+          ? { coverImageUrl: validateOptionalUrl(cleanText(dto.coverImageUrl), '首图') }
+          : {}),
+        ...(dto.deliveryQrUrl !== undefined
+          ? { deliveryQrUrl: validateOptionalUrl(cleanText(dto.deliveryQrUrl), '交付二维码') }
+          : {}),
+        ...(dto.deliveryUrl !== undefined
+          ? { deliveryUrl: validateOptionalUrl(cleanText(dto.deliveryUrl), '交付链接') }
+          : {}),
+        ...(dto.installGuide !== undefined
+          ? { installGuide: cleanText(dto.installGuide) }
+          : {}),
+        ...(dto.xianyuUrl !== undefined
+          ? { xianyuUrl: validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼链接') }
+          : {}),
+        ...(dto.isListed !== undefined ? { isListed: dto.isListed } : {}),
+        ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
+        updatedBy: adminUser?.id ?? null,
+      },
+    });
+
+    await this.recordAuditLog(
+      adminUser,
+      `package:${updated.id}`,
+      `更新技能包「${updated.name}」`,
+      `阶段:${existing.stage} | 价格:${existing.price} | 状态:${existing.isListed ? '上架' : '下架'}`,
+      `阶段:${updated.stage} | 价格:${updated.price} | 状态:${updated.isListed ? '上架' : '下架'}`,
+    );
+
+    return updated;
+  }
+
+  async toggleSkillPackageListing(
+    id: number,
+    isListed: boolean,
+    adminUser?: AdminActor,
+  ) {
+    const existing = await this.prisma.assistantSkillPackage.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException('技能包不存在');
+    }
+
+    const updated = await this.prisma.assistantSkillPackage.update({
+      where: { id },
+      data: {
+        isListed,
+        updatedBy: adminUser?.id ?? null,
+      },
+    });
+
+    await this.recordAuditLog(
+      adminUser,
+      `package:${updated.id}:listing`,
+      `技能包上下架「${updated.name}」`,
+      existing.isListed ? '上架' : '下架',
+      updated.isListed ? '上架' : '下架',
+    );
+
+    return updated;
+  }
+
+  async deleteSkillPackage(id: number, adminUser?: AdminActor) {
+    const existing = await this.prisma.assistantSkillPackage.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException('技能包不存在');
+    }
+
+    await this.prisma.assistantSkillPackage.delete({ where: { id } });
+
+    await this.recordAuditLog(
+      adminUser,
+      `package:${id}`,
+      `删除技能包「${existing.name}」`,
+      `阶段:${existing.stage} | 价格:${existing.price}`,
+      '(已删除)',
+    );
+
+    return { deleted: true, id };
+  }
+
+  // ==================== 自动回复模板 CRUD ====================
+
+  async listAutoReplyTemplates() {
+    return this.prisma.assistantAutoReplyTemplate.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { id: 'desc' }],
+    });
+  }
+
+  async createAutoReplyTemplate(
+    dto: CreateAssistantAutoReplyTemplateDto,
+    adminUser?: AdminActor,
+  ) {
+    const title = requireText(dto.title, '模板标题');
+    const scene = requireText(dto.scene, '适用场景');
+    const content = requireText(dto.content, '回复内容');
+
+    const created = await this.prisma.assistantAutoReplyTemplate.create({
+      data: {
+        title,
+        scene,
+        triggerKeywords: cleanText(dto.triggerKeywords),
+        content,
+        packageId: dto.packageId ?? null,
+        isActive: dto.isActive ?? true,
+        sortOrder: dto.sortOrder ?? 0,
+        createdBy: adminUser?.id ?? null,
+        updatedBy: adminUser?.id ?? null,
+      },
+    });
+
+    await this.recordAuditLog(
+      adminUser,
+      `reply_template:${created.id}`,
+      `新增自动回复模板「${created.title}」`,
+      null,
+      `场景:${created.scene} | 状态:${created.isActive ? '启用' : '停用'}`,
+    );
+
+    return created;
+  }
+
+  async updateAutoReplyTemplate(
+    id: number,
+    dto: UpdateAssistantAutoReplyTemplateDto,
+    adminUser?: AdminActor,
+  ) {
+    const existing = await this.prisma.assistantAutoReplyTemplate.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException('自动回复模板不存在');
+    }
+
+    const updated = await this.prisma.assistantAutoReplyTemplate.update({
+      where: { id },
+      data: {
+        ...(dto.title !== undefined ? { title: requireText(dto.title, '模板标题') } : {}),
+        ...(dto.scene !== undefined ? { scene: requireText(dto.scene, '适用场景') } : {}),
+        ...(dto.triggerKeywords !== undefined
+          ? { triggerKeywords: cleanText(dto.triggerKeywords) }
+          : {}),
+        ...(dto.content !== undefined
+          ? { content: requireText(dto.content, '回复内容') }
+          : {}),
+        ...(dto.packageId !== undefined ? { packageId: dto.packageId } : {}),
+        ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
+        updatedBy: adminUser?.id ?? null,
+      },
+    });
+
+    await this.recordAuditLog(
+      adminUser,
+      `reply_template:${updated.id}`,
+      `更新自动回复模板「${updated.title}」`,
+      `场景:${existing.scene} | 状态:${existing.isActive ? '启用' : '停用'}`,
+      `场景:${updated.scene} | 状态:${updated.isActive ? '启用' : '停用'}`,
+    );
+
+    return updated;
+  }
+
+  async deleteAutoReplyTemplate(id: number, adminUser?: AdminActor) {
+    const existing = await this.prisma.assistantAutoReplyTemplate.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException('自动回复模板不存在');
+    }
+
+    await this.prisma.assistantAutoReplyTemplate.delete({ where: { id } });
+
+    await this.recordAuditLog(
+      adminUser,
+      `reply_template:${id}`,
+      `删除自动回复模板「${existing.title}」`,
+      `场景:${existing.scene}`,
+      '(已删除)',
+    );
+
+    return { deleted: true, id };
+  }
+
+  // ==================== 修改日志 & 专属交付链接 ====================
+
   async listChangeLogs(limit = 100) {
     const take = Math.min(Math.max(limit, 1), 200);
     return this.prisma.assistantConfigChangeLog.findMany({
@@ -396,6 +739,17 @@ export class AssistantAdminService {
     const rows = await this.prisma.assistantDeliveryLink.findMany({
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take,
+      include: {
+        skillPackage: {
+          select: {
+            id: true,
+            name: true,
+            stage: true,
+            price: true,
+            isListed: true,
+          },
+        },
+      },
     });
     const now = new Date();
     return rows.map((row) => ({
@@ -407,7 +761,7 @@ export class AssistantAdminService {
 
   async createDeliveryLink(
     dto: CreateAssistantDeliveryLinkDto,
-    adminUser?: { id?: number; username?: string; realName?: string },
+    adminUser?: AdminActor,
   ) {
     const expiresInHours = dto.expiresInHours ?? 4;
     const maxOpens = dto.maxOpens ?? 3;
@@ -415,16 +769,47 @@ export class AssistantAdminService {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + expiresInHours * 60 * 60 * 1000);
 
+    let packageId: number | null = null;
+    let packageName: string | null = null;
+    let tier: string = dto.tier || 'package';
+
+    if (dto.packageId) {
+      const pkg = await this.prisma.assistantSkillPackage.findUnique({
+        where: { id: dto.packageId },
+      });
+      if (!pkg) {
+        throw new NotFoundException('所选技能包不存在');
+      }
+      packageId = pkg.id;
+      packageName = pkg.name;
+      tier = 'package';
+    } else if (dto.tier !== 'basic' && dto.tier !== 'pro') {
+      throw new BadRequestException('请选择要生成交付链接的技能包');
+    }
+
     const created = await this.prisma.assistantDeliveryLink.create({
       data: {
         token,
-        tier: dto.tier,
+        tier,
+        packageId,
+        packageName,
         orderNote: cleanText(dto.orderNote),
         maxOpens,
         openCount: 0,
         expiresAt,
         createdByAdminId: adminUser?.id ?? null,
         createdByAdminName: adminUser?.realName || adminUser?.username || null,
+      },
+      include: {
+        skillPackage: {
+          select: {
+            id: true,
+            name: true,
+            stage: true,
+            price: true,
+            isListed: true,
+          },
+        },
       },
     });
 
@@ -438,6 +823,17 @@ export class AssistantAdminService {
   async revokeDeliveryLink(id: number) {
     const existing = await this.prisma.assistantDeliveryLink.findUnique({
       where: { id },
+      include: {
+        skillPackage: {
+          select: {
+            id: true,
+            name: true,
+            stage: true,
+            price: true,
+            isListed: true,
+          },
+        },
+      },
     });
     if (!existing) {
       throw new NotFoundException('交付链接不存在');
@@ -452,6 +848,17 @@ export class AssistantAdminService {
     const updated = await this.prisma.assistantDeliveryLink.update({
       where: { id },
       data: { revokedAt: new Date() },
+      include: {
+        skillPackage: {
+          select: {
+            id: true,
+            name: true,
+            stage: true,
+            price: true,
+            isListed: true,
+          },
+        },
+      },
     });
     return {
       ...updated,
@@ -462,7 +869,7 @@ export class AssistantAdminService {
 
   /**
    * 公开校验并消费一次交付链接打开次数。
-   * 使用条件更新避免并发超次，失效时返回明确原因与官方联系兜底信息。
+   * 支持按技能包交付（自动带出该包二维码、导入链接与安装说明），并兼容历史 basic/pro 链接。
    */
   async consumeDeliveryLink(token: string) {
     const normalizedToken = String(token || '').trim();
@@ -483,6 +890,7 @@ export class AssistantAdminService {
 
     const link = await this.prisma.assistantDeliveryLink.findUnique({
       where: { token: normalizedToken },
+      include: { skillPackage: true },
     });
 
     if (!link) {
@@ -545,12 +953,43 @@ export class AssistantAdminService {
     }
 
     const nextOpenCount = link.openCount + 1;
-    const isPro = link.tier === 'pro';
 
+    if (link.skillPackage) {
+      const pkg = link.skillPackage;
+      return {
+        valid: true as const,
+        tier: 'package' as const,
+        tierLabel: pkg.name,
+        packageId: pkg.id,
+        packageName: pkg.name,
+        stage: pkg.stage,
+        targetAudience: pkg.targetAudience,
+        description: pkg.description,
+        coverImageUrl: pkg.coverImageUrl || '',
+        installGuide: pkg.installGuide || '',
+        expiresAt: link.expiresAt.toISOString(),
+        serverNow: now.toISOString(),
+        openCount: nextOpenCount,
+        maxOpens: link.maxOpens,
+        remainingOpens: Math.max(0, link.maxOpens - nextOpenCount),
+        shareQrUrl: pkg.deliveryQrUrl || '',
+        shareUrl: pkg.deliveryUrl || '',
+        ...supportFallback,
+      };
+    }
+
+    const isPro = link.tier === 'pro';
     return {
       valid: true as const,
-      tier: link.tier as 'basic' | 'pro',
-      tierLabel: isPro ? '进阶版' : '基础版',
+      tier: (isPro ? 'pro' : 'basic') as 'basic' | 'pro',
+      tierLabel: link.packageName || (isPro ? '进阶版' : '基础版'),
+      packageId: link.packageId,
+      packageName: link.packageName || (isPro ? '进阶版' : '基础版'),
+      stage: '',
+      targetAudience: '',
+      description: '',
+      coverImageUrl: '',
+      installGuide: '',
       expiresAt: link.expiresAt.toISOString(),
       serverNow: now.toISOString(),
       openCount: nextOpenCount,

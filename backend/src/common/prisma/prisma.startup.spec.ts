@@ -18,6 +18,10 @@ describe('PrismaService SQLite startup', () => {
       expect(Number(rows[0].timeout)).toBe(5000);
       const syncRows = await service.$queryRawUnsafe<Array<{ synchronous: bigint }>>('PRAGMA synchronous');
       expect(Number(syncRows[0].synchronous)).toBe(1);
+      const cacheRows = await service.$queryRawUnsafe<Array<{ cache_size: bigint }>>('PRAGMA cache_size');
+      expect(Number(cacheRows[0].cache_size)).toBe(-8000);
+      const mmapRows = await service.$queryRawUnsafe<Array<{ mmap_size: bigint }>>('PRAGMA mmap_size');
+      expect(Number(mmapRows[0].mmap_size)).toBe(0);
       await service.onModuleInit();
     } finally {
       await service.onModuleDestroy();

@@ -596,7 +596,8 @@ export class TechnicianAuthService {
       },
     });
 
-    return { success: true };
+    const tokens = await this.issueTokens(technician.id, technician.phone);
+    return { success: true, ...tokens };
   }
 
   async setPassword(technicianId: number, newPassword: string) {

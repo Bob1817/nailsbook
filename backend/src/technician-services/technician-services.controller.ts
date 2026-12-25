@@ -63,6 +63,7 @@ export class TechnicianServicesController {
           ],
           description: '服务分类',
         },
+        priceType: { type: 'string', enum: ['fixed', 'starting'], description: '定价方式：fixed 一口价，starting 起步价（¥X起）' },
         price: { type: 'number', description: '参考价格' },
         durationMinutes: { type: 'number', description: '预计服务时长（分钟）' },
         depositMode: { type: 'string', enum: ['none', 'fixed', 'percentage'], description: '定金模式' },
@@ -85,6 +86,7 @@ export class TechnicianServicesController {
         | 'color_style'
         | 'extension_reinforcement'
         | 'removal' | 'surcharge_home' | 'surcharge_night' | 'surcharge_holiday';
+      priceType?: 'fixed' | 'starting';
       price?: number;
       durationMinutes?: number;
       depositMode?: string;
@@ -140,6 +142,7 @@ export class TechnicianServicesController {
         },
         isActive: { type: 'boolean', description: '是否启用' },
         sortOrder: { type: 'number', description: '排序顺序' },
+        priceType: { type: 'string', enum: ['fixed', 'starting'], description: '定价方式：fixed 一口价，starting 起步价（¥X起）' },
         price: { type: 'number', description: '参考价格' },
         durationMinutes: { type: 'number', description: '预计服务时长（分钟）' },
         depositMode: { type: 'string', enum: ['none', 'fixed', 'percentage'], description: '定金模式' },
@@ -164,6 +167,7 @@ export class TechnicianServicesController {
         | 'removal' | 'surcharge_home' | 'surcharge_night' | 'surcharge_holiday';
       isActive?: boolean;
       sortOrder?: number;
+      priceType?: 'fixed' | 'starting';
       price?: number;
       durationMinutes?: number;
       depositMode?: string;

@@ -15,6 +15,7 @@ import { TechnicianJwtAuthGuard } from '../technician-auth/technician-jwt-auth.g
 import { TouristGuard } from '../technician-auth/tourist.guard';
 import {
   CreateActivityDto,
+  MatchPromoDto,
   SetHeroRecommendationDto,
   UpdateActivityBookingStatusDto,
   UpdateActivityDto,
@@ -25,6 +26,14 @@ import { MarketingCampaignsService } from './marketing-campaigns.service';
 @UseGuards(TechnicianJwtAuthGuard, TouristGuard)
 export class MarketingActivitiesController {
   constructor(private readonly service: MarketingCampaignsService) {}
+
+  @Post('match-promo')
+  matchPromo(
+    @Req() req: { user: { technicianId: number } },
+    @Body() body: MatchPromoDto,
+  ) {
+    return this.service.matchPromosForTechnician(req.user.technicianId, body);
+  }
 
   @Get()
   list(
@@ -68,6 +77,7 @@ export class MarketingActivitiesController {
       id,
       bookingId,
       body.status,
+      body.rejectReason,
     );
   }
 

@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -139,10 +140,150 @@ export class UpdateAssistantConfigDto {
   faqs?: AssistantFaqEntryDto[] | null;
 }
 
-export class CreateAssistantDeliveryLinkDto {
+export class CreateAssistantSkillPackageDto {
   @IsString()
-  @IsIn(['basic', 'pro'])
-  tier!: 'basic' | 'pro';
+  @MaxLength(100)
+  name!: string;
+
+  @IsString()
+  @MaxLength(60)
+  stage!: string;
+
+  @IsString()
+  @MaxLength(200)
+  targetAudience!: string;
+
+  @IsString()
+  @MaxLength(40)
+  price!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  originalPrice?: string;
+
+  @IsString()
+  @MaxLength(2000)
+  description!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  coverImageUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  deliveryQrUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  deliveryUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  installGuide?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  xianyuUrl?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isListed?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(9999)
+  sortOrder?: number;
+}
+
+export class UpdateAssistantSkillPackageDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  stage?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  targetAudience?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  price?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  originalPrice?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  coverImageUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  deliveryQrUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  deliveryUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  installGuide?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  xianyuUrl?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isListed?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(9999)
+  sortOrder?: number;
+}
+
+export class ToggleAssistantSkillPackageListingDto {
+  @IsBoolean()
+  isListed!: boolean;
+}
+
+export class CreateAssistantDeliveryLinkDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  packageId?: number;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['basic', 'pro', 'package'])
+  tier?: 'basic' | 'pro' | 'package';
 
   @IsOptional()
   @IsString()
@@ -160,4 +301,75 @@ export class CreateAssistantDeliveryLinkDto {
   @Min(1)
   @Max(20)
   maxOpens?: number;
+}
+
+export class CreateAssistantAutoReplyTemplateDto {
+  @IsString()
+  @MaxLength(100)
+  title!: string;
+
+  @IsString()
+  @MaxLength(60)
+  scene!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  triggerKeywords?: string;
+
+  @IsString()
+  @MaxLength(4000)
+  content!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  packageId?: number | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(9999)
+  sortOrder?: number;
+}
+
+export class UpdateAssistantAutoReplyTemplateDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  scene?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  triggerKeywords?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  content?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  packageId?: number | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(9999)
+  sortOrder?: number;
 }
