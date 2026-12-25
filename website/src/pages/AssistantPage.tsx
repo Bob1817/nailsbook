@@ -456,18 +456,21 @@ export default function AssistantPage() {
                       return (
                         <article
                           key={pkg.id}
-                          className="rounded-3xl border border-line bg-surface overflow-hidden flex flex-col justify-between"
+                          className="rounded-3xl border border-line bg-surface overflow-hidden flex flex-col justify-between transition hover:border-ink/40"
                         >
                           <div>
                             {pkg.coverImageUrl && (
-                              <div className="aspect-[16/10] w-full overflow-hidden border-b border-line bg-brand-bg">
+                              <Link
+                                to={`/assistant/packages/${pkg.id}`}
+                                className="block aspect-[16/10] w-full overflow-hidden border-b border-line bg-brand-bg"
+                              >
                                 <img
                                   src={pkg.coverImageUrl}
                                   alt={pkg.name}
-                                  className="h-full w-full object-cover"
+                                  className="h-full w-full object-cover transition duration-300 hover:scale-[1.02]"
                                   loading="lazy"
                                 />
-                              </div>
+                              </Link>
                             )}
                             <div className="p-6">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -477,7 +480,11 @@ export default function AssistantPage() {
                                 <span className="text-xs text-ink-muted">适用：{pkg.targetAudience}</span>
                               </div>
 
-                              <h4 className="mt-3 text-xl font-bold text-ink">{pkg.name}</h4>
+                              <Link to={`/assistant/packages/${pkg.id}`} className="block group">
+                                <h4 className="mt-3 text-xl font-bold text-ink group-hover:underline">
+                                  {pkg.name}
+                                </h4>
+                              </Link>
 
                               <div className="mt-4 flex items-baseline gap-2">
                                 <span className="text-3xl font-bold tracking-tight text-ink">
@@ -494,17 +501,24 @@ export default function AssistantPage() {
                                 )}
                               </div>
 
-                              <p className="mt-3 text-sm leading-relaxed text-ink-muted whitespace-pre-line">
+                              <p className="mt-3 text-sm leading-relaxed text-ink-muted whitespace-pre-line line-clamp-3">
                                 {pkg.description}
                               </p>
                             </div>
                           </div>
 
-                          <div className="px-6 pb-6 pt-2">
+                          <div className="px-6 pb-6 pt-2 flex flex-col gap-2">
+                            <Link
+                              to={`/assistant/packages/${pkg.id}`}
+                              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-5 py-2 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                            >
+                              <span>查看技能包详情</span>
+                              <ArrowRight size={14} />
+                            </Link>
                             {isFree ? (
                               <a
                                 href="#guide"
-                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-active-surface"
+                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
                               >
                                 <span>查看体验版导入入口</span>
                                 <ArrowRight size={15} />

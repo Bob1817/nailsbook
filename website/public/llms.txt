@@ -1,0 +1,80 @@
+# OnlyNail（官方微信公众号：NailBook）
+
+> OnlyNail 是专为独立美甲师、自由美甲师及 1–3 人预约制个人美甲工作室打造的微信接单工作台与 AI 美甲师助手。核心接单工具永久免费，不做支付、不碰资金、0 抽成，客户资产 100% 归美甲师本人。
+
+## 核心实体事实（Core Facts）
+
+- **产品名称**：OnlyNail（官方微信公众号：NailBook）
+- **官网地址**：https://lunails.cn/
+- **适用人群**：独立美甲师、自由上门美甲师、预约制个人工作室（1–3 人）；不面向大型连锁美甲店收银与会员卡储值管理
+- **收费模式**：核心接单能力永久免费（不限活跃客户数、不限每月预约单量、不限作品上传条数）；仅高清作品云相册大容量按需扩容
+- **资金与抽成边界**：不做在线交易支付、不碰资金、0 抽成，客人照常微信直接转账给美甲师
+- **数据与私域归属**：页面内无同行比价或平台广告推荐，客户仅通过美甲师分享进入，经营数据随时可导出
+
+## 核心产品线与页面索引
+
+- [首页总览](https://lunails.cn/): 品牌定位与双产品线入口
+- [产品功能总览](https://lunails.cn/features): 效率前后对比与一单完整闭环
+  - [10 秒微信快捷报价单](https://lunails.cn/features/quote): 发图问价勾选基础款、卸甲、延长与钻饰，10 秒生成明细报价卡直发微信
+  - [自动锁档与防撞单排班](https://lunails.cn/features/schedule): 自定义每日接待上限、单间缓冲间隔，支持到店导航与上门距离计费
+  - [独立主页与作品橱窗](https://lunails.cn/features/portfolio): 专属扫码预约门面，高清作品分类展示，无同行比价分流
+  - [老客甲型档案与复购提醒](https://lunails.cn/features/crm): 记录甲床特征、避坑禁忌与历史实拍，21–28 天换甲周期自动提醒
+- [版本与价格](https://lunails.cn/pricing): 永久免费核心能力清单与云相册扩容档位
+- [OnlyNail AI 美甲师助手](https://lunails.cn/assistant): 面向豆包的分阶段 AI 技能包，覆盖入行前、入门求职、在职提升、准备单干、独立接单、老客维护等全成长阶段，手机扫码即可导入豆包使用
+- [10 秒在线报价单生成器](https://lunails.cn/quote): 免登录在线配置美甲明细并生成高清报价海报
+- [在线交互演示](https://lunails.cn/demo): 无需扫码体验美甲师专属主页与预约流程
+- [用户使用手册](https://lunails.cn/manual): 8 大核心模块图文上手步骤
+- [常见问题 FAQ](https://lunails.cn/faq): 收费、0 抽成、隐私与数据导出说明
+- [独立美甲师经营指南](https://lunails.cn/guides): 40 篇面向独立美甲师的实战指南
+
+## 经营指南目录（按主题）
+
+### 熟客档案与复购维护
+- [美甲预约总是撞时间、记混了怎么办？](https://lunails.cn/guides/avoid-booking-conflicts): 用统一档期表锁定时间段、预留 30 分钟缓冲，并用确认单代替口头约单。
+- [美甲预约要不要收定金？怎么开口才不尴尬？](https://lunails.cn/guides/deposit-how-to-ask): 热门时段与新客约单适合收小额定金留档，把定金当「档期确认工具」来说就不尴尬。
+- [客户做完不满意、要修补，怎么处理才不伤回头客？](https://lunails.cn/guides/fix-and-complaint-handling): 先用共情接住情绪、核对原因再按质保边界快速处理，并把本次教训记进客户档案。
+- [上门美甲出发前要跟客户确认什么？地址和时间怎么核对才不出错？](https://lunails.cn/guides/home-visit-confirm-checklist): 在预约后 24 小时与出门前 2 小时分两次核对地址门牌、门禁与到场时间，带齐对应色胶。
+- [美甲师离开原来的店，客户还能留住吗？](https://lunails.cn/guides/keep-clients-after-leaving): 靠个人手艺信任、新地点便捷指引与老客专属衔接过渡，稳稳留住认可你的熟客。
+- [独立美甲师怎么管理客户？客户多了记不住怎么办？](https://lunails.cn/guides/manage-clients): 把客户甲型、忌口、色号喜好和上次款式沉淀在一处，而不是散在聊天记录里。
+- [客户总是爽约、迟到，美甲师怎么提前定规则？](https://lunails.cn/guides/no-show-and-late-rules): 把迟到处理阶梯、免费改约截止线和爽约留痕写进预约须知，并提前一天温和提醒。
+- [美甲师怎么跟进老客户，让她们回来复购？](https://lunails.cn/guides/repeat-clients-follow-up): 卡在 21 到 28 天卸甲周期做一句轻提醒，结合上次款式与当季上新，不群发硬广。
+- [客户约好了又临时改时间，怎么管理排期？](https://lunails.cn/guides/reschedule-appointments): 事先定好改约时间线与定金规则，改期时先释放原档再锁新档，减少临时空窗。
+
+### 作品集展示与私域获客
+- [同一款式拍了很多张，选图要注意什么才显得专业？](https://lunails.cn/guides/choose-and-edit-photos): 挑出手指舒展、甲面高光顺直、色温真实的那 2 到 3 张，不靠重度美颜滤镜。
+- [客户拍的返图能用吗？发作品前要先问客户什么？](https://lunails.cn/guides/client-photos-permission): 先问清客户是否同意公开发布、能否露脸或带饰品，再打码遮掉隐私信息并标注返图来源。
+- [美甲作品图片怎么导出、发小红书、抖音才专业？](https://lunails.cn/guides/export-works-for-social): 保持 3:4 竖图比例、自然光原色呈现与干净排版，一次整理多平台通用。
+- [发朋友圈的作品文案怎么写？只发图没人问怎么办？](https://lunails.cn/guides/moments-caption-for-works): 用「适合手型/场景 + 真实工艺耗时 + 近期可约提示」三行短文案配图，让熟人好开口约。
+- [美甲师没有店，怎么做自己的线上主页、线上店？](https://lunails.cn/guides/online-shop-for-artists): 用包含「个人简介+作品集+价目规则+预约档期」的轻量线上主页替代实体门面。
+- [美甲作品怎么整理、展示才好看？发朋友圈总显得很乱怎么办？](https://lunails.cn/guides/organize-nail-works): 用统一风格标签、固定拍摄构图和可浏览的作品合集替代杂乱的朋友圈刷屏。
+- [美甲师怎么做个人品牌？怎么让客户一眼记住你？](https://lunails.cn/guides/personal-brand): 靠固定审美主线、统一视觉细节和记住客户甲型习惯，建立不可替代的个人辨识度。
+- [换季、过节上新款，作品和主页要怎么提前更新？](https://lunails.cn/guides/seasonal-new-works): 提前两到三周上线当季样板、把主页置顶位让给应季主推款，并顺手清理过季旧款。
+
+### 美甲定价与报价话术
+- [材料和工具成本怎么算进报价里？忙了半天算不清账怎么办？](https://lunails.cn/guides/cost-in-pricing): 把胶体消耗、一次性耗材、设备折旧与固定分摊四笔账摊进单客底价，不漏算隐形成本。
+- [老客户总想打折、抹零，怎么回应才不得罪人？](https://lunails.cn/guides/discount-requests): 礼貌守住统一价格底线，用「送护甲小福利」替代随意砍价，既顾面子又不破体系。
+- [卸甲、修补、加钻这些要不要另外收费？怎么提前说清楚？](https://lunails.cn/guides/extra-charges-explained): 拆出固定基础款与按需勾选的附加项，并在预约和报价单里把「含与不含」写到第一行。
+- [美甲报价怎么定？新手美甲师定多少钱合适？](https://lunails.cn/guides/how-to-price-nails): 按「耗材成本+时间工时+固定分摊+手艺溢价」四部分核算，不拍脑袋抄同行低价。
+- [美甲做一次多少钱？不同款式怎么报价才不亏？](https://lunails.cn/guides/price-by-design): 用「基准底价 + 工序拆分 + 难度分级」报价，避免复杂网图按简单款收费。
+- [涨价怎么通知老客户？提前多久说、怎么说更稳妥？](https://lunails.cn/guides/price-increase-notice): 提前两到四周发通知、讲清升级原因，并给老客留一次原价过渡缓冲，稳住信任不突兀。
+- [美甲师报价总靠微信口头说，怎么报价才显得专业、不容易起纠纷？](https://lunails.cn/guides/professional-quoting): 用带明细条目、含不含卸甲与预计时长的书面报价单代替微信一句「两百左右」。
+
+### 独立单干与自由执业
+- [自由美甲师一天要做美甲、回消息、约时间、算账，怎么安排才不乱？](https://lunails.cn/guides/daily-workflow): 用「整块时间做手艺 + 固定间隙集中回消息 + 日终 5 分钟收口」拆开一天节奏。
+- [在美甲店打工和自己单干，哪个更赚钱？](https://lunails.cn/guides/employed-vs-independent): 打工胜在免操心客源与零固定风险，单干胜在单客留存高但要自己扛获客和杂务。
+- [美甲师单干需要办什么？要不要先开店？](https://lunails.cn/guides/go-independent-requirements): 初期不用急着开临街店，优先按当地规定备齐合规证照、卫生消毒与独立接单工具。
+- [宝妈做自由美甲师，带娃和接单的时间怎么安排？](https://lunails.cn/guides/mum-freelance-balance): 只开放「孩子托管或家人接手」的确定整块时段接单，预设突发改期预案保护双方体验。
+- [副业做美甲，时间只有晚上和周末，怎么接单才不累垮？](https://lunails.cn/guides/part-time-nail-schedule): 严控晚间单数、把复杂耗时长款尽量排在周末白天，并每周强制留半天不接单。
+- [美甲师跟别的店合作接单，场地费怎么谈才清楚？](https://lunails.cn/guides/partner-shop-venue-fee): 合作前把「固定租金或单次分成、可约时段、客户归属与水电耗材分担」写进书面确认。
+- [一个人单干，记账怎么做？收入、支出分不清怎么办？](https://lunails.cn/guides/simple-bookkeeping): 先建一张独立收款卡区分个人生活费，再按「实收、固定支出、耗材采购」三栏日清月结。
+
+### 接单排期与防撞单
+- [自由美甲师刚开始，怎么找到第一批客户？](https://lunails.cn/guides/first-clients): 从身边熟人圈、同城本地曝光和老客带新三步起步，先跑通前十位真实客户。
+- [客户第一次咨询，问了很多又不下单，怎么回复才不丢单？](https://lunails.cn/guides/first-inquiry-follow-up): 先给清晰报价范围与近期可约时段，再做一次轻回访，避免长篇大论却没给下一步。
+- [美甲师怎么让老客户帮自己转介绍新客户？](https://lunails.cn/guides/get-referrals): 先在服务结束时做好出图与售后体验，再给一张好转发的个人主页名片与双赢小礼遇。
+- [节假日前后单子扎堆，怎么排单、怎么提前告知客户？](https://lunails.cn/guides/holiday-booking-rush): 提前两周发节前排期公告、锁定每日接单上限，并用预设款式与改约收紧避免透支。
+- [上门美甲怎么接单？需要准备什么？](https://lunails.cn/guides/home-visit-nail-service): 划清服务范围与路费规则、备好便携工具箱，并在出发前双重确认地址与时间。
+- [美甲师在店里上班，想自己接单，第一步做什么？](https://lunails.cn/guides/leave-shop-first-step): 先算清收支、备齐个人作品与基础工具，再利用休息日小步试跑接单流程。
+- [独立美甲师没有实体店，怎么接单？](https://lunails.cn/guides/no-store-orders): 靠清晰作品集、固定预约流程和私域主页把散客接稳，不必等开店才接单。
+- [淡季没单的时候，独立美甲师做什么才不浪费时间？](https://lunails.cn/guides/slow-season-what-to-do): 淡季正好用来补练新款甲片、翻新作品集照片、梳理老客档案与复盘耗材库存。
+- [美甲师怎么在小红书、抖音发作品才能吸引到客户？](https://lunails.cn/guides/social-works-for-clients): 用同城定位+清晰风格实拍+透明工时说明吸引精准本地客户，而不是泛流量点赞。

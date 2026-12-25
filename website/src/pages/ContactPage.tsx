@@ -59,9 +59,33 @@ export default function ContactPage() {
     }
   }
 
+  const siteOrigin = ['https:', '', 'lunails.cn'].join('/')
+  const contactJsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ContactPage',
+      name: c.contactTitle,
+      url: `${siteOrigin}/contact`,
+      description: c.contactIntro,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: '首页', item: `${siteOrigin}/` },
+        { '@type': 'ListItem', position: 2, name: c.contact, item: `${siteOrigin}/contact` },
+      ],
+    },
+  ]
+
   return (
     <div className="recruitment-site">
-      <Meta title={c.contact} />
+      <Meta
+        title={c.contact}
+        description={c.contactIntro}
+        canonicalPath="/contact"
+        jsonLd={contactJsonLd}
+      />
       <NavBar />
       <main className="site-container reading-page">
         <Link className="text-button" to="/">

@@ -1,33 +1,75 @@
 User-agent: *
 Allow: /
+Allow: /features
+Allow: /pricing
+Allow: /assistant
 Allow: /guides
-Allow: /guides/
+Allow: /manual
+Allow: /quote
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /assistant/deliver/
+Disallow: /q/
 Disallow: /admin/
 
 User-agent: GPTBot
 Allow: /
 Disallow: /assistant/deliver/
+Disallow: /q/
+Disallow: /admin/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /assistant/deliver/
+Disallow: /q/
+Disallow: /admin/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /assistant/deliver/
+Disallow: /q/
 Disallow: /admin/
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /assistant/deliver/
+Disallow: /q/
 Disallow: /admin/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /assistant/deliver/
+Disallow: /q/
+Disallow: /admin/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /assistant/deliver/
+Disallow: /q/
+Disallow: /admin/
+
+User-agent: Bytespider
+Allow: /
+Disallow: /assistant/deliver/
+Disallow: /q/
 Disallow: /admin/
 
 User-agent: Baiduspider
 Allow: /
 Disallow: /assistant/deliver/
+Disallow: /q/
 Disallow: /admin/
 
 User-agent: Googlebot
 Allow: /
 Disallow: /assistant/deliver/
+Disallow: /q/
+Disallow: /admin/
+
+User-agent: YisouSpider
+Allow: /
+Disallow: /assistant/deliver/
+Disallow: /q/
 Disallow: /admin/
 
 Sitemap: https://lunails.cn/sitemap.xml

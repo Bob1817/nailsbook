@@ -18,6 +18,7 @@ export function GuideNotFound() {
       <Meta
         rawTitle="未找到该篇指南 — OnlyNail 指南"
         description="你访问的指南页面不存在或已调整，请返回 OnlyNail 独立美甲师经营指南列表查看全部内容。"
+        noIndex
       />
       <NavBar />
       <main id="main" className="site-container py-16 sm:py-24">

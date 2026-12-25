@@ -19,6 +19,9 @@ import ManualDetailPage from './pages/ManualDetailPage'
 import NotFoundPage from './pages/NotFoundPage'
 import AssistantPage from './pages/AssistantPage'
 import AssistantDeliverPage from './pages/AssistantDeliverPage'
+import AssistantPackageDetailPage from './pages/AssistantPackageDetailPage'
+import PricingPage from './pages/PricingPage'
+import FeaturesPage from './pages/FeaturesPage'
 import { QuoteCalculatorPage } from './pages/quote/QuoteCalculatorPage'
 import { QuoteDetailPage } from './pages/quote/QuoteDetailPage'
 
@@ -54,6 +57,9 @@ export function AppRoutes() {
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/features/:module" element={<FeaturesPage />} />
+        <Route path="/pricing" element={<PricingPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/demo" element={<DemoPage />} />
         <Route path="/apply" element={<ModelArtistCampaignPage />} />
@@ -71,6 +77,7 @@ export function AppRoutes() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/application-info" element={<ApplicationInfoPage />} />
         <Route path="/assistant" element={<AssistantPage />} />
+        <Route path="/assistant/packages/:id" element={<AssistantPackageDetailPage />} />
         <Route path="/assistant/deliver/:token" element={<AssistantDeliverPage />} />
         <Route path="/admin/assistant" element={<AdminAssistantRedirect />} />
         <Route path="/quote" element={<QuoteCalculatorPage />} />

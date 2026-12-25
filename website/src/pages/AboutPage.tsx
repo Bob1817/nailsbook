@@ -66,9 +66,36 @@ export default function AboutPage() {
     <Sparkles key="sparkles" size={24} />,
   ]
 
+  const siteOrigin = ['https:', '', 'lunails.cn'].join('/')
+  const aboutJsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'OnlyNail',
+      alternateName: 'NailBook',
+      url: `${siteOrigin}/`,
+      logo: `${siteOrigin}/onlynail-logo.jpg`,
+      email: c.aboutEmailAddress,
+      description: c.aboutSubtitle,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: '首页', item: `${siteOrigin}/` },
+        { '@type': 'ListItem', position: 2, name: c.about, item: `${siteOrigin}/about` },
+      ],
+    },
+  ]
+
   return (
     <div className="recruitment-site">
-      <Meta title={c.about} />
+      <Meta
+        title={c.about}
+        description={c.aboutSubtitle}
+        canonicalPath="/about"
+        jsonLd={aboutJsonLd}
+      />
       <NavBar />
       <main className="site-container reading-page about-page">
         <Link className="text-button" to="/">

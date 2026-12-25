@@ -24,8 +24,13 @@ const MANUAL_SLUGS = [
 
 const MANUAL_UPDATED_AT = '2026-11-30'
 
+const FEATURE_MODULES = ['quote', 'schedule', 'portfolio', 'crm']
+
 const BASE_ROUTES = [
   '/',
+  '/features',
+  ...FEATURE_MODULES.map((m) => `/features/${m}`),
+  '/pricing',
   '/demo',
   '/apply',
   '/register',
@@ -49,11 +54,19 @@ function buildSitemapXml(publishedGuides) {
   const siteOrigin = ['https:', '', 'lunails.cn'].join('/')
   const staticUrls = [
     { loc: `${siteOrigin}/`, changefreq: 'weekly', priority: '1.0' },
+    { loc: `${siteOrigin}/features`, lastmod: '2026-12-25', changefreq: 'weekly', priority: '0.9' },
+    ...FEATURE_MODULES.map((m) => ({
+      loc: `${siteOrigin}/features/${m}`,
+      lastmod: '2026-12-25',
+      changefreq: 'weekly',
+      priority: '0.8',
+    })),
+    { loc: `${siteOrigin}/pricing`, lastmod: '2026-12-25', changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteOrigin}/manual`, lastmod: MANUAL_UPDATED_AT, changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteOrigin}/demo`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteOrigin}/register`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteOrigin}/apply`, changefreq: 'weekly', priority: '0.9' },
-    { loc: `${siteOrigin}/assistant`, lastmod: '2026-12-24', changefreq: 'weekly', priority: '0.9' },
+    { loc: `${siteOrigin}/assistant`, lastmod: '2026-12-25', changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteOrigin}/guides`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteOrigin}/quote`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${siteOrigin}/gallery`, changefreq: 'weekly', priority: '0.8' },
@@ -122,9 +135,12 @@ async function main() {
   const templatePath = path.join(distDir, 'index.html')
   const template = fs.readFileSync(templatePath, 'utf-8')
 
-  // 动态路由（如 /q/:token）没有预渲染页面：Nginx 对这类路径回退到空壳，由浏览器端渲染，
-  // 其余未知路径直接返回 404.html，避免返回首页内容后与浏览器端渲染不一致
-  fs.writeFileSync(path.join(distDir, 'spa.html'), template)
+  // 动态路由（/q/:token、/assistant/packages/:id、/assistant/deliver/:token）回退到 spa.html：
+  // 剥离首页固定的 canonical 与 JSON-LD，避免客户端水合前被误判为首页重复内容
+  const spaTemplate = template
+    .replace(/<link\s+rel="canonical"[^>]*>\s*/g, '')
+    .replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>\s*/g, '')
+  fs.writeFileSync(path.join(distDir, 'spa.html'), spaTemplate)
   const entryUrl = pathToFileURL(path.join(ssrDir, 'entry-server.js')).href
   const { render } = await import(entryUrl)
 
@@ -150,18 +166,27 @@ async function main() {
       if (head.includes('<title')) {
         pageHtml = pageHtml.replace(/<title>[\s\S]*?<\/title>/, '')
       }
-      if (head.includes('rel="canonical"')) {
+      if (head.includes('rel="canonical"') || route === '/404') {
         pageHtml = pageHtml.replace(/<link\s+rel="canonical"[^>]*>/g, '')
+      }
+      if (head.includes('application/ld+json') || route === '/404') {
+        pageHtml = pageHtml.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
       }
       for (const attr of [
         'name="description"',
         'name="keywords"',
+        'name="robots"',
+        'property="og:site_name"',
+        'property="og:locale"',
         'property="og:title"',
         'property="og:description"',
         'property="og:type"',
         'property="og:url"',
+        'property="og:image"',
+        'name="twitter:card"',
         'name="twitter:title"',
         'name="twitter:description"',
+        'name="twitter:image"',
       ]) {
         if (head.includes(attr)) {
           pageHtml = pageHtml.replace(new RegExp(`<meta\\s+${attr}[^>]*>`, 'g'), '')
@@ -182,11 +207,106 @@ async function main() {
   }
 
   const sitemapXml = buildSitemapXml(publishedGuides)
+  const urlCount = (sitemapXml.match(/<url>/g) || []).length
   fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf-8')
   fs.writeFileSync(path.join(publicDir, 'sitemap.xml'), sitemapXml, 'utf-8')
-  console.log(`Generated sitemap.xml (${publishedGuides.length + 10} URLs)`)
+  console.log(`Generated sitemap.xml (${urlCount} URLs)`)
+
+  const { llmsTxt, llmsFullTxt } = buildLlmsArtifacts(publishedGuides)
+  fs.writeFileSync(path.join(distDir, 'llms.txt'), llmsTxt, 'utf-8')
+  fs.writeFileSync(path.join(publicDir, 'llms.txt'), llmsTxt, 'utf-8')
+  fs.writeFileSync(path.join(distDir, 'llms-full.txt'), llmsFullTxt, 'utf-8')
+  fs.writeFileSync(path.join(publicDir, 'llms-full.txt'), llmsFullTxt, 'utf-8')
+  console.log(`Generated llms.txt & llms-full.txt (${publishedGuides.length} guides indexed)`)
 
   fs.rmSync(ssrDir, { recursive: true, force: true })
+}
+
+function buildLlmsArtifacts(publishedGuides) {
+  const siteOrigin = ['https:', '', 'lunails.cn'].join('/')
+  const categoryLabels = {
+    orders: '接单排期与防撞单',
+    clients: '熟客档案与复购维护',
+    pricing: '美甲定价与报价话术',
+    works: '作品集展示与私域获客',
+    independent: '独立单干与自由执业',
+  }
+
+  const coreFacts = [
+    '# OnlyNail（官方微信公众号：NailBook）',
+    '',
+    '> OnlyNail 是专为独立美甲师、自由美甲师及 1–3 人预约制个人美甲工作室打造的微信接单工作台与 AI 美甲师助手。核心接单工具永久免费，不做支付、不碰资金、0 抽成，客户资产 100% 归美甲师本人。',
+    '',
+    '## 核心实体事实（Core Facts）',
+    '',
+    '- **产品名称**：OnlyNail（官方微信公众号：NailBook）',
+    `- **官网地址**：${siteOrigin}/`,
+    '- **适用人群**：独立美甲师、自由上门美甲师、预约制个人工作室（1–3 人）；不面向大型连锁美甲店收银与会员卡储值管理',
+    '- **收费模式**：核心接单能力永久免费（不限活跃客户数、不限每月预约单量、不限作品上传条数）；仅高清作品云相册大容量按需扩容',
+    '- **资金与抽成边界**：不做在线交易支付、不碰资金、0 抽成，客人照常微信直接转账给美甲师',
+    '- **数据与私域归属**：页面内无同行比价或平台广告推荐，客户仅通过美甲师分享进入，经营数据随时可导出',
+    '',
+    '## 核心产品线与页面索引',
+    '',
+    `- [首页总览](${siteOrigin}/): 品牌定位与双产品线入口`,
+    `- [产品功能总览](${siteOrigin}/features): 效率前后对比与一单完整闭环`,
+    `  - [10 秒微信快捷报价单](${siteOrigin}/features/quote): 发图问价勾选基础款、卸甲、延长与钻饰，10 秒生成明细报价卡直发微信`,
+    `  - [自动锁档与防撞单排班](${siteOrigin}/features/schedule): 自定义每日接待上限、单间缓冲间隔，支持到店导航与上门距离计费`,
+    `  - [独立主页与作品橱窗](${siteOrigin}/features/portfolio): 专属扫码预约门面，高清作品分类展示，无同行比价分流`,
+    `  - [老客甲型档案与复购提醒](${siteOrigin}/features/crm): 记录甲床特征、避坑禁忌与历史实拍，21–28 天换甲周期自动提醒`,
+    `- [版本与价格](${siteOrigin}/pricing): 永久免费核心能力清单与云相册扩容档位`,
+    `- [OnlyNail AI 美甲师助手](${siteOrigin}/assistant): 面向豆包的分阶段 AI 技能包，覆盖入行前、入门求职、在职提升、准备单干、独立接单、老客维护等全成长阶段，手机扫码即可导入豆包使用`,
+    `- [10 秒在线报价单生成器](${siteOrigin}/quote): 免登录在线配置美甲明细并生成高清报价海报`,
+    `- [在线交互演示](${siteOrigin}/demo): 无需扫码体验美甲师专属主页与预约流程`,
+    `- [用户使用手册](${siteOrigin}/manual): 8 大核心模块图文上手步骤`,
+    `- [常见问题 FAQ](${siteOrigin}/faq): 收费、0 抽成、隐私与数据导出说明`,
+    `- [独立美甲师经营指南](${siteOrigin}/guides): ${publishedGuides.length} 篇面向独立美甲师的实战指南`,
+    '',
+  ]
+
+  const groupedGuides = new Map()
+  for (const g of publishedGuides) {
+    if (!groupedGuides.has(g.category)) groupedGuides.set(g.category, [])
+    groupedGuides.get(g.category).push(g)
+  }
+
+  const llmsLines = [...coreFacts, '## 经营指南目录（按主题）', '']
+  const fullLines = [
+    ...coreFacts,
+    '## 完整问答与指南结论库（AI 可直接引用）',
+    '',
+  ]
+
+  for (const [catKey, items] of groupedGuides.entries()) {
+    const label = categoryLabels[catKey] || catKey
+    llmsLines.push(`### ${label}`)
+    fullLines.push(`### 专题：${label}`)
+    fullLines.push('')
+    for (const g of items) {
+      const url = `${siteOrigin}/guides/${g.slug}`
+      llmsLines.push(`- [${g.title}](${url}): ${g.summary}`)
+      fullLines.push(`#### ${g.title}`)
+      fullLines.push(`- 链接：${url}`)
+      fullLines.push(`- 更新日期：${g.updatedAt}`)
+      fullLines.push(`- 直接结论：${g.directAnswer}`)
+      if (g.onlynailNote) {
+        fullLines.push(`- OnlyNail 对应做法：${g.onlynailNote}`)
+      }
+      if (Array.isArray(g.faq) && g.faq.length > 0) {
+        for (const q of g.faq) {
+          fullLines.push(`- 问：${q.question}`)
+          fullLines.push(`  答：${q.answer}`)
+        }
+      }
+      fullLines.push('')
+    }
+    llmsLines.push('')
+  }
+
+  return {
+    llmsTxt: `${llmsLines.join('\n').trim()}\n`,
+    llmsFullTxt: `${fullLines.join('\n').trim()}\n`,
+  }
 }
 
 main().catch((err) => {

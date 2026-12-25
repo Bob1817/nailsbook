@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createQuickQuote } from '../../services/api';
+import { Meta } from '../../components/Meta';
 import { PosterModal } from './components/PosterModal';
 import type { QuoteDraft } from './quoteTypes';
 import {
@@ -481,8 +482,38 @@ export const QuoteCalculatorPage: React.FC = () => {
     createdAt: Date.now(),
   };
 
+  const siteOrigin = ['https:', '', 'lunails.cn'].join('/');
+  const quoteJsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: '首页', item: `${siteOrigin}/` },
+        { '@type': 'ListItem', position: 2, name: '10 秒美甲报价试算', item: `${siteOrigin}/quote` },
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'OnlyNail 美甲在线报价单生成器',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      isAccessibleForFree: true,
+      url: `${siteOrigin}/quote`,
+      description: '免登录在线生成高定美甲报价单与高清长图海报，支持基础款、卸甲、建构、饰品自动汇总与价格调平。',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] pb-32">
+      <Meta
+        title="10 秒美甲在线报价单生成器 — 免费生成微信报价单与高清海报"
+        description="无需注册，30 秒免费生成高定美甲明细报价单与高清长图海报。支持基础款、卸甲、延长与钻饰自动算价调平，发图问价不扯皮。"
+        keywords="美甲报价单生成器,美甲在线报价工具,美甲算价器,微信美甲报价单,独立美甲师报价,OnlyNail"
+        canonicalPath="/quote"
+        jsonLd={quoteJsonLd}
+      />
       {/* 顶部情绪价值与审美导航 */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#E5E5EA] px-4 py-3">
         <div className="max-w-md mx-auto flex items-center justify-between">

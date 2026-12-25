@@ -30,8 +30,18 @@ export default function SiteFooter() {
             <h3 className="text-xs font-bold uppercase tracking-wider text-ink">产品与工具</h3>
             <ul className="mt-3.5 space-y-2.5 text-sm text-ink-muted">
               <li>
+                <Link to="/features" className="hover:text-ink transition">
+                  产品功能总览
+                </Link>
+              </li>
+              <li>
+                <Link to="/pricing" className="hover:text-ink transition">
+                  版本与价格
+                </Link>
+              </li>
+              <li>
                 <Link to="/assistant" className="hover:text-ink transition">
-                  美甲师助手
+                  AI 美甲师助手
                 </Link>
               </li>
               <li>
@@ -42,11 +52,6 @@ export default function SiteFooter() {
               <li>
                 <Link to="/demo" className="hover:text-ink transition">
                   在线交互演示
-                </Link>
-              </li>
-              <li>
-                <Link to="/register" className="hover:text-ink transition">
-                  美甲师免费注册
                 </Link>
               </li>
               <li>

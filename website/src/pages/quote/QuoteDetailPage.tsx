@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getQuickQuoteDetail } from '../../services/api';
+import { Meta } from '../../components/Meta';
 import { PosterModal } from './components/PosterModal';
 import type { QuoteDraft } from './quoteTypes';
 import {
@@ -120,6 +121,7 @@ export const QuoteDetailPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center p-4 text-xs text-[#6E6E73]">
+        <Meta title="美甲定制报价单" noIndex />
         正在加载美甲定制报价单…
       </div>
     );
@@ -128,6 +130,7 @@ export const QuoteDetailPage: React.FC = () => {
   if (isExpired || !quote) {
     return (
       <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center p-4">
+        <Meta title="报价单已过期 — OnlyNail" noIndex />
         <div className="w-full max-w-sm bg-white rounded-3xl p-8 text-center border border-[#E5E5EA] space-y-4">
           <div className="text-4xl">⌛</div>
           <h2 className="font-bold text-lg text-[#1D1D1F]">报价单已过期失效</h2>
@@ -381,6 +384,7 @@ export const QuoteDetailPage: React.FC = () => {
 
   return (
     <div className={`min-h-screen ${themeConfig.pageBg} pb-36 text-[#1D1D1F] transition-colors duration-300`}>
+      <Meta title={`${quote.shopName || quote.technicianName || '美甲定制报价单'} — OnlyNail`} noIndex />
       {/* 顶部轻量浮动条 */}
       <header className="sticky top-2 z-30 px-4 py-2">
         <nav className="max-w-md mx-auto flex items-center justify-between rounded-full border border-[#E5E5EA] bg-white/90 backdrop-blur-xl px-4 py-2.5 shadow-xs">
