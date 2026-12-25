@@ -141,6 +141,11 @@ export class UpdateAssistantConfigDto {
 }
 
 export class CreateAssistantSkillPackageDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  skillCode?: string;
+
   @IsString()
   @MaxLength(100)
   name!: string;
@@ -188,6 +193,11 @@ export class CreateAssistantSkillPackageDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
+  workbuddyUrl?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(4000)
   installGuide?: string;
 
@@ -195,6 +205,36 @@ export class CreateAssistantSkillPackageDto {
   @IsString()
   @MaxLength(1000)
   xianyuUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['synced', 'pending_release', 'needs_enrichment'])
+  releaseStatus?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  updateFreq?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  implementedFeatures?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  pendingFeatures?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  changelog?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  releaseNotes?: string;
 
   @IsOptional()
   @IsBoolean()
@@ -208,6 +248,11 @@ export class CreateAssistantSkillPackageDto {
 }
 
 export class UpdateAssistantSkillPackageDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  skillCode?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -260,6 +305,11 @@ export class UpdateAssistantSkillPackageDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
+  workbuddyUrl?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(4000)
   installGuide?: string;
 
@@ -267,6 +317,36 @@ export class UpdateAssistantSkillPackageDto {
   @IsString()
   @MaxLength(1000)
   xianyuUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['synced', 'pending_release', 'needs_enrichment'])
+  releaseStatus?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  updateFreq?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  implementedFeatures?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  pendingFeatures?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  changelog?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  releaseNotes?: string;
 
   @IsOptional()
   @IsBoolean()
@@ -277,6 +357,108 @@ export class UpdateAssistantSkillPackageDto {
   @Min(0)
   @Max(9999)
   sortOrder?: number;
+}
+
+export class RegistrySkillItemDto {
+  @IsOptional()
+  @IsInt()
+  order?: number;
+
+  @IsString()
+  @MaxLength(80)
+  id!: string;
+
+  @IsString()
+  @MaxLength(100)
+  name!: string;
+
+  @IsOptional()
+  @IsInt()
+  stage?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  stage_name?: string;
+
+  @IsOptional()
+  price_cny?: number | string;
+
+  @IsString()
+  @MaxLength(40)
+  version!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  release_status?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  freq?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  implemented_features?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  pending_features?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  changelog?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  target_audience?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  doubao_share_url?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  workbuddy_url?: string;
+
+  @IsOptional()
+  @IsString()
+  skill_markdown?: string;
+}
+
+export class ImportRegistryPreviewDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RegistrySkillItemDto)
+  skills!: RegistrySkillItemDto[];
+}
+
+export class ImportRegistryConfirmDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RegistrySkillItemDto)
+  skills!: RegistrySkillItemDto[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  selectedSkillCodes?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  allowDowngrade?: boolean;
 }
 
 export class ToggleAssistantSkillPackageListingDto {

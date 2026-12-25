@@ -2481,30 +2481,53 @@ model AssistantConfigChangeLog {
 
 /// 美甲师助手技能包（超管 CRUD，官网 /assistant 按阶段展示已上架包；交付二维码/链接仅有效交付页可见）。
 model AssistantSkillPackage {
-  id             Int                     @id @default(autoincrement())
-  name           String
-  version        String                  @default("v1.0")
-  stage          String
-  targetAudience String
-  price          String
-  originalPrice  String?
-  description    String
-  coverImageUrl  String?
-  deliveryQrUrl  String?
-  deliveryUrl    String?
-  installGuide   String?
-  xianyuUrl      String?
-  isListed       Boolean                 @default(true)
-  sortOrder      Int                     @default(0)
-  createdBy      Int?
-  updatedBy      Int?
-  createdAt      DateTime                @default(now())
-  updatedAt      DateTime                @default(now()) @updatedAt
-  deliveryLinks  AssistantDeliveryLink[]
-  orders         AssistantOrder[]
+  id                      Int                            @id @default(autoincrement())
+  skillCode               String?                        @unique
+  name                    String
+  version                 String                         @default("v1.0")
+  stage                   String
+  targetAudience          String
+  price                   String
+  originalPrice           String?
+  description             String
+  coverImageUrl           String?
+  deliveryQrUrl           String?
+  deliveryUrl             String?
+  workbuddyUrl            String?
+  skillMarkdown           String?
+  installGuide            String?
+  xianyuUrl               String?
+  releaseStatus           String                         @default("synced") // synced | pending_release | needs_enrichment
+  updateFreq              String?
+  implementedFeaturesJson String?
+  pendingFeaturesJson     String?
+  changelogJson           String?
+  isListed                Boolean                        @default(true)
+  sortOrder               Int                            @default(0)
+  createdBy               Int?
+  updatedBy               Int?
+  createdAt               DateTime                       @default(now())
+  updatedAt               DateTime                       @default(now()) @updatedAt
+  deliveryLinks           AssistantDeliveryLink[]
+  orders                  AssistantOrder[]
+  versionHistories        AssistantSkillPackageVersion[]
 
   @@index([isListed, sortOrder])
   @@index([stage, sortOrder])
+}
+
+/// 美甲师助手技能包版本快照（每次升版或批量导入更新时自动留档）。
+model AssistantSkillPackageVersion {
+  id           Int                   @id @default(autoincrement())
+  packageId    Int
+  version      String
+  releaseNotes String?
+  sourceUrl    String?
+  workbuddyUrl String?
+  publishedAt  DateTime              @default(now())
+  skillPackage AssistantSkillPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId, publishedAt])
 }
 
 /// 美甲师助手自动回复模板（闲鱼拍下/咨询/小红书/售后等场景话术管理）。

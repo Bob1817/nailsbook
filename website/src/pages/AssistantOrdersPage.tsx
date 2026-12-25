@@ -383,6 +383,11 @@ export default function AssistantOrdersPage() {
                             <span className="rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-semibold text-ink">
                               {order.version}
                             </span>
+                            {order.hasUpdate && order.latestVersion && (
+                              <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                                有新版 {order.latestVersion}
+                              </span>
+                            )}
                             <span className="rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-inverse">
                               {ORDER_STATUS_LABEL[order.status] || order.status}
                             </span>
@@ -400,6 +405,43 @@ export default function AssistantOrdersPage() {
                           <p className="text-[11px] text-ink-muted">微信支付</p>
                         </div>
                       </div>
+
+                      {order.status === 'paid' && order.hasUpdate && order.latestVersion && (
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                          <div className="space-y-0.5 text-xs text-amber-900">
+                            <p className="font-semibold">
+                              该技能包已升级至 {order.latestVersion}（你当前获取的是 {order.version}）
+                            </p>
+                            {order.latestReleaseNotes && (
+                              <p className="text-amber-800/90 leading-relaxed">
+                                {order.latestReleaseNotes}
+                              </p>
+                            )}
+                          </div>
+                          {order.canReissue ? (
+                            <button
+                              type="button"
+                              onClick={() => handleReissue(order.orderNo)}
+                              disabled={reissuingOrderNo === order.orderNo}
+                              className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-amber-700 px-3.5 text-xs font-semibold text-white transition hover:bg-amber-800 disabled:opacity-60"
+                            >
+                              <RotateCcw size={13} />
+                              <span>
+                                {reissuingOrderNo === order.orderNo
+                                  ? '正在生成...'
+                                  : '获取新版交付链接'}
+                              </span>
+                            </button>
+                          ) : (
+                            <Link
+                              to="/contact"
+                              className="inline-flex min-h-[34px] shrink-0 items-center rounded-full border border-amber-300 bg-white px-3.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                            >
+                              联系客服免费补发新版
+                            </Link>
+                          )}
+                        </div>
+                      )}
 
                       {/* 交付链接区 */}
                       {order.status === 'paid' && order.delivery && (

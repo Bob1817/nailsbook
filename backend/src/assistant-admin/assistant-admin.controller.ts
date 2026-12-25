@@ -24,6 +24,8 @@ import {
   CreateAssistantDeliveryLinkDto,
   CreateAssistantOrderDto,
   CreateAssistantSkillPackageDto,
+  ImportRegistryConfirmDto,
+  ImportRegistryPreviewDto,
   ListAdminAssistantOrdersQueryDto,
   LookupAssistantOrderByTradeNoDto,
   RequestAssistantOrderRefundDto,
@@ -119,6 +121,20 @@ export class AdminAssistantController {
     @Req() req: { user?: AdminReqUser },
   ) {
     return this.service.toggleSkillPackageListing(id, dto.isListed, req.user);
+  }
+
+  @Post('packages/import-preview')
+  previewRegistryImport(@Body() dto: ImportRegistryPreviewDto) {
+    return this.service.previewRegistryImport(dto);
+  }
+
+  @Post('packages/import-confirm')
+  @OperationLog({ module: 'assistant', action: 'import_registry_packages' })
+  confirmRegistryImport(
+    @Body() dto: ImportRegistryConfirmDto,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.confirmRegistryImport(dto, req.user);
   }
 
   @Delete('packages/:id')
@@ -251,6 +267,24 @@ export class PublicAssistantController {
     @Headers('x-assistant-webhook-secret') secret?: string,
   ) {
     return this.service.triggerOrderDeliveryLink(dto, secret);
+  }
+
+  @Post('registry/preview')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  previewRegistrySync(
+    @Body() dto: ImportRegistryPreviewDto,
+    @Headers('x-assistant-sync-secret') secret?: string,
+  ) {
+    return this.service.previewRegistrySyncBySecret(dto, secret);
+  }
+
+  @Post('registry/confirm')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  confirmRegistrySync(
+    @Body() dto: ImportRegistryConfirmDto,
+    @Headers('x-assistant-sync-secret') secret?: string,
+  ) {
+    return this.service.confirmRegistrySyncBySecret(dto, secret);
   }
 
   // ==================== 官网微信支付下单 & 手机号查单 ====================

@@ -203,6 +203,7 @@ export interface PublicAssistantFaqEntry {
 
 export interface PublicAssistantSkillPackage {
   id: number
+  skillCode?: string
   name: string
   version?: string
   stage: string
@@ -214,6 +215,9 @@ export interface PublicAssistantSkillPackage {
   installGuide: string
   xianyuUrl: string
   sortOrder: number
+  implementedFeatures?: string[]
+  changelog?: string[]
+  latestReleaseNotes?: string
 }
 
 export interface PublicAssistantConfig {
@@ -253,6 +257,9 @@ export type AssistantDeliveryResponse =
       packageId?: number | null
       packageName?: string | null
       version?: string
+      hasUpdate?: boolean
+      latestVersion?: string
+      latestReleaseNotes?: string
       stage?: string
       targetAudience?: string
       description?: string
@@ -265,6 +272,9 @@ export type AssistantDeliveryResponse =
       remainingOpens: number
       shareQrUrl: string
       shareUrl: string
+      skillCode?: string
+      workbuddyUrl?: string
+      skillMarkdown?: string
       officialWechatQrUrl: string
       xianyuAccount: string
     }
@@ -341,6 +351,9 @@ export interface BuyerOrderItem {
   packageId: number
   packageName: string
   version: string
+  hasUpdate?: boolean
+  latestVersion?: string
+  latestReleaseNotes?: string
   stage: string
   amountCents: number
   amount: number

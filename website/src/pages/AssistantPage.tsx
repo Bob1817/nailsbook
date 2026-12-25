@@ -32,6 +32,7 @@ import {
   type PublicAssistantConfig,
   type PublicAssistantSkillPackage,
 } from '../services/api'
+import { getSkillCardSet } from '../utils/skillCards'
 
 function parsePriceNumber(raw: string): string {
   const trimmed = (raw || '').trim()
@@ -79,6 +80,7 @@ function composePriceNote(
 const QUICK_NAV = [
   { href: '#audience', label: '适合谁' },
   { href: '#features', label: '功能清单' },
+  { href: '#personalization', label: '个性化引擎' },
   { href: '#pricing', label: '版本与价格' },
   { href: '#guide', label: '使用说明' },
   { href: '#changelog', label: '更新日志' },
@@ -102,6 +104,7 @@ export default function AssistantPage() {
     xianyuUrl?: string
   } | null>(null)
   const [wechatModalPkg, setWechatModalPkg] = useState<PublicAssistantSkillPackage | null>(null)
+  const [changelogModalPkg, setChangelogModalPkg] = useState<PublicAssistantSkillPackage | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -420,6 +423,62 @@ export default function AssistantPage() {
           </div>
         </section>
 
+        {/* 2.5 个性化设计亮点：共享档案卡 + 三级条件打分 */}
+        <section id="personalization" className="scroll-mt-24">
+          <div className="rounded-[28px] border border-line bg-surface p-6 sm:p-8 lg:p-10 space-y-6">
+            <div className="max-w-3xl">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">PERSONALIZED ENGINE</p>
+              <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+                不是千篇一律的通用模板，而是基于你本人条件的分析
+              </h2>
+              <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-ink-muted">
+                同一套技能，杭州 24 岁全职熟手和 33 岁兼职宝妈拿到的结论完全不同。所有技能统一接入「共享档案卡 + 三级条件打分 + 红线一票降级」机制：
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <article className="rounded-2xl border border-line bg-brand-bg p-5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-[11px] font-bold text-inverse">
+                    01 · 共享档案卡
+                  </span>
+                  <span className="text-[11px] font-semibold text-ink-muted">跨阶段免重填</span>
+                </div>
+                <h3 className="text-base font-bold text-ink">一份档案打通 6 大阶段</h3>
+                <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
+                  对话结尾自动生成 8 行「我的美甲师档案卡」，下次打开其他技能直接贴进去，跳过重复基础问答，越用越懂你。
+                </p>
+              </article>
+
+              <article className="rounded-2xl border border-line bg-brand-bg p-5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-[11px] font-bold text-inverse">
+                    02 · 三级条件采集
+                  </span>
+                  <span className="text-[11px] font-semibold text-ink-muted">不逼问问卷</span>
+                </div>
+                <h3 className="text-base font-bold text-ink">必要必问 · 次要静默录入</h3>
+                <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
+                  开场只用数字选项问清 5 项必要条件（60分）；家庭、精力、团购占比等次要（25分）与软性条件（15分）在聊天中自动识别纳入计算。
+                </p>
+              </article>
+
+              <article className="rounded-2xl border border-line bg-brand-bg p-5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex h-7 items-center rounded-full bg-ink px-3 text-[11px] font-bold text-inverse">
+                    03 · 100分与红线
+                  </span>
+                  <span className="text-[11px] font-semibold text-ink-muted">可验证结论</span>
+                </div>
+                <h3 className="text-base font-bold text-ink">说清不该做什么与翻转阈值</h3>
+                <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
+                  触发资金/房租/基本功红线强制降级；直接给出「现阶段不适合你的做法」以及条件达到什么数字才能升级下一档。
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
         {/* 3. 技能包与版本价格（优先按后台技能包分阶段展示，未配置时回退默认三档） */}
         <section id="pricing" className="scroll-mt-24">
           <div className="max-w-2xl">
@@ -499,20 +558,23 @@ export default function AssistantPage() {
                         ? parsePriceNumber(pkg.originalPrice)
                         : ''
 
+                      const cardSet = getSkillCardSet(pkg.skillCode, pkg.name)
+                      const coverSrc = cardSet?.cover || pkg.coverImageUrl || ''
+
                       return (
                         <article
                           key={pkg.id}
                           className="group rounded-2xl border border-line bg-surface overflow-hidden flex flex-col shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-ink/30 hover:shadow-[0_12px_30px_-16px_rgba(0,0,0,0.18)]"
                         >
-                          {pkg.coverImageUrl && (
+                          {coverSrc && (
                             <Link
                               to={`/assistant/packages/${pkg.id}`}
-                              className="block aspect-[16/10] w-full overflow-hidden border-b border-line bg-brand-bg"
+                              className="block aspect-[3/4] w-full overflow-hidden border-b border-line bg-[#FAF9F7]"
                             >
                               <img
-                                src={pkg.coverImageUrl}
+                                src={coverSrc}
                                 alt={pkg.name}
-                                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                                 loading="lazy"
                               />
                             </Link>
@@ -560,9 +622,31 @@ export default function AssistantPage() {
                               <span className="truncate">{pkg.targetAudience}</span>
                             </p>
 
-                            <p className="mt-3.5 flex-1 text-[13px] leading-[1.65] text-ink-muted whitespace-pre-line line-clamp-3">
+                            <p className="mt-3.5 text-[13px] leading-[1.65] text-ink-muted whitespace-pre-line line-clamp-3">
                               {pkg.description}
                             </p>
+
+                            {pkg.implementedFeatures && pkg.implementedFeatures.length > 0 && (
+                              <ul className="mt-3 flex-1 space-y-1.5 border-t border-line/70 pt-3">
+                                {pkg.implementedFeatures.slice(0, 3).map((feat) => (
+                                  <li
+                                    key={feat}
+                                    className="flex items-start gap-1.5 text-[12px] leading-snug text-ink"
+                                  >
+                                    <Check
+                                      size={12}
+                                      className="mt-0.5 shrink-0 text-ink-muted"
+                                    />
+                                    <span className="line-clamp-1">{feat}</span>
+                                  </li>
+                                ))}
+                                {pkg.implementedFeatures.length > 3 && (
+                                  <li className="text-[11px] text-ink-muted pl-4">
+                                    + 另含 {pkg.implementedFeatures.length - 3} 项已上线功能
+                                  </li>
+                                )}
+                              </ul>
+                            )}
 
                             <div className="mt-5 pt-4 border-t border-line space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
@@ -576,11 +660,23 @@ export default function AssistantPage() {
                                     className="transition-transform group-hover:translate-x-0.5"
                                   />
                                 </Link>
-                                {pkg.version && (
-                                  <span className="text-[11px] text-ink-muted">
-                                    {pkg.version}
-                                  </span>
-                                )}
+                                <div className="flex items-center gap-2">
+                                  {pkg.changelog && pkg.changelog.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setChangelogModalPkg(pkg)}
+                                      className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-2 py-0.5 text-[11px] font-medium text-ink-muted transition hover:border-ink/40 hover:text-ink"
+                                    >
+                                      <History size={11} />
+                                      <span>更新记录</span>
+                                    </button>
+                                  )}
+                                  {pkg.version && (
+                                    <span className="text-[11px] text-ink-muted">
+                                      {pkg.version}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
 
                               {isFree ? (
@@ -1138,6 +1234,50 @@ export default function AssistantPage() {
             })
           }}
         />
+      )}
+      {changelogModalPkg && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setChangelogModalPkg(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl border border-line bg-surface p-6 sm:p-7 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-ink-muted">{changelogModalPkg.stage}</p>
+                <h3 className="mt-1 text-lg font-bold text-ink">
+                  {changelogModalPkg.name} · 更新记录
+                </h3>
+              </div>
+              <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-semibold text-inverse">
+                {changelogModalPkg.version || 'v1.0'}
+              </span>
+            </div>
+
+            <div className="mt-5 space-y-2.5 max-h-[55vh] overflow-y-auto pr-1">
+              {(changelogModalPkg.changelog || []).map((line, idx) => (
+                <div
+                  key={`${idx}-${line}`}
+                  className="rounded-2xl border border-line bg-brand-bg px-4 py-3 text-xs sm:text-sm leading-relaxed text-ink"
+                >
+                  {line}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setChangelogModalPkg(null)}
+                className="inline-flex h-9 items-center justify-center rounded-full bg-ink px-5 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

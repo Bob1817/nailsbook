@@ -12,6 +12,9 @@ import {
   CreateAssistantAutoReplyTemplateDto,
   CreateAssistantDeliveryLinkDto,
   CreateAssistantSkillPackageDto,
+  ImportRegistryConfirmDto,
+  ImportRegistryPreviewDto,
+  RegistrySkillItemDto,
   TriggerOrderDeliveryLinkDto,
   UpdateAssistantAutoReplyTemplateDto,
   UpdateAssistantConfigDto,
@@ -43,6 +46,7 @@ export interface AssistantConfigRecord {
 
 export interface PublicAssistantSkillPackage {
   id: number;
+  skillCode: string;
   name: string;
   version: string;
   stage: string;
@@ -54,6 +58,9 @@ export interface PublicAssistantSkillPackage {
   installGuide: string;
   xianyuUrl: string;
   sortOrder: number;
+  implementedFeatures: string[];
+  changelog: string[];
+  latestReleaseNotes: string;
 }
 
 const WEBSITE_PUBLIC_ORIGIN =
@@ -114,6 +121,56 @@ function safeParseJson<T>(raw?: string | null): T | null {
   } catch {
     return null;
   }
+}
+
+function parseStringArrayJson(raw?: string | null): string[] {
+  const parsed = safeParseJson<unknown>(raw);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .map((item) => String(item ?? '').trim())
+    .filter(Boolean);
+}
+
+function sanitizeStringArray(list?: string[] | null): string[] {
+  if (!Array.isArray(list)) return [];
+  return list.map((item) => String(item ?? '').trim()).filter(Boolean);
+}
+
+function normalizeSemver(version?: string | null): [number, number, number] | null {
+  const raw = String(version ?? '').trim().replace(/^v/i, '');
+  const match = raw.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+  if (!match) return null;
+  return [
+    parseInt(match[1] || '0', 10),
+    parseInt(match[2] || '0', 10),
+    parseInt(match[3] || '0', 10),
+  ];
+}
+
+function compareSemver(a?: string | null, b?: string | null): number {
+  const pa = normalizeSemver(a);
+  const pb = normalizeSemver(b);
+  if (!pa || !pb) return 0;
+  for (let i = 0; i < 3; i += 1) {
+    if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
+  }
+  return 0;
+}
+
+function formatPriceCny(value?: number | string | null): string {
+  if (value === undefined || value === null || String(value).trim() === '') return '¥0';
+  const s = String(value).trim();
+  if (s.startsWith('¥') || s.startsWith('￥') || s === '免费') return s;
+  const num = Number(s);
+  if (Number.isFinite(num)) {
+    return num === 0 ? '免费' : `¥${num}`;
+  }
+  return `¥${s}`;
+}
+
+function arraysEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((v, i) => v === b[i]);
 }
 
 function sanitizeChangelog(
@@ -261,27 +318,34 @@ export class AssistantAdminService {
   }
 
   /**
-   * 公开官网技能包列表：仅返回已上架技能包，严格不返回 deliveryQrUrl 与 deliveryUrl。
+   * 公开官网技能包列表：仅返回已上架技能包，严格不返回 deliveryQrUrl、deliveryUrl、workbuddyUrl、pendingFeatures 与 releaseStatus。
    */
   async listPublicSkillPackages(): Promise<PublicAssistantSkillPackage[]> {
     const rows = await this.prisma.assistantSkillPackage.findMany({
       where: { isListed: true },
       orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     });
-    return rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      version: row.version || 'v1.0',
-      stage: row.stage,
-      targetAudience: row.targetAudience,
-      price: row.price,
-      originalPrice: row.originalPrice || '',
-      description: row.description,
-      coverImageUrl: row.coverImageUrl || '',
-      installGuide: row.installGuide || '',
-      xianyuUrl: row.xianyuUrl || '',
-      sortOrder: row.sortOrder,
-    }));
+    return rows.map((row) => {
+      const changelog = parseStringArrayJson(row.changelogJson);
+      return {
+        id: row.id,
+        skillCode: row.skillCode || '',
+        name: row.name,
+        version: row.version || 'v1.0',
+        stage: row.stage,
+        targetAudience: row.targetAudience,
+        price: row.price,
+        originalPrice: row.originalPrice || '',
+        description: row.description,
+        coverImageUrl: row.coverImageUrl || '',
+        installGuide: row.installGuide || '',
+        xianyuUrl: row.xianyuUrl || '',
+        sortOrder: row.sortOrder,
+        implementedFeatures: parseStringArrayJson(row.implementedFeaturesJson),
+        changelog: changelog.slice(0, 3),
+        latestReleaseNotes: changelog[0] || '',
+      };
+    });
   }
 
   /**
@@ -470,42 +534,116 @@ export class AssistantAdminService {
 
   // ==================== 技能包 CRUD ====================
 
+  private formatAdminSkillPackage<
+    T extends {
+      implementedFeaturesJson?: string | null;
+      pendingFeaturesJson?: string | null;
+      changelogJson?: string | null;
+      versionHistories?: Array<{
+        id: number;
+        version: string;
+        releaseNotes: string | null;
+        sourceUrl: string | null;
+        workbuddyUrl: string | null;
+        publishedAt: Date;
+      }>;
+    },
+  >(row: T) {
+    return {
+      ...row,
+      implementedFeatures: parseStringArrayJson(row.implementedFeaturesJson),
+      pendingFeatures: parseStringArrayJson(row.pendingFeaturesJson),
+      changelog: parseStringArrayJson(row.changelogJson),
+      versionHistories: (row.versionHistories || []).map((v) => ({
+        id: v.id,
+        version: v.version,
+        releaseNotes: v.releaseNotes || '',
+        hasSourceUrl: Boolean(v.sourceUrl),
+        hasWorkbuddyUrl: Boolean(v.workbuddyUrl),
+        publishedAt: v.publishedAt.toISOString(),
+      })),
+    };
+  }
+
   async listSkillPackages() {
-    return this.prisma.assistantSkillPackage.findMany({
+    const rows = await this.prisma.assistantSkillPackage.findMany({
       orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+      include: {
+        versionHistories: {
+          orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+          take: 20,
+        },
+      },
     });
+    return rows.map((row) => this.formatAdminSkillPackage(row));
   }
 
   async createSkillPackage(
     dto: CreateAssistantSkillPackageDto,
     adminUser?: AdminActor,
   ) {
+    const skillCode = cleanText(dto.skillCode);
     const name = requireText(dto.name, '技能包名称');
     const version = cleanText(dto.version) || 'v1.0';
     const stage = requireText(dto.stage, '所属阶段');
     const targetAudience = requireText(dto.targetAudience, '适用对象');
     const price = requireText(dto.price, '价格');
     const description = requireText(dto.description, '说明');
+    const deliveryUrl = validateOptionalUrl(cleanText(dto.deliveryUrl), '真实导入源链接');
+    const workbuddyUrl = validateOptionalUrl(cleanText(dto.workbuddyUrl), 'WorkBuddy 链接');
+    const implementedFeatures = sanitizeStringArray(dto.implementedFeatures);
+    const pendingFeatures = sanitizeStringArray(dto.pendingFeatures);
+    const changelog = sanitizeStringArray(dto.changelog);
+    const releaseNotes = cleanText(dto.releaseNotes) || changelog[0] || null;
 
-    const created = await this.prisma.assistantSkillPackage.create({
-      data: {
-        name,
-        version,
-        stage,
-        targetAudience,
-        price,
-        originalPrice: cleanText(dto.originalPrice),
-        description,
-        coverImageUrl: validateOptionalUrl(cleanText(dto.coverImageUrl), '首图'),
-        deliveryQrUrl: validateOptionalUrl(cleanText(dto.deliveryQrUrl), '交付二维码'),
-        deliveryUrl: validateOptionalUrl(cleanText(dto.deliveryUrl), '真实导入源链接'),
-        installGuide: cleanText(dto.installGuide),
-        xianyuUrl: validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼链接'),
-        isListed: dto.isListed ?? true,
-        sortOrder: dto.sortOrder ?? 0,
-        createdBy: adminUser?.id ?? null,
-        updatedBy: adminUser?.id ?? null,
-      },
+    const created = await this.prisma.$transaction(async (tx) => {
+      const pkg = await tx.assistantSkillPackage.create({
+        data: {
+          skillCode,
+          name,
+          version,
+          stage,
+          targetAudience,
+          price,
+          originalPrice: cleanText(dto.originalPrice),
+          description,
+          coverImageUrl: validateOptionalUrl(cleanText(dto.coverImageUrl), '首图'),
+          deliveryQrUrl: validateOptionalUrl(cleanText(dto.deliveryQrUrl), '交付二维码'),
+          deliveryUrl,
+          workbuddyUrl,
+          installGuide: cleanText(dto.installGuide),
+          xianyuUrl: validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼链接'),
+          releaseStatus: cleanText(dto.releaseStatus) || 'synced',
+          updateFreq: cleanText(dto.updateFreq),
+          implementedFeaturesJson: JSON.stringify(implementedFeatures),
+          pendingFeaturesJson: JSON.stringify(pendingFeatures),
+          changelogJson: JSON.stringify(changelog),
+          isListed: dto.isListed ?? true,
+          sortOrder: dto.sortOrder ?? 0,
+          createdBy: adminUser?.id ?? null,
+          updatedBy: adminUser?.id ?? null,
+        },
+      });
+
+      await tx.assistantSkillPackageVersion.create({
+        data: {
+          packageId: pkg.id,
+          version: pkg.version,
+          releaseNotes: releaseNotes || '初始创建',
+          sourceUrl: pkg.deliveryUrl,
+          workbuddyUrl: pkg.workbuddyUrl,
+        },
+      });
+
+      return tx.assistantSkillPackage.findUniqueOrThrow({
+        where: { id: pkg.id },
+        include: {
+          versionHistories: {
+            orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+            take: 20,
+          },
+        },
+      });
     });
 
     await this.recordAuditLog(
@@ -516,7 +654,7 @@ export class AssistantAdminService {
       `版本:${created.version} | 阶段:${created.stage} | 价格:${created.price} | 状态:${created.isListed ? '上架' : '下架'}`,
     );
 
-    return created;
+    return this.formatAdminSkillPackage(created);
   }
 
   async updateSkillPackage(
@@ -531,46 +669,95 @@ export class AssistantAdminService {
       throw new NotFoundException('技能包不存在');
     }
 
+    const nextVersion =
+      dto.version !== undefined ? cleanText(dto.version) || 'v1.0' : existing.version;
     const nextDeliveryUrl =
       dto.deliveryUrl !== undefined
         ? validateOptionalUrl(cleanText(dto.deliveryUrl), '真实导入源链接')
         : existing.deliveryUrl;
+    const nextWorkbuddyUrl =
+      dto.workbuddyUrl !== undefined
+        ? validateOptionalUrl(cleanText(dto.workbuddyUrl), 'WorkBuddy 链接')
+        : existing.workbuddyUrl;
+    const nextChangelog =
+      dto.changelog !== undefined
+        ? sanitizeStringArray(dto.changelog)
+        : parseStringArrayJson(existing.changelogJson);
+    const shouldSnapshotVersion =
+      nextVersion !== existing.version || Boolean(cleanText(dto.releaseNotes));
 
-    const updated = await this.prisma.assistantSkillPackage.update({
-      where: { id },
-      data: {
-        ...(dto.name !== undefined ? { name: requireText(dto.name, '技能包名称') } : {}),
-        ...(dto.version !== undefined
-          ? { version: cleanText(dto.version) || 'v1.0' }
-          : {}),
-        ...(dto.stage !== undefined ? { stage: requireText(dto.stage, '所属阶段') } : {}),
-        ...(dto.targetAudience !== undefined
-          ? { targetAudience: requireText(dto.targetAudience, '适用对象') }
-          : {}),
-        ...(dto.price !== undefined ? { price: requireText(dto.price, '价格') } : {}),
-        ...(dto.originalPrice !== undefined
-          ? { originalPrice: cleanText(dto.originalPrice) }
-          : {}),
-        ...(dto.description !== undefined
-          ? { description: requireText(dto.description, '说明') }
-          : {}),
-        ...(dto.coverImageUrl !== undefined
-          ? { coverImageUrl: validateOptionalUrl(cleanText(dto.coverImageUrl), '首图') }
-          : {}),
-        ...(dto.deliveryQrUrl !== undefined
-          ? { deliveryQrUrl: validateOptionalUrl(cleanText(dto.deliveryQrUrl), '交付二维码') }
-          : {}),
-        ...(dto.deliveryUrl !== undefined ? { deliveryUrl: nextDeliveryUrl } : {}),
-        ...(dto.installGuide !== undefined
-          ? { installGuide: cleanText(dto.installGuide) }
-          : {}),
-        ...(dto.xianyuUrl !== undefined
-          ? { xianyuUrl: validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼链接') }
-          : {}),
-        ...(dto.isListed !== undefined ? { isListed: dto.isListed } : {}),
-        ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
-        updatedBy: adminUser?.id ?? null,
-      },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.assistantSkillPackage.update({
+        where: { id },
+        data: {
+          ...(dto.skillCode !== undefined ? { skillCode: cleanText(dto.skillCode) } : {}),
+          ...(dto.name !== undefined ? { name: requireText(dto.name, '技能包名称') } : {}),
+          ...(dto.version !== undefined ? { version: nextVersion } : {}),
+          ...(dto.stage !== undefined ? { stage: requireText(dto.stage, '所属阶段') } : {}),
+          ...(dto.targetAudience !== undefined
+            ? { targetAudience: requireText(dto.targetAudience, '适用对象') }
+            : {}),
+          ...(dto.price !== undefined ? { price: requireText(dto.price, '价格') } : {}),
+          ...(dto.originalPrice !== undefined
+            ? { originalPrice: cleanText(dto.originalPrice) }
+            : {}),
+          ...(dto.description !== undefined
+            ? { description: requireText(dto.description, '说明') }
+            : {}),
+          ...(dto.coverImageUrl !== undefined
+            ? { coverImageUrl: validateOptionalUrl(cleanText(dto.coverImageUrl), '首图') }
+            : {}),
+          ...(dto.deliveryQrUrl !== undefined
+            ? { deliveryQrUrl: validateOptionalUrl(cleanText(dto.deliveryQrUrl), '交付二维码') }
+            : {}),
+          ...(dto.deliveryUrl !== undefined ? { deliveryUrl: nextDeliveryUrl } : {}),
+          ...(dto.workbuddyUrl !== undefined ? { workbuddyUrl: nextWorkbuddyUrl } : {}),
+          ...(dto.installGuide !== undefined
+            ? { installGuide: cleanText(dto.installGuide) }
+            : {}),
+          ...(dto.xianyuUrl !== undefined
+            ? { xianyuUrl: validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼链接') }
+            : {}),
+          ...(dto.releaseStatus !== undefined
+            ? { releaseStatus: cleanText(dto.releaseStatus) || 'synced' }
+            : {}),
+          ...(dto.updateFreq !== undefined ? { updateFreq: cleanText(dto.updateFreq) } : {}),
+          ...(dto.implementedFeatures !== undefined
+            ? { implementedFeaturesJson: JSON.stringify(sanitizeStringArray(dto.implementedFeatures)) }
+            : {}),
+          ...(dto.pendingFeatures !== undefined
+            ? { pendingFeaturesJson: JSON.stringify(sanitizeStringArray(dto.pendingFeatures)) }
+            : {}),
+          ...(dto.changelog !== undefined
+            ? { changelogJson: JSON.stringify(nextChangelog) }
+            : {}),
+          ...(dto.isListed !== undefined ? { isListed: dto.isListed } : {}),
+          ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
+          updatedBy: adminUser?.id ?? null,
+        },
+      });
+
+      if (shouldSnapshotVersion) {
+        await tx.assistantSkillPackageVersion.create({
+          data: {
+            packageId: id,
+            version: nextVersion,
+            releaseNotes: cleanText(dto.releaseNotes) || nextChangelog[0] || `更新至 ${nextVersion}`,
+            sourceUrl: nextDeliveryUrl,
+            workbuddyUrl: nextWorkbuddyUrl,
+          },
+        });
+      }
+
+      return tx.assistantSkillPackage.findUniqueOrThrow({
+        where: { id },
+        include: {
+          versionHistories: {
+            orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+            take: 20,
+          },
+        },
+      });
     });
 
     await this.recordAuditLog(
@@ -593,7 +780,347 @@ export class AssistantAdminService {
       );
     }
 
-    return updated;
+    return this.formatAdminSkillPackage(updated);
+  }
+
+  // ==================== registry.json 批量增量导入 ====================
+
+  private buildRegistryDiffItem(
+    item: RegistrySkillItemDto,
+    existingByCode: Map<string, any>,
+    existingByName: Map<string, any>,
+  ) {
+    const skillCode = String(item.id || '').trim();
+    const name = String(item.name || '').trim();
+    const incomingVersion = String(item.version || '').trim() || '1.0.0';
+    const incomingStage =
+      cleanText(item.stage_name) || (item.stage !== undefined ? `阶段${item.stage}` : '通用阶段');
+    const incomingPrice = formatPriceCny(item.price_cny);
+    const incomingImpl = sanitizeStringArray(item.implemented_features);
+    const incomingPending = sanitizeStringArray(item.pending_features);
+    const incomingChangelog = sanitizeStringArray(item.changelog);
+    const incomingStatus = cleanText(item.release_status) || 'synced';
+    const incomingFreq = cleanText(item.freq) || '';
+
+    if (!skillCode || !name) {
+      return {
+        skillCode,
+        name: name || '(未命名)',
+        action: 'error' as const,
+        reason: '缺少 id 或 name',
+        existingId: null,
+        oldVersion: null,
+        newVersion: incomingVersion,
+        stage: incomingStage,
+        price: incomingPrice,
+        changedFields: [] as string[],
+        releaseNotesPreview: incomingChangelog[0] || '',
+      };
+    }
+
+    const matched = existingByCode.get(skillCode) || existingByName.get(name) || null;
+    if (!matched) {
+      return {
+        skillCode,
+        name,
+        action: 'create' as const,
+        reason: '后台不存在，将新增',
+        existingId: null,
+        oldVersion: null,
+        newVersion: incomingVersion,
+        stage: incomingStage,
+        price: incomingPrice,
+        changedFields: ['新增技能包', 'version', 'stage', 'price', 'implementedFeatures'],
+        releaseNotesPreview: incomingChangelog[0] || '',
+      };
+    }
+
+    const oldVersion = matched.version || 'v1.0';
+    const cmp = compareSemver(incomingVersion, oldVersion);
+    if (cmp < 0) {
+      return {
+        skillCode,
+        name,
+        action: 'warning' as const,
+        reason: `版本疑似降级（${oldVersion} → ${incomingVersion}），默认跳过`,
+        existingId: matched.id,
+        oldVersion,
+        newVersion: incomingVersion,
+        stage: incomingStage,
+        price: incomingPrice,
+        changedFields: ['version(降级风险)'],
+        releaseNotesPreview: incomingChangelog[0] || '',
+      };
+    }
+
+    const changedFields: string[] = [];
+    if (!matched.skillCode && skillCode) changedFields.push('skillCode');
+    if (matched.version !== incomingVersion) changedFields.push(`version(${oldVersion}→${incomingVersion})`);
+    if (matched.stage !== incomingStage) changedFields.push('stage');
+    if (matched.price !== incomingPrice && item.price_cny !== undefined) changedFields.push('price');
+    if ((matched.releaseStatus || 'synced') !== incomingStatus) changedFields.push('releaseStatus');
+    if ((matched.updateFreq || '') !== incomingFreq) changedFields.push('updateFreq');
+    if (!arraysEqual(parseStringArrayJson(matched.implementedFeaturesJson), incomingImpl)) {
+      changedFields.push(`implementedFeatures(${incomingImpl.length}项)`);
+    }
+    if (!arraysEqual(parseStringArrayJson(matched.pendingFeaturesJson), incomingPending)) {
+      changedFields.push(`pendingFeatures(${incomingPending.length}项)`);
+    }
+    if (!arraysEqual(parseStringArrayJson(matched.changelogJson), incomingChangelog)) {
+      changedFields.push(`changelog(${incomingChangelog.length}条)`);
+    }
+    if (cleanText(item.doubao_share_url) && cleanText(item.doubao_share_url) !== matched.deliveryUrl) {
+      changedFields.push('deliveryUrl');
+    }
+    if (cleanText(item.workbuddy_url) && cleanText(item.workbuddy_url) !== matched.workbuddyUrl) {
+      changedFields.push('workbuddyUrl');
+    }
+    if (
+      typeof item.skill_markdown === 'string' &&
+      item.skill_markdown.trim() &&
+      item.skill_markdown.trim() !== String(matched.skillMarkdown || '').trim()
+    ) {
+      changedFields.push('skillMarkdown');
+    }
+
+    if (changedFields.length === 0) {
+      return {
+        skillCode,
+        name,
+        action: 'skip' as const,
+        reason: '无变化，跳过',
+        existingId: matched.id,
+        oldVersion,
+        newVersion: incomingVersion,
+        stage: incomingStage,
+        price: incomingPrice,
+        changedFields: [] as string[],
+        releaseNotesPreview: incomingChangelog[0] || '',
+      };
+    }
+
+    return {
+      skillCode,
+      name,
+      action: 'update' as const,
+      reason: cmp > 0 ? `版本升级（${oldVersion} → ${incomingVersion}）` : '内容或状态有更新',
+      existingId: matched.id,
+      oldVersion,
+      newVersion: incomingVersion,
+      stage: incomingStage,
+      price: incomingPrice,
+      changedFields,
+      releaseNotesPreview: incomingChangelog[0] || '',
+    };
+  }
+
+  async previewRegistryImport(dto: ImportRegistryPreviewDto) {
+    const existing = await this.prisma.assistantSkillPackage.findMany();
+    const existingByCode = new Map<string, (typeof existing)[number]>();
+    const existingByName = new Map<string, (typeof existing)[number]>();
+    for (const row of existing) {
+      if (row.skillCode) existingByCode.set(row.skillCode, row);
+      existingByName.set(row.name, row);
+    }
+
+    const items = (dto.skills || []).map((item) =>
+      this.buildRegistryDiffItem(item, existingByCode, existingByName),
+    );
+    const summary = {
+      total: items.length,
+      create: items.filter((i) => i.action === 'create').length,
+      update: items.filter((i) => i.action === 'update').length,
+      skip: items.filter((i) => i.action === 'skip').length,
+      warning: items.filter((i) => i.action === 'warning').length,
+      error: items.filter((i) => i.action === 'error').length,
+    };
+    return { summary, items };
+  }
+
+  async confirmRegistryImport(dto: ImportRegistryConfirmDto, adminUser?: AdminActor) {
+    const existing = await this.prisma.assistantSkillPackage.findMany();
+    const existingByCode = new Map<string, (typeof existing)[number]>();
+    const existingByName = new Map<string, (typeof existing)[number]>();
+    for (const row of existing) {
+      if (row.skillCode) existingByCode.set(row.skillCode, row);
+      existingByName.set(row.name, row);
+    }
+
+    const selectedSet =
+      dto.selectedSkillCodes && dto.selectedSkillCodes.length > 0
+        ? new Set(dto.selectedSkillCodes.map((s) => String(s).trim()).filter(Boolean))
+        : null;
+
+    let createdCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+
+    await this.prisma.$transaction(async (tx) => {
+      for (const item of dto.skills || []) {
+        const diff = this.buildRegistryDiffItem(item, existingByCode, existingByName);
+        if (selectedSet && !selectedSet.has(diff.skillCode)) {
+          skippedCount += 1;
+          continue;
+        }
+        if (diff.action === 'error' || diff.action === 'skip') {
+          skippedCount += 1;
+          continue;
+        }
+        if (diff.action === 'warning' && !dto.allowDowngrade) {
+          skippedCount += 1;
+          continue;
+        }
+
+        const implementedFeatures = sanitizeStringArray(item.implemented_features);
+        const pendingFeatures = sanitizeStringArray(item.pending_features);
+        const changelog = sanitizeStringArray(item.changelog);
+        const incomingDeliveryUrl = validateOptionalUrl(
+          cleanText(item.doubao_share_url),
+          `技能包 ${diff.name} 豆包链接`,
+        );
+        const incomingWorkbuddyUrl = validateOptionalUrl(
+          cleanText(item.workbuddy_url),
+          `技能包 ${diff.name} WorkBuddy 链接`,
+        );
+        const incomingSkillMarkdown =
+          typeof item.skill_markdown === 'string' && item.skill_markdown.trim()
+            ? item.skill_markdown.trim()
+            : null;
+        const descriptionText =
+          cleanText(item.description) ||
+          (implementedFeatures.length > 0
+            ? implementedFeatures.join('；')
+            : `${diff.name} AI 技能包（支持豆包与 WorkBuddy）`);
+        const audienceText = cleanText(item.target_audience) || `${diff.stage} 美甲师`;
+
+        if (diff.action === 'create') {
+          const pkg = await tx.assistantSkillPackage.create({
+            data: {
+              skillCode: diff.skillCode,
+              name: diff.name,
+              version: diff.newVersion,
+              stage: diff.stage,
+              targetAudience: audienceText,
+              price: diff.price,
+              description: descriptionText,
+              deliveryUrl: incomingDeliveryUrl,
+              workbuddyUrl: incomingWorkbuddyUrl,
+              skillMarkdown: incomingSkillMarkdown,
+              releaseStatus: cleanText(item.release_status) || 'synced',
+              updateFreq: cleanText(item.freq),
+              implementedFeaturesJson: JSON.stringify(implementedFeatures),
+              pendingFeaturesJson: JSON.stringify(pendingFeatures),
+              changelogJson: JSON.stringify(changelog),
+              isListed: true,
+              sortOrder: item.order !== undefined ? item.order * 10 : 0,
+              createdBy: adminUser?.id ?? null,
+              updatedBy: adminUser?.id ?? null,
+            },
+          });
+          await tx.assistantSkillPackageVersion.create({
+            data: {
+              packageId: pkg.id,
+              version: pkg.version,
+              releaseNotes: changelog[0] || `从 registry.json 导入创建 ${pkg.version}`,
+              sourceUrl: pkg.deliveryUrl,
+              workbuddyUrl: pkg.workbuddyUrl,
+            },
+          });
+          createdCount += 1;
+        } else if (diff.existingId) {
+          const current = existing.find((r) => r.id === diff.existingId);
+          const nextDeliveryUrl = incomingDeliveryUrl ?? current?.deliveryUrl ?? null;
+          const nextWorkbuddyUrl = incomingWorkbuddyUrl ?? current?.workbuddyUrl ?? null;
+          const updatedPkg = await tx.assistantSkillPackage.update({
+            where: { id: diff.existingId },
+            data: {
+              skillCode: diff.skillCode,
+              name: diff.name,
+              version: diff.newVersion,
+              stage: diff.stage,
+              ...(item.price_cny !== undefined ? { price: diff.price } : {}),
+              ...(cleanText(item.description) ? { description: cleanText(item.description)! } : {}),
+              ...(cleanText(item.target_audience) ? { targetAudience: cleanText(item.target_audience)! } : {}),
+              ...(incomingDeliveryUrl !== null ? { deliveryUrl: incomingDeliveryUrl } : {}),
+              ...(incomingWorkbuddyUrl !== null ? { workbuddyUrl: incomingWorkbuddyUrl } : {}),
+              ...(incomingSkillMarkdown !== null ? { skillMarkdown: incomingSkillMarkdown } : {}),
+              releaseStatus: cleanText(item.release_status) || 'synced',
+              updateFreq: cleanText(item.freq),
+              implementedFeaturesJson: JSON.stringify(implementedFeatures),
+              pendingFeaturesJson: JSON.stringify(pendingFeatures),
+              changelogJson: JSON.stringify(changelog),
+              ...(item.order !== undefined ? { sortOrder: item.order * 10 } : {}),
+              updatedBy: adminUser?.id ?? null,
+            },
+          });
+
+          if (current && current.version !== diff.newVersion) {
+            await tx.assistantSkillPackageVersion.create({
+              data: {
+                packageId: updatedPkg.id,
+                version: updatedPkg.version,
+                releaseNotes: changelog[0] || `从 registry.json 批量更新至 ${updatedPkg.version}`,
+                sourceUrl: nextDeliveryUrl,
+                workbuddyUrl: nextWorkbuddyUrl,
+              },
+            });
+          }
+          updatedCount += 1;
+        }
+      }
+    });
+
+    await this.recordAuditLog(
+      adminUser,
+      'packages:registry_import',
+      '批量导入 registry.json',
+      null,
+      `新增 ${createdCount} 个 | 更新 ${updatedCount} 个 | 跳过 ${skippedCount} 个`,
+    );
+
+    return {
+      createdCount,
+      updatedCount,
+      skippedCount,
+    };
+  }
+
+  private verifyRegistrySyncSecret(secret?: string) {
+    const expected = (
+      process.env.ASSISTANT_REGISTRY_SYNC_SECRET ||
+      process.env.ASSISTANT_ORDER_WEBHOOK_SECRET ||
+      ''
+    ).trim();
+    if (!expected) {
+      throw new UnauthorizedException(
+        '注册表同步尚未配置密钥（ASSISTANT_REGISTRY_SYNC_SECRET 或 ASSISTANT_ORDER_WEBHOOK_SECRET）',
+      );
+    }
+    const provided = (secret || '').trim();
+    const expectedBuf = Buffer.from(expected, 'utf8');
+    const providedBuf = Buffer.from(provided, 'utf8');
+    if (
+      expectedBuf.length !== providedBuf.length ||
+      !timingSafeEqual(expectedBuf, providedBuf)
+    ) {
+      throw new UnauthorizedException('注册表同步密钥校验失败');
+    }
+  }
+
+  async previewRegistrySyncBySecret(
+    dto: ImportRegistryPreviewDto,
+    secret?: string,
+  ) {
+    this.verifyRegistrySyncSecret(secret);
+    return this.previewRegistryImport(dto);
+  }
+
+  async confirmRegistrySyncBySecret(
+    dto: ImportRegistryConfirmDto,
+    secret?: string,
+  ) {
+    this.verifyRegistrySyncSecret(secret);
+    return this.confirmRegistryImport(dto, { realName: 'nailAI sync-registry 脚本' });
   }
 
   async toggleSkillPackageListing(
@@ -1175,6 +1702,10 @@ export class AssistantAdminService {
       const pkg = link.skillPackage;
       const effectiveShareUrl = link.sourceUrlSnapshot || pkg.deliveryUrl || '';
       const effectiveVersion = link.sourceVersionSnapshot || pkg.version || 'v1.0';
+      const pkgChangelog = parseStringArrayJson(pkg.changelogJson);
+      const hasUpdate =
+        Boolean(pkg.version) &&
+        compareSemver(pkg.version, effectiveVersion) > 0;
       return {
         valid: true as const,
         tier: 'package' as const,
@@ -1182,6 +1713,9 @@ export class AssistantAdminService {
         packageId: pkg.id,
         packageName: pkg.name,
         version: effectiveVersion,
+        hasUpdate,
+        latestVersion: pkg.version || effectiveVersion,
+        latestReleaseNotes: hasUpdate ? pkgChangelog[0] || '' : '',
         stage: pkg.stage,
         targetAudience: pkg.targetAudience,
         description: pkg.description,
@@ -1194,6 +1728,9 @@ export class AssistantAdminService {
         remainingOpens: Math.max(0, link.maxOpens - nextOpenCount),
         shareQrUrl: pkg.deliveryQrUrl || '',
         shareUrl: effectiveShareUrl,
+        skillCode: pkg.skillCode || '',
+        workbuddyUrl: pkg.workbuddyUrl || '',
+        skillMarkdown: pkg.skillMarkdown || '',
         ...supportFallback,
       };
     }

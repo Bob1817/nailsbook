@@ -58,6 +58,39 @@ function maskPhone(phone: string): string {
     : phone;
 }
 
+function normalizeSemver(version?: string | null): [number, number, number] | null {
+  const raw = String(version ?? '').trim().replace(/^v/i, '');
+  const match = raw.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+  if (!match) return null;
+  return [
+    parseInt(match[1] || '0', 10),
+    parseInt(match[2] || '0', 10),
+    parseInt(match[3] || '0', 10),
+  ];
+}
+
+function compareSemver(a?: string | null, b?: string | null): number {
+  const pa = normalizeSemver(a);
+  const pb = normalizeSemver(b);
+  if (!pa || !pb) return 0;
+  for (let i = 0; i < 3; i += 1) {
+    if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
+  }
+  return 0;
+}
+
+function parseFirstChangelog(raw?: string | null): string {
+  if (!raw) return '';
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return '';
+    const first = parsed.find((item) => String(item ?? '').trim().length > 0);
+    return first ? String(first).trim() : '';
+  } catch {
+    return '';
+  }
+}
+
 function computeLinkStatus(
   link: {
     revokedAt: Date | null;
@@ -703,7 +736,13 @@ export class AssistantOrdersService {
       include: {
         deliveryLink: true,
         skillPackage: {
-          select: { id: true, name: true, version: true, stage: true },
+          select: {
+            id: true,
+            name: true,
+            version: true,
+            stage: true,
+            changelogJson: true,
+          },
         },
       },
     });
@@ -725,11 +764,25 @@ export class AssistantOrdersService {
         const linkStatus = computeLinkStatus(row.deliveryLink, now);
         const openCount = row.deliveryLink?.openCount ?? 0;
         const maxOpens = row.deliveryLink?.maxOpens ?? DEFAULT_DELIVERY_MAX_OPENS;
+        const purchasedVersion =
+          row.deliveryLink?.sourceVersionSnapshot ||
+          row.packageVersion ||
+          row.skillPackage?.version ||
+          'v1.0';
+        const latestVersion = row.skillPackage?.version || purchasedVersion;
+        const hasUpdate =
+          row.status === 'paid' &&
+          Boolean(row.skillPackage?.version) &&
+          compareSemver(row.skillPackage?.version, purchasedVersion) > 0;
+        const latestReleaseNotes = hasUpdate
+          ? parseFirstChangelog(row.skillPackage?.changelogJson)
+          : '';
         const isDuplicatePackage =
           row.status === 'paid' && (paidPackageCounts.get(row.packageId) || 0) >= 2;
         const canReissue =
           row.status === 'paid' &&
-          (linkStatus === 'expired' || linkStatus === 'exhausted') &&
+          linkStatus !== 'revoked' &&
+          (linkStatus === 'expired' || linkStatus === 'exhausted' || hasUpdate) &&
           row.reissueCount < MAX_SELF_REISSUE_COUNT;
         const canRequestRefund =
           row.status === 'paid' && (openCount === 0 || isDuplicatePackage);
@@ -752,11 +805,10 @@ export class AssistantOrdersService {
           orderNo: row.orderNo,
           packageId: row.packageId,
           packageName: row.packageName,
-          version:
-            row.deliveryLink?.sourceVersionSnapshot ||
-            row.packageVersion ||
-            row.skillPackage?.version ||
-            'v1.0',
+          version: purchasedVersion,
+          hasUpdate,
+          latestVersion,
+          latestReleaseNotes,
           stage: row.skillPackage?.stage || '',
           amountCents: row.amountCents,
           amount: row.amountCents / 100,
@@ -808,14 +860,19 @@ export class AssistantOrdersService {
 
     const now = new Date();
     const currentStatus = computeLinkStatus(order.deliveryLink, now);
-    if (currentStatus === 'active') {
-      throw new BadRequestException('当前交付链接仍在有效期内，请直接打开使用');
-    }
+    const pkg = order.skillPackage;
+    const currentSnapshotVersion =
+      order.deliveryLink?.sourceVersionSnapshot || order.packageVersion || pkg.version || 'v1.0';
+    const hasUpdate =
+      Boolean(pkg.version) && compareSemver(pkg.version, currentSnapshotVersion) > 0;
+
     if (currentStatus === 'revoked') {
       throw new BadRequestException('该订单交付链接已作废，请联系客服核实');
     }
+    if (currentStatus === 'active' && !hasUpdate) {
+      throw new BadRequestException('当前交付链接仍在有效期内，请直接打开使用');
+    }
 
-    const pkg = order.skillPackage;
     if (!pkg.deliveryUrl && !pkg.deliveryQrUrl) {
       throw new BadRequestException('该技能包暂未配置最新导入链接，请联系客服');
     }
@@ -826,6 +883,12 @@ export class AssistantOrdersService {
     );
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      if (order.deliveryLinkId && currentStatus === 'active') {
+        await tx.assistantDeliveryLink.updateMany({
+          where: { id: order.deliveryLinkId, revokedAt: null },
+          data: { revokedAt: now },
+        });
+      }
       const nextLink = await tx.assistantDeliveryLink.create({
         data: {
           token,
@@ -834,7 +897,7 @@ export class AssistantOrdersService {
           packageName: pkg.name,
           sourceUrlSnapshot: pkg.deliveryUrl || null,
           sourceVersionSnapshot: pkg.version || order.packageVersion || 'v1.0',
-          orderNote: `买家自助重发:${order.orderNo} (第${order.reissueCount + 1}次)`,
+          orderNote: `买家自助重发:${order.orderNo} (第${order.reissueCount + 1}次${hasUpdate ? '·新版升级' : ''})`,
           maxOpens: DEFAULT_DELIVERY_MAX_OPENS,
           openCount: 0,
           expiresAt,

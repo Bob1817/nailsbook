@@ -8,6 +8,7 @@ import {
   Check,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   MessageSquare,
   QrCode,
@@ -23,6 +24,7 @@ import {
   consumeAssistantDelivery,
   type AssistantDeliveryResponse,
 } from '../services/api'
+import { getSkillCardSet } from '../utils/skillCards'
 
 function copyText(text: string, onDone: () => void) {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -151,12 +153,39 @@ export default function AssistantDeliverPage() {
   const displayVersion = result?.valid ? result.version || 'v1.0' : 'v1.0'
 
   const renderSupportCard = (officialWechatQrUrl?: string, xianyuAccount?: string) => (
-    <div className="mt-6 rounded-2xl border border-line bg-brand-bg p-5 text-left">
-      <h3 className="text-sm font-bold text-ink">需要协助或重新获取交付链接？</h3>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-        请通过以下方式联系官方客服，备注你的订单号即可协助处理。
-      </p>
-      <div className="mt-4 flex flex-wrap items-center gap-4">
+    <div className="mt-6 rounded-2xl border border-line bg-brand-bg p-5 text-left space-y-4">
+      <div>
+        <h3 className="text-sm font-bold text-ink">官网 AI 助手中心与官方客服</h3>
+        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+          使用过程中想查教程、看新版本更新记录、找回链接或联系官方客服，可直接从下面进入官网统一入口：
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <Link
+          to="/assistant"
+          className="flex items-center justify-between rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:bg-active-surface"
+        >
+          <span>官网 AI 助手 · 教程与全部技能</span>
+          <ExternalLink size={13} className="shrink-0 text-ink-muted" />
+        </Link>
+        <Link
+          to="/assistant/orders"
+          className="flex items-center justify-between rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:bg-active-surface"
+        >
+          <span>订单查询 · 补发与获取新版</span>
+          <ExternalLink size={13} className="shrink-0 text-ink-muted" />
+        </Link>
+        <Link
+          to="/contact"
+          className="flex items-center justify-between rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:bg-active-surface"
+        >
+          <span>联系官方客服 · 售后协助</span>
+          <ExternalLink size={13} className="shrink-0 text-ink-muted" />
+        </Link>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-line/70">
         {officialWechatQrUrl ? (
           <div className="flex items-center gap-3">
             <img
@@ -166,7 +195,7 @@ export default function AssistantDeliverPage() {
             />
             <div className="text-xs text-ink-muted">
               <p className="font-semibold text-ink">扫码添加官方微信</p>
-              <p className="mt-1">手机长按识别或截图扫一扫</p>
+              <p className="mt-1">备注订单号即可协助处理</p>
             </div>
           </div>
         ) : (
@@ -232,6 +261,7 @@ export default function AssistantDeliverPage() {
             </div>
             <h1 className="mt-4 text-2xl font-bold text-ink">暂时无法验证交付链接</h1>
             <p className="mt-2 text-sm text-ink-muted">{errorMsg}</p>
+            {renderSupportCard()}
             <div className="mt-6">
               <Link
                 to="/assistant"
@@ -302,13 +332,17 @@ export default function AssistantDeliverPage() {
               </div>
 
               <div className="mt-5 flex flex-col sm:flex-row gap-5 items-start">
-                {result.coverImageUrl && (
-                  <img
-                    src={result.coverImageUrl}
-                    alt={displayName}
-                    className="h-24 w-36 shrink-0 rounded-2xl border border-line object-cover bg-brand-bg"
-                  />
-                )}
+                {(() => {
+                  const deliverCards = getSkillCardSet(result.skillCode, displayName)
+                  const deliverCover = deliverCards?.cover || result.coverImageUrl || ''
+                  return deliverCover ? (
+                    <img
+                      src={deliverCover}
+                      alt={displayName}
+                      className="h-32 w-24 shrink-0 rounded-2xl border border-line object-cover bg-[#FAF9F7]"
+                    />
+                  ) : null
+                })()}
                 <div className="flex-1">
                   <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
                     {displayName}
@@ -328,54 +362,142 @@ export default function AssistantDeliverPage() {
                 </div>
               </div>
 
-              {/* 核心交付区：由源链接自动生成的导入二维码 + 一键导入按钮 */}
-              <div className="mt-6 rounded-2xl border border-line bg-brand-bg p-5 sm:p-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-                  {effectiveQrSrc ? (
-                    <div className="shrink-0 text-center">
-                      <img
-                        src={effectiveQrSrc}
-                        alt={`${displayName}豆包导入二维码`}
-                        className="h-44 w-44 rounded-2xl border border-line bg-surface object-contain p-2"
-                      />
-                      <p className="mt-2 text-[11px] text-ink-muted">手机扫码导入豆包</p>
-                    </div>
-                  ) : null}
+              {result.hasUpdate && (
+                <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-900">
+                  <p className="font-semibold">
+                    发现新版本：该技能包已更新至 {result.latestVersion}（你当前链接快照为 {displayVersion}）
+                  </p>
+                  {result.latestReleaseNotes && (
+                    <p className="mt-1 text-amber-800">{result.latestReleaseNotes}</p>
+                  )}
+                  <p className="mt-1 text-[11px] text-amber-700">
+                    如需获取最新版本的导入链接，请通过下方官方客服联系免费重发。
+                  </p>
+                </div>
+              )}
 
-                  <div className="flex-1 space-y-3">
-                    <h2 className="text-base font-bold text-ink">
-                      {displayName} · 一键导入豆包
-                    </h2>
-                    <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
-                      无需下载任何文件，手机端可直接点击「一键导入豆包」，电脑端可用手机扫描左侧二维码完成导入。
+              {/* 核心交付区：支持「使用链接」与「下载技能包」双选 */}
+              <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+                {/* 方式一：直接用链接打开（豆包 / WorkBuddy） */}
+                <div className="rounded-2xl border border-line bg-brand-bg p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-base font-bold text-ink">方式一：使用链接直接导入</h2>
+                      <span className="rounded-full bg-ink px-2.5 py-0.5 text-[10px] font-semibold text-inverse">
+                        推荐
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-ink-muted">
+                      手机端点击下方按钮直接导入豆包（或 WorkBuddy），电脑端可扫二维码导入，导入后永久在「我的技能」中使用。
                     </p>
 
-                    {result.shareUrl ? (
-                      <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                        <a
-                          href={result.shareUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
-                        >
-                          <span>一键导入豆包</span>
-                          <ExternalLink size={15} />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy('share-url', result.shareUrl)}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-active-surface"
-                        >
-                          {copiedKey === 'share-url' ? <Check size={15} /> : <Copy size={15} />}
-                          <span>{copiedKey === 'share-url' ? '已复制导入链接' : '复制导入链接'}</span>
-                        </button>
+                    {effectiveQrSrc ? (
+                      <div className="flex items-center gap-4 pt-1">
+                        <img
+                          src={effectiveQrSrc}
+                          alt={`${displayName}豆包导入二维码`}
+                          className="h-28 w-28 shrink-0 rounded-xl border border-line bg-surface object-contain p-1.5"
+                        />
+                        <p className="text-xs leading-relaxed text-ink-muted">
+                          用豆包 App 或微信扫一扫，打开后点「添加到我的技能」。
+                        </p>
                       </div>
-                    ) : !effectiveQrSrc ? (
-                      <p className="rounded-xl border border-line bg-surface px-4 py-3 text-xs text-ink-muted">
-                        管理员暂未配置该技能包的导入源链接，请通过下方官方客服联系获取。
-                      </p>
                     ) : null}
                   </div>
+
+                  {result.shareUrl || result.workbuddyUrl ? (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {result.shareUrl && (
+                        <>
+                          <a
+                            href={result.shareUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-ink px-5 py-2 text-xs sm:text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                          >
+                            <span>导入豆包</span>
+                            <ExternalLink size={14} />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy('share-url', result.shareUrl)}
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-xs sm:text-sm font-semibold text-ink transition hover:bg-active-surface"
+                          >
+                            {copiedKey === 'share-url' ? <Check size={14} /> : <Copy size={14} />}
+                            <span>{copiedKey === 'share-url' ? '已复制链接' : '复制豆包链接'}</span>
+                          </button>
+                        </>
+                      )}
+                      {result.workbuddyUrl && (
+                        <a
+                          href={result.workbuddyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-xs sm:text-sm font-semibold text-ink transition hover:bg-active-surface"
+                        >
+                          <span>打开 WorkBuddy</span>
+                          <ExternalLink size={14} />
+                        </a>
+                      )}
+                    </div>
+                  ) : !effectiveQrSrc ? (
+                    <p className="rounded-xl border border-line bg-surface px-4 py-3 text-xs text-ink-muted">
+                      平台导入链接正在同步中，你可以先用右侧「下载技能包」直接导入使用。
+                    </p>
+                  ) : null}
+                </div>
+
+                {/* 方式二：下载技能包（标准 SKILL.md） */}
+                <div className="rounded-2xl border border-line bg-brand-bg p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-base font-bold text-ink">方式二：下载技能包文件</h2>
+                      <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[10px] font-semibold text-ink">
+                        SKILL.md
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-ink-muted">
+                      下载标准技能包文件（<span className="font-mono">{`${result.skillCode || 'onlynail-skill'}-SKILL.md`}</span>），上传至豆包 / WorkBuddy 的「添加技能」或直接发给 AI 说「按这个技能帮我执行」即可使用。
+                    </p>
+                  </div>
+
+                  {result.skillMarkdown ? (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const filename = `${result.skillCode || 'onlynail-skill'}-SKILL.md`
+                          const blob = new Blob([result.skillMarkdown!], {
+                            type: 'text/markdown;charset=utf-8',
+                          })
+                          const url = URL.createObjectURL(blob)
+                          const a = document.createElement('a')
+                          a.href = url
+                          a.download = filename
+                          document.body.appendChild(a)
+                          a.click()
+                          document.body.removeChild(a)
+                          URL.revokeObjectURL(url)
+                        }}
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-ink px-5 py-2 text-xs sm:text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                      >
+                        <Download size={14} />
+                        <span>下载技能包</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy('skill-md', result.skillMarkdown!)}
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-xs sm:text-sm font-semibold text-ink transition hover:bg-active-surface"
+                      >
+                        {copiedKey === 'skill-md' ? <Check size={14} /> : <Copy size={14} />}
+                        <span>{copiedKey === 'skill-md' ? '已复制技能正文' : '复制技能正文'}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="rounded-xl border border-line bg-surface px-4 py-3 text-xs text-ink-muted">
+                      该技能包暂未同步独立下载文件，请使用左侧链接直接导入，或联系客服获取安装包。
+                    </p>
+                  )}
                 </div>
               </div>
             </section>

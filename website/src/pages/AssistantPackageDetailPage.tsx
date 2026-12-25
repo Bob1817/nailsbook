@@ -8,6 +8,7 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  History,
   Layers,
   Lock,
   QrCode,
@@ -28,6 +29,7 @@ import {
   type PublicAssistantConfig,
   type PublicAssistantSkillPackage,
 } from '../services/api'
+import { getSkillCardSet } from '../utils/skillCards'
 
 function formatPrice(raw: string): string {
   const trimmed = (raw || '').trim()
@@ -71,10 +73,12 @@ export default function AssistantPackageDetailPage() {
   const [showXianyuModal, setShowXianyuModal] = useState(false)
   const [showWechatModal, setShowWechatModal] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const [activeCardIdx, setActiveCardIdx] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
+    setActiveCardIdx(0)
     getPublicAssistantConfig()
       .then((data) => {
         if (!cancelled) setConfig(data)
@@ -110,6 +114,13 @@ export default function AssistantPackageDetailPage() {
     if (!id) return null
     return allPackages.find((item) => String(item.id) === String(id)) || null
   }, [allPackages, id])
+
+  const cardSet = useMemo(
+    () => (pkg ? getSkillCardSet(pkg.skillCode, pkg.name) : null),
+    [pkg],
+  )
+  const primaryCoverUrl = cardSet?.cover || pkg?.coverImageUrl || ''
+  const activeCard = cardSet ? cardSet.items[activeCardIdx] || cardSet.items[0] : null
 
   const relatedPackages = useMemo(() => {
     if (!pkg) return []
@@ -164,7 +175,7 @@ export default function AssistantPackageDetailPage() {
           name: `${pkg.name}（OnlyNail AI 美甲师助手技能包）`,
           description: pkg.description,
           category: pkg.stage,
-          ...(pkg.coverImageUrl ? { image: pkg.coverImageUrl } : {}),
+          ...(primaryCoverUrl ? { image: primaryCoverUrl.startsWith('http') ? primaryCoverUrl : `${siteOrigin}${primaryCoverUrl}` } : {}),
           brand: { '@type': 'Brand', name: 'OnlyNail' },
           offers: {
             '@type': 'Offer',
@@ -192,7 +203,7 @@ export default function AssistantPackageDetailPage() {
             : '美甲师AI助手,豆包美甲技能包,独立美甲师,OnlyNail'
         }
         canonicalPath={id ? `/assistant/packages/${id}` : '/assistant'}
-        image={pkg?.coverImageUrl || undefined}
+        image={primaryCoverUrl || undefined}
         jsonLd={packageJsonLd}
       />
       <NavBar />
@@ -246,12 +257,55 @@ export default function AssistantPackageDetailPage() {
             {/* 主信息卡片 */}
             <section className="rounded-3xl border border-line bg-surface overflow-hidden">
               <div className="grid grid-cols-1 lg:grid-cols-12">
-                <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-line bg-brand-bg flex items-center justify-center">
-                  {pkg.coverImageUrl ? (
+                <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-line bg-[#FAF9F7] p-4 sm:p-5 flex flex-col justify-center gap-3">
+                  {activeCard ? (
+                    <>
+                      <div className="aspect-[3/4] w-full overflow-hidden rounded-2xl border border-line bg-[#FAF9F7]">
+                        <img
+                          src={activeCard.src}
+                          alt={`${pkg.name} ${activeCard.label}`}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {cardSet!.items.map((item, idx) => {
+                          const isActive = idx === activeCardIdx
+                          return (
+                            <button
+                              key={item.key}
+                              type="button"
+                              onClick={() => setActiveCardIdx(idx)}
+                              className={`group rounded-xl border p-1 transition text-center ${
+                                isActive
+                                  ? 'border-ink bg-surface shadow-sm'
+                                  : 'border-line bg-surface/60 hover:border-ink/40'
+                              }`}
+                            >
+                              <div className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#FAF9F7]">
+                                <img
+                                  src={item.src}
+                                  alt={item.label}
+                                  className="h-full w-full object-cover"
+                                  loading="lazy"
+                                />
+                              </div>
+                              <span
+                                className={`mt-1 block text-[11px] font-semibold ${
+                                  isActive ? 'text-ink' : 'text-ink-muted'
+                                }`}
+                              >
+                                {item.label}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </>
+                  ) : pkg.coverImageUrl ? (
                     <img
                       src={pkg.coverImageUrl}
                       alt={pkg.name}
-                      className="h-full w-full max-h-[380px] object-cover"
+                      className="h-full w-full max-h-[380px] rounded-2xl object-cover"
                     />
                   ) : (
                     <div className="flex flex-col items-center justify-center gap-3 p-10 text-center text-ink-muted">
@@ -267,10 +321,17 @@ export default function AssistantPackageDetailPage() {
                 <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
-                        <Sparkles size={12} />
-                        <span>{pkg.stage}</span>
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
+                          <Sparkles size={12} />
+                          <span>{pkg.stage}</span>
+                        </span>
+                        {pkg.version && (
+                          <span className="inline-flex items-center rounded-full border border-line bg-brand-bg px-2.5 py-1 text-xs font-semibold text-ink-muted">
+                            {pkg.version}
+                          </span>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={() => handleCopy('pkg-url', shareUrl)}
@@ -397,6 +458,63 @@ export default function AssistantPackageDetailPage() {
               </div>
             </section>
 
+            {/* 已实现功能清单（仅公开已上线能力，不暴露内部待办） */}
+            {pkg.implementedFeatures && pkg.implementedFeatures.length > 0 && (
+              <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-lg font-bold text-ink">已上线功能清单</h2>
+                  <span className="rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+                    共 {pkg.implementedFeatures.length} 项
+                  </span>
+                </div>
+                <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {pkg.implementedFeatures.map((feat) => (
+                    <li
+                      key={feat}
+                      className="flex items-start gap-2.5 rounded-2xl border border-line bg-brand-bg px-4 py-3 text-sm text-ink"
+                    >
+                      <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink">
+                        <Check size={12} />
+                      </span>
+                      <span className="leading-relaxed">{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* 更新记录 */}
+            {pkg.changelog && pkg.changelog.length > 0 && (
+              <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-brand-bg text-ink">
+                      <History size={17} />
+                    </span>
+                    <div>
+                      <h2 className="text-lg font-bold text-ink">更新记录</h2>
+                      <p className="text-xs text-ink-muted">持续维护迭代，购买后享受版本更新</p>
+                    </div>
+                  </div>
+                  {pkg.version && (
+                    <span className="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-inverse">
+                      当前 {pkg.version}
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-2.5">
+                  {pkg.changelog.map((line, idx) => (
+                    <div
+                      key={`${idx}-${line}`}
+                      className="rounded-2xl border border-line bg-brand-bg px-4 py-3 text-xs sm:text-sm leading-relaxed text-ink"
+                    >
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* 安全交付与使用保障说明（公开页绝不展示付费二维码/交付链接） */}
             <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-5">
               <div className="flex items-center gap-2.5">
@@ -459,32 +577,48 @@ export default function AssistantPackageDetailPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {relatedPackages.map((item) => (
-                    <Link
-                      key={item.id}
-                      to={`/assistant/packages/${item.id}`}
-                      className="group rounded-2xl border border-line bg-surface p-5 flex flex-col justify-between transition hover:border-ink/50"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-semibold text-ink">
-                            {item.stage}
-                          </span>
-                          <span className="text-sm font-bold text-ink">{formatPrice(item.price)}</span>
+                  {relatedPackages.map((item) => {
+                    const relCards = getSkillCardSet(item.skillCode, item.name)
+                    const relCover = relCards?.cover || item.coverImageUrl || ''
+                    return (
+                      <Link
+                        key={item.id}
+                        to={`/assistant/packages/${item.id}`}
+                        className="group rounded-2xl border border-line bg-surface overflow-hidden flex flex-col justify-between transition hover:border-ink/50"
+                      >
+                        <div>
+                          {relCover && (
+                            <div className="aspect-[3/4] w-full overflow-hidden border-b border-line bg-[#FAF9F7]">
+                              <img
+                                src={relCover}
+                                alt={item.name}
+                                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                                loading="lazy"
+                              />
+                            </div>
+                          )}
+                          <div className="p-5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-semibold text-ink">
+                                {item.stage}
+                              </span>
+                              <span className="text-sm font-bold text-ink">{formatPrice(item.price)}</span>
+                            </div>
+                            <h3 className="mt-3 text-base font-bold text-ink group-hover:underline">
+                              {item.name}
+                            </h3>
+                            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted line-clamp-2">
+                              {item.description}
+                            </p>
+                            <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-ink">
+                              <span>查看详情</span>
+                              <ArrowRight size={12} />
+                            </span>
+                          </div>
                         </div>
-                        <h3 className="mt-3 text-base font-bold text-ink group-hover:underline">
-                          {item.name}
-                        </h3>
-                        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted line-clamp-2">
-                          {item.description}
-                        </p>
-                      </div>
-                      <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-ink">
-                        <span>查看详情</span>
-                        <ArrowRight size={12} />
-                      </span>
-                    </Link>
-                  ))}
+                      </Link>
+                    )
+                  })}
                 </div>
               </section>
             )}
