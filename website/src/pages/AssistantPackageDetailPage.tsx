@@ -12,12 +12,13 @@ import {
   Lock,
   QrCode,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
   UserCheck,
 } from 'lucide-react'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
-import ScanQrModal from '../components/ScanQrModal'
+import XianyuBuyModal from '../components/XianyuBuyModal'
 import { Meta } from '../components/Meta'
 import {
   getPublicAssistantConfig,
@@ -64,7 +65,8 @@ export default function AssistantPackageDetailPage() {
   const [loading, setLoading] = useState(true)
   const [config, setConfig] = useState<PublicAssistantConfig | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
-  const [showFollowModal, setShowFollowModal] = useState(false)
+  const [showXianyuModal, setShowXianyuModal] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -83,6 +85,17 @@ export default function AssistantPackageDetailPage() {
       cancelled = true
     }
   }, [id])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const ua = navigator.userAgent || ''
+    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua)
+    const mq = window.matchMedia('(max-width: 767px)')
+    const sync = () => setIsMobile(isMobileUa || mq.matches)
+    sync()
+    mq.addEventListener?.('change', sync)
+    return () => mq.removeEventListener?.('change', sync)
+  }, [])
 
   const allPackages = useMemo(
     () => (Array.isArray(config?.packages) ? config.packages : []),
@@ -287,34 +300,50 @@ export default function AssistantPackageDetailPage() {
 
                   <div className="space-y-3 border-t border-line pt-5">
                     <div className="flex flex-wrap items-center gap-3">
-                      {isFree ? (
-                        <Link
-                          to="/assistant#guide"
-                          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-inverse transition hover:bg-action-pressed"
-                        >
-                          <span>前往体验版导入入口</span>
-                          <ArrowRight size={15} />
-                        </Link>
-                      ) : pkg.xianyuUrl ? (
-                        <a
-                          href={pkg.xianyuUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-inverse transition hover:bg-action-pressed"
-                        >
-                          <span>去闲鱼获取该技能包</span>
-                          <ExternalLink size={15} />
-                        </a>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setShowFollowModal(true)}
-                          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-inverse transition hover:bg-action-pressed"
-                        >
-                          <QrCode size={15} />
-                          <span>联系官方获取该技能包</span>
-                        </button>
-                      )}
+                      {(() => {
+                        const effectiveXianyuUrl = (
+                          pkg.xianyuUrl ||
+                          config?.xianyuUrl ||
+                          ''
+                        ).trim()
+                        if (isFree) {
+                          return (
+                            <Link
+                              to="/assistant#guide"
+                              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-inverse transition hover:bg-action-pressed"
+                            >
+                              <span>前往体验版导入入口</span>
+                              <ArrowRight size={15} />
+                            </Link>
+                          )
+                        }
+                        if (isMobile && effectiveXianyuUrl) {
+                          return (
+                            <a
+                              href={effectiveXianyuUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-inverse transition hover:bg-action-pressed"
+                            >
+                              <ShoppingBag size={15} />
+                              <span>去闲鱼购买该技能包</span>
+                              <ExternalLink size={15} />
+                            </a>
+                          )
+                        }
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setShowXianyuModal(true)}
+                            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-inverse transition hover:bg-action-pressed"
+                          >
+                            <QrCode size={15} />
+                            <span>
+                              {effectiveXianyuUrl ? '扫码去闲鱼购买' : '去闲鱼购买该技能包'}
+                            </span>
+                          </button>
+                        )
+                      })()}
 
                       {config?.xianyuAccount ? (
                         <button
@@ -445,7 +474,17 @@ export default function AssistantPackageDetailPage() {
 
       <SiteFooter />
 
-      {showFollowModal && <ScanQrModal type="follow" onClose={() => setShowFollowModal(false)} />}
+      {showXianyuModal && pkg && (
+        <XianyuBuyModal
+          pkgName={pkg.name}
+          stage={pkg.stage}
+          price={pkg.price}
+          originalPrice={pkg.originalPrice}
+          xianyuUrl={(pkg.xianyuUrl || config?.xianyuUrl || '').trim()}
+          xianyuAccount={config?.xianyuAccount || ''}
+          onClose={() => setShowXianyuModal(false)}
+        />
+      )}
     </div>
   )
 }
