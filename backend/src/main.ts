@@ -90,6 +90,11 @@ async function bootstrap() {
     maxAge: '30d',
   });
 
+  // 提高 JSON 请求体上限至 2MB，支持批量同步 18+ 个含完整 SKILL.md 正文的技能包注册表
+  app.useBodyParser('json', {
+    limit: '2mb',
+  });
+
   // 微信公众号消息推送使用 text/xml，需显式注册解析器，否则收不到消息体。
   app.useBodyParser('text', {
     type: ['text/xml', 'application/xml'],
