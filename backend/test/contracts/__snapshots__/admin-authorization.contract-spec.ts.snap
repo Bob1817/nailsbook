@@ -53,6 +53,48 @@ exports[`Admin authorization HTTP contract covers every admin business route wit
   },
   {
     "method": "GET",
+    "path": "/api/admin/assistant/change-logs",
+    "permissions": [
+      "assistant:view",
+    ],
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/assistant/config",
+    "permissions": [
+      "assistant:view",
+    ],
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/assistant/config",
+    "permissions": [
+      "assistant:manage",
+    ],
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/assistant/delivery-links",
+    "permissions": [
+      "assistant:view",
+    ],
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/assistant/delivery-links",
+    "permissions": [
+      "assistant:manage",
+    ],
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/assistant/delivery-links/:id/revoke",
+    "permissions": [
+      "assistant:manage",
+    ],
+  },
+  {
+    "method": "GET",
     "path": "/api/admin/booking-notifications",
     "permissions": [
       "booking:view",
@@ -224,6 +266,20 @@ exports[`Admin authorization HTTP contract covers every admin business route wit
     "path": "/api/admin/feedback/:id/resolve",
     "permissions": [
       "feedback:manage",
+    ],
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/official-contact",
+    "permissions": [
+      "official_contact:view",
+    ],
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/official-contact",
+    "permissions": [
+      "official_contact:manage",
     ],
   },
   {
@@ -508,6 +564,55 @@ exports[`Admin authorization HTTP contract covers every admin business route wit
   },
   {
     "method": "GET",
+    "path": "/api/admin/system-notifications",
+    "permissions": [
+      "system_notification:view",
+    ],
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/system-notifications",
+    "permissions": [
+      "system_notification:manage",
+    ],
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/admin/system-notifications/:id",
+    "permissions": [
+      "system_notification:manage",
+    ],
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/system-notifications/:id",
+    "permissions": [
+      "system_notification:view",
+    ],
+  },
+  {
+    "method": "PUT",
+    "path": "/api/admin/system-notifications/:id",
+    "permissions": [
+      "system_notification:manage",
+    ],
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/system-notifications/:id/publish",
+    "permissions": [
+      "system_notification:manage",
+    ],
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/system-notifications/:id/revoke",
+    "permissions": [
+      "system_notification:manage",
+    ],
+  },
+  {
+    "method": "GET",
     "path": "/api/admin/technician-invite-keys",
     "permissions": [
       "technician:create",
@@ -665,6 +770,13 @@ exports[`Admin authorization HTTP contract covers every admin business route wit
     "path": "/api/admin/technicians/:id/status",
     "permissions": [
       "technician:disable",
+    ],
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/upload/image",
+    "permissions": [
+      "official_contact:manage",
     ],
   },
   {

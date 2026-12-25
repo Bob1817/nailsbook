@@ -14,6 +14,7 @@ import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SuperAdminGuard } from '../auth/super-admin.guard';
 import { OperationLog } from '../auth/operation-log.decorator';
+import { Permissions } from '../auth/permission.decorator';
 import {
   CreateAssistantDeliveryLinkDto,
   UpdateAssistantConfigDto,
@@ -32,11 +33,13 @@ export class AdminAssistantController {
   constructor(private readonly service: AssistantAdminService) {}
 
   @Get('config')
+  @Permissions('assistant:view')
   getConfig() {
     return this.service.getAdminConfig();
   }
 
   @Put('config')
+  @Permissions('assistant:manage')
   @OperationLog({ module: 'assistant', action: 'update_config' })
   updateConfig(
     @Body() dto: UpdateAssistantConfigDto,
@@ -46,18 +49,21 @@ export class AdminAssistantController {
   }
 
   @Get('change-logs')
+  @Permissions('assistant:view')
   listChangeLogs(@Query('limit') limit?: string) {
     const parsed = limit ? parseInt(limit, 10) : 100;
     return this.service.listChangeLogs(Number.isFinite(parsed) ? parsed : 100);
   }
 
   @Get('delivery-links')
+  @Permissions('assistant:view')
   listDeliveryLinks(@Query('limit') limit?: string) {
     const parsed = limit ? parseInt(limit, 10) : 100;
     return this.service.listDeliveryLinks(Number.isFinite(parsed) ? parsed : 100);
   }
 
   @Post('delivery-links')
+  @Permissions('assistant:manage')
   @OperationLog({ module: 'assistant', action: 'create_delivery_link' })
   createDeliveryLink(
     @Body() dto: CreateAssistantDeliveryLinkDto,
@@ -67,6 +73,7 @@ export class AdminAssistantController {
   }
 
   @Post('delivery-links/:id/revoke')
+  @Permissions('assistant:manage')
   @OperationLog({ module: 'assistant', action: 'revoke_delivery_link' })
   revokeDeliveryLink(@Param('id', ParseIntPipe) id: number) {
     return this.service.revokeDeliveryLink(id);

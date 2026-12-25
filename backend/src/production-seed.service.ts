@@ -229,6 +229,42 @@ export class ProductionSeedService implements OnModuleInit {
         module: 'application',
         action: 'manage',
       },
+      {
+        name: '助手配置查看',
+        code: 'assistant:view',
+        module: 'assistant',
+        action: 'view',
+      },
+      {
+        name: '助手配置管理',
+        code: 'assistant:manage',
+        module: 'assistant',
+        action: 'manage',
+      },
+      {
+        name: '系统通知查看',
+        code: 'system_notification:view',
+        module: 'system_notification',
+        action: 'view',
+      },
+      {
+        name: '系统通知管理',
+        code: 'system_notification:manage',
+        module: 'system_notification',
+        action: 'manage',
+      },
+      {
+        name: '官方联系方式查看',
+        code: 'official_contact:view',
+        module: 'official_contact',
+        action: 'view',
+      },
+      {
+        name: '官方联系方式管理',
+        code: 'official_contact:manage',
+        module: 'official_contact',
+        action: 'manage',
+      },
     ];
 
     // 3. 逐个创建权限并关联到角色（upsert 幂等）
