@@ -11,47 +11,67 @@ export interface SkillCardSet {
 }
 
 const KNOWN_SKILL_CODES = new Set([
-  'onlynail-entry',
-  'onlynail-training',
-  'onlynail-selflearn',
-  'onlynail-skillgap',
-  'onlynail-portfolio',
-  'onlynail-interview',
-  'onlynail-improve',
-  'onlynail-comm',
-  'onlynail-income',
-  'onlynail-solo',
-  'onlynail-save',
-  'onlynail-brand',
-  'onlynail-location',
-  'onlynail-cost',
-  'onlynail-decor',
-  'onlynail-quote',
-  'onlynail-ops',
-  'onlynail-retain',
+  // v3 · 8 business-scenario master skills
+  'onlynail-start',
+  'onlynail-career',
+  'onlynail-pricing',
+  'onlynail-solo-plan',
+  'onlynail-studio',
+  'onlynail-growth',
+  'onlynail-service',
+  'onlynail-clients',
 ])
 
+const LEGACY_TO_V3_CODE: Record<string, string> = {
+  'onlynail-entry': 'onlynail-start',
+  'onlynail-training': 'onlynail-start',
+  'onlynail-selflearn': 'onlynail-start',
+  'onlynail-skillgap': 'onlynail-career',
+  'onlynail-portfolio': 'onlynail-career',
+  'onlynail-interview': 'onlynail-career',
+  'onlynail-improve': 'onlynail-career',
+  'onlynail-quote': 'onlynail-pricing',
+  'onlynail-income': 'onlynail-pricing',
+  'onlynail-solo': 'onlynail-solo-plan',
+  'onlynail-save': 'onlynail-solo-plan',
+  'onlynail-location': 'onlynail-studio',
+  'onlynail-cost': 'onlynail-studio',
+  'onlynail-decor': 'onlynail-studio',
+  'onlynail-brand': 'onlynail-growth',
+  'onlynail-ops': 'onlynail-growth',
+  'onlynail-comm': 'onlynail-service',
+  'onlynail-retain': 'onlynail-clients',
+}
+
 const NAME_TO_SKILL_CODE: Array<[string, string]> = [
-  ['入行决策', 'onlynail-entry'],
-  ['培训避坑', 'onlynail-training'],
-  ['自学路线', 'onlynail-selflearn'],
-  ['技能差距', 'onlynail-skillgap'],
-  ['作品集', 'onlynail-portfolio'],
-  ['面试', 'onlynail-interview'],
-  ['提升计划', 'onlynail-improve'],
-  ['客户沟通', 'onlynail-comm'],
-  ['收入规划', 'onlynail-income'],
-  ['独立评估', 'onlynail-solo'],
-  ['过渡攒钱', 'onlynail-save'],
-  ['个人品牌', 'onlynail-brand'],
-  ['选址竞品', 'onlynail-location'],
-  ['选址', 'onlynail-location'],
-  ['开店成本', 'onlynail-cost'],
-  ['装修陈列', 'onlynail-decor'],
-  ['图片报价', 'onlynail-quote'],
-  ['报价', 'onlynail-quote'],
-  ['平台运营', 'onlynail-ops'],
-  ['客户维护', 'onlynail-retain'],
+  ['入门与自学', 'onlynail-start'],
+  ['入行决策', 'onlynail-start'],
+  ['培训避坑', 'onlynail-start'],
+  ['自学路线', 'onlynail-start'],
+  ['进阶与求职', 'onlynail-career'],
+  ['技能差距', 'onlynail-career'],
+  ['作品集', 'onlynail-career'],
+  ['面试', 'onlynail-career'],
+  ['提升计划', 'onlynail-career'],
+  ['定价与报价', 'onlynail-pricing'],
+  ['图片报价', 'onlynail-pricing'],
+  ['报价', 'onlynail-pricing'],
+  ['收入规划', 'onlynail-pricing'],
+  ['独立与过渡', 'onlynail-solo-plan'],
+  ['独立评估', 'onlynail-solo-plan'],
+  ['过渡攒钱', 'onlynail-solo-plan'],
+  ['开店与选址', 'onlynail-studio'],
+  ['选址竞品', 'onlynail-studio'],
+  ['选址', 'onlynail-studio'],
+  ['开店成本', 'onlynail-studio'],
+  ['装修陈列', 'onlynail-studio'],
+  ['获客与运营', 'onlynail-growth'],
+  ['个人品牌', 'onlynail-growth'],
+  ['平台运营', 'onlynail-growth'],
+  ['沟通与服务', 'onlynail-service'],
+  ['客户沟通', 'onlynail-service'],
+  ['老客与复购', 'onlynail-clients'],
+  ['客户维护', 'onlynail-clients'],
 ]
 
 export function resolveSkillCode(
@@ -61,6 +81,9 @@ export function resolveSkillCode(
   const code = (skillCode || '').trim().toLowerCase()
   if (code && KNOWN_SKILL_CODES.has(code)) {
     return code
+  }
+  if (code && LEGACY_TO_V3_CODE[code]) {
+    return LEGACY_TO_V3_CODE[code]
   }
 
   const normalizedName = (name || '').trim()

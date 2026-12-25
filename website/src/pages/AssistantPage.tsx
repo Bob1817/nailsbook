@@ -467,6 +467,20 @@ export default function AssistantPage() {
                 </p>
               </article>
             </div>
+
+            <figure className="mt-6 overflow-hidden rounded-2xl border border-line bg-brand-bg">
+              <img
+                src="/images/ab-compare-quote.png"
+                alt="同一道美甲报价真题实测对比：裸问豆包只给模糊区间易漏算，OnlyNail 定价与报价一轮拆清卸甲、建构、钻饰工时并直接给发客话术与 CSV 报价单"
+                width={1280}
+                height={1000}
+                loading="lazy"
+                className="block w-full h-auto"
+              />
+              <figcaption className="border-t border-line px-4 py-3 text-xs text-ink-muted">
+                真实对比：同一张立体法式钻款参考图，普通提问容易漏算卸甲与建构少收 ¥60–¥100，OnlyNail 一轮拆清工时与净时薪，直接生成可复制发客话术与 CSV 报价单。
+              </figcaption>
+            </figure>
           </div>
         </section>
 
