@@ -41,6 +41,8 @@ const BASE_ROUTES = [
   '/contact',
   '/application-info',
   '/quote',
+  '/assistant',
+  '/admin/assistant',
   '/404',
 ]
 
@@ -53,6 +55,7 @@ function buildSitemapXml(publishedGuides) {
     { loc: `${siteOrigin}/register`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteOrigin}/apply`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteOrigin}/guides`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${siteOrigin}/assistant`, lastmod: '2026-12-24', changefreq: 'weekly', priority: '0.9' },
     { loc: `${siteOrigin}/quote`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${siteOrigin}/gallery`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${siteOrigin}/faq`, changefreq: 'monthly', priority: '0.7' },
