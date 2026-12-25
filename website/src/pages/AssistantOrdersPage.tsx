@@ -184,7 +184,7 @@ export default function AssistantOrdersPage() {
     try {
       const res = await reissueMyAssistantOrderLink(session.token, orderNo)
       setActionNotice(
-        `订单 ${orderNo} 已重新生成专属交付链接（4 小时内有效、最多打开 3 次，剩余自助补发 ${res.remainingReissues} 次）。`,
+        `订单 ${orderNo} 已重新生成专属交付链接（4 小时内有效、最多打开 5 次，剩余自助补发 ${res.remainingReissues} 次）。`,
       )
       await fetchOrders(session.token)
     } catch (err) {
@@ -603,7 +603,7 @@ export default function AssistantOrdersPage() {
             <li>虚拟技能资料：交付链接一经打开或导入豆包后，不支持无理由退款。</li>
             <li>未打开交付链接的订单，可直接在上方提交退款申请，核实后原路退回微信支付账户。</li>
             <li>如不慎重复购买同一款技能包，可申请退回其中一笔。</li>
-            <li>交付链接 4 小时内有效、最多打开 3 次；过期后每笔订单最多支持自助补发 2 次，导入豆包后永久使用并含 1 年内版本更新。</li>
+            <li>交付链接 4 小时内有效、最多打开 5 次；过期后每笔订单最多支持自助补发 2 次，导入豆包后永久使用并含 1 年内版本更新。</li>
           </ul>
         </section>
       </main>

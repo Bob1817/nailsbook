@@ -386,7 +386,7 @@ export default function WechatPayBuyModal({
             <div className="rounded-2xl border border-line bg-brand-bg p-3.5 space-y-2 text-xs leading-relaxed text-ink-muted">
               <p className="font-semibold text-ink">购买与退款规则说明</p>
               <ul className="space-y-1 list-disc pl-4">
-                <li>支付成功后立即生成专属限时交付链接（4 小时内有效、最多打开 3 次），同步短信发送至所填手机号。</li>
+                <li>支付成功后立即生成专属限时交付链接（4 小时内有效、最多打开 5 次），可在支付完成页直接打开或凭微信支付订单号查单找回。</li>
                 <li>虚拟技能资料：交付链接一经打开/导入豆包，不支持无理由退款；未打开交付链接可随时申请原路全额退款。</li>
                 <li>若不慎重复购买同一技能包，可凭订单记录申请原路退回其中一笔。</li>
                 <li>交付链接导入后在豆包内永久使用，含 1 年内版本更新。</li>

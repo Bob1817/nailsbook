@@ -543,10 +543,10 @@ export default function AssistantPackageDetailPage() {
                 <div className="rounded-2xl border border-line bg-brand-bg p-4 space-y-1.5">
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
                     <Clock size={14} />
-                    <span>2. 4 小时 / 3 次防泄漏机制</span>
+                    <span>2. 4 小时 / 5 次防泄漏机制</span>
                   </div>
                   <p className="text-xs leading-relaxed text-ink-muted">
-                    交付链接 4 小时内有效、最多打开 3 次，防恶意转发；若过期可凭订单记录免费补发。
+                    交付链接 4 小时内有效、最多打开 5 次，防恶意转发；若过期可凭订单记录免费补发。
                   </p>
                 </div>
 

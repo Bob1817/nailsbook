@@ -1374,7 +1374,7 @@ export class AssistantAdminService {
     adminUser?: AdminActor,
   ) {
     const expiresInHours = dto.expiresInHours ?? 4;
-    const maxOpens = dto.maxOpens ?? 3;
+    const maxOpens = dto.maxOpens ?? 5;
     const token = randomBytes(24).toString('base64url');
     const now = new Date();
     const expiresAt = new Date(now.getTime() + expiresInHours * 60 * 60 * 1000);
@@ -1543,7 +1543,7 @@ export class AssistantAdminService {
             : ((existing.tier === 'pro' ? 'pro' : 'basic') as 'basic' | 'pro'),
         orderNote: existing.orderNote || undefined,
         expiresInHours: 4,
-        maxOpens: existing.maxOpens || 3,
+        maxOpens: existing.maxOpens || 5,
       },
       adminUser,
     );
@@ -1592,7 +1592,7 @@ export class AssistantAdminService {
         packageId: dto.packageId,
         orderNote: noteParts.join(' | ') || '闲鱼订单自动发货',
         expiresInHours: dto.expiresInHours ?? 4,
-        maxOpens: dto.maxOpens ?? 3,
+        maxOpens: dto.maxOpens ?? 5,
       },
       { realName: '闲鱼订单自动触发' },
     );
