@@ -25,6 +25,7 @@ import {
   CreateAssistantOrderDto,
   CreateAssistantSkillPackageDto,
   ListAdminAssistantOrdersQueryDto,
+  LookupAssistantOrderByTradeNoDto,
   RequestAssistantOrderRefundDto,
   SendAssistantOrderSmsDto,
   ToggleAssistantSkillPackageListingDto,
@@ -290,6 +291,12 @@ export class PublicAssistantController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   verifyOrderLookupSms(@Body() dto: VerifyAssistantOrderSmsDto) {
     return this.ordersService.verifyOrderLookupSms(dto.phone, dto.code);
+  }
+
+  @Post('orders/lookup')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  lookupOrderByTradeNo(@Body() dto: LookupAssistantOrderByTradeNoDto) {
+    return this.ordersService.lookupOrderByTradeNo(dto.tradeNo);
   }
 
   @Get('my-orders')

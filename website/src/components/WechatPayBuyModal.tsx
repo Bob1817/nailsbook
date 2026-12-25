@@ -357,7 +357,7 @@ export default function WechatPayBuyModal({
                 htmlFor="assistant-buy-phone"
                 className="block text-xs font-semibold text-ink"
               >
-                接收交付链接的手机号 <span className="text-ink-muted">（必填，用于短信发货与查单找回）</span>
+                联系手机号 <span className="text-ink-muted">（必填，用于订单留存与售后核对）</span>
               </label>
               <input
                 id="assistant-buy-phone"
@@ -629,7 +629,7 @@ export default function WechatPayBuyModal({
             </div>
 
             <div className="flex items-center justify-between pt-1 text-xs text-ink-muted">
-              <span>关闭页面后可随时凭手机号查单找回</span>
+              <span>关闭页面后可凭微信支付订单号查单找回</span>
               <Link
                 to="/assistant/orders"
                 onClick={onClose}

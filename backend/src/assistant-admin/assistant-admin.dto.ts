@@ -452,6 +452,12 @@ export class VerifyAssistantOrderSmsDto {
   code!: string;
 }
 
+export class LookupAssistantOrderByTradeNoDto {
+  @IsString()
+  @MaxLength(64)
+  tradeNo!: string;
+}
+
 export class RequestAssistantOrderRefundDto {
   @IsOptional()
   @IsString()

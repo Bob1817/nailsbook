@@ -459,6 +459,25 @@ export async function verifyAssistantOrderSms(
   return res.json()
 }
 
+export async function lookupAssistantOrderByTradeNo(
+  tradeNo: string,
+): Promise<{
+  sessionToken: string
+  expiresAt: string
+  phone: string
+  matchedOrderNo: string
+}> {
+  const res = await fetch(`${API_BASE}/public/assistant/orders/lookup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ tradeNo: tradeNo.trim() }),
+  })
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '未找到对应微信支付订单'))
+  }
+  return res.json()
+}
+
 export async function listMyAssistantOrders(
   sessionToken: string,
 ): Promise<{ phone: string; orders: BuyerOrderItem[] }> {

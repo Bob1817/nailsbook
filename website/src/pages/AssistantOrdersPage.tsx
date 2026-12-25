@@ -8,10 +8,10 @@ import {
   ExternalLink,
   FileSearch,
   LogOut,
+  ReceiptText,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
-  Smartphone,
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react'
@@ -20,10 +20,9 @@ import SiteFooter from '../components/SiteFooter'
 import { Meta } from '../components/Meta'
 import {
   listMyAssistantOrders,
+  lookupAssistantOrderByTradeNo,
   reissueMyAssistantOrderLink,
   requestMyAssistantOrderRefund,
-  sendAssistantOrderSms,
-  verifyAssistantOrderSms,
   type BuyerOrderItem,
 } from '../services/api'
 
@@ -95,14 +94,9 @@ const ORDER_STATUS_LABEL: Record<string, string> = {
 
 export default function AssistantOrdersPage() {
   const [session, setSession] = useState<StoredSession | null>(() => loadStoredSession())
-  const [phone, setPhone] = useState('')
-  const [code, setCode] = useState('')
-  const [cooldown, setCooldown] = useState(0)
-  const [sendingSms, setSendingSms] = useState(false)
+  const [tradeNo, setTradeNo] = useState('')
   const [verifying, setVerifying] = useState(false)
-  const [devCodeHint, setDevCodeHint] = useState<string | null>(null)
   const [authError, setAuthError] = useState<string | null>(null)
-  const [authNotice, setAuthNotice] = useState<string | null>(null)
 
   const [orders, setOrders] = useState<BuyerOrderItem[]>([])
   const [loadingOrders, setLoadingOrders] = useState(false)
@@ -114,14 +108,6 @@ export default function AssistantOrdersPage() {
   const [refundingOrderNo, setRefundingOrderNo] = useState<string | null>(null)
   const [refundReason, setRefundReason] = useState('')
   const [submittingRefund, setSubmittingRefund] = useState(false)
-
-  useEffect(() => {
-    if (cooldown <= 0) return
-    const timer = window.setInterval(() => {
-      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [cooldown])
 
   const fetchOrders = useCallback(async (token: string) => {
     setLoadingOrders(true)
@@ -147,46 +133,17 @@ export default function AssistantOrdersPage() {
     }
   }, [session?.token, fetchOrders])
 
-  const handleSendSms = async () => {
-    setAuthError(null)
-    setAuthNotice(null)
-    setDevCodeHint(null)
-    const trimmed = phone.trim()
-    if (!/^1[3-9]\d{9}$/.test(trimmed)) {
-      setAuthError('请输入正确的 11 位中国大陆手机号')
-      return
-    }
-    setSendingSms(true)
-    try {
-      const res = await sendAssistantOrderSms(trimmed)
-      setCooldown(60)
-      setAuthNotice(`验证码已发送至 ${res.maskedPhone}，5 分钟内有效`)
-      if (res.devCode) {
-        setDevCodeHint(res.devCode)
-      }
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : '发送验证码失败')
-    } finally {
-      setSendingSms(false)
-    }
-  }
-
-  const handleVerify = async (e: React.FormEvent) => {
+  const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault()
     setAuthError(null)
-    const trimmedPhone = phone.trim()
-    const trimmedCode = code.trim()
-    if (!/^1[3-9]\d{9}$/.test(trimmedPhone)) {
-      setAuthError('请输入正确的 11 位中国大陆手机号')
-      return
-    }
-    if (!/^\d{6}$/.test(trimmedCode)) {
-      setAuthError('请输入 6 位数字短信验证码')
+    const trimmed = tradeNo.trim()
+    if (trimmed.length < 8) {
+      setAuthError('请输入完整的微信支付「交易单号」或「商户单号」')
       return
     }
     setVerifying(true)
     try {
-      const res = await verifyAssistantOrderSms(trimmedPhone, trimmedCode)
+      const res = await lookupAssistantOrderByTradeNo(trimmed)
       const nextSession: StoredSession = {
         token: res.sessionToken,
         phone: res.phone,
@@ -194,10 +151,9 @@ export default function AssistantOrdersPage() {
       }
       window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession))
       setSession(nextSession)
-      setCode('')
-      setDevCodeHint(null)
+      setTradeNo('')
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : '验证码登录失败')
+      setAuthError(err instanceof Error ? err.message : '订单查询失败，请核对单号')
     } finally {
       setVerifying(false)
     }
@@ -228,7 +184,7 @@ export default function AssistantOrdersPage() {
     try {
       const res = await reissueMyAssistantOrderLink(session.token, orderNo)
       setActionNotice(
-        `订单 ${orderNo} 已重新生成专属交付链接（4 小时内有效、最多打开 3 次，剩余自助补发 ${res.remainingReissues} 次），并同步短信发送。`,
+        `订单 ${orderNo} 已重新生成专属交付链接（4 小时内有效、最多打开 3 次，剩余自助补发 ${res.remainingReissues} 次）。`,
       )
       await fetchOrders(session.token)
     } catch (err) {
@@ -264,7 +220,7 @@ export default function AssistantOrdersPage() {
     <div className="min-h-screen bg-brand-bg text-ink">
       <Meta
         title="已购订单查询 — OnlyNail 美甲师助手"
-        description="使用下单手机号和短信验证码登录，查看已购技能包订单、找回或重新获取专属交付链接，或按规则申请原路退款。"
+        description="输入微信支付交易单号或商户单号，查看已购技能包订单、找回或重新获取专属交付链接，或按规则申请原路退款。"
         noIndex
       />
 
@@ -281,7 +237,7 @@ export default function AssistantOrdersPage() {
               我的技能包订单
             </h1>
             <p className="mt-1.5 text-sm text-ink-muted">
-              输入下单时填写的手机号与短信验证码，随时找回交付链接、过期重发或申请原路退款。
+              输入微信支付账单中的「交易单号」或「商户单号」，无需短信验证码，随时找回交付链接、过期重发或申请原路退款。
             </p>
           </div>
 
@@ -294,85 +250,37 @@ export default function AssistantOrdersPage() {
           </Link>
         </div>
 
-        {/* 未登录：手机号 + 短信验证码 */}
+        {/* 未登录：凭微信支付订单号查单 */}
         {!session ? (
           <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 max-w-lg">
-            <form onSubmit={handleVerify} className="space-y-4">
+            <form onSubmit={handleLookup} className="space-y-4">
               <div>
                 <label
-                  htmlFor="order-lookup-phone"
+                  htmlFor="order-lookup-tradeno"
                   className="block text-xs font-semibold text-ink"
                 >
-                  下单手机号
+                  微信支付订单号
                 </label>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <Smartphone
-                      size={15}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
-                    />
-                    <input
-                      id="order-lookup-phone"
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={11}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/[^\d]/g, ''))}
-                      placeholder="请输入 11 位手机号"
-                      autoComplete="tel"
-                      className="w-full rounded-xl border border-line bg-brand-bg pl-9 pr-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="order-lookup-code"
-                  className="block text-xs font-semibold text-ink"
-                >
-                  短信验证码
-                </label>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <input
-                    id="order-lookup-code"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ''))}
-                    placeholder="请输入 6 位验证码"
-                    autoComplete="one-time-code"
-                    className="flex-1 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+                <div className="mt-1.5 relative">
+                  <ReceiptText
+                    size={15}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
                   />
-                  <button
-                    type="button"
-                    onClick={handleSendSms}
-                    disabled={sendingSms || cooldown > 0}
-                    className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-xl border border-line bg-brand-bg px-4 text-xs font-semibold text-ink transition hover:bg-active-surface disabled:opacity-50"
-                  >
-                    {sendingSms
-                      ? '发送中...'
-                      : cooldown > 0
-                        ? `${cooldown}s 后重发`
-                        : '获取验证码'}
-                  </button>
+                  <input
+                    id="order-lookup-tradeno"
+                    type="text"
+                    maxLength={64}
+                    value={tradeNo}
+                    onChange={(e) => setTradeNo(e.target.value.replace(/\s+/g, ''))}
+                    placeholder="粘贴微信账单中的「交易单号」或「商户单号」"
+                    autoComplete="off"
+                    className="w-full rounded-xl border border-line bg-brand-bg pl-9 pr-3.5 py-2.5 text-sm font-mono text-ink placeholder:font-sans placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+                  />
                 </div>
+                <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+                  获取方式：打开微信 → 我 → 服务 → 钱包 → 账单，找到该笔支付记录，长按复制「交易单号」（如 420000...）或「商户单号」（如 AST...）。
+                </p>
               </div>
-
-              {authNotice && (
-                <div className="flex items-start gap-2 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-xs text-ink">
-                  <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
-                  <div>
-                    <p>{authNotice}</p>
-                    {devCodeHint && (
-                      <p className="mt-1 font-mono font-semibold">
-                        开发模式验证码：{devCodeHint}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
 
               {authError && (
                 <div className="flex items-start gap-2 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-xs text-ink">
@@ -386,7 +294,7 @@ export default function AssistantOrdersPage() {
                 disabled={verifying}
                 className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed disabled:opacity-60"
               >
-                {verifying ? '正在验证...' : '验证并查询订单'}
+                {verifying ? '正在查询...' : '查询订单'}
               </button>
             </form>
           </section>
@@ -416,7 +324,7 @@ export default function AssistantOrdersPage() {
                   className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-medium text-ink-muted transition hover:bg-brand-bg hover:text-ink"
                 >
                   <LogOut size={13} />
-                  <span>切换手机号</span>
+                  <span>重新查单</span>
                 </button>
               </div>
             </div>

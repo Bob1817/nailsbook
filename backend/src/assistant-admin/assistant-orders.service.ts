@@ -659,6 +659,39 @@ export class AssistantOrdersService {
     };
   }
 
+  /**
+   * 凭微信支付交易单号（providerTradeNo）或商户订单号（orderNo）免短信查单。
+   * 校验通过后签发买家查单会话，复用于订单列表、自助重发链接与退款申请。
+   */
+  async lookupOrderByTradeNo(tradeNoRaw: string) {
+    const tradeNo = String(tradeNoRaw || '').trim();
+    if (tradeNo.length < 8 || tradeNo.length > 64) {
+      throw new BadRequestException(
+        '请输入正确的微信支付交易单号或商户单号（可在微信账单详情中复制）',
+      );
+    }
+
+    const order = await this.prisma.assistantOrder.findFirst({
+      where: {
+        status: { in: ['paid', 'refund_pending', 'refunded'] },
+        OR: [{ providerTradeNo: tradeNo }, { orderNo: tradeNo }],
+      },
+    });
+    if (!order) {
+      throw new NotFoundException(
+        '未找到对应的已支付微信订单，请核对微信账单中的「交易单号」或「商户单号」',
+      );
+    }
+
+    const session = this.signBuyerSession(order.phone);
+    return {
+      sessionToken: session.token,
+      expiresAt: session.expiresAt,
+      phone: maskPhone(order.phone),
+      matchedOrderNo: order.orderNo,
+    };
+  }
+
   async listBuyerOrders(sessionToken?: string) {
     const phone = this.verifyBuyerSession(sessionToken);
     const rows = await this.prisma.assistantOrder.findMany({
