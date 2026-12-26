@@ -275,6 +275,7 @@ export type AssistantDeliveryResponse =
       skillCode?: string
       workbuddyUrl?: string
       skillMarkdown?: string
+      vipRedeemCode?: string
       officialWechatQrUrl: string
       xianyuAccount: string
     }

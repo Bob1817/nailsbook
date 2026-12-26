@@ -173,6 +173,13 @@ function arraysEqual(a: string[], b: string[]): boolean {
   return a.every((v, i) => v === b[i]);
 }
 
+function extractVipRedeemCode(orderNote?: string | null): string {
+  const text = String(orderNote || '').trim();
+  if (!text) return '';
+  const match = text.match(/(?:VIP|兑换码)\s*[:：=]\s*([A-Za-z0-9_-]{4,40})/i);
+  return match ? match[1].trim() : '';
+}
+
 function sanitizeChangelog(
   list?: AssistantChangelogEntryDto[] | null,
 ): AssistantChangelogEntryDto[] | null {
@@ -1731,6 +1738,7 @@ export class AssistantAdminService {
         skillCode: pkg.skillCode || '',
         workbuddyUrl: pkg.workbuddyUrl || '',
         skillMarkdown: pkg.skillMarkdown || '',
+        vipRedeemCode: extractVipRedeemCode(link.orderNote),
         ...supportFallback,
       };
     }

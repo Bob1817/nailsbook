@@ -11,7 +11,8 @@ export interface SkillCardSet {
 }
 
 const KNOWN_SKILL_CODES = new Set([
-  // v3 · 8 business-scenario master skills
+  // v3.2 · 1 flagship 9-in-1 router + 9 business-scenario skills
+  'onlynail-master',
   'onlynail-start',
   'onlynail-career',
   'onlynail-pricing',
@@ -45,6 +46,9 @@ const LEGACY_TO_V3_CODE: Record<string, string> = {
 }
 
 const NAME_TO_SKILL_CODE: Array<[string, string]> = [
+  ['全能管家', 'onlynail-master'],
+  ['全家桶', 'onlynail-master'],
+  ['9合1', 'onlynail-master'],
   ['入门与自学', 'onlynail-start'],
   ['入行决策', 'onlynail-start'],
   ['培训避坑', 'onlynail-start'],

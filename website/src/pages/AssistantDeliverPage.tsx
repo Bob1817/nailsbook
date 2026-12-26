@@ -397,6 +397,9 @@ export default function AssistantDeliverPage() {
                     <p className="text-xs leading-relaxed text-ink-muted">
                       手机端点击下方按钮直接导入豆包（或 WorkBuddy），电脑端可扫二维码导入，导入后永久在「我的技能」中使用。
                     </p>
+                    <p className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+                      防踩坑提醒：微信内置浏览器点击导入链接可能无响应，请点击右上角「在浏览器打开」或直接用豆包 App 扫一扫二维码。
+                    </p>
 
                     {effectiveQrSrc ? (
                       <div className="flex items-center gap-4 pt-1">
@@ -511,17 +514,70 @@ export default function AssistantDeliverPage() {
 
             {/* 纯小白 3 选 1 傻瓜起步引导 + 36 份资料库折叠入口 */}
             <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-6">
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
-                  <Sparkles size={12} />
-                  <span>纯小白上手 · 3 选 1 千人三面</span>
-                </span>
-                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                  你现在在哪一步？点一下，只看你今天要做的 3 件事
-                </h2>
-                <p className="text-xs sm:text-sm text-ink-muted">
-                  不用一口气翻完 36 份资料。选你当前的状态，直接复制第一句话进豆包，再点开下面配好的 2–3 份核心资料即可。
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
+                    <Sparkles size={12} />
+                    <span>纯小白上手 · 3 选 1 千人三面</span>
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+                    你现在在哪一步？点一下，只看你今天要做的 3 件事
+                  </h2>
+                  <p className="text-xs sm:text-sm text-ink-muted">
+                    交付链接 4 小时有效；豆包点一次导入永久有效，36 份资料建议先点右侧「一键打包下载」存到手机/电脑，以后随时查阅不怕过期。
+                  </p>
+                </div>
+                <a
+                  href="/materials-v3.2/OnlyNail-36份全周期美甲经营资料库-v3.2.zip"
+                  download
+                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                >
+                  <Download size={14} />
+                  <span>一键打包下载 36 份资料 (ZIP)</span>
+                </a>
+              </div>
+
+              {/* OnlyNail 小程序 Pro VIP 权益领取卡片 */}
+              <div className="rounded-2xl border border-line bg-brand-bg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-inverse">
+                      附赠权益
+                    </span>
+                    <h3 className="text-sm sm:text-base font-bold text-ink">
+                      OnlyNail 微信小程序 Pro VIP 会员兑换
+                    </h3>
+                  </div>
+                  <p className="text-xs leading-relaxed text-ink-muted">
+                    {result.vipRedeemCode
+                      ? '打开微信搜索「OnlyNail」小程序 → 我的 → 会员兑换，粘贴下方专属兑换码即可激活 Pro 会员。'
+                      : '购买 9 合 1 全家桶赠 1 年 Pro 会员（三大主推单品赠 6 个月）。如本页未自动附带兑换码，请截图订单号联系下方官方微信客服秒发专属兑换码。'}
+                  </p>
+                </div>
+                {result.vipRedeemCode ? (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <code className="rounded-xl border border-line bg-surface px-3.5 py-2 font-mono text-xs sm:text-sm font-bold text-ink">
+                      {result.vipRedeemCode}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('vip-redeem-code', result.vipRedeemCode!)}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                    >
+                      {copiedKey === 'vip-redeem-code' ? <Check size={13} /> : <Copy size={13} />}
+                      <span>{copiedKey === 'vip-redeem-code' ? '已复制' : '复制兑换码'}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowFollowModal(true)}
+                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                  >
+                    <QrCode size={13} />
+                    <span>联系客服领取兑换码</span>
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
