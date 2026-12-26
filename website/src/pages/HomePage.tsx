@@ -19,59 +19,87 @@ const CREATOR_CONSOLE_URL = import.meta.env.VITE_CREATOR_URL || 'https://tech.lu
 
 const PERSONA_STAGES = [
   {
-    step: '阶段一',
+    num: '01',
     label: '观望起步',
-    title: '想学、想入行或想开店，不知道第一步怎么走',
-    pain: '怕被几千块培训套盒割韭菜，不知道准备哪些工具、花多少钱才不打水漂。',
+    title: '想入行或想开店，先避开动辄上万的冤枉钱',
+    pain: '怕被几千块培训套盒割韭菜，不知道首单备哪些胶、签多少钱房租才不亏。',
     gains: [
-      '2026 真实入行前景评估与 4 周起步清单',
-      '80/20 首单不积灰配胶表与 20 个培训避坑核对项',
-      '看房签约前 10 秒测出四线城市房租生死线',
+      '20 个培训防坑核对项 + 4 周零基础起步表',
+      '80/20 首单不积灰配胶清单，省下乱买耗材钱',
+      '签租前 10 秒测出四线城市房租红线与回本周期',
     ],
   },
   {
-    step: '阶段二',
+    num: '02',
     label: '成长进阶',
-    title: '已经在学或在做，但效率慢、报价没底气',
-    pain: '练手找不到靠谱手模，作品发出去没咨询，报价怕报高跑客、报低倒贴工时。',
+    title: '已经在练手接单，先把时薪算清、把客单价抬稳',
+    pain: '招不到靠谱手模，报价怕报高跑客、报低倒贴 3 小时工时。',
     gains: [
-      '招手模文案、收费标准与防放鸽子押金规则',
-      '9 图作品集拍法与高端美甲店试工谈薪核对表',
-      '看图一轮拆清工时与真实时薪，攒够安全垫再单干',
+      '招手模文案、定价梯度与防放鸽子定金规则',
+      '看客人参考图一轮拆清工时与净时薪，直接出 3 版发客话术',
+      '9 图作品集拍法 + 离职单干 6 个月安全垫测算',
     ],
   },
   {
-    step: '阶段三',
+    num: '03',
     label: '生意破局',
-    title: '已经接单或开店，但靠微信乱聊、缺标准化体系',
-    pain: '客人靠微信反复扯皮容易爽约，团购核销越做越亏，想做小红书又不想露脸。',
+    title: '已经在做工作室，把微信乱聊升级成标准化预约',
+    pain: '天天微信反复拉扯容易爽约，团购越做越亏，想做小红书又不想露脸。',
     gains: [
-      '小红书 / 抖音免露脸同城 12 篇获客排期与团购防亏审计',
-      '防砍价话术、预约须知海报与 3/30/45 天老客唤醒',
-      '把透明价目、排期与客户档案迁入 OnlyNail 小程序标准化',
+      '小红书 / 抖音免露脸同城 12 篇获客排期 + 团购防亏审计',
+      '防砍价话术、预约须知海报与 3/30/45 天老客唤醒模板',
+      '用 OnlyNail 免费小程序管好明码价目、自动锁档与老客甲型档案',
     ],
+  },
+]
+
+const SHOWCASE_GALLERY = [
+  {
+    src: '/images/promo-9in1-value-anchor.png',
+    alt: 'OnlyNail 9 合 1 美甲全能管家全家桶价值锚点总览',
+    tag: '9 合 1 总控技能',
+    title: '点一下装进豆包，覆盖 9 大经营场景',
+    caption: '不用写提示词，发图或语音交代情况即出结果，算亏本自动亮红牌。',
+  },
+  {
+    src: '/images/promo-36-materials-vault.png',
+    alt: '36 份全周期美甲经营资料库与带公式算账表全景',
+    tag: '36 份实战资料库',
+    title: '4 份白皮书 + 7 套算账表 + 15 张速查卡',
+    caption: '手机能看高清海报、电脑能改自动公式 Excel，支持一键打包永久保存。',
+  },
+  {
+    src: '/images/promo-3x3-persona-map.png',
+    alt: '三大阶段九大场景 3 选 1 速通导航图',
+    tag: '纯小白 3 选 1',
+    title: '按你当下阶段对号入座，打开直接用',
+    caption: '不用从头啃手册，选完阶段直接拿到今晚就能落地的 3 件事。',
   },
 ]
 
 const SAAS_MODULES = [
   {
+    num: '01',
     title: '10 秒微信快捷报价单',
-    desc: '客户发图问价时勾选基础款、卸甲与饰品，秒出明细报价卡直发微信，减少反复沟通与现场加价扯皮。',
+    desc: '客人发图问价时勾选基础款、卸甲与饰品，秒出明细报价卡直发微信，减少现场加价拉扯。',
     to: '/features/quote',
   },
   {
+    num: '02',
     title: '自动锁档，到店上门不撞单',
-    desc: '自定义每日接待上限、缓冲间隔与上门服务费，客人预约后自动锁位并双向提醒，告别手工记本。',
+    desc: '设好每日接待上限、缓冲时间与上门费，客人预约后自动锁位并双向提醒，告别手写本子。',
     to: '/features/schedule',
   },
   {
-    title: '专属独立主页与作品橱窗',
-    desc: '把精选作品、价目与预约入口收进一个安静精致的门面，无同行比价干扰，微信扫码就能看款约时间。',
+    num: '03',
+    title: '专属作品橱窗与预约主页',
+    desc: '把精选作品、价目与预约入口收进干净的独立主页，没有附近低价同行推荐，扫码直约。',
     to: '/features/portfolio',
   },
   {
+    num: '04',
     title: '老客甲型档案与复购提醒',
-    desc: '记录熟客甲床偏好、避坑禁忌与历史实拍，21–28 天换甲周期自动提醒跟进，把回头客留在自己手里。',
+    desc: '记下熟客甲床偏好、避坑禁忌与历史实拍，21–28 天换甲周期自动提醒，把老客留在自己手里。',
     to: '/features/crm',
   },
 ]
@@ -118,9 +146,9 @@ export default function HomePage() {
       url: `${siteOrigin}/`,
       logo: `${siteOrigin}/onlynail-logo.jpg`,
       description:
-        '面向独立美甲师、新手美甲师及小型美甲工作室的全周期数字化赋能平台：融合豆包 9 合 1 AI 技能助手、36 份美甲经营资料库与 OnlyNail 微信小程序 SaaS 工作台。',
+        '面向独立美甲师、新手美甲师及小型美甲工作室的经营系统：融合豆包 9 合 1 AI 技能、36 份实战资料库与 OnlyNail 微信小程序工作台。',
       knowsAbout: [
-        '独立美甲师数字化赋能',
+        '独立美甲师经营系统',
         '豆包美甲AI技能助手',
         '美甲开店选址与定价报价',
         '美甲预约排班防撞单',
@@ -131,7 +159,7 @@ export default function HomePage() {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       '@id': `${siteOrigin}/#website`,
-      name: 'OnlyNail — 独立美甲师全周期数字化赋能平台',
+      name: 'OnlyNail — 独立美甲师经营系统',
       url: `${siteOrigin}/`,
       inLanguage: 'zh-CN',
       publisher: { '@id': `${siteOrigin}/#organization` },
@@ -140,7 +168,7 @@ export default function HomePage() {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
       '@id': `${siteOrigin}/#software`,
-      name: 'OnlyNail 独立美甲师数字化平台（AI 技能 + 资料库 + 接单工作台）',
+      name: 'OnlyNail 独立美甲师经营系统（AI 技能 + 资料库 + 接单工作台）',
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web, WeChat Mini Program, Doubao',
       url: `${siteOrigin}/`,
@@ -156,7 +184,7 @@ export default function HomePage() {
         '专属独立预约主页与老客甲型复购档案',
       ],
       description:
-        '从入行避坑、算账报价、自媒体获客到标准化接单，一套融合豆包 AI 技能、36 份经营资料库与免费小程序 SaaS 的全周期美甲数字化平台。',
+        '从入行避坑、算账报价、自媒体获客到标准化接单，把豆包 AI 技能、36 份经营资料库与永久免费的微信小程序工作台连成一体。',
       offers: {
         '@type': 'Offer',
         price: '0',
@@ -168,8 +196,8 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-brand-bg text-ink pb-20 lg:pb-0">
       <Meta
-        title="OnlyNail — 独立美甲师全周期数字化赋能平台（AI 技能 × 36 份资料库 × 小程序工作台）"
-        description="从入行避坑、算账报价、自媒体获客到标准化接单：融合豆包 9 合 1 AI 技能助手、36 份全周期经营资料库与核心永久免费的 OnlyNail 微信小程序 SaaS 工作台。"
+        title="OnlyNail — 独立美甲师经营系统（豆包 AI 技能 × 36 份资料库 × 免费小程序）"
+        description="算清每一单真实时薪，把个人美甲做成体面生意：豆包 9 合 1 AI 技能、36 份实战表卡与核心永久免费的 OnlyNail 微信预约小程序。"
         canonicalPath="/"
         jsonLd={homeJsonLd}
       />
@@ -179,122 +207,124 @@ export default function HomePage() {
       <NavBar />
 
       <main id="main">
-        {/* 第 1 屏：简洁克制的编辑式 Hero */}
+        {/* Band 1（暖米白 #FAF9F6）：杂志感编辑式 Hero + 燕麦沙无框展示舞台 */}
         <section
           ref={hero}
-          className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-20 sm:pb-24"
+          className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-16 sm:pb-24"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-6">
               <p className="text-sm font-medium text-accent-warm">
-                OnlyNail · 独立美甲师全周期数字化平台
+                OnlyNail · 独立美甲师经营系统
               </p>
 
-              <h1 className="mt-4 text-[34px] sm:text-[44px] lg:text-[48px] font-bold tracking-tight leading-[1.16] text-ink">
-                从入行避坑到标准化开店，
+              <h1 className="font-display mt-4 text-[36px] sm:text-[46px] lg:text-[52px] font-bold leading-[1.14] text-ink">
+                算清每一单时薪，
                 <br />
-                一套顺手的工具全搞定。
+                把个人美甲做成体面生意。
               </h1>
 
-              <p className="mt-5 text-[15px] sm:text-base leading-[1.75] text-ink-muted max-w-xl">
-                把<strong className="font-semibold text-ink">豆包 9 合 1 AI 技能</strong>、
-                <strong className="font-semibold text-ink">36 份实战经营资料库</strong>与
-                <strong className="font-semibold text-ink">OnlyNail 微信小程序工作台</strong>
-                连成一条闭环：算清每一单真实时薪、避开培训与房租坑、跑通免露脸同城获客，并把预约与老客沉淀为可复用的标准化体验。
+              <p className="mt-5 text-[15px] sm:text-[17px] leading-[1.75] text-ink-muted max-w-lg">
+                把豆包 9 合 1 经营技能、36 份实战表卡与免费微信预约小程序打通，从避坑报价到老客复购一次配齐。
               </p>
 
               <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <Link
-                  to="/assistant"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.99]"
+                  to="/assistant#pricing"
+                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.99]"
                 >
-                  <span>了解 ¥49.9 九合一全家桶</span>
+                  <span>买 ¥49.9 九合一全家桶</span>
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => setScan('try')}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-line bg-surface px-6 text-sm font-semibold text-ink transition hover:bg-active-surface"
+                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-ink/20 bg-surface px-6 text-sm font-semibold text-ink transition hover:bg-sand"
                 >
                   <QrCode size={15} aria-hidden="true" />
-                  <span>微信扫码免费用小程序</span>
+                  <span>扫码免费用小程序</span>
                 </button>
               </div>
 
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-muted">
                 <Link to="/quote" className="hover:text-ink underline-offset-4 hover:underline">
-                  10 秒免费报价单
+                  10 秒报价单
                 </Link>
+                <span className="text-line" aria-hidden="true">·</span>
                 <Link to="/tools/companion" className="hover:text-ink underline-offset-4 hover:underline">
                   时薪与房租算账器
                 </Link>
+                <span className="text-line" aria-hidden="true">·</span>
                 <Link to="/demo" className="inline-flex items-center gap-1 hover:text-ink underline-offset-4 hover:underline">
                   <span>小程序在线演示</span>
                   <ArrowUpRight size={13} aria-hidden="true" />
                 </Link>
               </div>
 
-              <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-line pt-6">
+              <dl className="mt-10 grid grid-cols-3 gap-6 border-t border-line pt-6 max-w-md">
                 <div>
-                  <dt className="text-xs text-ink-muted">全家桶早鸟价</dt>
-                  <dd className="mt-1 text-lg font-bold text-ink tabular-nums">¥49.9</dd>
+                  <dt className="text-xs text-ink-muted">全家桶买断</dt>
+                  <dd className="font-display mt-1 text-2xl font-bold text-ink tabular-nums">¥49.9</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-ink-muted">随包配套资料</dt>
-                  <dd className="mt-1 text-lg font-bold text-ink tabular-nums">36 份</dd>
+                  <dt className="text-xs text-ink-muted">配套实战表卡</dt>
+                  <dd className="font-display mt-1 text-2xl font-bold text-ink tabular-nums">36 份</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-ink-muted">小程序核心功能</dt>
-                  <dd className="mt-1 text-lg font-bold text-ink">永久免费</dd>
+                  <dt className="text-xs text-ink-muted">小程序核心</dt>
+                  <dd className="font-display mt-1 text-2xl font-bold text-ink">永久免费</dd>
                 </div>
               </dl>
             </div>
 
+            {/* 右侧开放式燕麦沙舞台：去掉硬边框白盒子，让手机实机浮在暖沙底上 */}
             <div className="lg:col-span-6">
-              <div className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
+              <div className="rounded-[28px] bg-sand px-5 py-7 sm:px-8 sm:py-10">
                 <AppPreview />
               </div>
             </div>
           </div>
         </section>
 
-        {/* 第 2 屏：细线分段式人群对号入座（打破对称三栏卡片墙，提升扫读速度） */}
-        <section id="stages" className="border-t border-line bg-surface">
+        {/* Band 2（燕麦沙 #F2EDE4 全宽色带）：大衬线序号三阶段导览 */}
+        <section id="stages" className="border-y border-line bg-sand">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 max-w-4xl">
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-                  无论你现在走到哪一步，都有直接能用的解法
-                </h2>
-                <p className="mt-2.5 text-[15px] leading-[1.7] text-ink-muted max-w-2xl">
-                  买回家不用翻厚手册，交付页按你所处阶段做一次「3 选 1」，直接拿到当下最需要的那几步。
-                </p>
-              </div>
+            <div className="max-w-2xl">
+              <p className="text-sm font-medium text-accent-warm">按你现在的阶段对号入座</p>
+              <h2 className="font-display mt-2.5 text-[28px] sm:text-[36px] font-bold leading-[1.2] text-ink">
+                走到哪一步，直接拿哪一步的解法
+              </h2>
             </div>
 
-            <div className="mt-10 divide-y divide-line border-t border-b border-line">
+            <div className="mt-10 divide-y divide-ink/12 border-t border-ink/12">
               {PERSONA_STAGES.map((stage) => (
                 <div
-                  key={stage.step}
-                  className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 py-8 sm:py-10"
+                  key={stage.num}
+                  className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 py-8 sm:py-10 items-start"
                 >
-                  <div className="lg:col-span-4">
-                    <p className="text-xs font-semibold text-accent-warm">
-                      {stage.step} · {stage.label}
-                    </p>
-                    <h3 className="mt-2 text-lg sm:text-xl font-bold tracking-tight text-ink leading-snug">
-                      {stage.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-[1.7] text-ink-muted">
-                      {stage.pain}
-                    </p>
+                  <div className="lg:col-span-5 flex items-baseline gap-5">
+                    <span
+                      className="font-display text-4xl sm:text-5xl font-bold text-ink/22 tabular-nums leading-none shrink-0"
+                      aria-hidden="true"
+                    >
+                      {stage.num}
+                    </span>
+                    <div>
+                      <p className="text-xs font-semibold text-accent-warm">{stage.label}</p>
+                      <h3 className="mt-1.5 text-lg sm:text-xl font-bold text-ink leading-snug">
+                        {stage.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-[1.7] text-ink-muted">
+                        {stage.pain}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="lg:col-span-8 flex items-center">
-                    <ul className="w-full space-y-3">
+                  <div className="lg:col-span-7 lg:pl-6">
+                    <ul className="space-y-3">
                       {stage.gains.map((gain) => (
                         <li key={gain} className="flex items-start gap-3 text-[15px] leading-[1.65] text-ink">
-                          <Check size={16} className="mt-1 shrink-0 text-ink-muted" aria-hidden="true" />
+                          <Check size={16} className="mt-1 shrink-0 text-accent-warm" aria-hidden="true" />
                           <span>{gain}</span>
                         </li>
                       ))}
@@ -306,130 +336,93 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 第 3 屏：非对称 1 主 + 2 辅三大子产品拆解 */}
-        <section id="ecosystem" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-              三块产品协同配合，而不是东拼西凑
-            </h2>
-            <p className="mt-3 text-[15px] sm:text-base leading-[1.75] text-ink-muted">
-              在豆包里算完价、调出资料里的告示图，直接同步进 OnlyNail 小程序接单沉淀。三者既可分别了解，也能通过 ¥49.9 全家桶一次配齐。
-            </p>
-          </div>
-
-          {/* 主推横幅卡片：9 合 1 AI 技能 */}
-          <article className="mt-10 rounded-2xl border border-ink bg-surface p-6 sm:p-9">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-8 space-y-3">
-                <p className="text-xs font-semibold text-accent-warm">
-                  核心大脑 · 1 次安装覆盖 9 大场景
+        {/* Band 3（深浓缩炭黑 #181715 全宽暗色画廊）：9 合 1 全家桶 + 真实视觉海报陈列 */}
+        <section id="ecosystem" className="bg-ink text-inverse">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-white/12">
+              <div className="max-w-2xl">
+                <p className="text-sm font-medium text-[#E5B8B4]">
+                  三块产品协同配合 · 一次买断永久有效
                 </p>
-                <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                  豆包 AI 美甲全能管家（9 合 1 全家桶）
-                </h3>
-                <p className="text-[15px] leading-[1.75] text-ink-muted max-w-2xl">
-                  不用学提示词，不用装 9 个包。点一下装进豆包，发客人参考图或语音交代情况，一轮输出透明分项报价、房租红线审计、同城起号排期与微信发客话术，算出来亏本高危直接亮红牌提醒。
+                <h2 className="font-display mt-3 text-[28px] sm:text-[38px] font-bold leading-[1.18] text-white">
+                  ¥49.9 一次配齐 9 大 AI 技能与 36 份资料，
+                  <br className="hidden sm:inline" />
+                  再送 1 年小程序 Pro 会员
+                </h2>
+                <p className="mt-4 text-[15px] leading-[1.75] text-white/72 max-w-xl">
+                  在豆包算完报价、调出资料里的预约告示图，直接同步进 OnlyNail 小程序接单沉淀。单买合计 ¥688.1（9 技能 ¥141.1 + 36 份资料 ¥199 + 1 年 Pro VIP ¥348）。
                 </p>
-                <div className="pt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink">
-                  <span>9 大经营场景全覆盖</span>
-                  <span>·</span>
-                  <span>导入豆包永久有效</span>
-                  <span>·</span>
-                  <span className="font-semibold tabular-nums">早鸟 ¥49.9（赠 1 年 Pro VIP）</span>
-                </div>
               </div>
-              <div className="lg:col-span-4 flex lg:justify-end">
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <Link
                   to="/assistant"
-                  className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-ink transition hover:opacity-90"
                 >
                   <span>查看 9 大场景与下单</span>
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
-              </div>
-            </div>
-          </article>
-
-          {/* 辅助双栏：36 份资料库 & 小程序工作台 */}
-          <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
-            <article className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 sm:p-8">
-              <div>
-                <p className="text-xs font-semibold text-ink-muted">实战弹药 · 拿来就能用</p>
-                <h3 className="mt-2.5 text-xl font-bold tracking-tight text-ink">
-                  36 份全周期经营资料库 &amp; H5 算账伴侣
-                </h3>
-                <p className="mt-3 text-sm sm:text-[15px] leading-[1.7] text-ink-muted">
-                  含 4 份避坑白皮书、7 套带公式自动算账 Excel、5 套微信话术选题库、15 张手机高清速查卡与店面告示海报、4 份协议参考及随身 H5 计算器，支持一键打包下载永久保存。
-                </p>
-              </div>
-              <div className="mt-6 pt-5 border-t border-line flex items-center justify-between gap-4">
-                <Link
-                  to="/assistant#personalization"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-ink hover:underline underline-offset-4"
-                >
-                  <span>查看 36 份资料全景</span>
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/tools/companion"
-                  className="text-sm font-medium text-ink-muted hover:text-ink"
-                >
-                  免费试用算账伴侣
-                </Link>
-              </div>
-            </article>
-
-            <article className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 sm:p-8">
-              <div>
-                <p className="text-xs font-semibold text-ink-muted">标准化底盘 · 核心永久免费</p>
-                <h3 className="mt-2.5 text-xl font-bold tracking-tight text-ink">
-                  OnlyNail 微信小程序 SaaS 工作台
-                </h3>
-                <p className="mt-3 text-sm sm:text-[15px] leading-[1.7] text-ink-muted">
-                  把豆包算好的价目表、招手模作品集、到店与上门排期、老客甲型避坑档案沉淀进你的专属小程序。不限客户与预约单量永久免费、0 抽成，买全家桶直接送 1 年 Pro 会员扩容。
-                </p>
-              </div>
-              <div className="mt-6 pt-5 border-t border-line flex items-center justify-between gap-4">
-                <Link
-                  to="/features"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-ink hover:underline underline-offset-4"
-                >
-                  <span>了解小程序 4 大功能</span>
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
                 <Link
                   to="/pricing"
-                  className="text-sm font-medium text-ink-muted hover:text-ink"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
                 >
-                  看版本与权益
+                  看完整版本价格
                 </Link>
               </div>
-            </article>
+            </div>
+
+            {/* 三张高质感实拍/信息图陈列 */}
+            <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-7">
+              {SHOWCASE_GALLERY.map((item) => (
+                <figure key={item.src} className="group flex flex-col">
+                  <div className="overflow-hidden rounded-2xl bg-[#242220] ring-1 ring-white/10">
+                    <img
+                      src={item.src}
+                      alt={item.alt}
+                      width={1080}
+                      height={1440}
+                      loading="lazy"
+                      className="w-full aspect-[3/4] object-cover object-top transition duration-300 group-hover:scale-[1.015]"
+                    />
+                  </div>
+                  <figcaption className="mt-4">
+                    <p className="text-xs font-medium text-[#E5B8B4]">{item.tag}</p>
+                    <h3 className="mt-1 text-base font-semibold text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-[1.65] text-white/68">
+                      {item.caption}
+                    </p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* 第 4 屏：AI 实测对比（单图聚焦，去掉多余套娃边框） */}
-        <section className="border-t border-line bg-surface">
+        {/* Band 4（纯白 #FFFFFF）：一图看懂真实 A/B 报价差距 */}
+        <section className="bg-surface border-b border-line">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="max-w-2xl">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+                <p className="text-sm font-medium text-accent-warm">真实对话实测</p>
+                <h2 className="font-display mt-2 text-[28px] sm:text-[36px] font-bold leading-[1.2] text-ink">
                   同样发一张立体钻款图，一轮对话少亏 ¥60–¥100
                 </h2>
-                <p className="mt-2.5 text-[15px] leading-[1.7] text-ink-muted">
-                  裸问通用 AI 只会给模糊区间，极易漏算卸甲与建构工时；OnlyNail 一轮拆清工时与真实时薪，并直接写出 3 版发客微信话术。
+                <p className="mt-3 text-[15px] leading-[1.7] text-ink-muted">
+                  裸问通用 AI 只给模糊区间，极易漏算卸甲与建构工时；OnlyNail 一轮拆清真实时薪，直接生成 3 版可复制微信话术。
                 </p>
               </div>
               <Link
                 to="/assistant"
                 className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-sm font-semibold text-ink hover:underline underline-offset-4"
               >
-                <span>查看全部 9 大实测场景</span>
+                <span>看全部 9 大场景实测</span>
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
 
-            <figure className="mt-8 overflow-hidden rounded-2xl border border-line bg-brand-bg">
+            <figure className="mt-10 overflow-hidden rounded-2xl border border-line bg-brand-bg">
               <img
                 src="/images/ab-compare-quote.png"
                 alt="裸问豆包与 OnlyNail 定价与报价实测对比：OnlyNail 一轮拆清卸甲、建构、钻饰工时与净时薪，直接生成可复制发客话术"
@@ -442,54 +435,59 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 第 5 屏：小程序 4 大核心能力（2×2 细线矩阵，读起来比 4 栏窄卡片舒服得多） */}
+        {/* Band 5（暖米白 #FAF9F6）：开放式顶线 2×2 排版（告别厚重方框墙） */}
         <section id="features" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-                把每天最繁琐的 4 件接单杂事，做成标准化体验
+              <p className="text-sm font-medium text-accent-warm">OnlyNail 微信小程序 · 核心永久免费</p>
+              <h2 className="font-display mt-2 text-[28px] sm:text-[36px] font-bold leading-[1.2] text-ink">
+                把每天最烦的 4 件接单杂事，变成体面的标准流程
               </h2>
-              <p className="mt-2.5 text-[15px] leading-[1.7] text-ink-muted">
-                不碰资金、不抽成，客人照常微信转账给你，但从问价到复购的每一步都更体面省心。
+              <p className="mt-3 text-[15px] leading-[1.7] text-ink-muted">
+                不碰资金、0 抽成，客人照常微信转账给你，但从问价到复购的每一步都省心。
               </p>
             </div>
             <Link
               to="/features"
               className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-sm font-semibold text-ink hover:underline underline-offset-4"
             >
-              <span>看小程序完整流程</span>
+              <span>看小程序完整功能</span>
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 border-t border-l border-line bg-surface rounded-2xl overflow-hidden">
-            {SAAS_MODULES.map((item, idx) => (
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
+            {SAAS_MODULES.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className="group flex flex-col justify-between border-r border-b border-line p-6 sm:p-8 transition hover:bg-brand-bg/70"
+                className="group flex flex-col justify-between border-t border-ink/18 pt-6 transition"
               >
                 <div>
-                  <span className="font-mono text-xs text-ink-muted tabular-nums">
-                    0{idx + 1}
+                  <span className="font-display text-lg font-bold text-ink/35 tabular-nums">
+                    {item.num}
                   </span>
-                  <h3 className="mt-3 text-lg font-bold tracking-tight text-ink group-hover:underline underline-offset-4">
+                  <h3 className="mt-2.5 text-xl font-bold text-ink group-hover:underline underline-offset-4">
                     {item.title}
                   </h3>
-                  <p className="mt-2.5 text-sm sm:text-[15px] leading-[1.7] text-ink-muted">
+                  <p className="mt-2.5 text-[15px] leading-[1.7] text-ink-muted">
                     {item.desc}
                   </p>
                 </div>
-                <span className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-ink">
-                  <span>了解详情</span>
-                  <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                <span className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-ink">
+                  <span>查看详情</span>
+                  <ArrowRight
+                    size={14}
+                    className="transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </span>
               </Link>
             ))}
           </div>
         </section>
 
-        {/* 第 6 屏：真实样板间主页效果 */}
+        {/* Band 6：真实样板间主页效果 */}
         <FlagshipShowcaseSection
           onOpenScan={(type, meta) => {
             setScanMeta(meta || null)
@@ -498,29 +496,29 @@ export default function HomePage() {
         />
 
         {/* 底部收口 */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8 pb-16 sm:pb-24">
-          <div className="rounded-2xl bg-ink p-8 sm:p-12 text-inverse">
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-6 pb-16 sm:pb-24">
+          <div className="rounded-[28px] bg-ink p-8 sm:p-14 text-inverse">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
               <div className="max-w-xl">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                <h2 className="font-display text-2xl sm:text-[34px] font-bold leading-[1.2] text-white">
                   {c.finalTitle}
                 </h2>
-                <p className="mt-3 text-[15px] leading-[1.7] text-white/80">
-                  不管你是在起步避坑、想算清报价招手模，还是准备把个人工作室升级成标准化预约体验，现在就可以直接上手。
+                <p className="mt-3.5 text-[15px] leading-[1.7] text-white/75">
+                  不管你正在入行避坑、想算清报价招手模，还是要把工作室升级成标准化预约体验，现在就能直接上手。
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <Link
-                  to="/assistant"
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-inverse px-6 text-sm font-semibold text-ink transition hover:opacity-90"
+                  to="/assistant#pricing"
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-ink transition hover:opacity-90"
                 >
-                  <span>了解 ¥49.9 全家桶</span>
+                  <span>买 ¥49.9 全家桶（赠 1 年 Pro）</span>
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => setScan('try')}
-                  className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-inverse/30 px-5 text-sm font-semibold text-inverse transition hover:bg-inverse/10"
+                  className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
                 >
                   <QrCode size={15} aria-hidden="true" />
                   <span>扫码免费用小程序</span>
@@ -529,7 +527,7 @@ export default function HomePage() {
                   href={CREATOR_CONSOLE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[48px] items-center gap-1 text-sm font-medium text-white/80 hover:text-white underline-offset-4 hover:underline px-2"
+                  className="inline-flex min-h-[48px] items-center gap-1 text-sm font-medium text-white/75 hover:text-white underline-offset-4 hover:underline px-2"
                 >
                   <span>美甲师后台</span>
                   <ArrowUpRight size={14} aria-hidden="true" />
