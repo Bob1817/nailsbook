@@ -456,6 +456,451 @@ export class PaymentsService {
     };
   }
 
+  private normalizeChinesePhone(raw: string): string {
+    const phone = String(raw || '').trim();
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      throw new BadRequestException('请输入正确的 11 位中国大陆手机号');
+    }
+    return phone;
+  }
+
+  private maskPhone(phone: string): string {
+    return phone.length === 11
+      ? `${phone.slice(0, 3)}****${phone.slice(7)}`
+      : phone;
+  }
+
+  async createPublicSubscriptionPaymentByPhone(input: {
+    planCode: string;
+    phone: string;
+    confirmPhone: string;
+    durationMonths?: number;
+    tradeType?: 'native' | 'h5';
+    clientIp?: string;
+    idempotencyKey?: string;
+  }) {
+    const phone = this.normalizeChinesePhone(input.phone);
+    const confirmPhone = this.normalizeChinesePhone(input.confirmPhone);
+    if (phone !== confirmPhone) {
+      throw new BadRequestException('两次输入的手机号不一致，请重新核对');
+    }
+
+    const technician = await this.prisma.technician.findUnique({
+      where: { phone },
+      select: { id: true, name: true, phone: true, isDemo: true },
+    });
+    if (!technician || technician.isDemo) {
+      throw new NotFoundException(
+        '未找到该手机号对应的 OnlyNail 小程序美甲师账号，请先微信扫码登录小程序并绑定此手机号后再购买，以免套餐无法自动生效',
+      );
+    }
+
+    const normalizedPlanCode = String(input.planCode || '').trim().toLowerCase();
+    if (!normalizedPlanCode) {
+      throw new BadRequestException('请选择有效的套餐');
+    }
+    if (
+      input.durationMonths != null &&
+      !isAllowedDurationMonths(input.durationMonths)
+    ) {
+      throw new BadRequestException('仅支持选择 1、3、6、12 个月');
+    }
+
+    const plan = await this.prisma.subscriptionPlan.findFirst({
+      where: { code: normalizedPlanCode, status: 'active' },
+    });
+    if (!plan) throw new NotFoundException('套餐不存在或已下架');
+
+    const now = new Date();
+    if (
+      !isPlanCurrentlyEffective(
+        { ...plan, status: plan.status || 'active' },
+        now,
+      )
+    ) {
+      throw new BadRequestException('该套餐暂未生效或已过期');
+    }
+
+    const pricing = resolvePlanPricing(plan, now);
+    if (pricing.effectivePrice <= 0) {
+      throw new BadRequestException('免费套餐无需在线支付');
+    }
+
+    const resolvedDurationMonths = normalizeDurationMonths(
+      input.durationMonths,
+      plan.billingCycle,
+    );
+    const normalizedKey = (
+      input.idempotencyKey ||
+      `PUBSUB_${technician.id}_${normalizedPlanCode}_${resolvedDurationMonths}M_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`
+    ).trim();
+
+    const currentSub = await this.prisma.technicianSubscription.findUnique({
+      where: { technicianId: technician.id },
+      include: { plan: true },
+    });
+    const proration = calculateUpgradeProration(
+      currentSub,
+      plan,
+      now,
+      undefined,
+      resolvedDurationMonths,
+    );
+    const amountCents = proration.payableCents;
+    const durationPayloadMeta = {
+      durationMonths: resolvedDurationMonths,
+      discountRate: proration.discountRate,
+      originalTotalCents: proration.originalTotalCents,
+      discountedTotalCents: proration.discountedTotalCents,
+      buyerPhone: phone,
+      source: 'website_public_phone',
+    };
+
+    if (amountCents === 0) {
+      const zeroPaymentNo = `SUB${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      const zeroExpiredAt = calculateSubscriptionExpiry(
+        plan.billingCycle,
+        now,
+        resolvedDurationMonths,
+      );
+      await this.prisma.$transaction(async (tx) => {
+        await tx.paymentOrder.create({
+          data: {
+            paymentNo: zeroPaymentNo,
+            subscriptionId: currentSub?.id ?? null,
+            technicianId: technician.id,
+            paymentType: 'subscription',
+            amountCents: 0,
+            channel: 'wechat',
+            status: 'paid',
+            paidAt: now,
+            providerTradeNo: `PRORATION_${zeroPaymentNo}`,
+            idempotencyKey: normalizedKey,
+            failureReason: null,
+            providerPayload: JSON.stringify({
+              targetPlanCode: plan.code,
+              targetPlanId: plan.id,
+              deductionCents: proration.deductionCents,
+              effectivePriceCents: pricing.effectivePriceCents,
+              ...durationPayloadMeta,
+              zeroPayUpgraded: true,
+            }),
+          },
+        });
+        await tx.technicianSubscription.upsert({
+          where: { technicianId: technician.id },
+          create: {
+            technicianId: technician.id,
+            planId: plan.id,
+            status: 'active',
+            startedAt: now,
+            expiredAt: zeroExpiredAt,
+            lastPaidAmountCents: proration.deductionCents,
+          },
+          update: {
+            planId: plan.id,
+            status: 'active',
+            startedAt: now,
+            expiredAt: zeroExpiredAt,
+            lastPaidAmountCents: proration.deductionCents,
+            pendingPlanCode: null,
+            changeEffectiveAt: null,
+            cancelledAt: null,
+          },
+        });
+        await tx.subscriptionChange.create({
+          data: {
+            technicianId: technician.id,
+            fromPlanCode: currentSub?.plan?.code ?? null,
+            toPlanCode: plan.code,
+            reason: 'proration_upgrade',
+            effectiveAt: now,
+          },
+        });
+      });
+      return {
+        paymentNo: zeroPaymentNo,
+        amountCents: 0,
+        amount: 0,
+        planCode: plan.code,
+        planName: plan.name,
+        durationMonths: resolvedDurationMonths,
+        deductionAmount: proration.deductionAmount,
+        tradeType: 'native' as const,
+        maskedPhone: this.maskPhone(phone),
+        paid: true,
+        zeroPayUpgraded: true,
+        expiredAt: zeroExpiredAt?.toISOString() ?? null,
+      };
+    }
+
+    const isProd = this.config.get('NODE_ENV') === 'production';
+    const mockEnabled = this.config.get('PAYMENT_PROVIDER') === 'mock';
+    if (mockEnabled && isProd) {
+      throw new ServiceUnavailableException('生产环境禁止使用模拟支付通道');
+    }
+    if (!mockEnabled) {
+      if (
+        !this.platformConfig ||
+        !(await this.platformConfig.isPaymentAvailable({
+          allowInLaunchMode: true,
+        }))
+      ) {
+        throw new ServiceUnavailableException(
+          '微信支付尚未完成配置，请稍后重试或在微信小程序内开通',
+        );
+      }
+      if (!this.wechatPay) {
+        throw new ServiceUnavailableException('微信支付服务暂不可用');
+      }
+    }
+
+    const requestedTradeType = input.tradeType === 'h5' ? 'h5' : 'native';
+    const generatedPaymentNo = `SUB${Date.now()}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const mockCodeUrl = `weixin://wxpay/bizpayurl?pr=MOCK_${generatedPaymentNo}`;
+
+    const payment = await this.prisma.paymentOrder.create({
+      data: {
+        paymentNo: generatedPaymentNo,
+        subscriptionId: currentSub?.id ?? null,
+        technicianId: technician.id,
+        paymentType: 'subscription',
+        amountCents,
+        channel: 'wechat',
+        status: 'pending',
+        idempotencyKey: normalizedKey,
+        failureReason: null,
+        providerPayload: JSON.stringify(
+          mockEnabled
+            ? {
+                mock: true,
+                tradeType: 'native',
+                codeUrl: mockCodeUrl,
+                targetPlanCode: plan.code,
+                targetPlanId: plan.id,
+                deductionCents: proration.deductionCents,
+                effectivePriceCents: pricing.effectivePriceCents,
+                ...durationPayloadMeta,
+              }
+            : {
+                tradeType: requestedTradeType,
+                targetPlanCode: plan.code,
+                targetPlanId: plan.id,
+                deductionCents: proration.deductionCents,
+                effectivePriceCents: pricing.effectivePriceCents,
+                ...durationPayloadMeta,
+              },
+        ),
+      },
+    });
+
+    if (mockEnabled) {
+      return {
+        paymentNo: payment.paymentNo,
+        amountCents: payment.amountCents,
+        amount: payment.amountCents / 100,
+        planCode: plan.code,
+        planName: plan.name,
+        durationMonths: resolvedDurationMonths,
+        deductionAmount: proration.deductionAmount,
+        tradeType: 'native' as const,
+        codeUrl: mockCodeUrl,
+        maskedPhone: this.maskPhone(phone),
+        mock: true,
+      };
+    }
+
+    const durationSuffix =
+      String(plan.billingCycle || '').toLowerCase() === 'monthly'
+        ? `(${resolvedDurationMonths}个月)`
+        : '';
+    const description = `OnlyNail小程序-${plan.name}${durationSuffix}`.slice(
+      0,
+      127,
+    );
+    const websiteOrigin =
+      process.env.WEBSITE_PUBLIC_ORIGIN || ['https:', '', 'lunails.cn'].join('/');
+
+    try {
+      let resolvedTradeType: 'native' | 'h5' = requestedTradeType;
+      let codeUrl: string | undefined;
+      let h5Url: string | undefined;
+      let fallbackNotice: string | undefined;
+
+      if (requestedTradeType === 'h5') {
+        try {
+          const h5Res = await this.wechatPay!.createH5Payment({
+            paymentNo: payment.paymentNo,
+            amountCents,
+            description,
+            payerClientIp: input.clientIp || '127.0.0.1',
+            wapUrl: websiteOrigin,
+            wapName: 'OnlyNail小程序订阅',
+          });
+          h5Url = h5Res.h5Url;
+          resolvedTradeType = 'h5';
+        } catch {
+          const nativeRes = await this.wechatPay!.createNativePayment({
+            paymentNo: payment.paymentNo,
+            amountCents,
+            description,
+          });
+          codeUrl = nativeRes.codeUrl;
+          resolvedTradeType = 'native';
+          fallbackNotice =
+            '当前商户未开通 H5 直跳，已自动切换为微信支付二维码（可长按/截图扫码完成支付）';
+        }
+      } else {
+        const nativeRes = await this.wechatPay!.createNativePayment({
+          paymentNo: payment.paymentNo,
+          amountCents,
+          description,
+        });
+        codeUrl = nativeRes.codeUrl;
+        resolvedTradeType = 'native';
+      }
+
+      const providerPayload = {
+        tradeType: resolvedTradeType,
+        ...(codeUrl ? { codeUrl } : {}),
+        ...(h5Url ? { h5Url } : {}),
+        targetPlanCode: plan.code,
+        targetPlanId: plan.id,
+        deductionCents: proration.deductionCents,
+        effectivePriceCents: pricing.effectivePriceCents,
+        ...durationPayloadMeta,
+      };
+      await this.prisma.paymentOrder.update({
+        where: { id: payment.id },
+        data: { providerPayload: JSON.stringify(providerPayload) },
+      });
+
+      return {
+        paymentNo: payment.paymentNo,
+        amountCents: payment.amountCents,
+        amount: payment.amountCents / 100,
+        planCode: plan.code,
+        planName: plan.name,
+        durationMonths: resolvedDurationMonths,
+        deductionAmount: proration.deductionAmount,
+        tradeType: resolvedTradeType,
+        ...(codeUrl ? { codeUrl } : {}),
+        ...(h5Url ? { h5Url } : {}),
+        ...(fallbackNotice ? { fallbackNotice } : {}),
+        maskedPhone: this.maskPhone(phone),
+      };
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : '微信支付下单失败';
+      await this.markFailed(payment.id, message);
+      throw error;
+    }
+  }
+
+  async getPublicSubscriptionPaymentStatusByPhone(
+    paymentNo: string,
+    phoneRaw: string,
+  ) {
+    const phone = this.normalizeChinesePhone(phoneRaw);
+    const payment = await this.prisma.paymentOrder.findUnique({
+      where: { paymentNo: String(paymentNo || '').trim() },
+      include: {
+        technician: { select: { id: true, phone: true } },
+      },
+    });
+    if (
+      !payment ||
+      payment.paymentType !== 'subscription' ||
+      !payment.technicianId
+    ) {
+      throw new NotFoundException('订阅支付单不存在');
+    }
+
+    let payload: any = null;
+    try {
+      payload = payment.providerPayload
+        ? JSON.parse(payment.providerPayload)
+        : null;
+    } catch {}
+
+    const matchedPhone =
+      payment.technician?.phone === phone || payload?.buyerPhone === phone;
+    if (!matchedPhone) {
+      throw new NotFoundException('订阅支付单不存在或手机号不匹配');
+    }
+
+    const statusRes = await this.getSubscriptionPaymentStatus(
+      payment.technicianId,
+      payment.paymentNo,
+    );
+
+    let activatedSubscription: {
+      planCode: string;
+      planName: string;
+      status: string;
+      expiredAt: string | null;
+    } | null = null;
+
+    if (statusRes.paid) {
+      const sub = await this.prisma.technicianSubscription.findUnique({
+        where: { technicianId: payment.technicianId },
+        include: { plan: true },
+      });
+      if (sub) {
+        activatedSubscription = {
+          planCode: sub.plan.code,
+          planName: sub.plan.name,
+          status: sub.status,
+          expiredAt: sub.expiredAt?.toISOString() ?? null,
+        };
+      }
+    }
+
+    return {
+      paymentNo: statusRes.payment.paymentNo,
+      status: statusRes.payment.status,
+      paid: statusRes.paid,
+      amountCents: statusRes.payment.amountCents,
+      amount: statusRes.payment.amount,
+      paidAt: statusRes.payment.paidAt ?? null,
+      maskedPhone: this.maskPhone(phone),
+      subscription: activatedSubscription,
+    };
+  }
+
+  async confirmMockPublicSubscriptionPaymentByPhone(
+    paymentNo: string,
+    phoneRaw: string,
+  ) {
+    if (
+      this.config.get('NODE_ENV') === 'production' ||
+      this.config.get('PAYMENT_PROVIDER') !== 'mock'
+    ) {
+      throw new ForbiddenException('当前环境禁止调用模拟支付确认接口');
+    }
+    const phone = this.normalizeChinesePhone(phoneRaw);
+    const payment = await this.prisma.paymentOrder.findUnique({
+      where: { paymentNo: String(paymentNo || '').trim() },
+      include: { technician: { select: { id: true, phone: true } } },
+    });
+    if (
+      !payment ||
+      payment.paymentType !== 'subscription' ||
+      !payment.technicianId ||
+      payment.technician?.phone !== phone
+    ) {
+      throw new NotFoundException('订阅支付单不存在或手机号不匹配');
+    }
+    await this.confirmMockSubscriptionPayment(
+      payment.technicianId,
+      payment.paymentNo,
+    );
+    return this.getPublicSubscriptionPaymentStatusByPhone(
+      payment.paymentNo,
+      phone,
+    );
+  }
+
   async cancelSubscriptionPayment(
     technicianId: number,
     paymentNo: string,

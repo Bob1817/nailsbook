@@ -329,8 +329,8 @@ export default function WechatPayBuyModal({
 
         {/* 顶部商品信息 */}
         <div className="pr-8">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
-            <ShieldCheck className="h-3 w-3 text-ink" aria-hidden="true" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#B7EBC8] bg-[#ECFDF3] px-2.5 py-0.5 text-[11px] font-semibold text-[#067A3D]">
+            <ShieldCheck className="h-3 w-3 text-[#07C160]" aria-hidden="true" />
             <span>
               {pkg.stage ? `${pkg.stage} · 微信官方直购` : '官网微信支付直购'}
             </span>
@@ -398,7 +398,7 @@ export default function WechatPayBuyModal({
                 type="checkbox"
                 checked={agreedRefundPolicy}
                 onChange={(e) => setAgreedRefundPolicy(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-line accent-ink"
+                className="mt-0.5 h-4 w-4 rounded border-line accent-[#07C160]"
               />
               <span className="leading-relaxed text-ink-muted">
                 我已知晓并同意上述<strong className="font-semibold text-ink">虚拟技能包交付与退款规则</strong>
@@ -415,7 +415,7 @@ export default function WechatPayBuyModal({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed disabled:opacity-60"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#07C160] px-5 text-sm font-semibold text-white transition hover:bg-[#06AD56] disabled:opacity-60"
             >
               <span>
                 {submitting
@@ -465,14 +465,14 @@ export default function WechatPayBuyModal({
 
             {orderInfo.tradeType === 'h5' && orderInfo.h5Url ? (
               <div className="rounded-2xl border border-line bg-brand-bg p-5 text-center space-y-3">
-                <Smartphone className="mx-auto h-8 w-8 text-ink" aria-hidden="true" />
+                <Smartphone className="mx-auto h-8 w-8 text-[#07C160]" aria-hidden="true" />
                 <p className="text-sm font-semibold text-ink">请在微信中完成支付</p>
                 <p className="text-xs leading-relaxed text-ink-muted">
                   若未自动跳转微信，请点击下方按钮重新拉起；支付完成后返回本页即可自动展示交付链接与导入二维码。
                 </p>
                 <a
                   href={orderInfo.h5Url}
-                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-4 text-xs font-semibold text-white transition hover:bg-[#06AD56]"
                 >
                   <span>打开微信支付</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -480,7 +480,7 @@ export default function WechatPayBuyModal({
               </div>
             ) : (
               <div className="flex flex-col items-center">
-                <div className="rounded-2xl border border-line bg-white p-3.5 shadow-sm">
+                <div className="rounded-2xl border-2 border-[#07C160]/30 bg-white p-3.5 shadow-sm">
                   {payQrDataUrl ? (
                     <img
                       src={payQrDataUrl}
@@ -496,7 +496,7 @@ export default function WechatPayBuyModal({
                   )}
                 </div>
                 <div className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-ink">
-                  <Smartphone className="h-4 w-4 shrink-0 text-ink" aria-hidden="true" />
+                  <Smartphone className="h-4 w-4 shrink-0 text-[#07C160]" aria-hidden="true" />
                   <span>打开微信扫一扫完成支付</span>
                 </div>
                 <p className="mt-1 text-center text-xs text-ink-muted">
@@ -543,8 +543,8 @@ export default function WechatPayBuyModal({
         {/* Step 3: 支付成功，直接展示专属交付链接 + 导入二维码 + 安装说明 */}
         {step === 'paid' && paidResult?.delivery && (
           <div className="mt-5 space-y-4">
-            <div className="rounded-2xl border border-line bg-brand-bg p-3.5 flex items-start gap-2.5">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-ink" aria-hidden="true" />
+            <div className="rounded-2xl border border-[#B7EBC8] bg-[#ECFDF3] p-3.5 flex items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#07C160]" aria-hidden="true" />
               <div className="text-xs leading-relaxed">
                 <p className="font-bold text-ink">支付成功！已为您生成专属交付链接</p>
                 <p className="mt-0.5 text-ink-muted">

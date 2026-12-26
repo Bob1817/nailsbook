@@ -4,15 +4,16 @@ import {
   ArrowUpRight,
   Check,
   QrCode,
+  Wallet,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
 import ScanQrModal from '../components/ScanQrModal'
+import SubscriptionWechatPayModal from '../components/SubscriptionWechatPayModal'
 import { Meta } from '../components/Meta'
 import { recruitment } from '../content/recruitment'
 
-const CREATOR_SUBSCRIPTION_URL = `${import.meta.env.VITE_CREATOR_URL || 'https://tech.lunails.cn'}/subscription`
 const CREATOR_CONSOLE_URL = import.meta.env.VITE_CREATOR_URL || 'https://tech.lunails.cn'
 
 interface PublicPlanApiItem {
@@ -40,9 +41,13 @@ interface PublicPlanApiItem {
 
 interface DisplayPricingTier {
   key: string
+  planCode: string
   name: string
   price: string
+  unitPrice: number
   originalPrice?: string
+  originalUnitPrice?: number
+  billingCycle: string
   cycle: string
   stage?: string
   target: string
@@ -102,9 +107,9 @@ const AI_BUNDLE_TIERS = [
       '入门与自学 / 进阶与求职 / 独立与过渡 / 选款与配胶（各 ¥12.9）',
       '沟通与服务 / 老客与复购（各 ¥9.9）',
       '附带对应场景手机速查图卡与可编辑表格',
-      '支持官网微信支付直付、闲鱼鱼小铺与小红书个人售卖',
+      '支持微信支付、闲鱼与小红书下单，买断永久有效',
     ],
-    ctaLabel: '查看全部 10 个 SKU',
+    ctaLabel: '查看全部单项技能',
     to: '/assistant#pricing',
     highlighted: false,
   },
@@ -171,9 +176,13 @@ function mapApiPlansToTiers(plans: PublicPlanApiItem[]): DisplayPricingTier[] {
     const isFree = effective <= 0 || String(plan.billingCycle || '').toLowerCase() === 'free'
     return {
       key: plan.code || String(plan.id),
+      planCode: plan.code,
       name: plan.name,
       price: formatYuan(effective),
+      unitPrice: effective,
       originalPrice: hasDiscount ? formatYuan(original) : undefined,
+      originalUnitPrice: hasDiscount ? original : undefined,
+      billingCycle: plan.billingCycle || 'monthly',
       cycle: formatCycleLabel(plan.billingCycle, isFree),
       stage: plan.targetStage ? `适合：${plan.targetStage}` : undefined,
       target: plan.description || '',
@@ -190,6 +199,8 @@ export default function PricingPage() {
   const c = recruitment.zh
   const [livePlans, setLivePlans] = useState<PublicPlanApiItem[] | null>(null)
   const [scanOpen, setScanOpen] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
+  const [subModalTier, setSubModalTier] = useState<DisplayPricingTier | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -206,16 +217,32 @@ export default function PricingPage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const ua = navigator.userAgent || ''
+    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua)
+    const mq = window.matchMedia('(max-width: 767px)')
+    const sync = () => setIsMobile(isMobileUa || mq.matches)
+    sync()
+    mq.addEventListener?.('change', sync)
+    return () => mq.removeEventListener?.('change', sync)
+  }, [])
+
   const displayPricingTiers: DisplayPricingTier[] =
     livePlans && livePlans.length > 0
       ? mapApiPlansToTiers(livePlans)
-      : c.pricingTiers.map((tier) => {
+      : c.pricingTiers.map((tier, idx) => {
           const storageMetric =
             (tier.metrics || []).find((m) => /MB|GB|相册|存储/i.test(m)) || '500MB 高清作品相册'
+          const unitPrice = Number(String(tier.price || '0').replace(/[^\d.]/g, '')) || 0
+          const fallbackCodes = ['free', 'starter', 'pro', 'studio']
           return {
             key: tier.name,
+            planCode: fallbackCodes[idx] || tier.name.toLowerCase(),
             name: tier.name,
             price: tier.price,
+            unitPrice,
+            billingCycle: unitPrice <= 0 ? 'free' : 'monthly',
             cycle: tier.cycle,
             stage: tier.stage,
             target: tier.target,
@@ -282,16 +309,18 @@ export default function PricingPage() {
 
       <main id="main">
         {/* Band 1（暖米白 #FAF9F6）：置顶可直购 AI 技能包与资料库 */}
-        <section id="ai-pricing" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-16 sm:pb-24 space-y-12">
+        <section id="ai-pricing" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-16 sm:pb-24 space-y-10 sm:space-y-12">
           <div className="max-w-3xl">
             <p className="text-sm font-medium text-accent-warm">
-              统一透明定价 · 买技能资料包即赠小程序 Pro 会员
+              价格公开透明 · 买全家桶直赠 1 年 Pro 会员
             </p>
-            <h1 className="font-display mt-3 text-[34px] sm:text-[44px] font-bold leading-[1.15] text-ink">
-              一套价格看清全部权益，不花冤枉钱。
+            <h1 className="font-display mt-3 text-[30px] sm:text-[44px] font-bold leading-[1.18] text-ink">
+              一套价格看清全部权益，
+              <br className="sm:hidden" />
+              不花冤枉钱。
             </h1>
             <p className="mt-4 text-[15px] sm:text-base leading-[1.75] text-ink-muted">
-              上方为官网可直接购买的 <strong className="font-semibold text-ink">豆包 AI 技能包与 36 份资料库</strong>；下方为 <strong className="font-semibold text-ink">OnlyNail 微信小程序</strong> 免费权益与扩容参考，官网不单独售卖小程序订阅。
+              AI 技能与 36 份资料库一次买断，买全家桶直接送 1 年小程序 Pro 会员；只想先用小程序接单，核心功能永久免费。
             </p>
           </div>
 
@@ -299,24 +328,24 @@ export default function PricingPage() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-5">
               <div>
                 <h2 className="font-display text-2xl sm:text-[30px] font-bold text-ink">
-                  AI 技能包与 36 份资料库（官网直购）
+                  豆包 AI 技能包与 36 份资料库
                 </h2>
                 <p className="mt-1.5 text-sm text-ink-muted">
-                  支持官网微信支付直付、闲鱼与小红书下单，买断后导入豆包永久有效。
+                  支持微信支付、闲鱼与小红书下单，一次买断永久有效。
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:gap-3 shrink-0">
                 <Link
                   to="/assistant/orders"
-                  className="inline-flex min-h-[42px] items-center rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition hover:bg-sand"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition hover:bg-sand"
                 >
                   已购订单查询
                 </Link>
                 <Link
                   to="/assistant#pricing"
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
                 >
-                  <span>挑选全部 10 个 SKU</span>
+                  <span>查看全部版本</span>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </div>
@@ -425,18 +454,20 @@ export default function PricingPage() {
           </div>
         </section>
 
-        {/* Band 2（燕麦沙 #F2EDE4 全宽色带）：OnlyNail 微信小程序档位参考 */}
+        {/* Band 2（燕麦沙 #F2EDE4 全宽色带）：OnlyNail 微信小程序档位说明 */}
         <section id="saas-pricing" className="border-y border-line bg-sand">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-8">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-24 space-y-8">
             <div className="max-w-3xl">
               <p className="text-sm font-medium text-accent-warm">
-                权益对照与扩容参考（官网不单独售卖）
+                OnlyNail 微信小程序
               </p>
-              <h2 className="font-display mt-2 text-2xl sm:text-[32px] font-bold text-ink">
-                OnlyNail 微信小程序核心永久免费，高阶版买全家桶直接送
+              <h2 className="font-display mt-2 text-[26px] sm:text-[34px] font-bold leading-[1.22] text-ink">
+                小程序接单永久免费，
+                <br className="sm:hidden" />
+                相册空间按需扩容
               </h2>
-              <p className="mt-2.5 text-[15px] leading-[1.7] text-ink-muted">
-                以下为小程序官方订阅档位，用来透明对照随全家桶附赠的 1 年 Pro VIP 真实价值（¥29/月 = ¥348/年），也方便免费版用户后续按需扩容云相册。
+              <p className="mt-3 text-[15px] leading-[1.7] text-ink-muted">
+                不限客户数、不限月预约单量、0 抽成；支持官网微信支付按手机号直接开通生效，或买 ¥49.9 全家桶直接赠送 1 年 Pro 会员。
               </p>
             </div>
 
@@ -503,7 +534,7 @@ export default function PricingPage() {
                     ) : null}
                   </div>
 
-                  <div className="mt-6">
+                  <div className="mt-6 space-y-2">
                     {tier.isFree ? (
                       <button
                         type="button"
@@ -513,23 +544,25 @@ export default function PricingPage() {
                         <QrCode size={14} aria-hidden="true" />
                         <span>微信扫码免费用</span>
                       </button>
-                    ) : tier.featured ? (
-                      <Link
-                        to="/assistant#pricing"
-                        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
-                      >
-                        买 ¥49.9 全家桶直接送 1 年
-                      </Link>
                     ) : (
-                      <a
-                        href={CREATOR_SUBSCRIPTION_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-brand-bg"
-                      >
-                        <span>小程序/后台按需扩容</span>
-                        <ArrowUpRight size={13} aria-hidden="true" />
-                      </a>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setSubModalTier(tier)}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-4 text-xs font-semibold text-white transition hover:bg-[#06AD56]"
+                        >
+                          <Wallet size={14} aria-hidden="true" />
+                          <span>微信支付开通</span>
+                        </button>
+                        {tier.featured ? (
+                          <Link
+                            to="/assistant#pricing"
+                            className="inline-flex min-h-[36px] w-full items-center justify-center rounded-full border border-line bg-brand-bg px-3 text-[11px] font-semibold text-ink transition hover:bg-sand"
+                          >
+                            或买 ¥49.9 全家桶直接送 1 年 →
+                          </Link>
+                        ) : null}
+                      </>
                     )}
                   </div>
                 </article>
@@ -543,10 +576,13 @@ export default function PricingPage() {
         {/* Band 3（纯白 #FFFFFF）：对比表 + FAQ + 收口 */}
         <section className="bg-surface">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24 space-y-16">
-            <div className="space-y-5">
-              <h2 className="font-display text-2xl sm:text-[30px] font-bold text-ink">
-                OnlyNail 与传统团购平台、连锁收银系统的区别
-              </h2>
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <h2 className="font-display text-2xl sm:text-[30px] font-bold leading-[1.22] text-ink">
+                  OnlyNail 与传统团购平台、连锁收银的区别
+                </h2>
+                <p className="text-xs text-ink-muted md:hidden">左右滑动查看完整对比 →</p>
+              </div>
 
               <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table className="w-full min-w-[600px] text-left text-sm border-collapse">
@@ -621,20 +657,22 @@ export default function PricingPage() {
               </div>
             </div>
 
-            <div className="rounded-[28px] bg-ink p-8 sm:p-12 text-inverse">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+            <div className="rounded-[24px] sm:rounded-[28px] bg-ink p-6 sm:p-12 text-inverse">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7">
                 <div className="max-w-xl">
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                    先挑一套趁手的 AI 技能包，或直接扫码免费用小程序
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold leading-[1.24] text-white">
+                    挑一套趁手的 AI 技能包，
+                    <br className="sm:hidden" />
+                    或直接扫码免费用小程序
                   </h2>
                   <p className="mt-3 text-[15px] leading-[1.7] text-white/75">
                     ¥49.9 全家桶一次配齐 9 大场景 AI 技能、36 份资料库与 1 年 OnlyNail 小程序 Pro 会员。
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 shrink-0">
                   <Link
                     to="/assistant#pricing"
-                    className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-ink transition hover:opacity-90"
+                    className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-ink transition hover:opacity-90"
                   >
                     <span>去买 ¥49.9 全家桶</span>
                     <ArrowRight size={15} aria-hidden="true" />
@@ -642,7 +680,7 @@ export default function PricingPage() {
                   <button
                     type="button"
                     onClick={() => setScanOpen(true)}
-                    className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-white/25 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
+                    className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-white/25 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
                   >
                     <QrCode size={15} aria-hidden="true" />
                     <span>微信扫码免费用</span>
@@ -651,7 +689,7 @@ export default function PricingPage() {
                     href={CREATOR_CONSOLE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[48px] items-center gap-1 text-sm font-medium text-white/75 hover:text-white underline-offset-4 hover:underline px-2"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-medium text-white/75 hover:text-white underline-offset-4 hover:underline px-2"
                   >
                     <span>美甲师后台</span>
                     <ArrowUpRight size={14} aria-hidden="true" />
@@ -666,6 +704,21 @@ export default function PricingPage() {
       <SiteFooter />
 
       {scanOpen && <ScanQrModal type="try" onClose={() => setScanOpen(false)} />}
+      {subModalTier && (
+        <SubscriptionWechatPayModal
+          plan={{
+            code: subModalTier.planCode,
+            name: subModalTier.name,
+            unitPrice: subModalTier.unitPrice,
+            originalPrice: subModalTier.originalUnitPrice,
+            billingCycle: subModalTier.billingCycle,
+            storageHighlight: subModalTier.storageHighlight,
+          }}
+          isMobile={isMobile}
+          onClose={() => setSubModalTier(null)}
+          onOpenMiniProgramQr={() => setScanOpen(true)}
+        />
+      )}
     </div>
   )
 }

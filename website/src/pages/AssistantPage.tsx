@@ -9,6 +9,7 @@ import {
   RefreshCw,
   ChevronDown,
   ShoppingBag,
+  Heart,
   HelpCircle,
   History,
   UserCheck,
@@ -22,6 +23,7 @@ import SiteFooter from '../components/SiteFooter'
 import ScanQrModal from '../components/ScanQrModal'
 import XianyuBuyModal from '../components/XianyuBuyModal'
 import WechatPayBuyModal from '../components/WechatPayBuyModal'
+import XiaohongshuBuyModal from '../components/XiaohongshuBuyModal'
 import { Meta } from '../components/Meta'
 import { ASSISTANT_CONFIG } from '../content/assistant'
 import {
@@ -98,6 +100,11 @@ export default function AssistantPage() {
     xianyuUrl?: string
   } | null>(null)
   const [wechatModalPkg, setWechatModalPkg] = useState<PublicAssistantSkillPackage | null>(null)
+  const [xiaohongshuModalTarget, setXiaohongshuModalTarget] = useState<{
+    pkgName?: string
+    price?: string
+    originalPrice?: string
+  } | null>(null)
   const [changelogModalPkg, setChangelogModalPkg] = useState<PublicAssistantSkillPackage | null>(null)
 
   useEffect(() => {
@@ -128,11 +135,24 @@ export default function AssistantPage() {
     [remoteCfg?.packages],
   )
 
+  const masterPackage = useMemo(
+    () =>
+      dynamicPackages.find(
+        (pkg) => pkg.skillCode === 'onlynail-master' || /全家桶|9合1/.test(pkg.name),
+      ) || null,
+    [dynamicPackages],
+  )
+
+  const singlePackages = useMemo(
+    () => (masterPackage ? dynamicPackages.filter((pkg) => pkg.id !== masterPackage.id) : dynamicPackages),
+    [dynamicPackages, masterPackage],
+  )
+
   const stageGroups = useMemo(() => {
     const order: string[] = []
-    const map = new Map<string, typeof dynamicPackages>()
-    for (const pkg of dynamicPackages) {
-      const stageName = (pkg.stage || '通用阶段').trim()
+    const map = new Map<string, typeof singlePackages>()
+    for (const pkg of singlePackages) {
+      const stageName = (pkg.stage || '单项专精技能').trim()
       if (!map.has(stageName)) {
         order.push(stageName)
         map.set(stageName, [])
@@ -143,7 +163,7 @@ export default function AssistantPage() {
       stage,
       items: map.get(stage) || [],
     }))
-  }, [dynamicPackages])
+  }, [singlePackages])
 
   const visibleStageGroups = useMemo(() => {
     if (selectedStage === '全部阶段') return stageGroups
@@ -353,254 +373,420 @@ export default function AssistantPage() {
               )}
             </div>
 
-            {stageGroups.length > 0 ? (
-              <div className="mt-8 space-y-10">
-                {stageGroups.length > 1 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {['全部阶段', ...stageGroups.map((g) => g.stage)].map((stageLabel) => {
-                      const active = selectedStage === stageLabel
-                      return (
-                        <button
-                          key={stageLabel}
-                          type="button"
-                          onClick={() => setSelectedStage(stageLabel)}
-                          className={`inline-flex min-h-[40px] items-center rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                            active
-                              ? 'bg-ink text-inverse'
-                              : 'bg-surface text-ink-muted ring-1 ring-ink/10 hover:text-ink'
-                          }`}
-                        >
-                          {stageLabel}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
+            {dynamicPackages.length > 0 ? (
+              <div className="mt-10 space-y-12">
+                {/* 旗舰 9 合 1 全家桶：全宽横向通栏主推卡片，彻底消除右侧大面积空白 */}
+                {masterPackage && (() => {
+                  const pkg = masterPackage
+                  const effectiveXianyuUrl = (pkg.xianyuUrl || remoteCfg?.xianyuUrl || '').trim()
+                  const numericPrice = parsePriceNumber(pkg.price)
+                  const numericOriginal = pkg.originalPrice ? parsePriceNumber(pkg.originalPrice) : '688.1'
+                  const cardSet = getSkillCardSet(pkg.skillCode, pkg.name)
+                  const coverSrc = cardSet?.cover || pkg.coverImageUrl || ''
 
-                {visibleStageGroups.map((group, groupIdx) => (
-                  <div key={group.stage} className="space-y-5">
-                    <div className="flex items-baseline justify-between gap-3 border-b border-ink/12 pb-3">
-                      <div className="flex items-baseline gap-3">
-                        <span className="font-display text-xl font-bold text-ink/35 tabular-nums">
-                          {String(groupIdx + 1).padStart(2, '0')}
-                        </span>
-                        <h3 className="text-lg sm:text-xl font-bold text-ink">
-                          {group.stage}
-                        </h3>
+                  return (
+                    <article className="rounded-[24px] bg-surface ring-1 ring-ink/12 shadow-[0_20px_48px_-24px_rgba(24,23,21,0.22)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+                      {coverSrc && (
+                        <Link
+                          to={`/assistant/packages/${pkg.id}`}
+                          className="lg:col-span-5 bg-brand-bg p-5 sm:p-7 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-line"
+                        >
+                          <img
+                            src={coverSrc}
+                            alt={pkg.name}
+                            className="w-full max-w-[420px] h-auto rounded-xl object-contain transition duration-300 hover:scale-[1.015]"
+                            loading="eager"
+                          />
+                        </Link>
+                      )}
+
+                      <div className={`${coverSrc ? 'lg:col-span-7' : 'lg:col-span-12'} p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6`}>
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-xs font-semibold text-accent-warm">
+                              推荐首选 · 1 次安装调用全部 9 大场景 + 36 份资料库 + 1 年 Pro VIP
+                            </p>
+                            <div className="flex items-center gap-2">
+                              {pkg.changelog && pkg.changelog.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setChangelogModalPkg(pkg)}
+                                  className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition hover:text-ink"
+                                >
+                                  <History size={11} aria-hidden="true" />
+                                  <span>更新记录</span>
+                                </button>
+                              )}
+                              {pkg.version && (
+                                <span className="text-xs text-ink-muted tabular-nums">
+                                  v{pkg.version.replace(/^v/i, '')}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="mt-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-3">
+                            <Link to={`/assistant/packages/${pkg.id}`}>
+                              <h3 className="font-display text-2xl sm:text-3xl font-bold text-ink hover:underline underline-offset-4">
+                                {pkg.name}
+                              </h3>
+                            </Link>
+                            <div className="flex items-baseline gap-2 shrink-0 tabular-nums">
+                              <span className="font-display text-3xl sm:text-4xl font-bold text-ink">
+                                ¥{numericPrice}
+                              </span>
+                              {numericOriginal && (
+                                <span className="text-sm text-ink-muted line-through">
+                                  ¥{numericOriginal}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <p className="mt-3 text-sm sm:text-[15px] leading-[1.7] text-ink-muted">
+                            {pkg.description}
+                          </p>
+
+                          {pkg.implementedFeatures && pkg.implementedFeatures.length > 0 && (
+                            <ul className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 border-t border-line pt-5">
+                              {pkg.implementedFeatures.slice(0, 6).map((feat) => (
+                                <li
+                                  key={feat}
+                                  className="flex items-start gap-2 text-sm leading-relaxed text-ink"
+                                >
+                                  <Check size={15} className="mt-1 shrink-0 text-accent-warm" aria-hidden="true" />
+                                  <span>{feat}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-line pt-5">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setWechatModalPkg(pkg)}
+                              className="inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-5 sm:px-7 text-sm font-semibold text-white transition hover:bg-[#06AD56]"
+                            >
+                              <Wallet size={15} aria-hidden="true" />
+                              <span>微信支付 ¥{numericPrice}</span>
+                            </button>
+                            {isMobile && effectiveXianyuUrl ? (
+                              <a
+                                href={effectiveXianyuUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
+                              >
+                                <ShoppingBag size={15} aria-hidden="true" />
+                                <span>闲鱼购买</span>
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setXianyuModalTarget({
+                                    pkgName: pkg.name,
+                                    stage: pkg.stage,
+                                    price: pkg.price,
+                                    originalPrice: pkg.originalPrice,
+                                    xianyuUrl: effectiveXianyuUrl,
+                                  })
+                                }
+                                className="inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
+                              >
+                                <QrCode size={15} aria-hidden="true" />
+                                <span>闲鱼购买</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setXiaohongshuModalTarget({
+                                  pkgName: pkg.name,
+                                  price: pkg.price,
+                                  originalPrice: pkg.originalPrice,
+                                })
+                              }
+                              className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-[#FF2442] px-5 text-sm font-semibold text-white transition hover:bg-[#E61E3A]"
+                            >
+                              <Heart size={14} className="fill-white" aria-hidden="true" />
+                              <span>小红书关注 / 购买</span>
+                            </button>
+                          </div>
+
+                          <Link
+                            to={`/assistant/packages/${pkg.id}`}
+                            className="inline-flex min-h-[40px] items-center justify-center sm:justify-start gap-1 text-sm font-semibold text-ink-muted hover:text-ink transition"
+                          >
+                            <span>查看完整包含清单</span>
+                            <ArrowRight size={14} aria-hidden="true" />
+                          </Link>
+                        </div>
                       </div>
-                      <span className="text-xs font-medium text-ink-muted tabular-nums">
-                        {group.items.length} 个技能包
-                      </span>
+                    </article>
+                  )
+                })()}
+
+                {/* 单项专精技能包（只有当单品存在多个阶段时才显示筛选条） */}
+                {singlePackages.length > 0 && (
+                  <div className="space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-ink/12 pb-4">
+                      <div>
+                        <h3 className="font-display text-xl sm:text-2xl font-bold text-ink">
+                          或者，按需单买单项专精技能
+                        </h3>
+                        <p className="mt-1 text-sm text-ink-muted">
+                          共 {singlePackages.length} 个独立单品，适合只想先解决某一个具体卡点的美甲师。
+                        </p>
+                      </div>
+                      {stageGroups.length > 1 && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {['全部阶段', ...stageGroups.map((g) => g.stage)].map((stageLabel) => {
+                            const active = selectedStage === stageLabel
+                            return (
+                              <button
+                                key={stageLabel}
+                                type="button"
+                                onClick={() => setSelectedStage(stageLabel)}
+                                className={`inline-flex min-h-[38px] items-center rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                                  active
+                                    ? 'bg-ink text-inverse'
+                                    : 'bg-surface text-ink-muted ring-1 ring-ink/10 hover:text-ink'
+                                }`}
+                              >
+                                {stageLabel}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                      {group.items.map((pkg) => {
-                        const isFree =
-                          pkg.price === '0' ||
-                          pkg.price === '¥0' ||
-                          pkg.price === '免费' ||
-                          pkg.price === '￥0'
-                        const isMasterBundle =
-                          pkg.skillCode === 'onlynail-master' || /全家桶|9合1/.test(pkg.name)
-                        const effectiveXianyuUrl = (
-                          pkg.xianyuUrl ||
-                          remoteCfg?.xianyuUrl ||
-                          ''
-                        ).trim()
-                        const numericPrice = parsePriceNumber(pkg.price)
-                        const numericOriginal = pkg.originalPrice
-                          ? parsePriceNumber(pkg.originalPrice)
-                          : ''
+                    {visibleStageGroups.map((group) => (
+                      <div key={group.stage} className="space-y-4">
+                        {stageGroups.length > 1 && (
+                          <div className="flex items-baseline justify-between gap-3">
+                            <h4 className="text-base font-bold text-ink">{group.stage}</h4>
+                            <span className="text-xs text-ink-muted tabular-nums">{group.items.length} 个</span>
+                          </div>
+                        )}
 
-                        const cardSet = getSkillCardSet(pkg.skillCode, pkg.name)
-                        const coverSrc = cardSet?.cover || pkg.coverImageUrl || ''
+                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                          {group.items.map((pkg) => {
+                            const isFree =
+                              pkg.price === '0' ||
+                              pkg.price === '¥0' ||
+                              pkg.price === '免费' ||
+                              pkg.price === '￥0'
+                            const effectiveXianyuUrl = (
+                              pkg.xianyuUrl ||
+                              remoteCfg?.xianyuUrl ||
+                              ''
+                            ).trim()
+                            const numericPrice = parsePriceNumber(pkg.price)
+                            const numericOriginal = pkg.originalPrice
+                              ? parsePriceNumber(pkg.originalPrice)
+                              : ''
 
-                        return (
-                          <article
-                            key={pkg.id}
-                            className={`group rounded-2xl bg-surface overflow-hidden flex flex-col transition duration-200 hover:-translate-y-0.5 ${
-                              isMasterBundle
-                                ? 'ring-2 ring-ink shadow-[0_16px_36px_-18px_rgba(24,23,21,0.28)]'
-                                : 'border border-line hover:border-ink/30'
-                            }`}
-                          >
-                            {coverSrc && (
-                              <Link
-                                to={`/assistant/packages/${pkg.id}`}
-                                className="block aspect-[4/3] w-full overflow-hidden border-b border-line bg-brand-bg"
+                            const cardSet = getSkillCardSet(pkg.skillCode, pkg.name)
+                            const coverSrc = cardSet?.cover || pkg.coverImageUrl || ''
+
+                            return (
+                              <article
+                                key={pkg.id}
+                                className="group rounded-2xl border border-line bg-surface overflow-hidden flex flex-col transition duration-200 hover:-translate-y-0.5 hover:border-ink/30"
                               >
-                                <img
-                                  src={coverSrc}
-                                  alt={pkg.name}
-                                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
-                                  loading="lazy"
-                                />
-                              </Link>
-                            )}
-
-                            <div className="p-5 sm:p-6 flex-1 flex flex-col">
-                              {isMasterBundle && (
-                                <p className="mb-1.5 text-xs font-semibold text-accent-warm">
-                                  最划算 · 1 次安装调用全部 9 大场景 + 赠 1 年 Pro VIP
-                                </p>
-                              )}
-
-                              <div className="flex items-start justify-between gap-3">
-                                <Link
-                                  to={`/assistant/packages/${pkg.id}`}
-                                  className="min-w-0 flex-1"
-                                >
-                                  <h4 className="text-[17px] sm:text-lg font-bold tracking-tight text-ink leading-snug group-hover:underline underline-offset-4">
-                                    {pkg.name}
-                                  </h4>
-                                </Link>
-
-                                <div className="shrink-0 text-right tabular-nums">
-                                  {isFree ? (
-                                    <span className="inline-flex items-center rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-xs font-semibold text-ink">
-                                      免费
-                                    </span>
-                                  ) : (
-                                    <div className="flex flex-col items-end">
-                                      <div className="flex items-baseline gap-0.5 text-ink">
-                                        <span className="text-xs font-semibold">¥</span>
-                                        <span className="font-display text-2xl font-bold leading-none">
-                                          {numericPrice}
-                                        </span>
-                                      </div>
-                                      {numericOriginal && (
-                                        <span className="mt-1 text-[11px] text-ink-muted line-through leading-none">
-                                          ¥{numericOriginal}
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              <p
-                                className="mt-2.5 flex items-center gap-1.5 text-xs text-ink-muted"
-                                title={pkg.targetAudience}
-                              >
-                                <UserCheck size={13} className="shrink-0 opacity-75" aria-hidden="true" />
-                                <span className="truncate">{pkg.targetAudience}</span>
-                              </p>
-
-                              <p className="mt-3 text-sm leading-[1.65] text-ink-muted whitespace-pre-line line-clamp-3">
-                                {pkg.description}
-                              </p>
-
-                              {pkg.implementedFeatures && pkg.implementedFeatures.length > 0 && (
-                                <ul className="mt-3.5 flex-1 space-y-1.5 border-t border-line pt-3.5">
-                                  {pkg.implementedFeatures.slice(0, 3).map((feat) => (
-                                    <li
-                                      key={feat}
-                                      className="flex items-start gap-2 text-xs leading-relaxed text-ink"
-                                    >
-                                      <Check
-                                        size={13}
-                                        className="mt-0.5 shrink-0 text-accent-warm"
-                                        aria-hidden="true"
-                                      />
-                                      <span className="line-clamp-1">{feat}</span>
-                                    </li>
-                                  ))}
-                                  {pkg.implementedFeatures.length > 3 && (
-                                    <li className="text-xs text-ink-muted pl-5">
-                                      + 另含 {pkg.implementedFeatures.length - 3} 项已上线能力
-                                    </li>
-                                  )}
-                                </ul>
-                              )}
-
-                              <div className="mt-5 pt-4 border-t border-line space-y-3">
-                                <div className="flex items-center justify-between gap-2">
+                                {coverSrc && (
                                   <Link
                                     to={`/assistant/packages/${pkg.id}`}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition hover:text-ink"
+                                    className="block aspect-[4/3] w-full overflow-hidden border-b border-line bg-brand-bg"
                                   >
-                                    <span>查看详情</span>
-                                    <ArrowRight
-                                      size={13}
-                                      className="transition-transform group-hover:translate-x-0.5"
-                                      aria-hidden="true"
+                                    <img
+                                      src={coverSrc}
+                                      alt={pkg.name}
+                                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                                      loading="lazy"
                                     />
                                   </Link>
-                                  <div className="flex items-center gap-2">
-                                    {pkg.changelog && pkg.changelog.length > 0 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setChangelogModalPkg(pkg)}
-                                        className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition hover:border-ink/40 hover:text-ink"
+                                )}
+
+                                <div className="p-5 sm:p-6 flex-1 flex flex-col">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <Link
+                                      to={`/assistant/packages/${pkg.id}`}
+                                      className="min-w-0 flex-1"
+                                    >
+                                      <h4 className="text-[17px] sm:text-lg font-bold tracking-tight text-ink leading-snug group-hover:underline underline-offset-4">
+                                        {pkg.name}
+                                      </h4>
+                                    </Link>
+
+                                    <div className="shrink-0 text-right tabular-nums">
+                                      {isFree ? (
+                                        <span className="inline-flex items-center rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-xs font-semibold text-ink">
+                                          免费
+                                        </span>
+                                      ) : (
+                                        <div className="flex flex-col items-end">
+                                          <div className="flex items-baseline gap-0.5 text-ink">
+                                            <span className="text-xs font-semibold">¥</span>
+                                            <span className="font-display text-2xl font-bold leading-none">
+                                              {numericPrice}
+                                            </span>
+                                          </div>
+                                          {numericOriginal && (
+                                            <span className="mt-1 text-[11px] text-ink-muted line-through leading-none">
+                                              ¥{numericOriginal}
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <p
+                                    className="mt-2.5 flex items-center gap-1.5 text-xs text-ink-muted"
+                                    title={pkg.targetAudience}
+                                  >
+                                    <UserCheck size={13} className="shrink-0 opacity-75" aria-hidden="true" />
+                                    <span className="truncate">{pkg.targetAudience}</span>
+                                  </p>
+
+                                  <p className="mt-3 text-sm leading-[1.65] text-ink-muted whitespace-pre-line line-clamp-3">
+                                    {pkg.description}
+                                  </p>
+
+                                  {pkg.implementedFeatures && pkg.implementedFeatures.length > 0 && (
+                                    <ul className="mt-3.5 flex-1 space-y-1.5 border-t border-line pt-3.5">
+                                      {pkg.implementedFeatures.slice(0, 3).map((feat) => (
+                                        <li
+                                          key={feat}
+                                          className="flex items-start gap-2 text-xs leading-relaxed text-ink"
+                                        >
+                                          <Check
+                                            size={13}
+                                            className="mt-0.5 shrink-0 text-accent-warm"
+                                            aria-hidden="true"
+                                          />
+                                          <span className="line-clamp-1">{feat}</span>
+                                        </li>
+                                      ))}
+                                      {pkg.implementedFeatures.length > 3 && (
+                                        <li className="text-xs text-ink-muted pl-5">
+                                          + 另含 {pkg.implementedFeatures.length - 3} 项已上线能力
+                                        </li>
+                                      )}
+                                    </ul>
+                                  )}
+
+                                  <div className="mt-5 pt-4 border-t border-line space-y-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <Link
+                                        to={`/assistant/packages/${pkg.id}`}
+                                        className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted transition hover:text-ink"
                                       >
-                                        <History size={11} aria-hidden="true" />
-                                        <span>更新记录</span>
-                                      </button>
-                                    )}
-                                    {pkg.version && (
-                                      <span className="text-[11px] text-ink-muted">
-                                        {pkg.version}
-                                      </span>
+                                        <span>查看详情</span>
+                                        <ArrowRight
+                                          size={13}
+                                          className="transition-transform group-hover:translate-x-0.5"
+                                          aria-hidden="true"
+                                        />
+                                      </Link>
+                                      <div className="flex items-center gap-2">
+                                        {pkg.changelog && pkg.changelog.length > 0 && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setChangelogModalPkg(pkg)}
+                                            className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition hover:border-ink/40 hover:text-ink"
+                                          >
+                                            <History size={11} aria-hidden="true" />
+                                            <span>更新记录</span>
+                                          </button>
+                                        )}
+                                        {pkg.version && (
+                                          <span className="text-[11px] text-ink-muted">
+                                            {pkg.version}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    {isFree ? (
+                                      <a
+                                        href="#guide"
+                                        className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                                      >
+                                        <span>免费导入豆包</span>
+                                        <ArrowRight size={13} aria-hidden="true" />
+                                      </a>
+                                    ) : (
+                                      <div className="space-y-2">
+                                        <div className="grid grid-cols-2 gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => setWechatModalPkg(pkg)}
+                                            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-3 text-xs font-semibold text-white transition hover:bg-[#06AD56]"
+                                          >
+                                            <Wallet size={13} aria-hidden="true" />
+                                            <span>微信支付</span>
+                                          </button>
+                                          {isMobile && effectiveXianyuUrl ? (
+                                            <a
+                                              href={effectiveXianyuUrl}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-3 text-xs font-bold text-[#181715] transition hover:bg-[#F2D900]"
+                                            >
+                                              <ShoppingBag size={13} aria-hidden="true" />
+                                              <span>闲鱼购买</span>
+                                            </a>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setXianyuModalTarget({
+                                                  pkgName: pkg.name,
+                                                  stage: pkg.stage,
+                                                  price: pkg.price,
+                                                  originalPrice: pkg.originalPrice,
+                                                  xianyuUrl: effectiveXianyuUrl,
+                                                })
+                                              }
+                                              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-3 text-xs font-bold text-[#181715] transition hover:bg-[#F2D900]"
+                                            >
+                                              <QrCode size={13} aria-hidden="true" />
+                                              <span>闲鱼购买</span>
+                                            </button>
+                                          )}
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setXiaohongshuModalTarget({
+                                              pkgName: pkg.name,
+                                              price: pkg.price,
+                                              originalPrice: pkg.originalPrice,
+                                            })
+                                          }
+                                          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full border border-[#FFC7D0] bg-[#FFF1F3] px-3 text-xs font-semibold text-[#C8142E] transition hover:border-[#FF2442] hover:bg-[#FF2442] hover:text-white"
+                                        >
+                                          <Heart size={12} aria-hidden="true" />
+                                          <span>小红书关注 / 店铺购买</span>
+                                        </button>
+                                      </div>
                                     )}
                                   </div>
                                 </div>
-
-                                {isFree ? (
-                                  <a
-                                    href="#guide"
-                                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
-                                  >
-                                    <span>免费导入豆包</span>
-                                    <ArrowRight size={13} aria-hidden="true" />
-                                  </a>
-                                ) : (
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => setWechatModalPkg(pkg)}
-                                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-ink px-3 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
-                                    >
-                                      <Wallet size={13} aria-hidden="true" />
-                                      <span>微信支付</span>
-                                    </button>
-                                    {isMobile && effectiveXianyuUrl ? (
-                                      <a
-                                        href={effectiveXianyuUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 text-xs font-semibold text-ink transition hover:bg-sand"
-                                      >
-                                        <ShoppingBag size={13} aria-hidden="true" />
-                                        <span>闲鱼购买</span>
-                                      </a>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setXianyuModalTarget({
-                                            pkgName: pkg.name,
-                                            stage: pkg.stage,
-                                            price: pkg.price,
-                                            originalPrice: pkg.originalPrice,
-                                            xianyuUrl: effectiveXianyuUrl,
-                                          })
-                                        }
-                                        className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 text-xs font-semibold text-ink transition hover:bg-sand"
-                                      >
-                                        <QrCode size={13} aria-hidden="true" />
-                                        <span>闲鱼购买</span>
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </article>
-                        )
-                      })}
-                    </div>
+                              </article>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             ) : (
               <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -1030,104 +1216,146 @@ export default function AssistantPage() {
             </div>
           </div>
 
-          {/* 购买渠道 */}
+          {/* 购买渠道（微信绿 / 闲鱼黄 / 小红书红 三平台色呼应） */}
           <div id="purchase" className="scroll-mt-20 border-t border-line pt-14">
             <div className="max-w-2xl">
-              <h2 className="font-display text-2xl sm:text-[30px] font-bold text-ink">购买与获取方式</h2>
+              <h2 className="font-display text-2xl sm:text-[30px] font-bold text-ink">三大官方渠道：同价同权益</h2>
               <p className="mt-2 text-sm sm:text-[15px] text-ink-muted">
-                官网微信支付、闲鱼与小红书同价同权益，下单后秒发专属交付页。
+                官网微信支付、闲鱼与小红书同价同权益，下单后秒发专属交付页，并赠送 1 年 OnlyNail 小程序 Pro 会员。
               </p>
             </div>
 
-            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
-              {mergedPurchaseChannels.map((ch) => (
-                <article
-                  key={ch.key}
-                  className="rounded-2xl border border-line bg-surface p-6 sm:p-7 flex flex-col justify-between"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-accent-warm">{ch.badge}</p>
-                    <h3 className="mt-1.5 text-xl font-bold text-ink">{ch.name}</h3>
-                    <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">{ch.description}</p>
-                    {ch.key === 'xianyu' && xianyuAccount && (
-                      <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-brand-bg px-3.5 py-2 text-xs">
-                        <span className="text-ink-muted">闲鱼号：</span>
-                        <span className="font-semibold text-ink">{xianyuAccount}</span>
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+              {/* 1. 微信支付直购 */}
+              <article className="rounded-2xl border border-[#B7EBC8] bg-surface p-6 sm:p-7 flex flex-col justify-between">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B7EBC8] bg-[#ECFDF3] px-2.5 py-0.5 text-xs font-semibold text-[#067A3D]">
+                    <Wallet size={12} className="text-[#07C160]" aria-hidden="true" />
+                    <span>官网直购 · 秒发链接</span>
+                  </span>
+                  <h3 className="mt-3 text-xl font-bold text-ink">微信支付直购</h3>
+                  <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">
+                    微信扫码或手机拉起支付，付款成功立即弹出豆包导入二维码、36 份资料库交付页与 1 年 Pro VIP 兑换码。
+                  </p>
+                </div>
+                <div className="mt-6">
+                  {masterPackage ? (
+                    <button
+                      type="button"
+                      onClick={() => setWechatModalPkg(masterPackage)}
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-5 text-sm font-semibold text-white transition hover:bg-[#06AD56]"
+                    >
+                      <Wallet size={15} aria-hidden="true" />
+                      <span>微信支付买全家桶</span>
+                    </button>
+                  ) : (
+                    <a
+                      href="#pricing"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-5 text-sm font-semibold text-white transition hover:bg-[#06AD56]"
+                    >
+                      <Wallet size={15} aria-hidden="true" />
+                      <span>前往挑选并微信支付</span>
+                    </a>
+                  )}
+                </div>
+              </article>
+
+              {/* 2. 闲鱼官方店 */}
+              {(() => {
+                const xianyuCh = mergedPurchaseChannels.find((c) => c.key === 'xianyu')
+                const xianyuUrl = (xianyuCh?.url || remoteCfg?.xianyuUrl || '').trim()
+                return (
+                  <article className="rounded-2xl border border-[#F5E16B] bg-surface p-6 sm:p-7 flex flex-col justify-between">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5E16B] bg-[#FFFBE6] px-2.5 py-0.5 text-xs font-semibold text-[#6B5800]">
+                        <ShoppingBag size={12} className="text-[#181715]" aria-hidden="true" />
+                        <span>平台担保 · 同价同权益</span>
+                      </span>
+                      <h3 className="mt-3 text-xl font-bold text-ink">
+                        {xianyuCh?.name || '闲鱼官方店'}
+                      </h3>
+                      <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">
+                        {xianyuCh?.description ||
+                          '习惯闲鱼下单的美甲师可直接扫码或搜闲鱼号拍下，系统自动发放限时交付链接。'}
+                      </p>
+                      {xianyuAccount && (
+                        <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#F5E16B] bg-[#FFFBE6] px-3.5 py-2 text-xs">
+                          <span className="text-[#6B5800]">闲鱼号：</span>
+                          <span className="font-semibold text-[#181715]">{xianyuAccount}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy('xianyu-id', xianyuAccount)}
+                            className="inline-flex items-center gap-1 font-semibold text-[#181715] hover:underline"
+                          >
+                            {copiedKey === 'xianyu-id' ? <Check size={11} /> : <Copy size={11} />}
+                            <span>{copiedKey === 'xianyu-id' ? '已复制' : '复制'}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-6">
+                      {xianyuUrl && isMobile ? (
+                        <a
+                          href={xianyuUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
+                        >
+                          <ShoppingBag size={15} aria-hidden="true" />
+                          <span>打开闲鱼购买</span>
+                          <ExternalLink size={14} aria-hidden="true" />
+                        </a>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => handleCopy('xianyu-id', xianyuAccount)}
-                          className="inline-flex items-center gap-1 font-semibold text-ink hover:underline"
+                          onClick={() =>
+                            setXianyuModalTarget({
+                              pkgName: 'OnlyNail 美甲师助手（闲鱼官方店）',
+                              price: masterPackage?.price || '49.9',
+                              originalPrice: masterPackage?.originalPrice,
+                              xianyuUrl,
+                            })
+                          }
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
                         >
-                          {copiedKey === 'xianyu-id' ? <Check size={11} /> : <Copy size={11} />}
-                          <span>{copiedKey === 'xianyu-id' ? '已复制' : '复制'}</span>
+                          <QrCode size={15} aria-hidden="true" />
+                          <span>{xianyuUrl ? '扫码去闲鱼下单' : '查看闲鱼下单方式'}</span>
                         </button>
-                      </div>
-                    )}
-                    {!ch.url && (
-                      <p className="mt-3 rounded-xl bg-brand-bg px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted">
-                        {ch.pendingHint}
-                      </p>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  </article>
+                )
+              })()}
 
-                  <div className="mt-6">
-                    {ch.key === 'xianyu' && ch.url && !isMobile ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setXianyuModalTarget({
-                            pkgName: 'OnlyNail 美甲师助手（闲鱼官方店）',
-                            price: '',
-                            xianyuUrl: ch.url,
-                          })
-                        }
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
-                      >
-                        <QrCode size={15} aria-hidden="true" />
-                        <span>扫码去闲鱼下单</span>
-                      </button>
-                    ) : ch.url ? (
-                      <a
-                        href={ch.url}
-                        target={ch.url.startsWith('#') ? undefined : '_blank'}
-                        rel={ch.url.startsWith('#') ? undefined : 'noopener noreferrer'}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
-                      >
-                        <span>{ch.ctaLabel}</span>
-                        {ch.url.startsWith('#') ? (
-                          <ArrowRight size={15} aria-hidden="true" />
-                        ) : (
-                          <ExternalLink size={15} aria-hidden="true" />
-                        )}
-                      </a>
-                    ) : ch.key === 'xianyu' ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setXianyuModalTarget({
-                            pkgName: 'OnlyNail 美甲师助手',
-                            price: '',
-                            xianyuUrl: '',
-                          })
-                        }
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
-                      >
-                        <ShoppingBag size={15} aria-hidden="true" />
-                        <span>查看闲鱼下单方式</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setShowFollowModal(true)}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
-                      >
-                        <QrCode size={15} aria-hidden="true" />
-                        <span>关注公众号咨询</span>
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))}
+              {/* 3. 小红书官方号与店铺 */}
+              <article className="rounded-2xl border border-[#FFC7D0] bg-surface p-6 sm:p-7 flex flex-col justify-between">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC7D0] bg-[#FFF1F3] px-2.5 py-0.5 text-xs font-semibold text-[#C8142E]">
+                    <Heart size={12} className="fill-[#FF2442] text-[#FF2442]" aria-hidden="true" />
+                    <span>干货更新 · 店铺直购</span>
+                  </span>
+                  <h3 className="mt-3 text-xl font-bold text-ink">小红书官方号 & 店铺</h3>
+                  <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">
+                    关注小红书看美甲报价拆解、开店算账实测与版本更新动态；也可在小红书店铺直接拍下，同样秒发专属交付页。
+                  </p>
+                </div>
+                <div className="mt-6">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setXiaohongshuModalTarget({
+                        pkgName: masterPackage?.name || 'OnlyNail 美甲全能管家（9合1全家桶）',
+                        price: masterPackage?.price || '49.9',
+                        originalPrice: masterPackage?.originalPrice,
+                      })
+                    }
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#FF2442] px-5 text-sm font-semibold text-white transition hover:bg-[#E61E3A]"
+                  >
+                    <Heart size={14} className="fill-white" aria-hidden="true" />
+                    <span>去小红书关注 / 购买</span>
+                  </button>
+                </div>
+              </article>
             </div>
           </div>
 
@@ -1202,16 +1430,16 @@ export default function AssistantPage() {
           </div>
 
           {/* 底部收口 */}
-          <div className="rounded-[28px] bg-ink p-8 sm:p-12 text-inverse flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+          <div className="rounded-[24px] sm:rounded-[28px] bg-ink p-6 sm:p-12 text-inverse flex flex-col md:flex-row md:items-center md:justify-between gap-7">
             <div className="max-w-xl">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                导入遇到问题，或想先看完整价格对照？
+              <h2 className="font-display text-2xl sm:text-3xl font-bold leading-[1.24] text-white">
+                导入遇到问题，或想看完整版本价格？
               </h2>
               <p className="mt-2.5 text-[15px] leading-[1.7] text-white/75">
-                客服 1 对 1 协助包教会导入豆包、打开 36 份资料库与激活 OnlyNail 小程序 Pro VIP。
+                客服 1 对 1 协助教会导入豆包、打开 36 份资料库与激活 OnlyNail 小程序 Pro 会员。
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 shrink-0">
               {officialWechatQrUrl ? (
                 <div className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-2.5">
                   <img
@@ -1228,7 +1456,7 @@ export default function AssistantPage() {
                 <button
                   type="button"
                   onClick={() => setShowFollowModal(true)}
-                  className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full bg-white px-6 text-sm font-semibold text-ink transition hover:opacity-90"
+                  className="inline-flex min-h-[46px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-white px-6 text-sm font-semibold text-ink transition hover:opacity-90"
                 >
                   <QrCode size={15} aria-hidden="true" />
                   <span>联系官方公众号</span>
@@ -1236,7 +1464,7 @@ export default function AssistantPage() {
               )}
               <Link
                 to="/pricing"
-                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full border border-white/25 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
+                className="inline-flex min-h-[46px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-white/25 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 <span>查看完整版本价格</span>
                 <ArrowRight size={15} aria-hidden="true" />
@@ -1276,6 +1504,14 @@ export default function AssistantPage() {
               xianyuUrl: (target.xianyuUrl || remoteCfg?.xianyuUrl || '').trim(),
             })
           }}
+        />
+      )}
+      {xiaohongshuModalTarget && (
+        <XiaohongshuBuyModal
+          pkgName={xiaohongshuModalTarget.pkgName}
+          price={xiaohongshuModalTarget.price}
+          originalPrice={xiaohongshuModalTarget.originalPrice}
+          onClose={() => setXiaohongshuModalTarget(null)}
         />
       )}
       {changelogModalPkg && (

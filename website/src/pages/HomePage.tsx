@@ -261,18 +261,18 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <dl className="mt-10 grid grid-cols-3 gap-6 border-t border-line pt-6 max-w-md">
+              <dl className="mt-10 grid grid-cols-3 gap-3 sm:gap-6 border-t border-line pt-6 max-w-md">
                 <div>
                   <dt className="text-xs text-ink-muted">全家桶买断</dt>
-                  <dd className="font-display mt-1 text-2xl font-bold text-ink tabular-nums">¥49.9</dd>
+                  <dd className="font-display mt-1 text-xl sm:text-2xl font-bold text-ink tabular-nums whitespace-nowrap">¥49.9</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-ink-muted">配套实战表卡</dt>
-                  <dd className="font-display mt-1 text-2xl font-bold text-ink tabular-nums">36 份</dd>
+                  <dd className="font-display mt-1 text-xl sm:text-2xl font-bold text-ink tabular-nums whitespace-nowrap">36 份</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-ink-muted">小程序核心</dt>
-                  <dd className="font-display mt-1 text-2xl font-bold text-ink">永久免费</dd>
+                  <dd className="font-display mt-1 text-xl sm:text-2xl font-bold text-ink whitespace-nowrap">永久免费</dd>
                 </div>
               </dl>
             </div>
@@ -342,10 +342,10 @@ export default function HomePage() {
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-white/12">
               <div className="max-w-2xl">
                 <p className="text-sm font-medium text-[#E5B8B4]">
-                  三块产品协同配合 · 一次买断永久有效
+                  一次买断永久有效 · 随单送小程序 Pro 会员
                 </p>
-                <h2 className="font-display mt-3 text-[28px] sm:text-[38px] font-bold leading-[1.18] text-white">
-                  ¥49.9 一次配齐 9 大 AI 技能与 36 份资料，
+                <h2 className="font-display mt-3 text-[26px] sm:text-[38px] font-bold leading-[1.2] text-white">
+                  ¥49.9 配齐 9 大 AI 技能与 36 份资料，
                   <br className="hidden sm:inline" />
                   再送 1 年小程序 Pro 会员
                 </h2>
@@ -354,17 +354,17 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 shrink-0">
                 <Link
                   to="/assistant"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-ink transition hover:opacity-90"
+                  className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-ink transition hover:opacity-90"
                 >
                   <span>查看 9 大场景与下单</span>
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
                 <Link
                   to="/pricing"
-                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
+                  className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
                 >
                   看完整版本价格
                 </Link>
@@ -496,21 +496,21 @@ export default function HomePage() {
         />
 
         {/* 底部收口 */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-6 pb-16 sm:pb-24">
-          <div className="rounded-[28px] bg-ink p-8 sm:p-14 text-inverse">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-24">
+          <div className="rounded-[24px] sm:rounded-[28px] bg-ink p-6 sm:p-14 text-inverse">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7">
               <div className="max-w-xl">
-                <h2 className="font-display text-2xl sm:text-[34px] font-bold leading-[1.2] text-white">
+                <h2 className="font-display text-2xl sm:text-[34px] font-bold leading-[1.22] text-white">
                   {c.finalTitle}
                 </h2>
                 <p className="mt-3.5 text-[15px] leading-[1.7] text-white/75">
                   不管你正在入行避坑、想算清报价招手模，还是要把工作室升级成标准化预约体验，现在就能直接上手。
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 shrink-0">
                 <Link
                   to="/assistant#pricing"
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-ink transition hover:opacity-90"
+                  className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-ink transition hover:opacity-90"
                 >
                   <span>买 ¥49.9 全家桶（赠 1 年 Pro）</span>
                   <ArrowRight size={15} aria-hidden="true" />
@@ -518,7 +518,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => setScan('try')}
-                  className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
+                  className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
                 >
                   <QrCode size={15} aria-hidden="true" />
                   <span>扫码免费用小程序</span>
@@ -527,7 +527,7 @@ export default function HomePage() {
                   href={CREATOR_CONSOLE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[48px] items-center gap-1 text-sm font-medium text-white/75 hover:text-white underline-offset-4 hover:underline px-2"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-medium text-white/75 hover:text-white underline-offset-4 hover:underline px-2"
                 >
                   <span>美甲师后台</span>
                   <ArrowUpRight size={14} aria-hidden="true" />

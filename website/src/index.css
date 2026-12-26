@@ -109,11 +109,13 @@
   h1,
   h2,
   h3 {
-    text-wrap: balance;
+    word-break: normal;
+    overflow-wrap: break-word;
   }
 
   p {
-    text-wrap: pretty;
+    word-break: normal;
+    overflow-wrap: break-word;
   }
 
   *,

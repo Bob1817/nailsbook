@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Sparkles,
   MapPin,
   Clock,
   ShieldCheck,
   QrCode,
   ArrowUpRight,
-  Gem,
 } from 'lucide-react'
 import { useLang } from '../i18n/LanguageContext'
 
@@ -66,107 +64,113 @@ interface FlagshipShowcaseSectionProps {
 
 export default function FlagshipShowcaseSection({ onOpenScan }: FlagshipShowcaseSectionProps) {
   const { isZh } = useLang()
-  // 演示样板口径：只展示示例作品，不再拉取真实美甲师账号的作品数据。
   const [works] = useState<ShowcaseWork[]>(STATIC_WORKS)
 
   return (
-    <section id="flagship" className="site-section flagship-compact-section">
-      <div className="site-container">
+    <section id="flagship" className="border-t border-line bg-sand">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-24">
         <div className="mb-8 max-w-2xl">
-          <p className="eyebrow">04 / {isZh ? '主页效果预览' : 'ARTIST PAGE PREVIEW'}</p>
-          <h2>
-            {isZh
-              ? '用上 OnlyNail 后，你的专属主页长这样。'
-              : 'See what your own artist page can look like.'}
+          <p className="text-sm font-medium text-accent-warm">
+            {isZh ? '独立预约主页预览' : 'Artist Page Preview'}
+          </p>
+          <h2 className="font-display mt-2 text-[26px] sm:text-[36px] font-bold leading-[1.2] text-ink">
+            {isZh ? (
+              <>
+                用上 OnlyNail 后，
+                <br className="sm:hidden" />
+                你的专属主页长这样
+              </>
+            ) : (
+              'See what your own artist page can look like.'
+            )}
           </h2>
-          <p className="section-intro">
+          <p className="mt-3 text-[15px] leading-[1.7] text-ink-muted">
             {isZh
-              ? '以下为演示样板间的主页效果示例。免费注册后，你也可以拥有完全独立的专属主页与小程序码，客户仅通过你的分享进入，不与其他美甲师共享流量。'
-              : 'A demo showcase of an artist page. Register free and get your own private storefront and QR code with zero client cross-routing.'}
+              ? '免费注册就能拥有独立小程序主页与专属预约码，客人只通过你的分享进入，页面里不会出现附近同行比价。'
+              : 'Register free and get your own private storefront and QR code with zero client cross-routing.'}
           </p>
         </div>
 
-        <div className="rounded-3xl border border-line bg-surface p-6 sm:p-8 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-line pb-6">
+        <div className="rounded-[24px] border border-line bg-surface p-5 sm:p-8">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 border-b border-line pb-6">
             <div className="flex items-start gap-4">
               <div
                 aria-label="栖木美甲工作室"
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-line bg-[var(--nb-pressed)] text-base font-bold tracking-tight text-ink"
+                className="flex h-13 w-13 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-sand text-base font-bold tracking-tight text-ink"
               >
                 栖木
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--nb-pressed)] px-2.5 py-0.5 text-[11px] font-semibold text-ink">
-                    <Sparkles size={12} className="text-brand" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-semibold text-ink">
                     {isZh ? '演示样板间' : 'Demo Showcase'}
                   </span>
                   <span className="text-xs text-ink-muted">
-                    {isZh ? '仅作主页效果展示' : 'Showcase preview'}
+                    {isZh ? '主页效果示例' : 'Showcase preview'}
                   </span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-ink mt-1">
-                  {isZh ? '栖木美甲工作室 · Luna' : 'Qimu Nail Studio · Luna'}
+                <h3 className="mt-1.5 text-lg sm:text-xl font-bold text-ink">
+                  {isZh ? '栖木美甲工作室' : 'Qimu Nail Studio'}
                 </h3>
-                <p className="text-xs text-ink-muted mt-0.5">
+                <p className="mt-0.5 text-xs sm:text-sm text-ink-muted">
                   {isZh
-                    ? '独立主理人主页 · 风格标签 · 透明价目与预约规则'
+                    ? '独立预约门面 · 风格作品集 · 透明价目与预约须知'
                     : 'Independent Artist Storefront · Style Tags · Transparent Rules'}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col sm:items-end gap-2 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
                 <Link
                   to="/demo"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink transition hover:bg-[var(--nb-pressed)]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-sand"
                 >
-                  {isZh ? '查看样板间' : 'View Demo'}
-                  <ArrowUpRight size={14} />
+                  <span>{isZh ? '在线体验演示' : 'View Demo'}</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => onOpenScan('try')}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink px-5 py-2 text-xs font-bold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-xs font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
                 >
-                  <QrCode size={15} />
-                  {isZh ? '微信扫码预览效果' : 'Preview in WeChat'}
+                  <QrCode size={14} aria-hidden="true" />
+                  <span>{isZh ? '微信扫码预览' : 'Preview in WeChat'}</span>
                 </button>
               </div>
               <span className="text-[11px] text-ink-muted">
-                {isZh ? '支持网页版直接体验或微信扫码查看真实客户视角' : 'Interactive web preview or WeChat scan'}
+                {isZh ? '支持网页直接体验，或微信扫码看真实客户视角' : 'Interactive web preview or WeChat scan'}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4 text-xs text-ink-muted border-b border-line">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 py-4 text-xs sm:text-sm text-ink-muted border-b border-line">
             <span className="inline-flex items-center gap-1.5">
-              <MapPin size={14} className="text-brand shrink-0" />
-              {isZh ? '支持到店定位指引 / 上门服务范围' : 'Studio map or home-visit zone'}
+              <MapPin size={14} className="text-accent-warm shrink-0" aria-hidden="true" />
+              <span>{isZh ? '支持到店定位指引 / 上门服务范围' : 'Studio map or home-visit zone'}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Clock size={14} className="text-brand shrink-0" />
-              {isZh ? '自定义每日接待上限与服务间隔' : 'Custom daily capacity & gaps'}
+              <Clock size={14} className="text-accent-warm shrink-0" aria-hidden="true" />
+              <span>{isZh ? '自定义每日接待上限与服务间隔' : 'Custom daily capacity & gaps'}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck size={14} className="text-brand shrink-0" />
-              {isZh ? '明码标价 · 客户仅绑定你本人' : 'Clear pricing · Private client binding'}
+              <ShieldCheck size={14} className="text-accent-warm shrink-0" aria-hidden="true" />
+              <span>{isZh ? '明码标价 · 客户仅绑定你本人' : 'Clear pricing · Private client binding'}</span>
             </span>
           </div>
 
           <div className="mt-6">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-bold text-ink flex items-center gap-1.5">
-                <Gem size={14} />
-                {isZh ? '作品集展示效果（示例）' : 'Portfolio Layout Example'}
+            <div className="flex items-center justify-between gap-3 mb-3.5">
+              <h4 className="text-sm font-bold text-ink">
+                {isZh ? '作品集展示效果' : 'Portfolio Layout Example'}
               </h4>
               <button
                 type="button"
                 onClick={() => onOpenScan('try')}
-                className="text-xs font-semibold text-brand hover:underline inline-flex min-h-[44px] items-center gap-0.5"
+                className="text-xs font-semibold text-ink hover:underline inline-flex min-h-[36px] items-center gap-1"
               >
-                {isZh ? '扫码看完整主页效果 ↗' : 'Preview full page ↗'}
+                <span>{isZh ? '扫码看完整主页' : 'Preview full page'}</span>
+                <ArrowUpRight size={13} aria-hidden="true" />
               </button>
             </div>
 
@@ -175,9 +179,9 @@ export default function FlagshipShowcaseSection({ onOpenScan }: FlagshipShowcase
                 <article
                   key={work.id}
                   onClick={() => onOpenScan('try', { workTitle: work.title })}
-                  className="group cursor-pointer overflow-hidden rounded-xl border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-xs"
+                  className="group cursor-pointer overflow-hidden rounded-xl border border-line bg-surface transition hover:-translate-y-0.5 hover:border-ink/30"
                 >
-                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[var(--nb-pressed)]">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-sand">
                     <img
                       src={work.coverUrl}
                       alt={work.title}
@@ -191,17 +195,19 @@ export default function FlagshipShowcaseSection({ onOpenScan }: FlagshipShowcase
                           img.src = fallback
                         }
                       }}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                     />
-                    <span className="absolute top-2 right-2 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="absolute top-2 right-2 rounded-full bg-ink/80 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
                       ¥{work.price}
                     </span>
                   </div>
-                  <div className="p-2.5">
-                    <h5 className="line-clamp-1 text-xs font-bold text-ink">{work.title}</h5>
+                  <div className="p-2.5 sm:p-3">
+                    <h5 className="line-clamp-1 text-xs sm:text-sm font-semibold text-ink">
+                      {work.title}
+                    </h5>
                     <div className="mt-1 flex items-center justify-between text-[11px] text-ink-muted">
-                      <span>{work.style}</span>
-                      <span className="text-ink-muted group-hover:text-ink">预览效果</span>
+                      <span className="truncate">{work.style}</span>
+                      <span className="shrink-0 ml-1 group-hover:text-ink">预览</span>
                     </div>
                   </div>
                 </article>
@@ -209,24 +215,22 @@ export default function FlagshipShowcaseSection({ onOpenScan }: FlagshipShowcase
             </div>
           </div>
 
-          <div className="mt-6 rounded-2xl bg-brand-bg p-4 text-xs text-ink-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <strong className="text-ink">
+          <div className="mt-6 rounded-2xl bg-brand-bg p-4 sm:p-5 text-xs sm:text-sm text-ink-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="leading-relaxed">
+              <strong className="font-semibold text-ink">
                 {isZh ? '你的专属主页同样如此：' : 'Your page works the same way:'}
               </strong>
-              <span>
-                {isZh
-                  ? '自主上传作品、自由定价、支持一键生成朋友圈名片海报与微信快捷报价单。'
-                  : 'Upload your own works, set your own prices, and share quote cards directly in WeChat.'}
-              </span>
-            </div>
+              {isZh
+                ? '自主上传作品、自由定价，一键生成朋友圈名片海报与微信快捷报价单。'
+                : 'Upload your own works, set your own prices, and share quote cards directly in WeChat.'}
+            </p>
             <button
               type="button"
               onClick={() => onOpenScan('try')}
-              className="inline-flex min-h-[44px] items-center gap-1 font-bold text-ink hover:underline shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-1 font-semibold text-ink hover:underline shrink-0 self-start sm:self-auto"
             >
-              {isZh ? '免费注册，拥有同款主页' : 'Register free, get your own page'}
-              <ArrowUpRight size={13} />
+              <span>{isZh ? '免费拥有同款主页' : 'Register free, get your own page'}</span>
+              <ArrowUpRight size={14} aria-hidden="true" />
             </button>
           </div>
         </div>

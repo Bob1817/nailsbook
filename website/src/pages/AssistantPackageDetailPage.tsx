@@ -8,6 +8,7 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  Heart,
   History,
   Layers,
   Lock,
@@ -23,6 +24,7 @@ import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
 import XianyuBuyModal from '../components/XianyuBuyModal'
 import WechatPayBuyModal from '../components/WechatPayBuyModal'
+import XiaohongshuBuyModal from '../components/XiaohongshuBuyModal'
 import { Meta } from '../components/Meta'
 import {
   getPublicAssistantConfig,
@@ -72,6 +74,7 @@ export default function AssistantPackageDetailPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [showXianyuModal, setShowXianyuModal] = useState(false)
   const [showWechatModal, setShowWechatModal] = useState(false)
+  const [showXiaohongshuModal, setShowXiaohongshuModal] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [activeCardIdx, setActiveCardIdx] = useState(0)
 
@@ -387,7 +390,7 @@ export default function AssistantPackageDetailPage() {
                             <button
                               type="button"
                               onClick={() => setShowWechatModal(true)}
-                              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-inverse transition hover:bg-action-pressed"
+                              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#07C160] px-6 text-sm font-bold text-white transition hover:bg-[#06AD56]"
                             >
                               <Wallet size={15} />
                               <span>微信支付购买</span>
@@ -397,7 +400,7 @@ export default function AssistantPackageDetailPage() {
                                 href={effectiveXianyuUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-line bg-brand-bg px-5 text-sm font-semibold text-ink transition hover:bg-active-surface"
+                                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
                               >
                                 <ShoppingBag size={15} />
                                 <span>闲鱼购买</span>
@@ -407,7 +410,7 @@ export default function AssistantPackageDetailPage() {
                               <button
                                 type="button"
                                 onClick={() => setShowXianyuModal(true)}
-                                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-line bg-brand-bg px-5 text-sm font-semibold text-ink transition hover:bg-active-surface"
+                                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
                               >
                                 <QrCode size={15} />
                                 <span>
@@ -415,6 +418,14 @@ export default function AssistantPackageDetailPage() {
                                 </span>
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => setShowXiaohongshuModal(true)}
+                              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#FF2442] px-5 text-sm font-bold text-white transition hover:bg-[#E61E3A]"
+                            >
+                              <Heart size={14} className="fill-white" />
+                              <span>小红书关注 / 购买</span>
+                            </button>
                             <Link
                               to="/assistant/orders"
                               className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink-muted transition hover:bg-brand-bg hover:text-ink"
@@ -648,6 +659,14 @@ export default function AssistantPackageDetailPage() {
             setShowWechatModal(false)
             setShowXianyuModal(true)
           }}
+        />
+      )}
+      {showXiaohongshuModal && pkg && (
+        <XiaohongshuBuyModal
+          pkgName={pkg.name}
+          price={pkg.price}
+          originalPrice={pkg.originalPrice}
+          onClose={() => setShowXiaohongshuModal(false)}
         />
       )}
     </div>

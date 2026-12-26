@@ -556,4 +556,98 @@ export async function requestMyAssistantOrderRefund(
   return res.json()
 }
 
+/* ─── Mini-Program Public Subscription WeChat Pay (Phone-Matched) ─── */
+
+export interface CreatePublicSubscriptionOrderPayload {
+  planCode: string
+  phone: string
+  confirmPhone: string
+  durationMonths?: 1 | 3 | 6 | 12
+  tradeType?: 'native' | 'h5'
+}
+
+export interface CreatePublicSubscriptionOrderResponse {
+  paymentNo: string
+  amountCents: number
+  amount: number
+  planCode: string
+  planName: string
+  durationMonths: number
+  deductionAmount?: number
+  tradeType: 'native' | 'h5'
+  codeUrl?: string
+  h5Url?: string
+  fallbackNotice?: string
+  maskedPhone: string
+  mock?: boolean
+  paid?: boolean
+  zeroPayUpgraded?: boolean
+  expiredAt?: string | null
+}
+
+export interface PublicSubscriptionOrderStatusResponse {
+  paymentNo: string
+  status: string
+  paid: boolean
+  amountCents: number
+  amount: number
+  paidAt: string | null
+  maskedPhone: string
+  subscription: {
+    planCode: string
+    planName: string
+    status: string
+    expiredAt: string | null
+  } | null
+}
+
+export async function createPublicSubscriptionOrder(
+  payload: CreatePublicSubscriptionOrderPayload,
+): Promise<CreatePublicSubscriptionOrderResponse> {
+  const res = await fetch(`${API_BASE}/public/subscription-plans/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '创建小程序套餐微信支付订单失败'))
+  }
+  return res.json() as Promise<CreatePublicSubscriptionOrderResponse>
+}
+
+export async function getPublicSubscriptionOrderStatus(
+  paymentNo: string,
+  phone: string,
+): Promise<PublicSubscriptionOrderStatusResponse> {
+  const res = await fetch(
+    `${API_BASE}/public/subscription-plans/orders/${encodeURIComponent(paymentNo)}/status?phone=${encodeURIComponent(phone.trim())}`,
+    {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    },
+  )
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '查询订阅支付状态失败'))
+  }
+  return res.json() as Promise<PublicSubscriptionOrderStatusResponse>
+}
+
+export async function confirmMockPublicSubscriptionOrder(
+  paymentNo: string,
+  phone: string,
+): Promise<PublicSubscriptionOrderStatusResponse> {
+  const res = await fetch(
+    `${API_BASE}/public/subscription-plans/orders/${encodeURIComponent(paymentNo)}/mock-confirm`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ phone: phone.trim() }),
+    },
+  )
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '模拟订阅支付确认失败'))
+  }
+  return res.json() as Promise<PublicSubscriptionOrderStatusResponse>
+}
+
 

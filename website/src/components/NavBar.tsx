@@ -227,15 +227,15 @@ export default function NavBar() {
             })}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <a
               href={CREATOR_CENTER_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex min-h-[38px] items-center gap-1 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-brand-bg"
+              className="hidden sm:inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-brand-bg"
             >
-              美甲师后台
-              <ArrowUpRight size={13} />
+              <span>美甲师后台</span>
+              <ArrowUpRight size={13} aria-hidden="true" />
             </a>
             <button
               type="button"
@@ -243,14 +243,14 @@ export default function NavBar() {
                 setMobileOpen(false)
                 setScanOpen(true)
               }}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-3.5 sm:px-4 py-1.5 text-xs font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.98]"
             >
-              <QrCode size={14} />
+              <QrCode size={14} aria-hidden="true" />
               <span>扫码免费用</span>
             </button>
             <button
               type="button"
-              className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink hover:bg-brand-bg"
+              className="inline-flex lg:hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink hover:bg-brand-bg"
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation"
               aria-label={mobileOpen ? '关闭菜单' : '打开菜单'}

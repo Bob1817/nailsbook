@@ -127,16 +127,114 @@ export class VerifyAppleSubscriptionDto {
   isRestore?: boolean;
 }
 
+export class CreatePublicSubscriptionOrderDto {
+  @ApiProperty({ description: '套餐代码', example: 'pro' })
+  @IsString()
+  @IsNotEmpty()
+  planCode: string;
+
+  @ApiProperty({ description: '小程序绑定手机号（11位）', example: '13800138000' })
+  @IsString()
+  @IsNotEmpty()
+  phone: string;
+
+  @ApiProperty({ description: '确认手机号（需与 phone 一致）', example: '13800138000' })
+  @IsString()
+  @IsNotEmpty()
+  confirmPhone: string;
+
+  @ApiPropertyOptional({
+    description: '购买月数（仅按月套餐支持，固定 1 / 3 / 6 / 12 个月）',
+    enum: [1, 3, 6, 12],
+    default: 1,
+  })
+  @IsOptional()
+  @IsInt()
+  @IsIn([...ALLOWED_DURATION_MONTHS])
+  durationMonths?: number;
+
+  @ApiPropertyOptional({
+    description: '微信支付下单模式：native（电脑/兜底扫码）或 h5（手机浏览器直跳）',
+    enum: ['native', 'h5'],
+    default: 'native',
+  })
+  @IsOptional()
+  @IsIn(['native', 'h5'])
+  tradeType?: 'native' | 'h5';
+}
+
+export class ConfirmMockPublicSubscriptionDto {
+  @ApiProperty({ description: '下单手机号' })
+  @IsString()
+  @IsNotEmpty()
+  phone: string;
+}
+
 @ApiTags('公共-版本与价格')
 @Controller('public/subscription-plans')
 export class PublicSubscriptionPlansController {
-  constructor(private readonly subscriptionsService: SubscriptionsService) {}
+  constructor(
+    private readonly subscriptionsService: SubscriptionsService,
+    private readonly paymentsService: PaymentsService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: '公开获取当前生效的订阅套餐列表（供官网与公开页面展示）' })
   @ApiResponse({ status: 200, description: '返回与超管后台配置一致的生效套餐列表' })
   findPublicPlans() {
     return this.subscriptionsService.findPlans(true);
+  }
+
+  @Post('orders')
+  @ApiOperation({
+    summary: '官网创建微信小程序套餐微信支付订单（按手机号匹配美甲师账号）',
+  })
+  @ApiBody({ type: CreatePublicSubscriptionOrderDto })
+  createPublicOrder(
+    @Body() dto: CreatePublicSubscriptionOrderDto,
+    @Req() req: { headers?: Record<string, string | string[] | undefined>; ip?: string },
+  ) {
+    const forwarded = req.headers?.['x-forwarded-for'];
+    const clientIp = Array.isArray(forwarded)
+      ? forwarded[0]
+      : typeof forwarded === 'string'
+        ? forwarded.split(',')[0].trim()
+        : req.ip || '127.0.0.1';
+    return this.paymentsService.createPublicSubscriptionPaymentByPhone({
+      planCode: dto.planCode,
+      phone: dto.phone,
+      confirmPhone: dto.confirmPhone,
+      durationMonths: dto.durationMonths,
+      tradeType: dto.tradeType,
+      clientIp,
+    });
+  }
+
+  @Get('orders/:paymentNo/status')
+  @ApiOperation({
+    summary: '轮询官网小程序订阅订单支付状态（支付成功后自动更新对应手机号美甲师套餐）',
+  })
+  getPublicOrderStatus(
+    @Param('paymentNo') paymentNo: string,
+    @Query('phone') phone: string,
+  ) {
+    return this.paymentsService.getPublicSubscriptionPaymentStatusByPhone(
+      paymentNo,
+      phone,
+    );
+  }
+
+  @Post('orders/:paymentNo/mock-confirm')
+  @ApiOperation({ summary: '开发环境模拟确认官网小程序订阅支付' })
+  @ApiBody({ type: ConfirmMockPublicSubscriptionDto })
+  confirmMockPublicOrder(
+    @Param('paymentNo') paymentNo: string,
+    @Body() dto: ConfirmMockPublicSubscriptionDto,
+  ) {
+    return this.paymentsService.confirmMockPublicSubscriptionPaymentByPhone(
+      paymentNo,
+      dto.phone,
+    );
   }
 }
 

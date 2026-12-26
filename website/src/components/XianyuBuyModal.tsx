@@ -177,8 +177,8 @@ export default function XianyuBuyModal({
 
         {/* 顶部商品信息 */}
         <div className="pr-8">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
-            <ShoppingBag className="h-3 w-3 text-ink" aria-hidden="true" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F5E16B] bg-[#FFFBE6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B5800]">
+            <ShoppingBag className="h-3 w-3 text-[#181715]" aria-hidden="true" />
             <span>{stage ? `${stage} · 闲鱼下单` : '闲鱼官方直购'}</span>
           </div>
           <div className="mt-2.5 flex items-baseline justify-between gap-3">
@@ -203,7 +203,7 @@ export default function XianyuBuyModal({
         {/* 二维码区（有闲鱼链接时展示可扫二维码，未填链接时引导闲鱼搜索/复制闲鱼号） */}
         {trimmedUrl ? (
           <div className="mt-5 flex flex-col items-center">
-            <div className="rounded-2xl border border-line bg-white p-3.5 shadow-sm">
+            <div className="rounded-2xl border-2 border-[#FFE600] bg-white p-3.5 shadow-sm">
               {qrDataUrl ? (
                 <img
                   src={qrDataUrl}
@@ -244,7 +244,7 @@ export default function XianyuBuyModal({
                 href={trimmedUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-ink px-3 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-3 text-xs font-semibold text-[#181715] transition hover:bg-[#F2D900]"
               >
                 <span>直接打开闲鱼</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -270,7 +270,7 @@ export default function XianyuBuyModal({
                   <button
                     type="button"
                     onClick={() => handleCopy('xianyu-account', trimmedAccount)}
-                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-ink px-3.5 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[#FFE600] px-3.5 text-xs font-semibold text-[#181715] transition hover:bg-[#F2D900]"
                   >
                     {copiedKey === 'xianyu-account' ? (
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -293,7 +293,7 @@ export default function XianyuBuyModal({
                   <button
                     type="button"
                     onClick={() => handleCopy('xianyu-keyword', searchKeyword)}
-                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-ink px-3.5 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[#FFE600] px-3.5 text-xs font-semibold text-[#181715] transition hover:bg-[#F2D900]"
                   >
                     {copiedKey === 'xianyu-keyword' ? (
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
