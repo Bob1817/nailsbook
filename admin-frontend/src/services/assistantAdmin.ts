@@ -385,7 +385,64 @@ export const assistantAdminApi = {
     });
     return res.data;
   },
+
+  // 未注册美甲师待发会员登记
+  listPendingGiftVips: async (params?: {
+    status?: string;
+    keyword?: string;
+    limit?: number;
+  }): Promise<AssistantPendingGiftVipsListResponse> => {
+    const res = await api.get('/assistant/pending-gift-vips', { params });
+    return res.data;
+  },
+  createPendingGiftVip: async (payload: {
+    phone: string;
+    orderNo?: string;
+    packageName?: string;
+    note?: string;
+  }): Promise<CreatePendingGiftVipResponse> => {
+    const res = await api.post('/assistant/pending-gift-vips', payload);
+    return res.data;
+  },
+  cancelPendingGiftVip: async (id: number): Promise<AssistantPendingGiftVipItem> => {
+    const res = await api.post(`/assistant/pending-gift-vips/${id}/cancel`);
+    return res.data;
+  },
 };
+
+export interface AssistantPendingGiftVipItem {
+  id: number;
+  phone: string;
+  source: 'admin_manual' | 'external_claim' | 'wechat_order' | 'delivery_page' | string;
+  orderNo: string;
+  packageName: string;
+  deliveryLinkId?: number | null;
+  externalClaimId?: number | null;
+  note: string;
+  status: 'pending' | 'fulfilled' | 'cancelled';
+  fulfilledTechnicianId?: number | null;
+  fulfilledPlanName: string;
+  fulfilledExpiredAt: string | null;
+  fulfilledAt: string | null;
+  createdByAdminName: string;
+  createdAt: string;
+}
+
+export interface AssistantPendingGiftVipsListResponse {
+  pendingCount: number;
+  items: AssistantPendingGiftVipItem[];
+}
+
+export interface CreatePendingGiftVipResponse {
+  status: 'activated' | 'already_claimed' | 'not_registered' | 'link_already_used' | 'plan_unavailable';
+  message: string;
+  maskedPhone?: string;
+  planName?: string;
+  planCode?: string;
+  expiredAt?: string | null;
+  pendingQueued?: boolean;
+  pendingRecordId?: number;
+}
 
 export interface AssistantExternalClaimItem {
   id: number;

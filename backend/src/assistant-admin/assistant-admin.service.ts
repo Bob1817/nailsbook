@@ -16,9 +16,11 @@ import {
   CreateAssistantAutoReplyTemplateDto,
   CreateAssistantDeliveryLinkDto,
   CreateAssistantSkillPackageDto,
+  CreatePendingGiftVipDto,
   ImportRegistryConfirmDto,
   ImportRegistryPreviewDto,
   ListExternalClaimsQueryDto,
+  ListPendingGiftVipsQueryDto,
   RegistrySkillItemDto,
   SubmitExternalClaimDto,
   TriggerOrderDeliveryLinkDto,
@@ -1890,11 +1892,59 @@ export class AssistantAdminService {
     };
   }
 
+  private async enqueuePendingGiftVip(params: {
+    phone: string;
+    source: 'wechat_order' | 'delivery_page' | 'external_claim' | 'admin_manual';
+    orderNo?: string | null;
+    packageName?: string | null;
+    deliveryLinkId?: number | null;
+    externalClaimId?: number | null;
+    note?: string | null;
+    adminUser?: AdminActor;
+  }) {
+    const existing = await this.prisma.assistantPendingGiftVip.findFirst({
+      where: { phone: params.phone, status: 'pending' },
+      orderBy: { id: 'desc' },
+    });
+    if (existing) {
+      return this.prisma.assistantPendingGiftVip.update({
+        where: { id: existing.id },
+        data: {
+          source: existing.source || params.source,
+          ...(params.orderNo ? { orderNo: params.orderNo } : {}),
+          ...(params.packageName ? { packageName: params.packageName } : {}),
+          ...(params.deliveryLinkId ? { deliveryLinkId: params.deliveryLinkId } : {}),
+          ...(params.externalClaimId ? { externalClaimId: params.externalClaimId } : {}),
+          ...(params.note ? { note: params.note } : {}),
+        },
+      });
+    }
+    return this.prisma.assistantPendingGiftVip.create({
+      data: {
+        phone: params.phone,
+        source: params.source,
+        orderNo: cleanText(params.orderNo),
+        packageName: cleanText(params.packageName),
+        deliveryLinkId: params.deliveryLinkId ?? null,
+        externalClaimId: params.externalClaimId ?? null,
+        note: cleanText(params.note),
+        status: 'pending',
+        createdByAdminId: params.adminUser?.id ?? null,
+        createdByAdminName:
+          params.adminUser?.realName || params.adminUser?.username || null,
+      },
+    });
+  }
+
   async grantAssistantGiftVipByPhone(params: {
     phone: string;
     deliveryLinkId?: number | null;
     orderNo?: string | null;
-    source: 'wechat_order' | 'delivery_page' | 'external_claim';
+    packageName?: string | null;
+    externalClaimId?: number | null;
+    note?: string | null;
+    adminUser?: AdminActor;
+    source: 'wechat_order' | 'delivery_page' | 'external_claim' | 'admin_manual';
   }): Promise<{
     status: 'activated' | 'already_claimed' | 'not_registered' | 'link_already_used' | 'plan_unavailable';
     message: string;
@@ -1902,12 +1952,16 @@ export class AssistantAdminService {
     planName?: string;
     planCode?: string;
     expiredAt?: string | null;
+    pendingQueued?: boolean;
+    pendingRecordId?: number;
   }> {
     const phone = normalizeChinesePhone(params.phone);
     const masked = maskPhone(phone);
 
-    const technician = await this.prisma.technician.findUnique({
-      where: { phone },
+    const technician = await this.prisma.technician.findFirst({
+      where: {
+        phone: { in: [phone, `+86${phone}`] },
+      },
       include: {
         subscription: {
           include: { plan: true },
@@ -1915,11 +1969,22 @@ export class AssistantAdminService {
       },
     });
     if (!technician || technician.isDemo) {
+      const pending = await this.enqueuePendingGiftVip({
+        phone,
+        source: params.source,
+        orderNo: params.orderNo,
+        packageName: params.packageName,
+        deliveryLinkId: params.deliveryLinkId,
+        externalClaimId: params.externalClaimId,
+        note: params.note,
+        adminUser: params.adminUser,
+      });
       return {
         status: 'not_registered',
         maskedPhone: masked,
-        message:
-          '未在 OnlyNail 小程序找到该手机号对应的美甲师账号，请先扫码登录小程序并绑定该手机号后再激活。',
+        pendingQueued: true,
+        pendingRecordId: pending.id,
+        message: `手机号 ${masked} 暂未注册 OnlyNail 小程序，已自动登记至「待发会员名单」；使用该手机号注册并登录小程序后，系统将自动下发 1 年最高版会员。`,
       };
     }
 
@@ -1947,6 +2012,16 @@ export class AssistantAdminService {
             const currentSub = await tx.technicianSubscription.findUnique({
               where: { technicianId: technician.id },
               include: { plan: true },
+            });
+            await tx.assistantPendingGiftVip.updateMany({
+              where: { phone, status: 'pending' },
+              data: {
+                status: 'fulfilled',
+                fulfilledTechnicianId: technician.id,
+                fulfilledPlanName: currentSub?.plan?.name || highestPlan.name,
+                fulfilledExpiredAt: currentSub?.expiredAt || null,
+                fulfilledAt: now,
+              },
             });
             return {
               status: 'already_claimed' as const,
@@ -1976,6 +2051,16 @@ export class AssistantAdminService {
         const currentSub = await tx.technicianSubscription.findUnique({
           where: { technicianId: technician.id },
           include: { plan: true },
+        });
+        await tx.assistantPendingGiftVip.updateMany({
+          where: { phone, status: 'pending' },
+          data: {
+            status: 'fulfilled',
+            fulfilledTechnicianId: technician.id,
+            fulfilledPlanName: currentSub?.plan?.name || highestPlan.name,
+            fulfilledExpiredAt: currentSub?.expiredAt || null,
+            fulfilledAt: now,
+          },
         });
         return {
           status: 'already_claimed' as const,
@@ -2044,6 +2129,17 @@ export class AssistantAdminService {
         },
       });
 
+      await tx.assistantPendingGiftVip.updateMany({
+        where: { phone, status: 'pending' },
+        data: {
+          status: 'fulfilled',
+          fulfilledTechnicianId: technician.id,
+          fulfilledPlanName: highestPlan.name,
+          fulfilledExpiredAt: nextExpiredAt,
+          fulfilledAt: now,
+        },
+      });
+
       return {
         status: 'activated' as const,
         maskedPhone: masked,
@@ -2082,12 +2178,10 @@ export class AssistantAdminService {
     const result = await this.grantAssistantGiftVipByPhone({
       phone,
       deliveryLinkId: link.id,
+      packageName: link.packageName || undefined,
       source: 'delivery_page',
     });
 
-    if (result.status === 'not_registered') {
-      throw new BadRequestException(result.message);
-    }
     if (result.status === 'link_already_used' || result.status === 'plan_unavailable') {
       throw new BadRequestException(result.message);
     }
@@ -2366,6 +2460,9 @@ export class AssistantAdminService {
       phone: claim.phone,
       deliveryLinkId: link.id,
       orderNo: claim.externalOrderNo,
+      packageName: claim.packageName,
+      externalClaimId: claim.id,
+      adminUser,
       source: 'external_claim',
     });
 
@@ -2437,5 +2534,115 @@ export class AssistantAdminService {
       ...updated,
       platformLabel,
     };
+  }
+
+  // ==================== 未注册美甲师待发会员登记（注册后自动发放） ====================
+
+  async listPendingGiftVips(query: ListPendingGiftVipsQueryDto) {
+    const take = Math.min(Math.max(parseInt(query.limit || '100', 10) || 100, 1), 200);
+    const status = cleanText(query.status);
+    const keyword = cleanText(query.keyword);
+
+    const where: Record<string, unknown> = {};
+    if (status && ['pending', 'fulfilled', 'cancelled'].includes(status)) {
+      where.status = status;
+    }
+    if (keyword) {
+      where.OR = [
+        { phone: { contains: keyword } },
+        { orderNo: { contains: keyword } },
+        { packageName: { contains: keyword } },
+        { note: { contains: keyword } },
+      ];
+    }
+
+    const [rows, pendingCount] = await Promise.all([
+      this.prisma.assistantPendingGiftVip.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take,
+      }),
+      this.prisma.assistantPendingGiftVip.count({
+        where: { status: 'pending' },
+      }),
+    ]);
+
+    return {
+      pendingCount,
+      items: rows.map((row) => ({
+        id: row.id,
+        phone: row.phone,
+        source: row.source,
+        orderNo: row.orderNo || '',
+        packageName: row.packageName || '',
+        deliveryLinkId: row.deliveryLinkId,
+        externalClaimId: row.externalClaimId,
+        note: row.note || '',
+        status: row.status as 'pending' | 'fulfilled' | 'cancelled',
+        fulfilledTechnicianId: row.fulfilledTechnicianId,
+        fulfilledPlanName: row.fulfilledPlanName || '',
+        fulfilledExpiredAt: row.fulfilledExpiredAt ? row.fulfilledExpiredAt.toISOString() : null,
+        fulfilledAt: row.fulfilledAt ? row.fulfilledAt.toISOString() : null,
+        createdByAdminName: row.createdByAdminName || '',
+        createdAt: row.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  async createPendingGiftVip(dto: CreatePendingGiftVipDto, adminUser?: AdminActor) {
+    const phone = normalizeChinesePhone(dto.phone);
+    const orderNo = cleanText(dto.orderNo);
+    const packageName = cleanText(dto.packageName);
+    const note = cleanText(dto.note);
+
+    const result = await this.grantAssistantGiftVipByPhone({
+      phone,
+      orderNo,
+      packageName,
+      note,
+      adminUser,
+      source: 'admin_manual',
+    });
+
+    if (result.status === 'plan_unavailable') {
+      throw new BadRequestException(result.message);
+    }
+
+    await this.recordAuditLog(
+      adminUser,
+      `pending_gift_vip:${phone}`,
+      `登记待发会员「${maskPhone(phone)}」`,
+      null,
+      `结果:${result.status} | 订单:${orderNo || '-'} | 套餐:${packageName || '-'} | 备注:${note || '-'}`,
+    );
+
+    return result;
+  }
+
+  async cancelPendingGiftVip(id: number, adminUser?: AdminActor) {
+    const existing = await this.prisma.assistantPendingGiftVip.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException('待发会员记录不存在');
+    }
+    if (existing.status !== 'pending') {
+      throw new BadRequestException('仅「待注册自动发放」状态的记录可取消');
+    }
+
+    const updated = await this.prisma.assistantPendingGiftVip.update({
+      where: { id },
+      data: { status: 'cancelled' },
+    });
+
+    await this.recordAuditLog(
+      adminUser,
+      `pending_gift_vip:${id}:cancel`,
+      `取消待发会员「${maskPhone(existing.phone)}」`,
+      'pending',
+      'cancelled',
+    );
+
+    return updated;
   }
 }

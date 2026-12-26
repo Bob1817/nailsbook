@@ -122,7 +122,7 @@ const AssistantExternalClaimsTab: React.FC<AssistantExternalClaimsTabProps> = ({
           : res.vipStatus === 'already_claimed'
             ? '该手机号此前已领过赠品会员（不叠加）'
             : res.vipStatus === 'not_registered'
-              ? '该手机号暂未注册小程序，买家可在交付页登录后一键激活'
+              ? '该手机号暂未注册小程序，已自动入待发会员名单（注册后自动开通）'
               : '';
       message.success(
         `已通过「${record.platformLabel} ${record.externalOrderNo}」并解锁交付页${vipHint ? `（${vipHint}）` : ''}`,
@@ -223,7 +223,7 @@ const AssistantExternalClaimsTab: React.FC<AssistantExternalClaimsTabProps> = ({
           ) : record.vipStatus === 'already_claimed' ? (
             <Tag color="blue">已领过赠品会员</Tag>
           ) : record.vipStatus === 'not_registered' ? (
-            <Tag color="orange">未注册小程序（交付页可补激活）</Tag>
+            <Tag color="orange">已入待发名单（注册后自动开通）</Tag>
           ) : (
             <Tag>{record.vipStatus || '已处理'}</Tag>
           );

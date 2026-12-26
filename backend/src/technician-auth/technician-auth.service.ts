@@ -24,6 +24,7 @@ import {
   isMiniProgramAuditMode,
 } from '../common/miniprogram-launch-mode';
 import { ensureDefaultFreeSubscription } from '../subscriptions/subscription-defaults';
+import { fulfillPendingGiftVipForTechnician } from '../subscriptions/pending-gift-vip';
 import { OfficialAccessTokenService } from '../wechat-official/official-access-token.service';
 import { WechatOfficialAlertService } from '../wechat-official/wechat-official-alert.service';
 import { DingtalkAlertService } from '../notifications/dingtalk-alert.service';
@@ -432,6 +433,12 @@ export class TechnicianAuthService {
   }
 
   private async issueTokens(technicianId: number, phone: string) {
+    await fulfillPendingGiftVipForTechnician(
+      this.prisma,
+      technicianId,
+      phone,
+    ).catch(() => null);
+
     const technician = await this.prisma.technician.findUnique({
       where: { id: technicianId },
       include: { subscription: { include: { plan: true } } },

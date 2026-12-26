@@ -1,3 +1,5 @@
+import { fulfillPendingGiftVipForTechnician } from './pending-gift-vip';
+
 export const DEFAULT_FREE_PLAN_CODE = 'free';
 
 export const DEFAULT_FREE_PLAN_DATA = {
@@ -106,6 +108,14 @@ export async function ensureDefaultFreeSubscription(
 
   if (existing) {
     return existing;
+  }
+
+  const pendingGiftResult = await fulfillPendingGiftVipForTechnician(
+    prismaOrTx,
+    technicianId,
+  );
+  if (pendingGiftResult?.subscription) {
+    return pendingGiftResult.subscription;
   }
 
   const start = startedAt ?? new Date();

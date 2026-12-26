@@ -25,10 +25,12 @@ import {
   CreateAssistantDeliveryLinkDto,
   CreateAssistantOrderDto,
   CreateAssistantSkillPackageDto,
+  CreatePendingGiftVipDto,
   ImportRegistryConfirmDto,
   ImportRegistryPreviewDto,
   ListAdminAssistantOrdersQueryDto,
   ListExternalClaimsQueryDto,
+  ListPendingGiftVipsQueryDto,
   LookupAssistantOrderByTradeNoDto,
   RejectExternalClaimDto,
   RequestAssistantOrderRefundDto,
@@ -264,6 +266,31 @@ export class AdminAssistantController {
     @Req() req: { user?: AdminReqUser },
   ) {
     return this.service.rejectExternalClaim(id, dto.reason, req.user);
+  }
+
+  // ==================== 未注册美甲师待发会员登记 ====================
+
+  @Get('pending-gift-vips')
+  listPendingGiftVips(@Query() query: ListPendingGiftVipsQueryDto) {
+    return this.service.listPendingGiftVips(query);
+  }
+
+  @Post('pending-gift-vips')
+  @OperationLog({ module: 'assistant', action: 'create_pending_gift_vip' })
+  createPendingGiftVip(
+    @Body() dto: CreatePendingGiftVipDto,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.createPendingGiftVip(dto, req.user);
+  }
+
+  @Post('pending-gift-vips/:id/cancel')
+  @OperationLog({ module: 'assistant', action: 'cancel_pending_gift_vip' })
+  cancelPendingGiftVip(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.cancelPendingGiftVip(id, req.user);
   }
 }
 

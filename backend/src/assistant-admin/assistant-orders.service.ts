@@ -460,6 +460,7 @@ export class AssistantOrdersService {
           phone: updatedOrder.phone,
           deliveryLinkId: updatedOrder.deliveryLink.id,
           orderNo: updatedOrder.orderNo,
+          packageName: updatedOrder.packageName,
           source: 'wechat_order',
         });
       } catch (vipErr) {
@@ -622,7 +623,7 @@ export class AssistantOrdersService {
           vipActivation = {
             status: 'pending_registration',
             maskedPhone: maskPhone(order.phone),
-            message: `暂未检测到 ${maskPhone(order.phone)} 注册 OnlyNail 小程序；先扫码登录小程序绑定手机号后，可在专属交付页免费一键激活 1 年最高版会员。`,
+            message: `已自动登记 ${maskPhone(order.phone)} 至待发会员名单；使用该手机号注册并登录 OnlyNail 小程序后，系统将自动下发 1 年最高版会员，无需再次申请。`,
           };
         }
       }

@@ -33,6 +33,7 @@ import {
   AppstoreOutlined,
   AuditOutlined,
   CopyOutlined,
+  CrownOutlined,
   DeleteOutlined,
   EditOutlined,
   HistoryOutlined,
@@ -66,6 +67,7 @@ import {
   type RegistrySkillInput,
 } from '../services/assistantAdmin';
 import AssistantExternalClaimsTab from '../components/AssistantExternalClaimsTab';
+import AssistantPendingGiftVipsTab from '../components/AssistantPendingGiftVipsTab';
 
 const RELEASE_STATUS_TAG_MAP: Record<string, { color: string; label: string }> = {
   synced: { color: 'green', label: '已更新' },
@@ -203,6 +205,7 @@ const ORDER_STATUS_TAG_MAP: Record<string, { color: string; label: string }> = {
 const VALID_ASSISTANT_TABS = new Set([
   'orders',
   'claims',
+  'pending-vips',
   'packages',
   'delivery',
   'templates',
@@ -300,6 +303,7 @@ const AssistantAdmin: React.FC = () => {
   const [refundReasonInput, setRefundReasonInput] = useState<string>('');
   const [refundingOrder, setRefundingOrder] = useState(false);
   const [pendingExternalClaimsCount, setPendingExternalClaimsCount] = useState<number>(0);
+  const [pendingGiftVipsCount, setPendingGiftVipsCount] = useState<number>(0);
 
   const packageNameMap = useMemo(() => {
     const m = new Map<number, AssistantSkillPackageItem>();
@@ -1603,7 +1607,7 @@ const AssistantAdmin: React.FC = () => {
           <Button icon={<ReloadOutlined />} onClick={() => loadOrders()}>
             刷新订单
           </Button>
-        ) : activeTab === 'claims' ? null : activeTab === 'delivery' ? (
+        ) : activeTab === 'claims' || activeTab === 'pending-vips' ? null : activeTab === 'delivery' ? (
           <Button icon={<ReloadOutlined />} onClick={loadDeliveryLinks}>
             刷新列表
           </Button>
@@ -1728,6 +1732,26 @@ const AssistantAdmin: React.FC = () => {
                 onPendingCountChange={setPendingExternalClaimsCount}
                 onApproved={() => {
                   loadDeliveryLinks();
+                  loadChangeLogs();
+                }}
+              />
+            ),
+          },
+          {
+            key: 'pending-vips',
+            label: (
+              <Space size={6}>
+                <CrownOutlined />
+                <span>待发会员登记</span>
+                {pendingGiftVipsCount > 0 && (
+                  <Badge count={pendingGiftVipsCount} size="small" />
+                )}
+              </Space>
+            ),
+            children: (
+              <AssistantPendingGiftVipsTab
+                onPendingCountChange={setPendingGiftVipsCount}
+                onChanged={() => {
                   loadChangeLogs();
                 }}
               />

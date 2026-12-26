@@ -2648,6 +2648,30 @@ model AssistantExternalClaim {
   @@index([packageId, createdAt])
 }
 
+/// 未注册美甲师的待发 1 年最高版小程序会员登记表（自动登记 + 超管手工登记，注册/登录小程序后自动下发）。
+model AssistantPendingGiftVip {
+  id                    Int       @id @default(autoincrement())
+  phone                 String
+  source                String    @default("admin_manual") // admin_manual | external_claim | wechat_order | delivery_page
+  orderNo               String?
+  packageName           String?
+  deliveryLinkId        Int?
+  externalClaimId       Int?
+  note                  String?
+  status                String    @default("pending") // pending | fulfilled | cancelled
+  fulfilledTechnicianId Int?
+  fulfilledPlanName     String?
+  fulfilledExpiredAt    DateTime?
+  fulfilledAt           DateTime?
+  createdByAdminId      Int?
+  createdByAdminName    String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now()) @updatedAt
+
+  @@index([phone, status])
+  @@index([status, createdAt])
+}
+
 
 
 

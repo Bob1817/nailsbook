@@ -760,5 +760,42 @@ export class ListExternalClaimsQueryDto {
   limit?: string;
 }
 
+export class CreatePendingGiftVipDto {
+  @IsString()
+  @MaxLength(20)
+  phone!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  orderNo?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  packageName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  note?: string;
+}
+
+export class ListPendingGiftVipsQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  status?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  keyword?: string;
+
+  @IsOptional()
+  @IsString()
+  limit?: string;
+}
+
 
 
