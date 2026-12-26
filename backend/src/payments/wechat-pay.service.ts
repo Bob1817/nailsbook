@@ -323,17 +323,29 @@ export class WechatPayService {
       throw new BadRequestException('微信支付回调资源格式无效');
     }
     const encrypted = Buffer.from(resource.ciphertext, 'base64');
-    const decipher = createDecipheriv(
-      'aes-256-gcm',
-      Buffer.from(credentials.apiV3Key, 'utf8'),
-      Buffer.from(resource.nonce, 'utf8'),
-    );
-    decipher.setAuthTag(encrypted.subarray(encrypted.length - 16));
-    decipher.setAAD(Buffer.from(resource.associated_data || '', 'utf8'));
-    const plaintext = Buffer.concat([
-      decipher.update(encrypted.subarray(0, encrypted.length - 16)),
-      decipher.final(),
-    ]).toString('utf8');
+    if (encrypted.length <= 16) {
+      throw new BadRequestException('微信支付回调密文长度无效');
+    }
+    let plaintext: string;
+    try {
+      const decipher = createDecipheriv(
+        'aes-256-gcm',
+        Buffer.from(credentials.apiV3Key, 'utf8'),
+        Buffer.from(resource.nonce, 'utf8'),
+      );
+      decipher.setAuthTag(encrypted.subarray(encrypted.length - 16));
+      if (resource.associated_data) {
+        decipher.setAAD(Buffer.from(resource.associated_data, 'utf8'));
+      }
+      plaintext = Buffer.concat([
+        decipher.update(encrypted.subarray(0, encrypted.length - 16)),
+        decipher.final(),
+      ]).toString('utf8');
+    } catch {
+      throw new UnauthorizedException(
+        '微信支付回调报文解密失败，请核对超管后台微信支付配置中的 APIv3 密钥是否与微信商户平台一致',
+      );
+    }
     const transaction = JSON.parse(plaintext) as {
       trade_state?: string;
       transaction_id?: string;

@@ -2,6 +2,7 @@ import {
   Controller,
   Delete,
   Get,
+  ParseIntPipe,
   Patch,
   Post,
   Body,
@@ -122,11 +123,11 @@ export class TechnicianCustomersController {
   @ApiOperation({ summary: '处理老客复购提醒（已关怀/推迟7天/暂不提醒）' })
   handleMaintenanceAction(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() body: { action: 'contacted' | 'snooze_7d' | 'dismiss'; note?: string },
   ) {
     return this.customersService.handleMaintenanceAction(
-      parseInt(id, 10),
+      id,
       request.user.technicianId,
       body.action,
       body.note,
@@ -135,16 +136,16 @@ export class TechnicianCustomersController {
 
   @Get(':id')
   @ApiOperation({ summary: '获取客户详情' })
-  @ApiParam({ name: 'id', type: String, description: '客户ID' })
+  @ApiParam({ name: 'id', type: Number, description: '客户ID' })
   @ApiResponse({ status: 200, description: '返回客户详情' })
   @ApiResponse({ status: 401, description: '未授权' })
   @ApiResponse({ status: 404, description: '客户不存在' })
   findOne(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
   ) {
     return this.customersService.findOneForTechnician(
-      parseInt(id, 10),
+      id,
       request.user.technicianId,
     );
   }
@@ -153,11 +154,11 @@ export class TechnicianCustomersController {
   @ApiOperation({ summary: '创建客户跟进记录' })
   createFollowUp(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() body: CreateCustomerFollowUpDto,
   ) {
     return this.customersService.createFollowUp(
-      parseInt(id, 10),
+      id,
       request.user.technicianId,
       body,
     );
@@ -167,26 +168,26 @@ export class TechnicianCustomersController {
   @ApiOperation({ summary: '完成客户跟进记录' })
   completeFollowUp(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
-    @Param('followUpId') followUpId: string,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('followUpId', ParseIntPipe) followUpId: number,
   ) {
     return this.customersService.completeFollowUp(
-      parseInt(id, 10),
-      parseInt(followUpId, 10),
+      id,
+      followUpId,
       request.user.technicianId,
     );
   }
 
   @Post(':id/profile-facts')
   @ApiOperation({ summary: '把客户自述确认并写入客户档案' })
-  @ApiParam({ name: 'id', type: String, description: '客户ID' })
+  @ApiParam({ name: 'id', type: Number, description: '客户ID' })
   createProfileFact(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() body: { category: string; content: string },
   ) {
     return this.customersService.createProfileFact(
-      parseInt(id, 10),
+      id,
       request.user.technicianId,
       body.category,
       body.content,
@@ -195,17 +196,17 @@ export class TechnicianCustomersController {
 
   @Patch(':id/profile-facts/:factId')
   @ApiOperation({ summary: '确认或忽略客户档案信息' })
-  @ApiParam({ name: 'id', type: String, description: '客户ID' })
-  @ApiParam({ name: 'factId', type: String, description: '档案信息ID' })
+  @ApiParam({ name: 'id', type: Number, description: '客户ID' })
+  @ApiParam({ name: 'factId', type: Number, description: '档案信息ID' })
   updateProfileFact(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
-    @Param('factId') factId: string,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('factId', ParseIntPipe) factId: number,
     @Body() body: { status: 'active' | 'inactive' },
   ) {
     return this.customersService.updateProfileFact(
-      parseInt(id, 10),
-      parseInt(factId, 10),
+      id,
+      factId,
       request.user.technicianId,
       body.status,
     );
@@ -213,7 +214,7 @@ export class TechnicianCustomersController {
 
   @Patch(':id/tags')
   @ApiOperation({ summary: '更新客户标签' })
-  @ApiParam({ name: 'id', type: String, description: '客户ID' })
+  @ApiParam({ name: 'id', type: Number, description: '客户ID' })
   @ApiBody({
     schema: {
       properties: { tags: { type: 'string', description: '客户标签' } },
@@ -224,11 +225,11 @@ export class TechnicianCustomersController {
   @ApiResponse({ status: 404, description: '客户不存在' })
   updateTags(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() body: { tags: string },
   ) {
     return this.customersService.updateTags(
-      parseInt(id, 10),
+      id,
       request.user.technicianId,
       body.tags,
     );
@@ -236,7 +237,7 @@ export class TechnicianCustomersController {
 
   @Patch(':id/name')
   @ApiOperation({ summary: '更新客户备注名（仅美甲师可见）' })
-  @ApiParam({ name: 'id', type: String, description: '客户ID' })
+  @ApiParam({ name: 'id', type: Number, description: '客户ID' })
   @ApiBody({
     schema: {
       properties: { name: { type: 'string', description: '客户备注名' } },
@@ -247,11 +248,11 @@ export class TechnicianCustomersController {
   @ApiResponse({ status: 404, description: '客户不存在' })
   updateName(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() body: { name: string },
   ) {
     return this.customersService.updateName(
-      parseInt(id, 10),
+      id,
       request.user.technicianId,
       body.name,
     );
@@ -261,11 +262,11 @@ export class TechnicianCustomersController {
   @ApiOperation({ summary: '更新客户其他备注' })
   updateNotes(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() body: { notes: string },
   ) {
     return this.customersService.updateNotes(
-      parseInt(id, 10),
+      id,
       request.user.technicianId,
       body.notes,
     );
@@ -288,11 +289,11 @@ export class TechnicianCustomersController {
   @ApiOperation({ summary: '将免登录预约新客确认维护到客户管理并设置备注名' })
   confirmGuest(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() body: { name?: string },
   ) {
     return this.customersService.confirmGuestCustomer(
-      parseInt(id, 10),
+      id,
       request.user.technicianId,
       body?.name,
     );
@@ -302,10 +303,10 @@ export class TechnicianCustomersController {
   @ApiOperation({ summary: '归档长期未互动客户' })
   archive(
     @Req() request: { user: { technicianId: number } },
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
   ) {
     return this.customersService.archiveCustomer(
-      parseInt(id, 10),
+      id,
       request.user.technicianId,
     );
   }
