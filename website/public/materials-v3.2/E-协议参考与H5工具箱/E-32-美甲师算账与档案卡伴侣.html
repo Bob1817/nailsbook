@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OnlyNail 美甲师随身算账与档案卡伴侣</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --input-border: #767676;
+      --brand: #111827;
+      --accent: #111827;
+      --ok: #047857;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 12px;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto 28px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+    }
+
+    .hero {
+      padding: 20px 20px 16px;
+      background: linear-gradient(135deg, #111827 0%, #1f2937 100%);
+      color: #ffffff;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      opacity: 0.8;
+    }
+
+    .hero h1 {
+      margin: 6px 0 4px;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 12.5px;
+      opacity: 0.88;
+    }
+
+    .tablist {
+      display: flex;
+      border-bottom: 1px solid var(--line);
+      background: #fafafa;
+      overflow-x: auto;
+    }
+
+    .tablist button[role="tab"] {
+      position: relative;
+      flex: 1 0 auto;
+      border: none;
+      background: transparent;
+      padding: 13px 10px;
+      min-height: 48px;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tablist button[role="tab"][aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    .tablist button[role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 12px 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .panel-inner {
+      padding: 18px 18px 22px;
+    }
+
+    fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0 0 14px;
+    }
+
+    legend {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      padding: 0;
+    }
+
+    .radio-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-height: 48px;
+      cursor: pointer;
+      background: #ffffff;
+    }
+
+    .radio-option input[type="radio"],
+    .check-option input[type="checkbox"] {
+      accent-color: var(--brand);
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .radio-option label,
+    .check-option label {
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .check-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      min-height: 44px;
+      background: #ffffff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-block-end: 12px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field input,
+    .field select {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      padding: 10px 12px;
+      min-height: 48px;
+      border: 1px solid var(--input-border);
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--text);
+      width: 100%;
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: #f9fafb;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    .result-card {
+      margin-top: 14px;
+      border-radius: 14px;
+      padding: 14px 15px;
+      border: 1px solid var(--line);
+      background: #f9fafb;
+    }
+
+    .result-card.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    .result-card.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .result-card.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .formula-line {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin: 8px 0;
+      word-break: break-all;
+    }
+
+    .paths {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .paths li {
+      margin-bottom: 4px;
+    }
+
+    .preview-box {
+      margin-top: 12px;
+      background: #f3f4f6;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      min-height: 48px;
+      background: var(--brand);
+      color: #ffffff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--input-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      min-height: 48px;
+      background: #ffffff;
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-toast {
+      margin-top: 8px;
+      min-height: 20px;
+      font-size: 12.5px;
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .footer-note {
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--muted);
+      background: #fafafa;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div class="eyebrow">ONLYNAIL v3.2 · 零运维随身伴侣工具</div>
+      <h1>美甲算账计算器 &amp; 4 行档案卡</h1>
+      <p>确定性算账 0 误差，档案数据仅存本机浏览器，算完一键粘贴给豆包/WorkBuddy 技能直接用。</p>
+    </header>
+
+    <div class="tablist" role="tablist" aria-label="伴侣工具功能切换">
+      <button type="button" role="tab" id="tab-pricing" aria-selected="true">报价/团购算账</button>
+      <button type="button" role="tab" id="tab-studio" aria-selected="false">开店/独立体检</button>
+      <button type="button" role="tab" id="tab-profile" aria-selected="false">4行档案卡</button>
+    </div>
+
+    <!-- Panel 1: 报价与团购算账器 -->
+    <section role="tabpanel" id="panel-pricing" aria-labelledby="tab-pricing">
+      <div class="panel-inner">
+        <form id="form-pricing" aria-labelledby="tab-pricing">
+          <fieldset>
+            <legend>算账模式</legend>
+            <div class="radio-row">
+              <div class="radio-option">
+                <input type="radio" id="mode-quote" name="calcMode" value="quote" checked />
+                <label for="mode-quote">单次款式报价</label>
+              </div>
+              <div class="radio-option">
+                <input type="radio" id="mode-group" name="calcMode" value="group" />
+                <label for="mode-group">团购/扣佣核账</label>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="p-price">报价 / 团购价（元）</label>
+              <input id="p-price" name="price" type="text" inputmode="decimal" value="120" enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="p-minutes">预计总耗时（分钟）</label>
+              <input id="p-minutes" name="minutes" type="text" inputmode="numeric" value="120" enterkeyhint="next" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="p-material">基础耗材（元）</label>
+              <input id="p-material" name="material" type="text" inputmode="decimal" value="18" enterkeyhint="next" />
+              <div class="quick-chips">
+                <button type="button" class="chip" data-fill-target="p-material" data-fill-val="12">纯色 ¥12</button>
+                <button type="button" class="chip" data-fill-target="p-material" data-fill-val="22">款式 ¥22</button>
+              </div>
+            </div>
+            <div class="field" id="wrap-commission" hidden>
+              <label for="p-commission">平台抽佣 + 达人（%）</label>
+              <input id="p-commission" name="commission" type="text" inputmode="decimal" value="8" enterkeyhint="done" />
+              <div class="quick-chips">
+                <button type="button" class="chip" data-fill-target="p-commission" data-fill-val="8">美团 8%</button>
+                <button type="button" class="chip" data-fill-target="p-commission" data-fill-val="15">抖音+达人 15%</button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div id="pricing-result" class="result-card" aria-live="polite"></div>
+
+        <div class="btn-row">
+          <button type="button" id="copy-pricing-btn" class="btn-primary">一键复制算账结果（贴给豆包）</button>
+        </div>
+        <div id="pricing-toast" class="status-toast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Panel 2: 开店房租与独立安全垫体检 -->
+    <section role="tabpanel" id="panel-studio" aria-labelledby="tab-studio" hidden>
+      <div class="panel-inner">
+        <form id="form-studio" aria-labelledby="tab-studio">
+          <div class="field">
+            <label for="s-tier">所在城市层级（2026 参考基准）</label>
+            <select id="s-tier" name="tier">
+              <option value="一线（北上广深）">一线（北上广深 · 警戒月租 &gt;¥4500）</option>
+              <option value="新一线（杭蓉宁苏渝等）" selected>新一线（杭蓉宁苏渝等 · 警戒月租 &gt;¥3200）</option>
+              <option value="二线/省会">二线/省会（警戒月租 &gt;¥2400）</option>
+              <option value="三四线/县城">三四线/县城（警戒月租 &gt;¥1500）</option>
+            </select>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="s-rent">月租含物业（元）</label>
+              <input id="s-rent" name="rent" type="text" inputmode="numeric" value="2800" enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="s-ticket">平均客单价（元）</label>
+              <input id="s-ticket" name="ticket" type="text" inputmode="numeric" value="168" enterkeyhint="next" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="s-savings">可用存款（元）</label>
+              <input id="s-savings" name="savings" type="text" inputmode="numeric" value="20000" enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="s-expense">月刚性生活费（元）</label>
+              <input id="s-expense" name="expense" type="text" inputmode="numeric" value="4000" enterkeyhint="next" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="s-clients">能跟走的复购熟客数（人）</label>
+            <input id="s-clients" name="clients" type="text" inputmode="numeric" value="10" enterkeyhint="done" />
+            <span class="hint">保守单人月产能按 50 单计算，用于校验房租占比红线（≤15% 健康 / &gt;25% 红牌）。</span>
+          </div>
+        </form>
+
+        <div id="studio-result" class="result-card" aria-live="polite"></div>
+
+        <div class="btn-row">
+          <button type="button" id="copy-studio-btn" class="btn-primary">一键复制体检数据（贴给豆包）</button>
+        </div>
+        <div id="studio-toast" class="status-toast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Panel 3: 4 行美甲师档案卡 -->
+    <section role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" hidden>
+      <div class="panel-inner">
+        <form id="form-profile" aria-labelledby="tab-profile">
+          <div class="grid-2">
+            <div class="field">
+              <label for="f-city">城市</label>
+              <input id="f-city" name="city" type="text" value="杭州（新一线）" enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="f-stage">当前阶段</label>
+              <select id="f-stage" name="stage">
+                <option value="零基础/自学起步">零基础/自学起步</option>
+                <option value="店内学徒/员工进阶">店内学徒/员工进阶</option>
+                <option value="稳定员工准备独立" selected>稳定员工准备独立</option>
+                <option value="已开个人工作室/居家">已开个人工作室/居家</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="f-speed">本甲单色耗时（分钟）</label>
+              <input id="f-speed" name="speed" type="text" inputmode="numeric" value="85" enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="f-baseprice">平时纯色价（元）</label>
+              <input id="f-baseprice" name="baseprice" type="text" inputmode="numeric" value="128" enterkeyhint="next" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="f-clients">自有熟客（人）</label>
+              <input id="f-clients" name="clients" type="text" inputmode="numeric" value="10" enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="f-runway">兜底备用金（个月）</label>
+              <input id="f-runway" name="runway" type="text" inputmode="decimal" value="4" enterkeyhint="done" />
+            </div>
+          </div>
+
+          <fieldset>
+            <legend>个人约束与偏好（自动写进档案卡）</legend>
+            <div class="check-grid">
+              <div class="check-option">
+                <input type="checkbox" id="pref-noface" value="不想露脸" checked />
+                <label for="pref-noface">不想露脸</label>
+              </div>
+              <div class="check-option">
+                <input type="checkbox" id="pref-neck" value="颈椎怕久坐" />
+                <label for="pref-neck">颈椎怕久坐</label>
+              </div>
+              <div class="check-option">
+                <input type="checkbox" id="pref-steady" value="求稳不冒进" checked />
+                <label for="pref-steady">求稳不冒进</label>
+              </div>
+              <div class="check-option">
+                <input type="checkbox" id="pref-nogroup" value="不卷低价团购" />
+                <label for="pref-nogroup">不卷低价团购</label>
+              </div>
+            </div>
+          </fieldset>
+        </form>
+
+        <div id="profile-preview" class="preview-box" aria-live="polite"></div>
+
+        <div class="btn-row">
+          <button type="button" id="copy-profile-btn" class="btn-primary">一键复制 4 行档案卡</button>
+          <button type="button" id="reset-profile-btn" class="btn-secondary">重置</button>
+        </div>
+        <div id="profile-toast" class="status-toast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      提示：所有数据均保存在你的手机本地浏览器，不上传服务器；算账基准与红线与 OnlyNail v3.2 八大技能 100% 同步。
+    </footer>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'onlynail_companion_profile_v32';
+
+    // Accessible Tabs (click + Left/Right/Home/End keyboard support)
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+
+    function activateTab(selectedTab, focusTab = false) {
+      tabs.forEach((t, idx) => {
+        const isSel = t === selectedTab;
+        t.setAttribute('aria-selected', String(isSel));
+        t.tabIndex = isSel ? 0 : -1;
+        panels[idx].hidden = !isSel;
+      });
+      if (focusTab) selectedTab.focus();
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.tabIndex = idx === 0 ? 0 : -1;
+      tab.addEventListener('click', () => activateTab(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          activateTab(tabs[(idx + 1) % tabs.length], true);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          activateTab(tabs[(idx - 1 + tabs.length) % tabs.length], true);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          activateTab(tabs[0], true);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          activateTab(tabs[tabs.length - 1], true);
+        }
+      });
+    });
+
+    function num(id, fallback = 0) {
+      const raw = String(document.getElementById(id).value || '').replace(/[^\d.]/g, '');
+      const val = parseFloat(raw);
+      return Number.isFinite(val) ? val : fallback;
+    }
+
+    async function copyToClipboard(text, toastId, msg) {
+      const toast = document.getElementById(toastId);
+      try {
+        await navigator.clipboard.writeText(text);
+        toast.textContent = msg;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast.textContent = msg;
+      }
+      setTimeout(() => {
+        if (toast.textContent === msg) toast.textContent = '';
+      }, 2800);
+    }
+
+    // Quick fill chips
+    document.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.fillTarget);
+        if (target) {
+          target.value = btn.dataset.fillVal;
+          renderPricing();
+        }
+      });
+    });
+
+    // 1. 报价与团购算账器（与 scripts/math-verifier.mjs 公式 1:1 一致）
+    let latestPricingCopy = '';
+    function renderPricing() {
+      const isGroup = document.getElementById('mode-group').checked;
+      document.getElementById('wrap-commission').hidden = !isGroup;
+
+      const price = Math.max(0, num('p-price', 0));
+      const minutes = Math.max(1, num('p-minutes', 60));
+      const material = Math.max(0, num('p-material', 0));
+      const commPct = isGroup ? Math.min(99, Math.max(0, num('p-commission', 8))) : 0;
+
+      const hours = minutes / 60;
+      const net = +(price * (1 - commPct / 100) - material).toFixed(2);
+      const hourly = +(net / hours).toFixed(2);
+      const targetPrice35 = Math.ceil((35 * hours + material) / (1 - commPct / 100));
+      const maxMin35 = Math.max(15, Math.floor((Math.max(0, net) / 35) * 60));
+
+      let level = 'ok';
+      let badge = '[绿标 健康] 利润可控，可直接接单';
+      if (hourly < 20) {
+        level = 'danger';
+        badge = '🚨 [红牌 高危] 低于 ¥20/时 亏本线，倒贴工时';
+      } else if (hourly < 35) {
+        level = 'warn';
+        badge = '⚠️ [黄牌 警戒] 低于 ¥35/时（未扣房租推广）';
+      }
+
+      const formulaText = isGroup
+        ? `验算：净额 = ¥${price}×(1-${commPct}%) - ¥${material} = ¥${net}｜工时 = ${minutes}分÷60 = ${hours.toFixed(2)}时｜时薪 = ¥${hourly}/时`
+        : `验算：净额 = ¥${price} - ¥${material} = ¥${net}｜工时 = ${minutes}分÷60 = ${hours.toFixed(2)}时｜时薪 = ¥${hourly}/时`;
+
+      const box = document.getElementById('pricing-result');
+      box.className = `result-card ${level}`;
+      box.innerHTML = `
+        <div class="badge-row"><span>${badge}</span><span>¥${hourly}/时</span></div>
+        <div class="formula-line">${formulaText}</div>
+        <ul class="paths">
+          <li><strong>翻盘路径 ①（保工艺提价）</strong>：至少调至 <strong>¥${targetPrice35}</strong>，净时薪可回到 ¥35/时 以上。</li>
+          <li><strong>翻盘路径 ②（保价格减工时）</strong>：若不涨价，总耗时需压到 <strong>≤ ${maxMin35} 分钟</strong>${isGroup ? '，且立刻锁掉周末黄金档' : ''}。</li>
+        </ul>
+      `;
+
+      latestPricingCopy =
+        `${badge}\n${formulaText}\n翻盘路径：① 提价至 ≥¥${targetPrice35}；② 耗时压至 ≤${maxMin35}分钟${isGroup ? '并锁周末档' : ''}。请按这个精准算账结果帮我出话术和调整方案。`;
+    }
+
+    document.getElementById('form-pricing').addEventListener('input', renderPricing);
+    document.getElementById('form-pricing').addEventListener('change', renderPricing);
+    document.getElementById('copy-pricing-btn').addEventListener('click', () => {
+      copyToClipboard(latestPricingCopy, 'pricing-toast', '✅ 已复制精准算账结果，直接粘贴给豆包技能即可');
+    });
+
+    // 2. 开店房租与独立体检（与 scripts/math-verifier.mjs 公式 1:1 一致）
+    let latestStudioCopy = '';
+    function renderStudio() {
+      const tier = document.getElementById('s-tier').value;
+      const rent = Math.max(0, num('s-rent', 0));
+      const ticket = Math.max(1, num('s-ticket', 1));
+      const savings = Math.max(0, num('s-savings', 0));
+      const expense = Math.max(1, num('s-expense', 1));
+      const clients = Math.max(0, num('s-clients', 0));
+
+      const conservativeOrders = 50;
+      const breakevenOrders = +(rent / ticket).toFixed(1);
+      const conservativeRev = ticket * conservativeOrders;
+      const rentRatio = +((rent / conservativeRev) * 100).toFixed(1);
+      const safeMaxRent = Math.floor(conservativeRev * 0.25);
+      const neededTicket25 = Math.ceil((rent / 0.25) / conservativeOrders);
+      const runway = +(savings / expense).toFixed(1);
+      const target6m = expense * 6;
+      const gap6m = Math.max(0, target6m - savings);
+
+      const flags = [];
+      if (rentRatio > 25) flags.push(`房租占比 ${rentRatio}% > 25% 红线`);
+      if (runway < 3) flags.push(`兜底备用金 ${runway} 个月 < 3 个月红线`);
+      if (clients < 15) flags.push(`自有熟客 ${clients} 人 < 15 人红线`);
+
+      let level = 'ok';
+      let badge = '[绿标 健康] 房租与安全垫达标';
+      if (rentRatio > 25 || runway < 3) {
+        level = 'danger';
+        badge = `🚨 [红牌 高危] 命中 ${flags.length} 条红线，暂缓重投入`;
+      } else if (rentRatio > 15 || clients < 15) {
+        level = 'warn';
+        badge = '⚠️ [黄牌 警戒] 建议先兼职过渡或砍房租';
+      }
+
+      const formulaText =
+        `验算：保本房租 = ¥${rent}÷¥${ticket} = ${breakevenOrders}单｜租金占比 = ¥${rent}÷(¥${ticket}×50) = ${rentRatio}%｜兜底 = ¥${savings}÷¥${expense} = ${runway}个月`;
+
+      const box = document.getElementById('studio-result');
+      box.className = `result-card ${level}`;
+      box.innerHTML = `
+        <div class="badge-row"><span>${badge}</span><span>占比 ${rentRatio}%</span></div>
+        <div class="formula-line">${formulaText}</div>
+        <ul class="paths">
+          <li><strong>路径 A（砍房租线）</strong>：月租压到 <strong>≤ ¥${safeMaxRent}</strong>，且备用金补齐至 6 个月安全线 ¥${target6m}（还差 ¥${gap6m}）。</li>
+          <li><strong>路径 B（提营收线）</strong>：若点位不换，先攒满 <strong>≥ 15 位熟客</strong>，并将平均客单拉升至 <strong>≥ ¥${neededTicket25}</strong>。</li>
+        </ul>
+      `;
+
+      latestStudioCopy =
+        `城市：${tier}｜月租¥${rent}｜客单¥${ticket}｜存款¥${savings}｜月支¥${expense}｜熟客${clients}人\n${badge}\n${formulaText}\n请基于以上精准算账帮我做开店/过渡审计。`;
+    }
+
+    document.getElementById('form-studio').addEventListener('input', renderStudio);
+    document.getElementById('form-studio').addEventListener('change', renderStudio);
+    document.getElementById('copy-studio-btn').addEventListener('click', () => {
+      copyToClipboard(latestStudioCopy, 'studio-toast', '✅ 已复制体检结果，直接粘贴给《开店与选址》或《独立与过渡》');
+    });
+
+    // 3. 4 行美甲师档案卡（localStorage 永久保存）
+    let latestProfileText = '';
+    const prefIds = ['pref-noface', 'pref-neck', 'pref-steady', 'pref-nogroup'];
+
+    function loadProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!saved) return;
+        if (saved.city) document.getElementById('f-city').value = saved.city;
+        if (saved.stage) document.getElementById('f-stage').value = saved.stage;
+        if (saved.speed) document.getElementById('f-speed').value = saved.speed;
+        if (saved.baseprice) document.getElementById('f-baseprice').value = saved.baseprice;
+        if (saved.clients) document.getElementById('f-clients').value = saved.clients;
+        if (saved.runway) document.getElementById('f-runway').value = saved.runway;
+        if (Array.isArray(saved.prefs)) {
+          prefIds.forEach((id) => {
+            const el = document.getElementById(id);
+            el.checked = saved.prefs.includes(el.value);
+          });
+        }
+      } catch {
+        // Ignore storage errors in private browsing
+      }
+    }
+
+    function renderProfile(save = true) {
+      const city = document.getElementById('f-city').value.trim() || '未填城市';
+      const stage = document.getElementById('f-stage').value;
+      const speed = document.getElementById('f-speed').value.trim() || '90';
+      const baseprice = document.getElementById('f-baseprice').value.trim() || '128';
+      const clients = document.getElementById('f-clients').value.trim() || '0';
+      const runway = document.getElementById('f-runway').value.trim() || '3';
+      const prefs = prefIds
+        .map((id) => document.getElementById(id))
+        .filter((el) => el.checked)
+        .map((el) => el.value);
+
+      latestProfileText = [
+        '【OnlyNail 美甲师档案卡】',
+        `- 城市与阶段：${city}｜${stage}`,
+        `- 技术与客单：本甲单色 ${speed} 分钟｜平时纯色 ¥${baseprice}`,
+        `- 客源与底盘：自有熟客 ${clients} 人｜兜底备用金 ${runway} 个月`,
+        `- 个人偏好：${prefs.length ? prefs.join('、') : '无特殊忌口'}`
+      ].join('\n');
+
+      document.getElementById('profile-preview').textContent = latestProfileText;
+
+      if (save) {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ city, stage, speed, baseprice, clients, runway, prefs })
+          );
+        } catch {
+          // Ignore storage quota issues
+        }
+      }
+    }
+
+    document.getElementById('form-profile').addEventListener('input', () => renderProfile(true));
+    document.getElementById('form-profile').addEventListener('change', () => renderProfile(true));
+    document.getElementById('copy-profile-btn').addEventListener('click', () => {
+      copyToClipboard(latestProfileText, 'profile-toast', '✅ 已复制 4 行档案卡，贴进任意 OnlyNail 技能首句免重填');
+    });
+    document.getElementById('reset-profile-btn').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      document.getElementById('f-city').value = '杭州（新一线）';
+      document.getElementById('f-stage').value = '稳定员工准备独立';
+      document.getElementById('f-speed').value = '85';
+      document.getElementById('f-baseprice').value = '128';
+      document.getElementById('f-clients').value = '10';
+      document.getElementById('f-runway').value = '4';
+      renderProfile(false);
+      document.getElementById('profile-toast').textContent = '已恢复默认值';
+    });
+
+    // Initial render
+    loadProfile();
+    renderPricing();
+    renderStudio();
+    renderProfile(false);
+  </script>
+</body>
+</html>

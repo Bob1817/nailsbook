@@ -20,6 +20,7 @@ const KNOWN_SKILL_CODES = new Set([
   'onlynail-growth',
   'onlynail-service',
   'onlynail-clients',
+  'onlynail-styles',
 ])
 
 const LEGACY_TO_V3_CODE: Record<string, string> = {
@@ -72,6 +73,9 @@ const NAME_TO_SKILL_CODE: Array<[string, string]> = [
   ['客户沟通', 'onlynail-service'],
   ['老客与复购', 'onlynail-clients'],
   ['客户维护', 'onlynail-clients'],
+  ['选款与配胶', 'onlynail-styles'],
+  ['配胶', 'onlynail-styles'],
+  ['选款', 'onlynail-styles'],
 ]
 
 export function resolveSkillCode(

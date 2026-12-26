@@ -347,11 +347,11 @@ export default function AssistantPage() {
             <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">WHO IT IS FOR</p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">适合谁用</h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
-              不管你还在准备单干，还是已经每天独立接单，都可以直接从对应的场景切入。
+              围绕观望起步、成长进阶、生意破局三类美甲师心智打造，买回家点一次「3 选 1」就能拿到当前阶段专属路线。
             </p>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
             {cfg.audiences.map((item) => (
               <article
                 key={item.title}
@@ -380,17 +380,17 @@ export default function AssistantPage() {
           </div>
         </section>
 
-        {/* 2. 功能清单（8 项） */}
+        {/* 2. 功能清单（9 大场景 · 全家桶 1 次安装全打通） */}
         <section id="features" className="scroll-mt-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">8 CORE CAPABILITIES</p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">功能清单</h2>
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">9 BUSINESS SCENARIOS</p>
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">9 大经营场景清单</h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
-              围绕独立美甲师从「评估起步」到「成交复购」的 8 个高频环节拆解，发一句话就能直接出结果。
+              覆盖从零基础起步、招手模求职到开店算账、报价锁单与老客复购的 9 大高频环节；全家桶只需 1 次安装即可全部调用。
             </p>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {cfg.features.map((feat) => (
               <article
                 key={feat.key}
@@ -481,6 +481,44 @@ export default function AssistantPage() {
                 真实对比：同一张立体法式钻款参考图，普通提问容易漏算卸甲与建构少收 ¥60–¥100，OnlyNail 一轮拆清工时与净时薪，直接生成可复制发客话术与 CSV 报价单。
               </figcaption>
             </figure>
+
+            <div className="pt-2 space-y-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">ALL-IN-ONE SYSTEM</p>
+                <h3 className="mt-1 text-lg sm:text-xl font-bold text-ink">
+                  1 套 9 合 1 全家桶：豆包 AI 技能 × 36 份资料库 × OnlyNail 小程序三层打通
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                {[{
+                  src: '/images/promo-9in1-value-anchor.png',
+                  alt: 'OnlyNail 9合1全能管家全家桶价值拆解：9大场景+36份资料库+1年Pro会员总价值688.1元早鸟49.9元',
+                  caption: '价值总账：9 大场景 + 36 份资料 + Pro 会员 1 年（总价 ¥688.1 → 早鸟 ¥49.9）',
+                }, {
+                  src: '/images/promo-3x3-persona-map.png',
+                  alt: '三类美甲师人群3选1千人三面路线图：观望起步、成长进阶、生意破局各走专属路线',
+                  caption: '3 选 1 傻瓜引导：按你当前所处阶段自动切路线，纯小白拿到就能用',
+                }, {
+                  src: '/images/promo-36-materials-vault.png',
+                  alt: '36份全周期美甲经营资料库全景：A白皮书、B算账Excel、C话术库、D高清图卡、E协议与H5工具',
+                  caption: '36 份全周期资料库：内参白皮书、带公式 Excel、话术库、高清图卡与 H5 伴侣',
+                }].map((item) => (
+                  <figure key={item.src} className="overflow-hidden rounded-2xl border border-line bg-brand-bg">
+                    <img
+                      src={item.src}
+                      alt={item.alt}
+                      width={1080}
+                      height={1440}
+                      loading="lazy"
+                      className="block w-full h-auto"
+                    />
+                    <figcaption className="border-t border-line px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted">
+                      {item.caption}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 

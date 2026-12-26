@@ -6,10 +6,12 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
+  ChevronDown,
   Clock,
   Copy,
   Download,
   ExternalLink,
+  FolderOpen,
   MessageSquare,
   QrCode,
   ShieldCheck,
@@ -20,6 +22,7 @@ import SiteFooter from '../components/SiteFooter'
 import ScanQrModal from '../components/ScanQrModal'
 import { Meta } from '../components/Meta'
 import { ASSISTANT_CONFIG } from '../content/assistant'
+import { ALL_MATERIALS_VAULT, DELIVER_STAGES } from '../content/assistantMaterials'
 import {
   consumeAssistantDelivery,
   type AssistantDeliveryResponse,
@@ -76,6 +79,9 @@ export default function AssistantDeliverPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [showFollowModal, setShowFollowModal] = useState(false)
   const [installTab, setInstallTab] = useState<'doubao' | 'workbuddy'>('doubao')
+  const [selectedStage, setSelectedStage] = useState<1 | 2 | 3>(1)
+  const activeStage =
+    DELIVER_STAGES.find((stage) => stage.id === selectedStage) || DELIVER_STAGES[0]
 
   const handleCopy = (key: string, text: string) => {
     copyText(text, () => {
@@ -501,6 +507,183 @@ export default function AssistantDeliverPage() {
                   )}
                 </div>
               </div>
+            </section>
+
+            {/* 纯小白 3 选 1 傻瓜起步引导 + 36 份资料库折叠入口 */}
+            <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-6">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
+                  <Sparkles size={12} />
+                  <span>纯小白上手 · 3 选 1 千人三面</span>
+                </span>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+                  你现在在哪一步？点一下，只看你今天要做的 3 件事
+                </h2>
+                <p className="text-xs sm:text-sm text-ink-muted">
+                  不用一口气翻完 36 份资料。选你当前的状态，直接复制第一句话进豆包，再点开下面配好的 2–3 份核心资料即可。
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                {DELIVER_STAGES.map((stage) => {
+                  const active = stage.id === selectedStage
+                  return (
+                    <button
+                      key={stage.id}
+                      type="button"
+                      onClick={() => setSelectedStage(stage.id)}
+                      className={`rounded-2xl border p-4 text-left transition ${
+                        active
+                          ? 'border-ink bg-ink text-inverse shadow-sm'
+                          : 'border-line bg-brand-bg text-ink hover:border-ink/40 hover:bg-active-surface'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            active
+                              ? 'bg-white/15 text-inverse'
+                              : 'border border-line bg-surface text-ink'
+                          }`}
+                        >
+                          阶段 {stage.id}
+                        </span>
+                        {active && <Check size={14} className="shrink-0" />}
+                      </div>
+                      <p className="mt-2.5 text-sm font-bold leading-snug">{stage.label}</p>
+                      <p
+                        className={`mt-1.5 text-xs leading-relaxed ${
+                          active ? 'text-white/80' : 'text-ink-muted'
+                        }`}
+                      >
+                        {stage.shortSub}
+                      </p>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="rounded-2xl border border-line bg-brand-bg p-5 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
+                  <h3 className="text-base sm:text-lg font-bold text-ink">
+                    {activeStage.routeTitle}
+                  </h3>
+                  <span className="text-xs font-medium text-ink-muted">
+                    豆包 × 配套资料 × OnlyNail 小程序三层联动
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-line bg-surface px-4 py-3 text-xs sm:text-sm leading-relaxed text-ink">
+                  <span className="font-bold">OnlyNail 小程序 Pro VIP 使用提示：</span>
+                  <span className="text-ink-muted">{activeStage.vipTip}</span>
+                </div>
+
+                <div className="space-y-4">
+                  {activeStage.steps.map((step, idx) => (
+                    <div
+                      key={`${activeStage.id}-${idx}`}
+                      className="rounded-2xl border border-line bg-surface p-4 sm:p-5 space-y-3"
+                    >
+                      <span className="inline-flex rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-inverse">
+                        {step.badge}
+                      </span>
+                      <h4 className="text-sm sm:text-base font-bold text-ink">{step.title}</h4>
+                      <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
+                        {step.desc}
+                      </p>
+
+                      {step.prompt && (
+                        <div className="rounded-xl border border-line bg-brand-bg p-3.5 space-y-2.5">
+                          <p className="text-xs sm:text-sm leading-relaxed text-ink">
+                            「{step.prompt}」
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopy(`stage-${activeStage.id}-step-${idx}`, step.prompt!)
+                            }
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-ink px-3.5 py-1 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                          >
+                            {copiedKey === `stage-${activeStage.id}-step-${idx}` ? (
+                              <Check size={12} />
+                            ) : (
+                              <Copy size={12} />
+                            )}
+                            <span>
+                              {copiedKey === `stage-${activeStage.id}-step-${idx}`
+                                ? '已复制，去豆包粘贴发送'
+                                : '一键复制这句话去豆包'}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+
+                      {step.mats.length > 0 && (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {step.mats.map((mat) => (
+                            <a
+                              key={mat.code}
+                              href={mat.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center justify-between gap-2 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-xs font-medium text-ink transition hover:border-ink/40 hover:bg-active-surface"
+                            >
+                              <span className="min-w-0 truncate">
+                                <span className="mr-1.5 font-mono font-bold text-ink-muted">
+                                  [{mat.code}]
+                                </span>
+                                {mat.name}
+                              </span>
+                              <ExternalLink size={12} className="shrink-0 text-ink-muted" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <details className="group rounded-2xl border border-line bg-brand-bg">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-bold text-ink">
+                  <span className="inline-flex items-center gap-2">
+                    <FolderOpen size={16} className="text-ink-muted" />
+                    <span>展开查看全部 36 份全周期经营资料库（A–E 五大模块随时查阅下载）</span>
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className="shrink-0 text-ink-muted transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                <div className="border-t border-line px-5 py-5 space-y-5">
+                  {ALL_MATERIALS_VAULT.map((group) => (
+                    <div key={group.mod} className="space-y-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                        {group.mod}
+                      </h4>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {group.items.map(([code, name, href]) => (
+                          <a
+                            key={code}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink transition hover:border-ink/40 hover:bg-active-surface"
+                          >
+                            <span className="min-w-0 truncate">
+                              <span className="mr-1.5 font-mono font-semibold text-ink-muted">
+                                {code}
+                              </span>
+                              {name}
+                            </span>
+                            <ExternalLink size={12} className="shrink-0 text-ink-muted" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </details>
             </section>
 
             {/* 安装与使用说明（优先自动带出该包专属安装说明，未配置时回退默认三步） */}

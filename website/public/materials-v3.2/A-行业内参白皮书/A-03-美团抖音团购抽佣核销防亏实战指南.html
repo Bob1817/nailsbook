@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>A-03 美团 / 抖音团购抽佣核销防亏实战指南 | OnlyNail</title>
+<style>
+:root{--bg:#FAF8F5;--card:#FFFFFF;--ink:#171513;--muted:#6B625B;--accent:#B86B4B;--gold:#C98552;--sage:#6E8577;--line:#EAE2D9;--red:#C84B31;--red-bg:#FDF2EF;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;padding:18px 14px 56px;max-width:760px;margin:0 auto;}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:12px;color:var(--muted);}
+.badge{display:inline-block;background:var(--accent);color:#fff;padding:3px 10px;border-radius:99px;font-weight:600;font-size:12px;letter-spacing:.3px;}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;margin-bottom:16px;box-shadow:0 4px 18px rgba(23,21,19,.04);}
+.hero h1{font-size:21px;line-height:1.35;margin:10px 0 8px;color:var(--ink);}
+.hero p{font-size:14px;color:var(--muted);}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px;margin-bottom:14px;}
+.card h2{font-size:16px;color:var(--accent);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--line);}
+.card h3{font-size:14.5px;color:var(--ink);margin:12px 0 6px;}
+.card p,.card li{font-size:14px;color:#2E2925;}
+.card ul,.card ol{padding-left:18px;margin:6px 0;}
+.card li{margin-bottom:5px;}
+.redline{background:var(--red-bg);border-left:4px solid var(--red);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:13.5px;color:#5D2014;}
+.tip{background:#F3F7F4;border-left:4px solid var(--sage);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:13.5px;color:#263A2E;}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px;}
+th,td{border:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:top;}
+th{background:#F5EFE8;color:var(--ink);font-weight:600;}
+.script-box{background:#FCFBF9;border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin:9px 0;position:relative;}
+.script-tag{font-size:11.5px;font-weight:600;color:var(--accent);margin-bottom:4px;}
+.script-text{font-size:14px;color:var(--ink);white-space:pre-wrap;margin-bottom:8px;}
+.copy-btn{background:var(--ink);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer;font-weight:500;}
+.copy-btn.copied{background:var(--sage);}
+.doubao-box{background:linear-gradient(135deg,#241F1C,#3B2D26);color:#FAF8F5;border-radius:16px;padding:18px 16px;margin-top:20px;}
+.doubao-box .db-label{font-size:12px;color:#E8C3A3;font-weight:600;letter-spacing:.4px;}
+.doubao-box h3{font-size:15.5px;margin:6px 0 8px;color:#fff;}
+.doubao-prompt{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:11px 12px;font-size:13.5px;color:#FFF7F0;margin:8px 0 12px;line-height:1.6;}
+.doubao-btn{background:var(--gold);color:#fff;border:none;border-radius:10px;padding:9px 16px;font-size:13.5px;font-weight:600;cursor:pointer;width:100%;}
+.doubao-btn.copied{background:var(--sage);}
+.footer-note{margin-top:14px;font-size:12px;color:var(--muted);text-align:center;}
+@media print{body{padding:0;background:#fff;}.copy-btn,.doubao-btn{display:none;}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span>OnlyNail 美甲全周期经营资料库</span>
+  <span class="badge">A-03 · 行业内参白皮书</span>
+</div>
+<div class="hero">
+  <span class="badge">A-03</span>
+  <h1>美团 / 抖音团购抽佣核销防亏实战指南</h1>
+  <p>很多小店上了 ¥39.9/¥59.9 团购天天爆单，月底一算账反亏房租。先算清真实到手时薪，再决定上不上团购。</p>
+</div>
+
+<div class="card">
+  <h2>一、团购真实到手账（别被标价骗了！）</h2>
+  <p>真实单客净利公式：<code>单客净额 = 团购价 × (1 - 平台抽佣8%~15% - 推广投流费) - 耗材¥10~15</code></p>
+  <table>
+    <tr><th>团购标价</th><th>扣 12% 抽佣后</th><th>扣耗材 ¥12 后净额</th><th>耗时 75 分钟折算时薪</th><th>健康判定</th></tr>
+    <tr><td>¥39.9</td><td>¥35.1</td><td>¥23.1</td><td><strong>¥18.5/时</strong></td><td>🚨 红牌亏本（倒贴房租）</td></tr>
+    <tr><td>¥59.9</td><td>¥52.7</td><td>¥40.7</td><td><strong>¥32.6/时</strong></td><td>⚠️ 警戒（仅限工作日闲时引流）</td></tr>
+    <tr><td>¥88.0</td><td>¥77.4</td><td>¥65.4</td><td><strong>¥52.3/时</strong></td><td>✅ 健康（可做常驻入门款）</td></tr>
+    <tr><td>¥128.0</td><td>¥112.6</td><td>¥100.6</td><td><strong>¥80.5/时</strong></td><td>✅ 优质利润款</td></tr>
+  </table>
+  <div class="redline"><strong>🚨 团购 3 大防亏铁律：</strong>① 绝不在<strong>周五晚/周六/周日黄金档</strong>放低价引流单（占掉正价老客位子就是双倍亏）；② 团购详情页必须大字标明「不含本甲卸甲/不含延长/不含厚建构」，避免到店扯皮；③ 单个引流团购单耗时必须锁死在 <strong>60 分钟内</strong>。</div>
+</div>
+<div class="card">
+  <h2>二、把团购低价客变成正价复购客的 3 个动作</h2>
+  <ol>
+    <li><strong>到店第 1 句定调</strong>：微笑确认团购内容，同时自然出示 <strong>D-28《卸甲/建构加项说明图》</strong>，让加建构/卸甲变成透明选择题，绝不强行推销办卡。</li>
+    <li><strong>当场引导进 OnlyNail 小程序</strong>：做完拍照时顺手让客人扫你的 OnlyNail 小程序预约码——“下次直接小程序约，不用抢团购还能优先留你喜欢的档期，而且我把你今天选的显白色号记在档案里了。”</li>
+    <li><strong>3 天后零推销回访</strong>：配合 <strong>C-14《老客唤醒话术》</strong> 问一句边缘有没有起翘，好感度瞬间拉满，30 天后顺理成章转正价预约。</li>
+  </ol>
+</div>
+
+<div class="doubao-box">
+  <div class="db-label">豆包 AI 双向联动 · 一键深度定制口令</div>
+  <h3>想按你自己的城市/预算/门店情况定制这份内容？</h3>
+  <div class="doubao-prompt" id="dbPrompt">我刚看了《A-03 团购防亏实战指南》，我想在[美团/抖音]上一个[X]元的[纯色/款式]团购，平台抽佣[X]%，做一单大概[X]分钟，耗材约[X]元。帮我做一次团购防亏审计，如果不划算直接给我调整方案和限流规则。</div>
+  <button class="doubao-btn" onclick="copyText(this, document.getElementById('dbPrompt').innerText)">一键复制口令 → 粘进豆包《OnlyNail获客与运营》</button>
+</div>
+<div class="footer-note">OnlyNail 美甲全周期经营资料库 · 2026 行业参考口径，请结合自家门店实际核对</div>
+
+<script>
+function copyText(btn, text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>flash(btn)).catch(()=>fallback(btn,text));
+  } else { fallback(btn,text); }
+}
+function fallback(btn,text){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);flash(btn);
+}
+function flash(btn){
+  const orig=btn.dataset.orig||btn.textContent;btn.dataset.orig=orig;
+  btn.textContent='已复制，去微信/豆包粘贴即可 ✓';btn.classList.add('copied');
+  setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied');},1800);
+}
+</script>
+
+</body>
+</html>
