@@ -263,7 +263,7 @@ export default function XiaohongshuBuyModal({
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-[11px] leading-relaxed text-ink-muted">
           <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF2442]" aria-hidden="true" />
           <span>
-            关注小红书可免费看美甲师报价拆解、选址避坑与版本更新动态；通过小红书店铺拍下后同样秒发限时专属交付链接与 1 年小程序 Pro VIP 兑换码。
+            关注小红书可免费看美甲师报价拆解、选址避坑与版本更新动态；通过小红书店铺拍下后同样秒发限时专属交付链接，打开交付页填手机号即可免费激活 1 年 OnlyNail 小程序最高版会员（无需激活码，同一账号不可累加）。
           </span>
         </div>
       </div>

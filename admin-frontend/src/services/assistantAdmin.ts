@@ -21,6 +21,8 @@ export interface AssistantAdminConfigData {
   proPromoNote: string;
   promoBannerNote: string;
   xianyuUrl: string;
+  xiaohongshuUrl: string;
+  douyinUrl: string;
   cozeUrl: string;
   xianyuAccount: string;
   officialWechatQrUrl: string;
@@ -35,8 +37,18 @@ export interface AssistantAdminConfigData {
   updatedAt?: string | null;
 }
 
+export interface AssistantSkillPackageVersionItem {
+  id: number;
+  version: string;
+  releaseNotes: string;
+  hasSourceUrl: boolean;
+  hasWorkbuddyUrl: boolean;
+  publishedAt: string;
+}
+
 export interface AssistantSkillPackageItem {
   id: number;
+  skillCode?: string | null;
   name: string;
   version?: string;
   stage: string;
@@ -47,8 +59,17 @@ export interface AssistantSkillPackageItem {
   coverImageUrl?: string | null;
   deliveryQrUrl?: string | null;
   deliveryUrl?: string | null;
+  workbuddyUrl?: string | null;
   installGuide?: string | null;
   xianyuUrl?: string | null;
+  xiaohongshuUrl?: string | null;
+  douyinUrl?: string | null;
+  releaseStatus?: string | null;
+  updateFreq?: string | null;
+  implementedFeatures?: string[];
+  pendingFeatures?: string[];
+  changelog?: string[];
+  versionHistories?: AssistantSkillPackageVersionItem[];
   isListed: boolean;
   sortOrder: number;
   createdAt: string;
@@ -56,6 +77,7 @@ export interface AssistantSkillPackageItem {
 }
 
 export interface AssistantSkillPackagePayload {
+  skillCode?: string;
   name: string;
   version?: string;
   stage: string;
@@ -66,10 +88,64 @@ export interface AssistantSkillPackagePayload {
   coverImageUrl?: string;
   deliveryQrUrl?: string;
   deliveryUrl?: string;
+  workbuddyUrl?: string;
   installGuide?: string;
   xianyuUrl?: string;
+  xiaohongshuUrl?: string;
+  douyinUrl?: string;
+  releaseStatus?: string;
+  updateFreq?: string;
+  implementedFeatures?: string[];
+  pendingFeatures?: string[];
+  changelog?: string[];
+  releaseNotes?: string;
   isListed?: boolean;
   sortOrder?: number;
+}
+
+export interface RegistrySkillInput {
+  order?: number;
+  id: string;
+  name: string;
+  stage?: number;
+  stage_name?: string;
+  price_cny?: number | string;
+  version: string;
+  release_status?: string;
+  freq?: string;
+  implemented_features?: string[];
+  pending_features?: string[];
+  changelog?: string[];
+  description?: string;
+  target_audience?: string;
+  doubao_share_url?: string;
+  workbuddy_url?: string;
+}
+
+export interface RegistryImportDiffItem {
+  skillCode: string;
+  name: string;
+  action: 'create' | 'update' | 'skip' | 'warning' | 'error';
+  reason: string;
+  existingId: number | null;
+  oldVersion: string | null;
+  newVersion: string;
+  stage: string;
+  price: string;
+  changedFields: string[];
+  releaseNotesPreview: string;
+}
+
+export interface RegistryImportPreviewResponse {
+  summary: {
+    total: number;
+    create: number;
+    update: number;
+    skip: number;
+    warning: number;
+    error: number;
+  };
+  items: RegistryImportDiffItem[];
 }
 
 export interface AssistantAutoReplyTemplateItem {
@@ -179,6 +255,20 @@ export const assistantAdminApi = {
   },
   deletePackage: async (id: number): Promise<{ deleted: boolean; id: number }> => {
     const res = await api.delete(`/assistant/packages/${id}`);
+    return res.data;
+  },
+  previewRegistryImport: async (
+    skills: RegistrySkillInput[],
+  ): Promise<RegistryImportPreviewResponse> => {
+    const res = await api.post('/assistant/packages/import-preview', { skills });
+    return res.data;
+  },
+  confirmRegistryImport: async (payload: {
+    skills: RegistrySkillInput[];
+    selectedSkillCodes?: string[];
+    allowDowngrade?: boolean;
+  }): Promise<{ createdCount: number; updatedCount: number; skippedCount: number }> => {
+    const res = await api.post('/assistant/packages/import-confirm', payload);
     return res.data;
   },
 

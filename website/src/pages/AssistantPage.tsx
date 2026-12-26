@@ -13,6 +13,7 @@ import {
   HelpCircle,
   History,
   UserCheck,
+  Play,
   QrCode,
   ShieldCheck,
   FileSearch,
@@ -21,9 +22,7 @@ import {
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
 import ScanQrModal from '../components/ScanQrModal'
-import XianyuBuyModal from '../components/XianyuBuyModal'
 import WechatPayBuyModal from '../components/WechatPayBuyModal'
-import XiaohongshuBuyModal from '../components/XiaohongshuBuyModal'
 import { Meta } from '../components/Meta'
 import { ASSISTANT_CONFIG } from '../content/assistant'
 import {
@@ -92,19 +91,7 @@ export default function AssistantPage() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
   const [showFollowModal, setShowFollowModal] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
-  const [xianyuModalTarget, setXianyuModalTarget] = useState<{
-    pkgName: string
-    stage?: string
-    price: string
-    originalPrice?: string
-    xianyuUrl?: string
-  } | null>(null)
   const [wechatModalPkg, setWechatModalPkg] = useState<PublicAssistantSkillPackage | null>(null)
-  const [xiaohongshuModalTarget, setXiaohongshuModalTarget] = useState<{
-    pkgName?: string
-    price?: string
-    originalPrice?: string
-  } | null>(null)
   const [changelogModalPkg, setChangelogModalPkg] = useState<PublicAssistantSkillPackage | null>(null)
 
   useEffect(() => {
@@ -379,6 +366,8 @@ export default function AssistantPage() {
                 {masterPackage && (() => {
                   const pkg = masterPackage
                   const effectiveXianyuUrl = (pkg.xianyuUrl || remoteCfg?.xianyuUrl || '').trim()
+                  const effectiveXhsUrl = (pkg.xiaohongshuUrl || remoteCfg?.xiaohongshuUrl || '').trim()
+                  const effectiveDouyinUrl = (pkg.douyinUrl || remoteCfg?.douyinUrl || '').trim()
                   const numericPrice = parsePriceNumber(pkg.price)
                   const numericOriginal = pkg.originalPrice ? parsePriceNumber(pkg.originalPrice) : '688.1'
                   const cardSet = getSkillCardSet(pkg.skillCode, pkg.name)
@@ -472,7 +461,7 @@ export default function AssistantPage() {
                               <Wallet size={15} aria-hidden="true" />
                               <span>微信支付 ¥{numericPrice}</span>
                             </button>
-                            {isMobile && effectiveXianyuUrl ? (
+                            {effectiveXianyuUrl && (
                               <a
                                 href={effectiveXianyuUrl}
                                 target="_blank"
@@ -481,39 +470,33 @@ export default function AssistantPage() {
                               >
                                 <ShoppingBag size={15} aria-hidden="true" />
                                 <span>闲鱼购买</span>
+                                <ExternalLink size={13} aria-hidden="true" />
                               </a>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setXianyuModalTarget({
-                                    pkgName: pkg.name,
-                                    stage: pkg.stage,
-                                    price: pkg.price,
-                                    originalPrice: pkg.originalPrice,
-                                    xianyuUrl: effectiveXianyuUrl,
-                                  })
-                                }
-                                className="inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
-                              >
-                                <QrCode size={15} aria-hidden="true" />
-                                <span>闲鱼购买</span>
-                              </button>
                             )}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setXiaohongshuModalTarget({
-                                  pkgName: pkg.name,
-                                  price: pkg.price,
-                                  originalPrice: pkg.originalPrice,
-                                })
-                              }
-                              className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-[#FF2442] px-5 text-sm font-semibold text-white transition hover:bg-[#E61E3A]"
-                            >
-                              <Heart size={14} className="fill-white" aria-hidden="true" />
-                              <span>小红书关注 / 购买</span>
-                            </button>
+                            {effectiveXhsUrl && (
+                              <a
+                                href={effectiveXhsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full bg-[#FF2442] px-5 text-sm font-semibold text-white transition hover:bg-[#E61E3A]"
+                              >
+                                <Heart size={14} className="fill-white" aria-hidden="true" />
+                                <span>小红书购买 / 关注</span>
+                                <ExternalLink size={13} aria-hidden="true" />
+                              </a>
+                            )}
+                            {effectiveDouyinUrl && (
+                              <a
+                                href={effectiveDouyinUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full bg-[#161823] px-5 text-sm font-semibold text-white transition hover:bg-[#262938]"
+                              >
+                                <Play size={14} className="fill-[#FE2C55] text-[#FE2C55]" aria-hidden="true" />
+                                <span>抖音购买 / 关注</span>
+                                <ExternalLink size={13} aria-hidden="true" />
+                              </a>
+                            )}
                           </div>
 
                           <Link
@@ -583,6 +566,16 @@ export default function AssistantPage() {
                             const effectiveXianyuUrl = (
                               pkg.xianyuUrl ||
                               remoteCfg?.xianyuUrl ||
+                              ''
+                            ).trim()
+                            const effectiveXhsUrl = (
+                              pkg.xiaohongshuUrl ||
+                              remoteCfg?.xiaohongshuUrl ||
+                              ''
+                            ).trim()
+                            const effectiveDouyinUrl = (
+                              pkg.douyinUrl ||
+                              remoteCfg?.douyinUrl ||
                               ''
                             ).trim()
                             const numericPrice = parsePriceNumber(pkg.price)
@@ -723,7 +716,7 @@ export default function AssistantPage() {
                                       </a>
                                     ) : (
                                       <div className="space-y-2">
-                                        <div className="grid grid-cols-2 gap-2">
+                                        <div className={`grid gap-2 ${effectiveXianyuUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
                                           <button
                                             type="button"
                                             onClick={() => setWechatModalPkg(pkg)}
@@ -732,7 +725,7 @@ export default function AssistantPage() {
                                             <Wallet size={13} aria-hidden="true" />
                                             <span>微信支付</span>
                                           </button>
-                                          {isMobile && effectiveXianyuUrl ? (
+                                          {effectiveXianyuUrl && (
                                             <a
                                               href={effectiveXianyuUrl}
                                               target="_blank"
@@ -742,39 +735,34 @@ export default function AssistantPage() {
                                               <ShoppingBag size={13} aria-hidden="true" />
                                               <span>闲鱼购买</span>
                                             </a>
-                                          ) : (
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                setXianyuModalTarget({
-                                                  pkgName: pkg.name,
-                                                  stage: pkg.stage,
-                                                  price: pkg.price,
-                                                  originalPrice: pkg.originalPrice,
-                                                  xianyuUrl: effectiveXianyuUrl,
-                                                })
-                                              }
-                                              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-3 text-xs font-bold text-[#181715] transition hover:bg-[#F2D900]"
-                                            >
-                                              <QrCode size={13} aria-hidden="true" />
-                                              <span>闲鱼购买</span>
-                                            </button>
                                           )}
                                         </div>
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            setXiaohongshuModalTarget({
-                                              pkgName: pkg.name,
-                                              price: pkg.price,
-                                              originalPrice: pkg.originalPrice,
-                                            })
-                                          }
-                                          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full border border-[#FFC7D0] bg-[#FFF1F3] px-3 text-xs font-semibold text-[#C8142E] transition hover:border-[#FF2442] hover:bg-[#FF2442] hover:text-white"
-                                        >
-                                          <Heart size={12} aria-hidden="true" />
-                                          <span>小红书关注 / 店铺购买</span>
-                                        </button>
+                                        {(effectiveXhsUrl || effectiveDouyinUrl) && (
+                                          <div className={`grid gap-2 ${effectiveXhsUrl && effectiveDouyinUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                                            {effectiveXhsUrl && (
+                                              <a
+                                                href={effectiveXhsUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#FFC7D0] bg-[#FFF1F3] px-3 text-xs font-semibold text-[#C8142E] transition hover:border-[#FF2442] hover:bg-[#FF2442] hover:text-white"
+                                              >
+                                                <Heart size={12} aria-hidden="true" />
+                                                <span>小红书购买</span>
+                                              </a>
+                                            )}
+                                            {effectiveDouyinUrl && (
+                                              <a
+                                                href={effectiveDouyinUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#161823] px-3 text-xs font-semibold text-white transition hover:bg-[#262938]"
+                                              >
+                                                <Play size={11} className="fill-[#FE2C55] text-[#FE2C55]" aria-hidden="true" />
+                                                <span>抖音购买</span>
+                                              </a>
+                                            )}
+                                          </div>
+                                        )}
                                       </div>
                                     )}
                                   </div>
@@ -1104,7 +1092,7 @@ export default function AssistantPage() {
                   <span>想先试手感？可先领免费体验版</span>
                 </p>
                 <p className="text-sm leading-[1.7] text-ink-muted">
-                  官网公开页提供体验版导入；下单完整版后，系统立刻发放限时专属交付链接（含 36 份资料库与小程序 Pro VIP 兑换码）。
+                  官网公开页提供体验版导入；购买任意付费技能包即赠 1 年 OnlyNail 小程序最高版会员（同一账号不可累加），微信支付按手机号自动激活，闲鱼/小红书在交付页填手机号一键激活。
                 </p>
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   {trialShareUrl ? (
@@ -1216,148 +1204,173 @@ export default function AssistantPage() {
             </div>
           </div>
 
-          {/* 购买渠道（微信绿 / 闲鱼黄 / 小红书红 三平台色呼应） */}
-          <div id="purchase" className="scroll-mt-20 border-t border-line pt-14">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-2xl sm:text-[30px] font-bold text-ink">三大官方渠道：同价同权益</h2>
-              <p className="mt-2 text-sm sm:text-[15px] text-ink-muted">
-                官网微信支付、闲鱼与小红书同价同权益，下单后秒发专属交付页，并赠送 1 年 OnlyNail 小程序 Pro 会员。
-              </p>
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
-              {/* 1. 微信支付直购 */}
-              <article className="rounded-2xl border border-[#B7EBC8] bg-surface p-6 sm:p-7 flex flex-col justify-between">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B7EBC8] bg-[#ECFDF3] px-2.5 py-0.5 text-xs font-semibold text-[#067A3D]">
-                    <Wallet size={12} className="text-[#07C160]" aria-hidden="true" />
-                    <span>官网直购 · 秒发链接</span>
-                  </span>
-                  <h3 className="mt-3 text-xl font-bold text-ink">微信支付直购</h3>
-                  <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">
-                    微信扫码或手机拉起支付，付款成功立即弹出豆包导入二维码、36 份资料库交付页与 1 年 Pro VIP 兑换码。
+          {/* 购买渠道（微信绿 / 闲鱼黄 / 小红书红 / 抖音黑，后台配置链接即直达，未配置则不展示死入口） */}
+          {(() => {
+            const xianyuCh = mergedPurchaseChannels.find((c) => c.key === 'xianyu')
+            const globalXianyuUrl = (xianyuCh?.url || remoteCfg?.xianyuUrl || '').trim()
+            const globalXhsUrl = (remoteCfg?.xiaohongshuUrl || '').trim()
+            const globalDouyinUrl = (remoteCfg?.douyinUrl || '').trim()
+            const channelCount =
+              1 +
+              (globalXianyuUrl ? 1 : 0) +
+              (globalXhsUrl ? 1 : 0) +
+              (globalDouyinUrl ? 1 : 0)
+            const gridColsClass =
+              channelCount >= 4
+                ? 'md:grid-cols-2 lg:grid-cols-4'
+                : channelCount === 3
+                  ? 'md:grid-cols-3'
+                  : channelCount === 2
+                    ? 'md:grid-cols-2'
+                    : 'md:grid-cols-1 max-w-xl'
+            return (
+              <div id="purchase" className="scroll-mt-20 border-t border-line pt-14">
+                <div className="max-w-2xl">
+                  <h2 className="font-display text-2xl sm:text-[30px] font-bold text-ink">官方购买与关注渠道</h2>
+                  <p className="mt-2 text-sm sm:text-[15px] text-ink-muted">
+                    全渠道同价同权益，点击直达对应官方主页或店铺；购任意付费技能包均赠 1 年 OnlyNail 小程序最高版会员（同一账号不可累加）。
                   </p>
                 </div>
-                <div className="mt-6">
-                  {masterPackage ? (
-                    <button
-                      type="button"
-                      onClick={() => setWechatModalPkg(masterPackage)}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-5 text-sm font-semibold text-white transition hover:bg-[#06AD56]"
-                    >
-                      <Wallet size={15} aria-hidden="true" />
-                      <span>微信支付买全家桶</span>
-                    </button>
-                  ) : (
-                    <a
-                      href="#pricing"
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-5 text-sm font-semibold text-white transition hover:bg-[#06AD56]"
-                    >
-                      <Wallet size={15} aria-hidden="true" />
-                      <span>前往挑选并微信支付</span>
-                    </a>
-                  )}
-                </div>
-              </article>
 
-              {/* 2. 闲鱼官方店 */}
-              {(() => {
-                const xianyuCh = mergedPurchaseChannels.find((c) => c.key === 'xianyu')
-                const xianyuUrl = (xianyuCh?.url || remoteCfg?.xianyuUrl || '').trim()
-                return (
-                  <article className="rounded-2xl border border-[#F5E16B] bg-surface p-6 sm:p-7 flex flex-col justify-between">
+                <div className={`mt-6 grid grid-cols-1 gap-5 ${gridColsClass}`}>
+                  {/* 1. 微信支付直购 */}
+                  <article className="rounded-2xl border border-[#B7EBC8] bg-surface p-6 sm:p-7 flex flex-col justify-between">
                     <div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5E16B] bg-[#FFFBE6] px-2.5 py-0.5 text-xs font-semibold text-[#6B5800]">
-                        <ShoppingBag size={12} className="text-[#181715]" aria-hidden="true" />
-                        <span>平台担保 · 同价同权益</span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B7EBC8] bg-[#ECFDF3] px-2.5 py-0.5 text-xs font-semibold text-[#067A3D]">
+                        <Wallet size={12} className="text-[#07C160]" aria-hidden="true" />
+                        <span>官网直购 · 秒发链接</span>
                       </span>
-                      <h3 className="mt-3 text-xl font-bold text-ink">
-                        {xianyuCh?.name || '闲鱼官方店'}
-                      </h3>
+                      <h3 className="mt-3 text-xl font-bold text-ink">微信支付直购</h3>
                       <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">
-                        {xianyuCh?.description ||
-                          '习惯闲鱼下单的美甲师可直接扫码或搜闲鱼号拍下，系统自动发放限时交付链接。'}
+                        微信扫码或手机拉起支付，付款成功立即弹出豆包导入二维码与交付页，并按填写手机号自动激活 1 年小程序最高版会员。
                       </p>
-                      {xianyuAccount && (
-                        <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#F5E16B] bg-[#FFFBE6] px-3.5 py-2 text-xs">
-                          <span className="text-[#6B5800]">闲鱼号：</span>
-                          <span className="font-semibold text-[#181715]">{xianyuAccount}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy('xianyu-id', xianyuAccount)}
-                            className="inline-flex items-center gap-1 font-semibold text-[#181715] hover:underline"
-                          >
-                            {copiedKey === 'xianyu-id' ? <Check size={11} /> : <Copy size={11} />}
-                            <span>{copiedKey === 'xianyu-id' ? '已复制' : '复制'}</span>
-                          </button>
-                        </div>
-                      )}
                     </div>
                     <div className="mt-6">
-                      {xianyuUrl && isMobile ? (
+                      {masterPackage ? (
+                        <button
+                          type="button"
+                          onClick={() => setWechatModalPkg(masterPackage)}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-5 text-sm font-semibold text-white transition hover:bg-[#06AD56]"
+                        >
+                          <Wallet size={15} aria-hidden="true" />
+                          <span>微信支付买全家桶</span>
+                        </button>
+                      ) : (
                         <a
-                          href={xianyuUrl}
+                          href="#pricing"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-5 text-sm font-semibold text-white transition hover:bg-[#06AD56]"
+                        >
+                          <Wallet size={15} aria-hidden="true" />
+                          <span>前往挑选并微信支付</span>
+                        </a>
+                      )}
+                    </div>
+                  </article>
+
+                  {/* 2. 闲鱼官方店 */}
+                  {globalXianyuUrl && (
+                    <article className="rounded-2xl border border-[#F5E16B] bg-surface p-6 sm:p-7 flex flex-col justify-between">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5E16B] bg-[#FFFBE6] px-2.5 py-0.5 text-xs font-semibold text-[#6B5800]">
+                          <ShoppingBag size={12} className="text-[#181715]" aria-hidden="true" />
+                          <span>平台担保 · 同价同权益</span>
+                        </span>
+                        <h3 className="mt-3 text-xl font-bold text-ink">
+                          {xianyuCh?.name || '闲鱼官方店'}
+                        </h3>
+                        <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">
+                          {xianyuCh?.description ||
+                            '习惯闲鱼下单的美甲师可直接点击打开官方闲鱼链接拍下，拍后发放专属交付页并在交付页填手机号激活会员。'}
+                        </p>
+                        {xianyuAccount && (
+                          <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#F5E16B] bg-[#FFFBE6] px-3.5 py-2 text-xs">
+                            <span className="text-[#6B5800]">闲鱼号：</span>
+                            <span className="font-semibold text-[#181715]">{xianyuAccount}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopy('xianyu-id', xianyuAccount)}
+                              className="inline-flex items-center gap-1 font-semibold text-[#181715] hover:underline"
+                            >
+                              {copiedKey === 'xianyu-id' ? <Check size={11} /> : <Copy size={11} />}
+                              <span>{copiedKey === 'xianyu-id' ? '已复制' : '复制'}</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <div className="mt-6">
+                        <a
+                          href={globalXianyuUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
                         >
                           <ShoppingBag size={15} aria-hidden="true" />
-                          <span>打开闲鱼购买</span>
+                          <span>直达闲鱼官方店</span>
                           <ExternalLink size={14} aria-hidden="true" />
                         </a>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setXianyuModalTarget({
-                              pkgName: 'OnlyNail 美甲师助手（闲鱼官方店）',
-                              price: masterPackage?.price || '49.9',
-                              originalPrice: masterPackage?.originalPrice,
-                              xianyuUrl,
-                            })
-                          }
-                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
-                        >
-                          <QrCode size={15} aria-hidden="true" />
-                          <span>{xianyuUrl ? '扫码去闲鱼下单' : '查看闲鱼下单方式'}</span>
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                )
-              })()}
+                      </div>
+                    </article>
+                  )}
 
-              {/* 3. 小红书官方号与店铺 */}
-              <article className="rounded-2xl border border-[#FFC7D0] bg-surface p-6 sm:p-7 flex flex-col justify-between">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC7D0] bg-[#FFF1F3] px-2.5 py-0.5 text-xs font-semibold text-[#C8142E]">
-                    <Heart size={12} className="fill-[#FF2442] text-[#FF2442]" aria-hidden="true" />
-                    <span>干货更新 · 店铺直购</span>
-                  </span>
-                  <h3 className="mt-3 text-xl font-bold text-ink">小红书官方号 & 店铺</h3>
-                  <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">
-                    关注小红书看美甲报价拆解、开店算账实测与版本更新动态；也可在小红书店铺直接拍下，同样秒发专属交付页。
-                  </p>
+                  {/* 3. 小红书官方号与店铺 */}
+                  {globalXhsUrl && (
+                    <article className="rounded-2xl border border-[#FFC7D0] bg-surface p-6 sm:p-7 flex flex-col justify-between">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC7D0] bg-[#FFF1F3] px-2.5 py-0.5 text-xs font-semibold text-[#C8142E]">
+                          <Heart size={12} className="fill-[#FF2442] text-[#FF2442]" aria-hidden="true" />
+                          <span>干货更新 · 店铺直购</span>
+                        </span>
+                        <h3 className="mt-3 text-xl font-bold text-ink">小红书官方号 & 店铺</h3>
+                        <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">
+                          关注小红书看美甲报价拆解、开店算账实测与版本更新动态；也可在小红书店铺直接拍下，拍后在交付页填手机号激活会员。
+                        </p>
+                      </div>
+                      <div className="mt-6">
+                        <a
+                          href={globalXhsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#FF2442] px-5 text-sm font-semibold text-white transition hover:bg-[#E61E3A]"
+                        >
+                          <Heart size={14} className="fill-white" aria-hidden="true" />
+                          <span>直达小红书主页 / 店铺</span>
+                          <ExternalLink size={14} aria-hidden="true" />
+                        </a>
+                      </div>
+                    </article>
+                  )}
+
+                  {/* 4. 抖音官方号与橱窗 */}
+                  {globalDouyinUrl && (
+                    <article className="rounded-2xl border border-[#161823]/20 bg-surface p-6 sm:p-7 flex flex-col justify-between">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#161823]/15 bg-[#161823]/5 px-2.5 py-0.5 text-xs font-semibold text-[#161823]">
+                          <Play size={11} className="fill-[#FE2C55] text-[#FE2C55]" aria-hidden="true" />
+                          <span>视频演示 · 橱窗直购</span>
+                        </span>
+                        <h3 className="mt-3 text-xl font-bold text-ink">抖音官方号 & 橱窗</h3>
+                        <p className="mt-2.5 text-sm leading-[1.7] text-ink-muted">
+                          在抖音看完整视频实操演示与案例拆解，也可直接进入官方抖音橱窗拍下，同享专属交付页与 1 年小程序最高版会员。
+                        </p>
+                      </div>
+                      <div className="mt-6">
+                        <a
+                          href={globalDouyinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#161823] px-5 text-sm font-semibold text-white transition hover:bg-[#262938]"
+                        >
+                          <Play size={14} className="fill-[#FE2C55] text-[#FE2C55]" aria-hidden="true" />
+                          <span>直达抖音主页 / 橱窗</span>
+                          <ExternalLink size={14} aria-hidden="true" />
+                        </a>
+                      </div>
+                    </article>
+                  )}
                 </div>
-                <div className="mt-6">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setXiaohongshuModalTarget({
-                        pkgName: masterPackage?.name || 'OnlyNail 美甲全能管家（9合1全家桶）',
-                        price: masterPackage?.price || '49.9',
-                        originalPrice: masterPackage?.originalPrice,
-                      })
-                    }
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#FF2442] px-5 text-sm font-semibold text-white transition hover:bg-[#E61E3A]"
-                  >
-                    <Heart size={14} className="fill-white" aria-hidden="true" />
-                    <span>去小红书关注 / 购买</span>
-                  </button>
-                </div>
-              </article>
-            </div>
-          </div>
+              </div>
+            )
+          })()}
 
           {/* 常见问题 */}
           <div id="faq" className="scroll-mt-20 border-t border-line pt-14">
@@ -1477,41 +1490,20 @@ export default function AssistantPage() {
       <SiteFooter />
 
       {showFollowModal && <ScanQrModal type="follow" onClose={() => setShowFollowModal(false)} />}
-      {xianyuModalTarget && (
-        <XianyuBuyModal
-          pkgName={xianyuModalTarget.pkgName}
-          stage={xianyuModalTarget.stage}
-          price={xianyuModalTarget.price}
-          originalPrice={xianyuModalTarget.originalPrice}
-          xianyuUrl={xianyuModalTarget.xianyuUrl}
-          xianyuAccount={xianyuAccount}
-          onClose={() => setXianyuModalTarget(null)}
-        />
-      )}
       {wechatModalPkg && (
         <WechatPayBuyModal
           pkg={wechatModalPkg}
           isMobile={isMobile}
           onClose={() => setWechatModalPkg(null)}
-          onSwitchToXianyu={() => {
-            const target = wechatModalPkg
-            setWechatModalPkg(null)
-            setXianyuModalTarget({
-              pkgName: target.name,
-              stage: target.stage,
-              price: target.price,
-              originalPrice: target.originalPrice,
-              xianyuUrl: (target.xianyuUrl || remoteCfg?.xianyuUrl || '').trim(),
-            })
-          }}
-        />
-      )}
-      {xiaohongshuModalTarget && (
-        <XiaohongshuBuyModal
-          pkgName={xiaohongshuModalTarget.pkgName}
-          price={xiaohongshuModalTarget.price}
-          originalPrice={xiaohongshuModalTarget.originalPrice}
-          onClose={() => setXiaohongshuModalTarget(null)}
+          onSwitchToXianyu={
+            (wechatModalPkg.xianyuUrl || remoteCfg?.xianyuUrl || '').trim()
+              ? () => {
+                  const url = (wechatModalPkg.xianyuUrl || remoteCfg?.xianyuUrl || '').trim()
+                  setWechatModalPkg(null)
+                  if (url) window.open(url, '_blank', 'noopener,noreferrer')
+                }
+              : undefined
+          }
         />
       )}
       {changelogModalPkg && (

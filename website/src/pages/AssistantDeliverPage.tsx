@@ -2,20 +2,25 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowLeft,
   BookOpen,
   Check,
+  CheckCircle2,
   ChevronDown,
   Clock,
   Copy,
   Download,
   ExternalLink,
   FolderOpen,
+  Gift,
   MessageSquare,
   QrCode,
   ShieldCheck,
+  Smartphone,
   Sparkles,
+  X,
 } from 'lucide-react'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
@@ -24,6 +29,7 @@ import { Meta } from '../components/Meta'
 import { ASSISTANT_CONFIG } from '../content/assistant'
 import { ALL_MATERIALS_VAULT, DELIVER_STAGES } from '../content/assistantMaterials'
 import {
+  activateAssistantDeliveryVip,
   consumeAssistantDelivery,
   type AssistantDeliveryResponse,
 } from '../services/api'
@@ -78,6 +84,20 @@ export default function AssistantDeliverPage() {
   const [generatedQrDataUrl, setGeneratedQrDataUrl] = useState<string>('')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [showFollowModal, setShowFollowModal] = useState(false)
+  const [showTryQrModal, setShowTryQrModal] = useState(false)
+  const [showVipModal, setShowVipModal] = useState(false)
+  const [vipPhone, setVipPhone] = useState('')
+  const [vipConfirmPhone, setVipConfirmPhone] = useState('')
+  const [vipConfirmedRule, setVipConfirmedRule] = useState(false)
+  const [vipSubmitting, setVipSubmitting] = useState(false)
+  const [vipError, setVipError] = useState<string | null>(null)
+  const [vipResultMsg, setVipResultMsg] = useState<string | null>(null)
+  const [vipActivation, setVipActivation] = useState<{
+    claimed: boolean
+    maskedPhone?: string
+    planName?: string
+    expiredAt?: string | null
+  } | null>(null)
   const [installTab, setInstallTab] = useState<'doubao' | 'workbuddy'>('doubao')
   const [selectedStage, setSelectedStage] = useState<1 | 2 | 3>(1)
   const activeStage =
@@ -90,6 +110,46 @@ export default function AssistantDeliverPage() {
         setCopiedKey((curr) => (curr === key ? null : curr))
       }, 2000)
     })
+  }
+
+  const handleActivateVip = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setVipError(null)
+    setVipResultMsg(null)
+
+    const p1 = vipPhone.trim()
+    const p2 = vipConfirmPhone.trim()
+    if (!/^1[3-9]\d{9}$/.test(p1)) {
+      setVipError('请输入正确的 11 位中国大陆手机号')
+      return
+    }
+    if (p1 !== p2) {
+      setVipError('两次输入的手机号不一致，请仔细核对')
+      return
+    }
+    if (!vipConfirmedRule) {
+      setVipError('请先勾选确认手机号与不可累加规则')
+      return
+    }
+
+    setVipSubmitting(true)
+    try {
+      const res = await activateAssistantDeliveryVip(token, {
+        phone: p1,
+        confirmPhone: p2,
+      })
+      setVipActivation({
+        claimed: true,
+        maskedPhone: res.maskedPhone || `${p1.slice(0, 3)}****${p1.slice(7)}`,
+        planName: res.planName || '最高版会员',
+        expiredAt: res.expiredAt || null,
+      })
+      setVipResultMsg(res.message)
+    } catch (err) {
+      setVipError(err instanceof Error ? err.message : '激活失败，请稍后重试')
+    } finally {
+      setVipSubmitting(false)
+    }
   }
 
   useEffect(() => {
@@ -107,6 +167,9 @@ export default function AssistantDeliverPage() {
           const serverTime = new Date(data.serverNow).getTime()
           const expiresTime = new Date(data.expiresAt).getTime()
           setRemainingMs(Math.max(0, expiresTime - serverTime))
+          if (data.vipActivation) {
+            setVipActivation(data.vipActivation)
+          }
         }
       })
       .catch((err: unknown) => {
@@ -537,45 +600,49 @@ export default function AssistantDeliverPage() {
                 </a>
               </div>
 
-              {/* OnlyNail 小程序 Pro VIP 权益领取卡片 */}
-              <div className="rounded-2xl border border-line bg-brand-bg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-inverse">
-                      附赠权益
+              {/* OnlyNail 小程序 1 年最高版会员 · 手机号直接激活卡片（无需激活码） */}
+              <div
+                className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                  vipActivation?.claimed
+                    ? 'border-[#B7EBC8] bg-[#ECFDF3]'
+                    : 'border-[#B7EBC8] bg-brand-bg'
+                }`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#07C160] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      <Gift size={11} aria-hidden="true" />
+                      <span>{vipActivation?.claimed ? '已激活附赠会员' : '随单直赠 · 无需激活码'}</span>
                     </span>
                     <h3 className="text-sm sm:text-base font-bold text-ink">
-                      OnlyNail 微信小程序 Pro VIP 会员兑换
+                      {vipActivation?.claimed
+                        ? `已为 ${vipActivation.maskedPhone || '当前账号'} 开通 1 年「${vipActivation.planName || '最高版会员'}」`
+                        : '免费激活 1 年 OnlyNail 小程序最高版会员'}
                     </h3>
                   </div>
                   <p className="text-xs leading-relaxed text-ink-muted">
-                    {result.vipRedeemCode
-                      ? '打开微信搜索「OnlyNail」小程序 → 我的 → 会员兑换，粘贴下方专属兑换码即可激活 Pro 会员。'
-                      : '购买 9 合 1 全家桶赠 1 年 Pro 会员（三大主推单品赠 6 个月）。如本页未自动附带兑换码，请截图订单号联系下方官方微信客服秒发专属兑换码。'}
+                    {vipActivation?.claimed
+                      ? `重新打开微信「OnlyNail」小程序即可立即生效${vipActivation.expiredAt ? `（当前会员有效期至 ${vipActivation.expiredAt.slice(0, 10)}）` : ''}。同一账号不可重复累加。`
+                      : '无论购买全家桶还是任意单项技能包，均免费赠送 1 年 OnlyNail 小程序最高版会员（同一账号不可累加）。点击右侧按钮填写你的小程序绑定手机号即可自动开通，无需输入激活码。'}
                   </p>
                 </div>
-                {result.vipRedeemCode ? (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <code className="rounded-xl border border-line bg-surface px-3.5 py-2 font-mono text-xs sm:text-sm font-bold text-ink">
-                      {result.vipRedeemCode}
-                    </code>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('vip-redeem-code', result.vipRedeemCode!)}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
-                    >
-                      {copiedKey === 'vip-redeem-code' ? <Check size={13} /> : <Copy size={13} />}
-                      <span>{copiedKey === 'vip-redeem-code' ? '已复制' : '复制兑换码'}</span>
-                    </button>
+                {vipActivation?.claimed ? (
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#B7EBC8] bg-white px-4 py-2 text-xs font-semibold text-[#067A3D] shrink-0">
+                    <CheckCircle2 size={14} className="text-[#07C160]" aria-hidden="true" />
+                    <span>已自动激活</span>
                   </div>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setShowFollowModal(true)}
-                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                    onClick={() => {
+                      setVipError(null)
+                      setVipResultMsg(null)
+                      setShowVipModal(true)
+                    }}
+                    className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-5 text-xs sm:text-sm font-semibold text-white transition hover:bg-[#06AD56]"
                   >
-                    <QrCode size={13} />
-                    <span>联系客服领取兑换码</span>
+                    <Smartphone size={14} aria-hidden="true" />
+                    <span>填手机号免费激活 1 年会员</span>
                   </button>
                 )}
               </div>
@@ -872,6 +939,160 @@ export default function AssistantDeliverPage() {
       <SiteFooter />
 
       {showFollowModal && <ScanQrModal type="follow" onClose={() => setShowFollowModal(false)} />}
+      {showTryQrModal && <ScanQrModal type="try" onClose={() => setShowTryQrModal(false)} />}
+
+      {showVipModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 backdrop-blur-[2px] px-4 py-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="填写手机号免费激活 1 年 OnlyNail 小程序最高版会员"
+          onClick={() => setShowVipModal(false)}
+        >
+          <div
+            className="relative my-auto w-full max-w-[430px] rounded-[24px] border border-line bg-surface p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowVipModal(false)}
+              className="absolute right-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-full text-ink-muted transition hover:bg-brand-bg hover:text-ink"
+              aria-label="关闭弹窗"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <div className="pr-8">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B7EBC8] bg-[#ECFDF3] px-2.5 py-0.5 text-[11px] font-semibold text-[#067A3D]">
+                <Gift className="h-3 w-3 text-[#07C160]" aria-hidden="true" />
+                <span>购技能包免费附赠 · 无需激活码</span>
+              </span>
+              <h3 className="mt-2.5 text-lg font-bold tracking-tight text-ink leading-snug">
+                激活 1 年 OnlyNail 小程序最高版会员
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                输入你在「OnlyNail」微信小程序绑定的手机号，系统将自动匹配账号并立即开通 1 年最高版会员。
+              </p>
+            </div>
+
+            {vipResultMsg ? (
+              <div className="mt-5 space-y-4">
+                <div className="rounded-2xl border border-[#B7EBC8] bg-[#ECFDF3] p-4 text-xs leading-relaxed text-[#067A3D]">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#07C160]" aria-hidden="true" />
+                    <div>
+                      <p className="font-bold text-ink">激活成功！</p>
+                      <p className="mt-1">{vipResultMsg}</p>
+                      {vipActivation?.expiredAt && (
+                        <p className="mt-1 font-semibold tabular-nums">
+                          当前会员有效期至：{vipActivation.expiredAt.slice(0, 10)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowVipModal(false)}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                >
+                  我知道了
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleActivateVip} className="mt-5 space-y-3.5">
+                <div>
+                  <label
+                    htmlFor="deliver-vip-phone"
+                    className="block text-xs font-semibold text-ink"
+                  >
+                    OnlyNail 小程序绑定手机号 <span className="text-[#D93025]">*</span>
+                  </label>
+                  <input
+                    id="deliver-vip-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={11}
+                    value={vipPhone}
+                    onChange={(e) => setVipPhone(e.target.value.replace(/[^\d]/g, ''))}
+                    placeholder="请输入 11 位手机号"
+                    autoComplete="tel"
+                    className="mt-1.5 w-full rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-[#07C160] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="deliver-vip-confirm-phone"
+                    className="block text-xs font-semibold text-ink"
+                  >
+                    再次确认手机号 <span className="text-[#D93025]">*</span>
+                  </label>
+                  <input
+                    id="deliver-vip-confirm-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={11}
+                    value={vipConfirmPhone}
+                    onChange={(e) => setVipConfirmPhone(e.target.value.replace(/[^\d]/g, ''))}
+                    placeholder="请再次输入同一手机号核对"
+                    autoComplete="tel"
+                    className="mt-1.5 w-full rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-[#07C160] focus:outline-none"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-900">
+                  <p className="font-semibold">激活说明：</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    <li>会员将严格按此手机号匹配「OnlyNail」微信小程序账号自动生效，请务必核对无误。</li>
+                    <li>每个小程序账号仅可领取 1 次购技能包赠送的 1 年最高版会员，多单购买不可累加时长。</li>
+                    <li>如尚未注册小程序，可先点下方按钮微信扫码登录绑定手机号后再激活。</li>
+                  </ul>
+                </div>
+
+                <label className="flex items-start gap-2.5 cursor-pointer select-none text-xs text-ink">
+                  <input
+                    type="checkbox"
+                    checked={vipConfirmedRule}
+                    onChange={(e) => setVipConfirmedRule(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-line accent-[#07C160]"
+                  />
+                  <span className="leading-relaxed text-ink-muted">
+                    我已确认手机号与 OnlyNail 小程序绑定一致，知晓该赠品会员同一账号不可累加
+                  </span>
+                </label>
+
+                {vipError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 space-y-2">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{vipError}</span>
+                    </div>
+                    {vipError.includes('未在 OnlyNail 小程序找到') && (
+                      <button
+                        type="button"
+                        onClick={() => setShowTryQrModal(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-[11px] font-semibold text-inverse transition hover:bg-action-pressed"
+                      >
+                        <QrCode size={12} aria-hidden="true" />
+                        <span>扫码先登录 OnlyNail 小程序绑定手机号</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={vipSubmitting}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#07C160] px-5 text-sm font-semibold text-white transition hover:bg-[#06AD56] disabled:opacity-60"
+                >
+                  <span>{vipSubmitting ? '正在匹配账号并激活...' : '确认手机号并立即激活 1 年会员'}</span>
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

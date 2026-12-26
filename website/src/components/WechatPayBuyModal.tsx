@@ -367,7 +367,7 @@ export default function WechatPayBuyModal({
                 htmlFor="assistant-buy-phone"
                 className="block text-xs font-semibold text-ink"
               >
-                联系手机号 <span className="text-ink-muted">（必填，用于订单留存与售后核对）</span>
+                联系手机号 <span className="text-ink-muted">（必填，自动匹配激活 1 年小程序最高版会员）</span>
               </label>
               <input
                 id="assistant-buy-phone"
@@ -376,10 +376,13 @@ export default function WechatPayBuyModal({
                 maxLength={11}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/[^\d]/g, ''))}
-                placeholder="请输入 11 位手机号"
+                placeholder="请输入 OnlyNail 小程序绑定的 11 位手机号"
                 autoComplete="tel"
                 className="mt-1.5 w-full rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
               />
+              <p className="mt-2 rounded-xl border border-[#B7EBC8] bg-[#ECFDF3] px-3 py-2 text-[11px] leading-relaxed text-[#067A3D]">
+                购买任意付费技能包均赠 <strong className="font-semibold">1 年 OnlyNail 小程序最高版会员</strong>（同一账号不可累加，无需激活码）。付款后将自动按此手机号开通；如暂未注册小程序，稍后也可在交付页随时填号激活。
+              </p>
             </div>
 
             {/* 明确展示退款规则 */}
@@ -554,6 +557,30 @@ export default function WechatPayBuyModal({
                 </p>
               </div>
             </div>
+
+            {paidResult.vipActivation && (
+              <div
+                className={`rounded-2xl border p-3.5 text-xs leading-relaxed ${
+                  paidResult.vipActivation.status === 'activated'
+                    ? 'border-[#B7EBC8] bg-[#ECFDF3] text-[#067A3D]'
+                    : 'border-amber-200 bg-amber-50/90 text-amber-900'
+                }`}
+              >
+                <p className="font-bold">
+                  {paidResult.vipActivation.status === 'activated'
+                    ? '赠品会员已自动开通'
+                    : paidResult.vipActivation.status === 'already_claimed'
+                      ? '赠品会员领取提示（同一账号不可累加）'
+                      : '赠品 1 年最高版会员待激活'}
+                </p>
+                <p className="mt-1">{paidResult.vipActivation.message}</p>
+                {paidResult.vipActivation.expiredAt && (
+                  <p className="mt-1 font-medium tabular-nums">
+                    当前会员有效期至：{paidResult.vipActivation.expiredAt.slice(0, 10)}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* 导入二维码 */}
             {importQrDataUrl && (

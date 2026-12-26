@@ -85,6 +85,16 @@ export class UpdateAssistantConfigDto {
   @IsOptional()
   @IsString()
   @MaxLength(1000)
+  xiaohongshuUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  douyinUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
   cozeUrl?: string;
 
   @IsOptional()
@@ -208,6 +218,16 @@ export class CreateAssistantSkillPackageDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
+  xiaohongshuUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  douyinUrl?: string;
+
+  @IsOptional()
+  @IsString()
   @IsIn(['synced', 'pending_release', 'needs_enrichment'])
   releaseStatus?: string;
 
@@ -317,6 +337,16 @@ export class UpdateAssistantSkillPackageDto {
   @IsString()
   @MaxLength(1000)
   xianyuUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  xiaohongshuUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  douyinUrl?: string;
 
   @IsOptional()
   @IsString()
@@ -669,4 +699,15 @@ export class ListAdminAssistantOrdersQueryDto {
   @IsString()
   limit?: string;
 }
+
+export class ActivateDeliveryVipDto {
+  @IsString()
+  @MaxLength(20)
+  phone!: string;
+
+  @IsString()
+  @MaxLength(20)
+  confirmPhone!: string;
+}
+
 

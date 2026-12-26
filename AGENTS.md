@@ -66,7 +66,15 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 5. Project-Specific Product Rules
 
-These rules are mandatory for NailArt Studio development:
+### 5.0 项目核心产品定位（核心基石，后续一切迭代的根本原则）
+- **产品定位**：本项目定位为**美甲师线上独立工作台工具**，绝非传统实体美甲店铺管理系统，亦非中心化聚合电商平台。
+- **服务对象**：面向**自由美甲师（Freelance）、美甲主理人（Studio Owner）、美甲手艺人（Artisan）**，非实体美甲店铺。
+- **业务价值闭环（四大核心支柱）**：
+  1. **自主经营规则**：美甲师自主管理自己的服务项目、阶梯定价、工作室信息与上门服务规则；
+  2. **专属客户档案**：美甲师邀请专属客户后管理客户信息，对客户的甲型特征、色彩款式喜好、敏感禁忌等详细信息进行标注和沉淀；
+  3. **预约提醒与避坑穿透**：客户发起预约时，系统自动向美甲师高亮提醒该客户的历史特征与注意事项；
+  4. **作品管理与快捷报价**：美甲师自主展示管理原创作品，并在客户提出美甲诉求或款式图片时，使用工具中的“快捷报价”进行秒级灵活出单与确认。
+- **研发迭代红线**：后续所有需求设计、页面文案、交互体验与架构演进，必须完全围绕“赋能独立手艺人个人 IP、经营规则与客户档案”展开，严禁套用实体大门店、多员工提成排班或强电商卖场逻辑。
 
 - Mobile-first is the primary product constraint. Clients book services on phones; nail artists manage appointments, clients, schedules, and works on phones.
 - Client and admin interfaces must be designed as WebApp screens first, then adapted upward to tablet and desktop.
@@ -75,3 +83,29 @@ These rules are mandatory for NailArt Studio development:
 - Color rules are overridden by [COLOR-STANDARD.md](design-system/nailbook/COLOR-STANDARD.md). Use the neutral palette in `design-system/nailbook/colors.json`; no warm or vivid decorative UI colors. Preserve real artwork colors and platform-required third-party branding. Run `python3 scripts/sync-colors.py --check` and `python3 scripts/check-colors.py` for color changes.
 - For every non-trivial change, define the verifiable success criteria before editing and run the narrowest relevant tests/builds before claiming completion.
 - 小程序统一风格遵循 `client-wxapp/docs/DESIGN-GOVERNANCE.md`，以已认可的预约卡片操作为基准，避免套用历史大字号胶囊按钮。
+
+## 6. 当前版本发布范围（用户确认，2026-09-20）
+
+- 当前上线产品是微信小程序。用户所称 `wx-client` 对应本仓库实际目录 `client-wxapp/`；用户所称 `admin-fronted` 对应 `admin-frontend/`，不因此重命名目录。
+- 用户要求“提交更新、推送或部署到 ECS”时，范围仅为 `backend/` 和 `admin-frontend/` 的更新。按实际变更部署对应服务，不夹带其他端代码。
+- 小程序代码提交、上传微信、提审和发布，与 ECS 部署分别处理；不得将 ECS 部署完成表述为小程序已更新。
+- iOS、Flutter、客户 Web、美甲师 Web、官网等目录不在本轮发布范围，其改动和检查失败不得扩大任务范围或阻断本轮发布。不要使用 `git add -A` 混入其他目录。
+- 必须修改共享构建、检查或部署文件时，只修改服务于上述发布范围的必要部分，不顺带处理其他端。
+- ECS 为低内存服务器：在本地或 CI 构建镜像，服务器仅加载/拉取并运行；部署前检查资源和备份，串行更新服务并保留回滚版本。
+
+## 7. 项目测试账号约定（用户确认，2026-11-27）
+
+- **美甲师测试账号**：`19900000001`（非 Demo 账号，`isDemo = false`，用于真实链路与审核测试）
+- **客户测试账号**：`19900000002`（非 Demo 账号，`isDemo = false`，用于真实链路与审核测试）
+- 注意与 Demo 演示账号（如 `19900000012` / `19900000011` / `19900000099`）严格区分，不得将测试账号标记为 `isDemo`，也不得在 Demo 重置中清理或覆盖这两个测试账号。
+
+## 8. ECS 低内存容量与防卡死部署红线（2026-12-26 复盘）
+
+- **当前服务器容量基线（`47.96.159.106`）**：物理内存仅 `1.6 GiB`（运行 4 个常驻容器后可用约 `1.0 GiB`）+ `2.0 GiB Swap`。
+- **历史卡死根因**：`docker compose build backend website` 会并行同时编译两个 Node/TS 镜像（`prisma generate`/`nest build` + `tsc`/`vite`/`prerender`），直接打满内存与 Swap 导致 OOM 与 `sshd` 失联。
+- **每次给出部署命令必须遵守**：
+  1. 严禁并行构建多个服务（禁止 `docker compose build backend website` 或无参 `build`），必须**串行逐个构建并启动**（例如 `docker compose build backend && docker compose up -d backend && docker compose build website && docker compose up -d website`）。
+  2. 只构建本次实际改动的最小服务集，并在必要时先检查 `free -h && df -h`。
+  3. 同步代码优先本机 `git bundle` 走 SSH 管道或单次 `git fetch && git merge --ff-only`，避免 ECS 直连 GitHub 443 超时或重置。
+  4. 详细复盘与应急恢复流程见 `deploy/DEPLOY.md`。
+

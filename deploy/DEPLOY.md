@@ -200,3 +200,30 @@ docker compose logs -f backend       # 实时日志
 docker compose exec backend sh       # 进入容器
 docker compose restart backend       # 重启后端
 ```
+
+---
+
+## ECS 低内存容量约束与部署防卡死规范（2026-12-26 复盘）
+
+### 1. 当前生产 ECS 容量基线（`47.96.159.106`）
+- **物理内存**：`1.6 GiB`（常态运行 `backend` / `website` / `admin-web` / `nginx` 4 个容器，已用约 `400 MiB`，可用约 `1.0 GiB`）
+- **Swap 空间**：`2.0 GiB`
+- **网络特征**：ECS 机房直连 GitHub 443 端口经常出现 `GnuTLS recv error (-110)` 或超时重置。
+
+### 2. 2026-12-26 服务器卡死根因
+- 当次部署执行了 `docker compose build backend website`，Docker BuildKit **并行同时编译**了两个高内存占用的 Node.js / TypeScript 镜像：
+  - `backend`：`npx prisma generate` + `nest build`
+  - `website`：`validate-guides` + `tsc -b` + `vite build` + `vite build --ssr` + `prerender.mjs`
+- 两个构建进程叠加瞬间耗尽 `1.6 GiB` 物理内存并打满 `2.0 GiB` Swap，触发严重 Swap 抖动与 OOM，`sshd` 无法分配内存处理新会话（表现为 SSH 长时间无响应或 `Connection closed by 47.96.159.106 port 22`），最终必须通过阿里云 ECS 控制台重启恢复。
+
+### 3. 强制执行的防卡死部署红线
+1. **严禁并行构建多个服务**：绝对禁止执行 `docker compose build backend website`、`docker compose build`（无参）或 `docker compose up -d --build`（无参）。
+2. **必须串行逐个构建并重启**：同一时间只允许编译 1 个服务，等前一个服务构建并启动完成后再编译下一个：
+   ```bash
+   cd /opt/nailbook && docker compose build backend && docker compose up -d backend && docker compose build website && docker compose up -d website
+   ```
+3. **仅构建本次有变更的最小服务集**：只改官网就只编 `website`，只改后端就只编 `backend`，严禁顺手全量重编。
+4. **构建前先确认容量**：每次部署前优先检查 `free -h && df -h`，确认可用内存充足、Swap 未占满、磁盘未满后再开始编译；磁盘紧张时在部署结束后执行 `docker image prune -f`。
+5. **规避 ECS 直连 GitHub 超时**：优先从本地通过 SSH 管道传输 `git bundle`，或在 ECS 上使用单次 `git fetch` + `git merge --ff-only`（不要 `git fetch` 后再执行 `git pull` 重复握手）。
+6. **异常卡死应急处置**：若构建长时间无输出且另开窗口 `ssh root@47.96.159.106 "uptime && free -h"` 无响应或报 `Connection closed ... port 22`，立即 `Ctrl+C` 停止本地命令；等待 1–2 分钟若 OOM Killer 未自动释放，直接通过阿里云 ECS 控制台重启，恢复后再执行串行部署。
+

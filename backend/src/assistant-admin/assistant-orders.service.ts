@@ -19,6 +19,7 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { SmsService } from '../common/sms/sms.service';
 import { WechatPlatformConfigService } from '../wechat-platform-config/wechat-platform-config.service';
 import { WechatPayService } from '../payments/wechat-pay.service';
+import { AssistantAdminService } from './assistant-admin.service';
 import {
   CreateAssistantOrderDto,
   ListAdminAssistantOrdersQueryDto,
@@ -115,6 +116,7 @@ export class AssistantOrdersService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly smsService: SmsService,
+    private readonly assistantAdminService: AssistantAdminService,
     @Optional()
     private readonly platformConfig?: WechatPlatformConfigService,
     @Optional()
@@ -451,6 +453,24 @@ export class AssistantOrdersService {
       });
     });
 
+    // 官网微信支付下单成功后，自动按填写手机号为对应小程序美甲师账号激活 1 年最高版会员（不可累加，未注册时不阻断发货）
+    if (updatedOrder.deliveryLink) {
+      try {
+        await this.assistantAdminService.grantAssistantGiftVipByPhone({
+          phone: updatedOrder.phone,
+          deliveryLinkId: updatedOrder.deliveryLink.id,
+          orderNo: updatedOrder.orderNo,
+          source: 'wechat_order',
+        });
+      } catch (vipErr) {
+        this.logger.warn(
+          `订单 ${updatedOrder.orderNo} 自动激活赠品会员跳过：${
+            vipErr instanceof Error ? vipErr.message : String(vipErr)
+          }`,
+        );
+      }
+    }
+
     if (updatedOrder.deliveryLink && !updatedOrder.smsSentAt) {
       const deliveryUrl = this.buildDeliveryUrl(updatedOrder.deliveryLink.token);
       try {
@@ -561,6 +581,53 @@ export class AssistantOrdersService {
         ? link.sourceUrlSnapshot || order.skillPackage.deliveryUrl || ''
         : '';
 
+    let vipActivation: {
+      status: 'activated' | 'already_claimed' | 'pending_registration';
+      maskedPhone: string;
+      planName?: string;
+      expiredAt?: string | null;
+      message: string;
+    } | undefined;
+
+    if (paid && link) {
+      const linkStatus = await this.assistantAdminService.getDeliveryVipActivationStatus(link.id);
+      if (linkStatus.claimed) {
+        vipActivation = {
+          status: 'activated',
+          maskedPhone: linkStatus.maskedPhone || maskPhone(order.phone),
+          planName: linkStatus.planName,
+          expiredAt: linkStatus.expiredAt,
+          message: `已自动为 ${linkStatus.maskedPhone || maskPhone(order.phone)} 开通 1 年「${linkStatus.planName}」`,
+        };
+      } else {
+        const tech = await this.prisma.technician.findUnique({
+          where: { phone: order.phone },
+          include: { subscription: { include: { plan: true } } },
+        });
+        if (tech && !tech.isDemo) {
+          const prior = await this.prisma.subscriptionChange.findFirst({
+            where: { technicianId: tech.id, reason: 'assistant_gift_vip' },
+          });
+          if (prior) {
+            vipActivation = {
+              status: 'already_claimed',
+              maskedPhone: maskPhone(order.phone),
+              planName: tech.subscription?.plan?.name || '最高版会员',
+              expiredAt: tech.subscription?.expiredAt?.toISOString() || null,
+              message: `手机号 ${maskPhone(order.phone)} 已领取过赠品 1 年最高版会员（不可累加），当前会员持续有效。`,
+            };
+          }
+        }
+        if (!vipActivation) {
+          vipActivation = {
+            status: 'pending_registration',
+            maskedPhone: maskPhone(order.phone),
+            message: `暂未检测到 ${maskPhone(order.phone)} 注册 OnlyNail 小程序；先扫码登录小程序绑定手机号后，可在专属交付页免费一键激活 1 年最高版会员。`,
+          };
+        }
+      }
+    }
+
     return {
       orderNo: order.orderNo,
       status: order.status,
@@ -574,6 +641,7 @@ export class AssistantOrdersService {
       smsSent: Boolean(order.smsSentAt),
       smsSentAt: order.smsSentAt?.toISOString() || null,
       smsError: order.smsError || null,
+      ...(vipActivation ? { vipActivation } : {}),
       ...(paid && link
         ? {
             delivery: {

@@ -2448,6 +2448,8 @@ model AssistantConfig {
   proPromoNote        String?
   promoBannerNote     String?
   xianyuUrl           String?
+  xiaohongshuUrl      String?
+  douyinUrl           String?
   cozeUrl             String?
   xianyuAccount       String?
   officialWechatQrUrl String?
@@ -2497,6 +2499,8 @@ model AssistantSkillPackage {
   skillMarkdown           String?
   installGuide            String?
   xianyuUrl               String?
+  xiaohongshuUrl          String?
+  douyinUrl               String?
   releaseStatus           String                         @default("synced") // synced | pending_release | needs_enrichment
   updateFreq              String?
   implementedFeaturesJson String?

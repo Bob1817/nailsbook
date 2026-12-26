@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import {
+  ActivateDeliveryVipDto,
   AssistantChangelogEntryDto,
   AssistantFaqEntryDto,
   CreateAssistantAutoReplyTemplateDto,
@@ -30,6 +31,8 @@ export interface AssistantConfigRecord {
   proPromoNote: string;
   promoBannerNote: string;
   xianyuUrl: string;
+  xiaohongshuUrl: string;
+  douyinUrl: string;
   cozeUrl: string;
   xianyuAccount: string;
   officialWechatQrUrl: string;
@@ -57,6 +60,8 @@ export interface PublicAssistantSkillPackage {
   coverImageUrl: string;
   installGuide: string;
   xianyuUrl: string;
+  xiaohongshuUrl: string;
+  douyinUrl: string;
   sortOrder: number;
   implementedFeatures: string[];
   changelog: string[];
@@ -75,6 +80,8 @@ const FIELD_LABELS: Record<string, string> = {
   proPromoNote: '进阶版活动说明',
   promoBannerNote: '全局活动说明',
   xianyuUrl: '闲鱼购买链接',
+  xiaohongshuUrl: '小红书主页/店铺链接',
+  douyinUrl: '抖音主页/橱窗链接',
   cozeUrl: '扣子购买链接',
   xianyuAccount: '闲鱼号',
   officialWechatQrUrl: '官方微信二维码',
@@ -171,6 +178,23 @@ function formatPriceCny(value?: number | string | null): string {
 function arraysEqual(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;
   return a.every((v, i) => v === b[i]);
+}
+
+const GIFT_VIP_REASON = 'assistant_gift_vip';
+const GIFT_VIP_DURATION_DAYS = 365;
+
+function normalizeChinesePhone(raw?: string | null): string {
+  const phone = String(raw || '').trim();
+  if (!/^1[3-9]\d{9}$/.test(phone)) {
+    throw new BadRequestException('请输入正确的 11 位中国大陆手机号');
+  }
+  return phone;
+}
+
+function maskPhone(phone: string): string {
+  return phone.length === 11
+    ? `${phone.slice(0, 3)}****${phone.slice(7)}`
+    : phone;
 }
 
 function extractVipRedeemCode(orderNote?: string | null): string {
@@ -280,6 +304,8 @@ export class AssistantAdminService {
     proPromoNote: string | null;
     promoBannerNote: string | null;
     xianyuUrl: string | null;
+    xiaohongshuUrl: string | null;
+    douyinUrl: string | null;
     cozeUrl: string | null;
     xianyuAccount: string | null;
     officialWechatQrUrl: string | null;
@@ -302,6 +328,8 @@ export class AssistantAdminService {
       proPromoNote: row?.proPromoNote || '',
       promoBannerNote: row?.promoBannerNote || '',
       xianyuUrl: row?.xianyuUrl || '',
+      xiaohongshuUrl: row?.xiaohongshuUrl || '',
+      douyinUrl: row?.douyinUrl || '',
       cozeUrl: row?.cozeUrl || '',
       xianyuAccount: row?.xianyuAccount || '',
       officialWechatQrUrl: row?.officialWechatQrUrl || '',
@@ -347,6 +375,8 @@ export class AssistantAdminService {
         coverImageUrl: row.coverImageUrl || '',
         installGuide: row.installGuide || '',
         xianyuUrl: row.xianyuUrl || '',
+        xiaohongshuUrl: row.xiaohongshuUrl || '',
+        douyinUrl: row.douyinUrl || '',
         sortOrder: row.sortOrder,
         implementedFeatures: parseStringArrayJson(row.implementedFeaturesJson),
         changelog: changelog.slice(0, 3),
@@ -372,6 +402,8 @@ export class AssistantAdminService {
       proPromoNote: cfg.proPromoNote,
       promoBannerNote: cfg.promoBannerNote,
       xianyuUrl: cfg.xianyuUrl,
+      xiaohongshuUrl: cfg.xiaohongshuUrl,
+      douyinUrl: cfg.douyinUrl,
       cozeUrl: cfg.cozeUrl,
       xianyuAccount: cfg.xianyuAccount,
       officialWechatQrUrl: cfg.officialWechatQrUrl,
@@ -425,6 +457,14 @@ export class AssistantAdminService {
         dto.xianyuUrl !== undefined
           ? validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼购买链接')
           : (existing?.xianyuUrl ?? null),
+      xiaohongshuUrl:
+        dto.xiaohongshuUrl !== undefined
+          ? validateOptionalUrl(cleanText(dto.xiaohongshuUrl), '小红书主页/店铺链接')
+          : (existing?.xiaohongshuUrl ?? null),
+      douyinUrl:
+        dto.douyinUrl !== undefined
+          ? validateOptionalUrl(cleanText(dto.douyinUrl), '抖音主页/橱窗链接')
+          : (existing?.douyinUrl ?? null),
       cozeUrl:
         dto.cozeUrl !== undefined
           ? validateOptionalUrl(cleanText(dto.cozeUrl), '扣子购买链接')
@@ -620,6 +660,8 @@ export class AssistantAdminService {
           workbuddyUrl,
           installGuide: cleanText(dto.installGuide),
           xianyuUrl: validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼链接'),
+          xiaohongshuUrl: validateOptionalUrl(cleanText(dto.xiaohongshuUrl), '小红书链接'),
+          douyinUrl: validateOptionalUrl(cleanText(dto.douyinUrl), '抖音链接'),
           releaseStatus: cleanText(dto.releaseStatus) || 'synced',
           updateFreq: cleanText(dto.updateFreq),
           implementedFeaturesJson: JSON.stringify(implementedFeatures),
@@ -724,6 +766,12 @@ export class AssistantAdminService {
             : {}),
           ...(dto.xianyuUrl !== undefined
             ? { xianyuUrl: validateOptionalUrl(cleanText(dto.xianyuUrl), '闲鱼链接') }
+            : {}),
+          ...(dto.xiaohongshuUrl !== undefined
+            ? { xiaohongshuUrl: validateOptionalUrl(cleanText(dto.xiaohongshuUrl), '小红书链接') }
+            : {}),
+          ...(dto.douyinUrl !== undefined
+            ? { douyinUrl: validateOptionalUrl(cleanText(dto.douyinUrl), '抖音链接') }
             : {}),
           ...(dto.releaseStatus !== undefined
             ? { releaseStatus: cleanText(dto.releaseStatus) || 'synced' }
@@ -1704,6 +1752,7 @@ export class AssistantAdminService {
     }
 
     const nextOpenCount = link.openCount + 1;
+    const vipActivation = await this.getDeliveryVipActivationStatus(link.id);
 
     if (link.skillPackage) {
       const pkg = link.skillPackage;
@@ -1739,6 +1788,7 @@ export class AssistantAdminService {
         workbuddyUrl: pkg.workbuddyUrl || '',
         skillMarkdown: pkg.skillMarkdown || '',
         vipRedeemCode: extractVipRedeemCode(link.orderNote),
+        vipActivation,
         ...supportFallback,
       };
     }
@@ -1765,7 +1815,267 @@ export class AssistantAdminService {
       remainingOpens: Math.max(0, link.maxOpens - nextOpenCount),
       shareQrUrl: isPro ? cfg.proShareQrUrl : cfg.basicShareQrUrl,
       shareUrl: legacyShareUrl,
+      vipActivation,
       ...supportFallback,
     };
+  }
+
+  // ==================== 买技能包赠 1 年最高版小程序会员（手机号直充，不可累加） ====================
+
+  private async findHighestActivePaidPlan() {
+    return this.prisma.subscriptionPlan.findFirst({
+      where: {
+        status: 'active',
+        price: { gt: 0 },
+      },
+      orderBy: [{ price: 'desc' }, { sortOrder: 'desc' }, { id: 'desc' }],
+    });
+  }
+
+  async getDeliveryVipActivationStatus(deliveryLinkId: number) {
+    const record = await this.prisma.subscriptionChange.findFirst({
+      where: {
+        reason: GIFT_VIP_REASON,
+        metadata: { contains: `\"deliveryLinkId\":${deliveryLinkId}` },
+      },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        technician: {
+          select: {
+            phone: true,
+            subscription: {
+              include: { plan: { select: { name: true, code: true } } },
+            },
+          },
+        },
+      },
+    });
+    if (!record) {
+      return { claimed: false as const };
+    }
+    const meta = safeParseJson<{
+      maskedPhone?: string;
+      planName?: string;
+      expiredAt?: string;
+    }>(record.metadata);
+    return {
+      claimed: true as const,
+      maskedPhone:
+        meta?.maskedPhone ||
+        (record.technician?.phone ? maskPhone(record.technician.phone) : ''),
+      planName:
+        meta?.planName ||
+        record.technician?.subscription?.plan?.name ||
+        '最高版会员',
+      expiredAt:
+        meta?.expiredAt ||
+        record.technician?.subscription?.expiredAt?.toISOString() ||
+        null,
+    };
+  }
+
+  async grantAssistantGiftVipByPhone(params: {
+    phone: string;
+    deliveryLinkId?: number | null;
+    orderNo?: string | null;
+    source: 'wechat_order' | 'delivery_page';
+  }): Promise<{
+    status: 'activated' | 'already_claimed' | 'not_registered' | 'link_already_used' | 'plan_unavailable';
+    message: string;
+    maskedPhone?: string;
+    planName?: string;
+    planCode?: string;
+    expiredAt?: string | null;
+  }> {
+    const phone = normalizeChinesePhone(params.phone);
+    const masked = maskPhone(phone);
+
+    const technician = await this.prisma.technician.findUnique({
+      where: { phone },
+      include: {
+        subscription: {
+          include: { plan: true },
+        },
+      },
+    });
+    if (!technician || technician.isDemo) {
+      return {
+        status: 'not_registered',
+        maskedPhone: masked,
+        message:
+          '未在 OnlyNail 小程序找到该手机号对应的美甲师账号，请先扫码登录小程序并绑定该手机号后再激活。',
+      };
+    }
+
+    const highestPlan = await this.findHighestActivePaidPlan();
+    if (!highestPlan) {
+      return {
+        status: 'plan_unavailable',
+        maskedPhone: masked,
+        message: '暂未找到可用的小程序最高版套餐配置，请联系客服协助开通。',
+      };
+    }
+
+    const now = new Date();
+
+    return this.prisma.$transaction(async (tx) => {
+      if (params.deliveryLinkId) {
+        const linkClaim = await tx.subscriptionChange.findFirst({
+          where: {
+            reason: GIFT_VIP_REASON,
+            metadata: { contains: `\"deliveryLinkId\":${params.deliveryLinkId}` },
+          },
+        });
+        if (linkClaim) {
+          if (linkClaim.technicianId === technician.id) {
+            const currentSub = await tx.technicianSubscription.findUnique({
+              where: { technicianId: technician.id },
+              include: { plan: true },
+            });
+            return {
+              status: 'already_claimed' as const,
+              maskedPhone: masked,
+              planName: currentSub?.plan?.name || highestPlan.name,
+              planCode: currentSub?.plan?.code || highestPlan.code,
+              expiredAt: currentSub?.expiredAt?.toISOString() || null,
+              message: `该手机号（${masked}）已通过本链接激活 1 年「${currentSub?.plan?.name || highestPlan.name}」，无需重复激活。`,
+            };
+          }
+          return {
+            status: 'link_already_used' as const,
+            maskedPhone: masked,
+            message: '该交付链接已用于激活过 1 个小程序账号的赠品会员，每个链接仅限激活 1 个账号。',
+          };
+        }
+      }
+
+      const priorAccountClaim = await tx.subscriptionChange.findFirst({
+        where: {
+          technicianId: technician.id,
+          reason: GIFT_VIP_REASON,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (priorAccountClaim) {
+        const currentSub = await tx.technicianSubscription.findUnique({
+          where: { technicianId: technician.id },
+          include: { plan: true },
+        });
+        return {
+          status: 'already_claimed' as const,
+          maskedPhone: masked,
+          planName: currentSub?.plan?.name || highestPlan.name,
+          planCode: currentSub?.plan?.code || highestPlan.code,
+          expiredAt: currentSub?.expiredAt?.toISOString() || null,
+          message: `该手机号（${masked}）已领取过购技能包赠送的 1 年「${currentSub?.plan?.name || highestPlan.name}」（同一账号不可累加），当前会员权益持续有效。`,
+        };
+      }
+
+      const existingSub = await tx.technicianSubscription.findUnique({
+        where: { technicianId: technician.id },
+        include: { plan: true },
+      });
+
+      const durationMs = GIFT_VIP_DURATION_DAYS * 24 * 60 * 60 * 1000;
+      const isSameHighestAndActive =
+        existingSub &&
+        existingSub.planId === highestPlan.id &&
+        existingSub.status === 'active' &&
+        existingSub.expiredAt &&
+        existingSub.expiredAt.getTime() > now.getTime();
+
+      const nextExpiredAt = isSameHighestAndActive
+        ? new Date(existingSub.expiredAt!.getTime() + durationMs)
+        : new Date(now.getTime() + durationMs);
+
+      await tx.technicianSubscription.upsert({
+        where: { technicianId: technician.id },
+        create: {
+          technicianId: technician.id,
+          planId: highestPlan.id,
+          status: 'active',
+          startedAt: now,
+          expiredAt: nextExpiredAt,
+          lastPaidAmountCents: 0,
+        },
+        update: {
+          planId: highestPlan.id,
+          status: 'active',
+          startedAt: isSameHighestAndActive ? existingSub.startedAt : now,
+          expiredAt: nextExpiredAt,
+          cancelledAt: null,
+          pendingPlanCode: null,
+          changeEffectiveAt: null,
+        },
+      });
+
+      await tx.subscriptionChange.create({
+        data: {
+          technicianId: technician.id,
+          fromPlanCode: existingSub?.plan?.code || null,
+          toPlanCode: highestPlan.code,
+          reason: GIFT_VIP_REASON,
+          effectiveAt: now,
+          metadata: JSON.stringify({
+            source: params.source,
+            deliveryLinkId: params.deliveryLinkId ?? null,
+            orderNo: params.orderNo ?? null,
+            durationDays: GIFT_VIP_DURATION_DAYS,
+            maskedPhone: masked,
+            planName: highestPlan.name,
+            expiredAt: nextExpiredAt.toISOString(),
+          }),
+        },
+      });
+
+      return {
+        status: 'activated' as const,
+        maskedPhone: masked,
+        planName: highestPlan.name,
+        planCode: highestPlan.code,
+        expiredAt: nextExpiredAt.toISOString(),
+        message: `已为 ${masked} 免费开通 1 年「${highestPlan.name}」，重新进入 OnlyNail 小程序即可生效！`,
+      };
+    });
+  }
+
+  async activateDeliveryGiftVip(token: string, dto: ActivateDeliveryVipDto) {
+    const normalizedToken = String(token || '').trim();
+    if (!normalizedToken || normalizedToken.length < 16 || normalizedToken.length > 128) {
+      throw new BadRequestException('交付链接无效，请核对后重试');
+    }
+    const phone = normalizeChinesePhone(dto.phone);
+    const confirmPhone = normalizeChinesePhone(dto.confirmPhone);
+    if (phone !== confirmPhone) {
+      throw new BadRequestException('两次输入的手机号不一致，请核对后重新提交');
+    }
+
+    const link = await this.prisma.assistantDeliveryLink.findUnique({
+      where: { token: normalizedToken },
+    });
+    if (!link) {
+      throw new NotFoundException('交付链接不存在或已失效');
+    }
+    if (link.revokedAt) {
+      throw new BadRequestException('该交付链接已作废，无法激活赠品会员');
+    }
+    if (link.expiresAt.getTime() <= Date.now()) {
+      throw new BadRequestException('该交付链接已超过有效期，请联系客服重新获取后再激活');
+    }
+
+    const result = await this.grantAssistantGiftVipByPhone({
+      phone,
+      deliveryLinkId: link.id,
+      source: 'delivery_page',
+    });
+
+    if (result.status === 'not_registered') {
+      throw new BadRequestException(result.message);
+    }
+    if (result.status === 'link_already_used' || result.status === 'plan_unavailable') {
+      throw new BadRequestException(result.message);
+    }
+
+    return result;
   }
 }

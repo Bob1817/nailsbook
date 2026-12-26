@@ -12,6 +12,7 @@ import {
   History,
   Layers,
   Lock,
+  Play,
   QrCode,
   ShieldCheck,
   ShoppingBag,
@@ -22,9 +23,7 @@ import {
 } from 'lucide-react'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
-import XianyuBuyModal from '../components/XianyuBuyModal'
 import WechatPayBuyModal from '../components/WechatPayBuyModal'
-import XiaohongshuBuyModal from '../components/XiaohongshuBuyModal'
 import { Meta } from '../components/Meta'
 import {
   getPublicAssistantConfig,
@@ -72,9 +71,7 @@ export default function AssistantPackageDetailPage() {
   const [loading, setLoading] = useState(true)
   const [config, setConfig] = useState<PublicAssistantConfig | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
-  const [showXianyuModal, setShowXianyuModal] = useState(false)
   const [showWechatModal, setShowWechatModal] = useState(false)
-  const [showXiaohongshuModal, setShowXiaohongshuModal] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [activeCardIdx, setActiveCardIdx] = useState(0)
 
@@ -374,6 +371,16 @@ export default function AssistantPackageDetailPage() {
                           config?.xianyuUrl ||
                           ''
                         ).trim()
+                        const effectiveXhsUrl = (
+                          pkg.xiaohongshuUrl ||
+                          config?.xiaohongshuUrl ||
+                          ''
+                        ).trim()
+                        const effectiveDouyinUrl = (
+                          pkg.douyinUrl ||
+                          config?.douyinUrl ||
+                          ''
+                        ).trim()
                         if (isFree) {
                           return (
                             <Link
@@ -395,7 +402,7 @@ export default function AssistantPackageDetailPage() {
                               <Wallet size={15} />
                               <span>微信支付购买</span>
                             </button>
-                            {isMobile && effectiveXianyuUrl ? (
+                            {effectiveXianyuUrl && (
                               <a
                                 href={effectiveXianyuUrl}
                                 target="_blank"
@@ -406,26 +413,31 @@ export default function AssistantPackageDetailPage() {
                                 <span>闲鱼购买</span>
                                 <ExternalLink size={14} />
                               </a>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setShowXianyuModal(true)}
-                                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#FFE600] px-5 text-sm font-bold text-[#181715] transition hover:bg-[#F2D900]"
-                              >
-                                <QrCode size={15} />
-                                <span>
-                                  {effectiveXianyuUrl ? '扫码闲鱼购买' : '闲鱼购买'}
-                                </span>
-                              </button>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => setShowXiaohongshuModal(true)}
-                              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#FF2442] px-5 text-sm font-bold text-white transition hover:bg-[#E61E3A]"
-                            >
-                              <Heart size={14} className="fill-white" />
-                              <span>小红书关注 / 购买</span>
-                            </button>
+                            {effectiveXhsUrl && (
+                              <a
+                                href={effectiveXhsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#FF2442] px-5 text-sm font-bold text-white transition hover:bg-[#E61E3A]"
+                              >
+                                <Heart size={14} className="fill-white" />
+                                <span>小红书购买 / 关注</span>
+                                <ExternalLink size={14} />
+                              </a>
+                            )}
+                            {effectiveDouyinUrl && (
+                              <a
+                                href={effectiveDouyinUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#161823] px-5 text-sm font-bold text-white transition hover:bg-[#262938]"
+                              >
+                                <Play size={14} className="fill-[#FE2C55] text-[#FE2C55]" />
+                                <span>抖音购买 / 关注</span>
+                                <ExternalLink size={14} />
+                              </a>
+                            )}
                             <Link
                               to="/assistant/orders"
                               className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink-muted transition hover:bg-brand-bg hover:text-ink"
@@ -639,34 +651,20 @@ export default function AssistantPackageDetailPage() {
 
       <SiteFooter />
 
-      {showXianyuModal && pkg && (
-        <XianyuBuyModal
-          pkgName={pkg.name}
-          stage={pkg.stage}
-          price={pkg.price}
-          originalPrice={pkg.originalPrice}
-          xianyuUrl={(pkg.xianyuUrl || config?.xianyuUrl || '').trim()}
-          xianyuAccount={config?.xianyuAccount || ''}
-          onClose={() => setShowXianyuModal(false)}
-        />
-      )}
       {showWechatModal && pkg && (
         <WechatPayBuyModal
           pkg={pkg}
           isMobile={isMobile}
           onClose={() => setShowWechatModal(false)}
-          onSwitchToXianyu={() => {
-            setShowWechatModal(false)
-            setShowXianyuModal(true)
-          }}
-        />
-      )}
-      {showXiaohongshuModal && pkg && (
-        <XiaohongshuBuyModal
-          pkgName={pkg.name}
-          price={pkg.price}
-          originalPrice={pkg.originalPrice}
-          onClose={() => setShowXiaohongshuModal(false)}
+          onSwitchToXianyu={
+            (pkg.xianyuUrl || config?.xianyuUrl || '').trim()
+              ? () => {
+                  const url = (pkg.xianyuUrl || config?.xianyuUrl || '').trim()
+                  setShowWechatModal(false)
+                  if (url) window.open(url, '_blank', 'noopener,noreferrer')
+                }
+              : undefined
+          }
         />
       )}
     </div>

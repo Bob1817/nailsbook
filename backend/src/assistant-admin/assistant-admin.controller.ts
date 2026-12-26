@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SuperAdminGuard } from '../auth/super-admin.guard';
 import { OperationLog } from '../auth/operation-log.decorator';
 import {
+  ActivateDeliveryVipDto,
   AdminRefundAssistantOrderDto,
   ConfirmMockAssistantOrderDto,
   CreateAssistantAutoReplyTemplateDto,
@@ -258,6 +259,15 @@ export class PublicAssistantController {
   @Throttle({ default: { limit: 12, ttl: 60000 } })
   consumeDeliveryLink(@Param('token') token: string) {
     return this.service.consumeDeliveryLink(token);
+  }
+
+  @Post('deliver/:token/activate-vip')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  activateDeliveryGiftVip(
+    @Param('token') token: string,
+    @Body() dto: ActivateDeliveryVipDto,
+  ) {
+    return this.service.activateDeliveryGiftVip(token, dto);
   }
 
   @Post('order-deliver')

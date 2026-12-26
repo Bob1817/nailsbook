@@ -59,7 +59,24 @@ import {
   type AssistantSkillPackageItem,
   type AssistantSkillPackagePayload,
   type DeliveryLinkStatus,
+  type RegistryImportDiffItem,
+  type RegistryImportPreviewResponse,
+  type RegistrySkillInput,
 } from '../services/assistantAdmin';
+
+const RELEASE_STATUS_TAG_MAP: Record<string, { color: string; label: string }> = {
+  synced: { color: 'green', label: '已更新' },
+  pending_release: { color: 'orange', label: '已改待更新' },
+  needs_enrichment: { color: 'gold', label: '偏薄待补' },
+};
+
+const IMPORT_ACTION_TAG_MAP: Record<RegistryImportDiffItem['action'], { color: string; label: string }> = {
+  create: { color: 'blue', label: '新增' },
+  update: { color: 'green', label: '更新' },
+  skip: { color: 'default', label: '跳过' },
+  warning: { color: 'orange', label: '警告(降级)' },
+  error: { color: 'red', label: '错误' },
+};
 
 const { Paragraph, Text } = Typography;
 
@@ -144,6 +161,8 @@ interface ConfigFormValues {
   proPromoNote: string;
   promoBannerNote: string;
   xianyuUrl: string;
+  xiaohongshuUrl: string;
+  douyinUrl: string;
   cozeUrl: string;
   xianyuAccount: string;
   officialWechatQrUrl: string;
@@ -188,8 +207,23 @@ const AssistantAdmin: React.FC = () => {
   const [editingPkg, setEditingPkg] = useState<AssistantSkillPackageItem | null>(null);
   const [savingPkg, setSavingPkg] = useState(false);
   const [uploadingPkgField, setUploadingPkgField] = useState<string | null>(null);
-  const [pkgForm] = Form.useForm<AssistantSkillPackagePayload>();
+  const [pkgForm] = Form.useForm<
+    AssistantSkillPackagePayload & {
+      implementedFeaturesText?: string;
+      pendingFeaturesText?: string;
+      changelogText?: string;
+    }
+  >();
   const watchedPkg = Form.useWatch([], pkgForm);
+
+  // registry.json 批量增量导入状态
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importSkills, setImportSkills] = useState<RegistrySkillInput[]>([]);
+  const [importPreview, setImportPreview] = useState<RegistryImportPreviewResponse | null>(null);
+  const [importSelectedCodes, setImportSelectedCodes] = useState<React.Key[]>([]);
+  const [importAllowDowngrade, setImportAllowDowngrade] = useState(false);
+  const [loadingImportPreview, setLoadingImportPreview] = useState(false);
+  const [confirmingImport, setConfirmingImport] = useState(false);
 
   // 自动回复模板状态
   const [templates, setTemplates] = useState<AssistantAutoReplyTemplateItem[]>([]);
@@ -289,6 +323,8 @@ const AssistantAdmin: React.FC = () => {
         proPromoNote: data.proPromoNote || '',
         promoBannerNote: data.promoBannerNote || '',
         xianyuUrl: data.xianyuUrl || '',
+        xiaohongshuUrl: data.xiaohongshuUrl || '',
+        douyinUrl: data.douyinUrl || '',
         cozeUrl: data.cozeUrl || '',
         xianyuAccount: data.xianyuAccount || '',
         officialWechatQrUrl: data.officialWechatQrUrl || '',
@@ -392,7 +428,8 @@ const AssistantAdmin: React.FC = () => {
     setEditingPkg(null);
     pkgForm.resetFields();
     pkgForm.setFieldsValue({
-      version: 'v1.0',
+      version: '1.0.0',
+      releaseStatus: 'synced',
       isListed: true,
       sortOrder: packages.length * 10,
     });
@@ -402,6 +439,7 @@ const AssistantAdmin: React.FC = () => {
   const openEditPkgModal = (record: AssistantSkillPackageItem) => {
     setEditingPkg(record);
     pkgForm.setFieldsValue({
+      skillCode: record.skillCode || '',
       name: record.name,
       version: record.version || 'v1.0',
       stage: record.stage,
@@ -412,8 +450,17 @@ const AssistantAdmin: React.FC = () => {
       coverImageUrl: record.coverImageUrl || '',
       deliveryQrUrl: record.deliveryQrUrl || '',
       deliveryUrl: record.deliveryUrl || '',
+      workbuddyUrl: record.workbuddyUrl || '',
       installGuide: record.installGuide || '',
       xianyuUrl: record.xianyuUrl || '',
+      xiaohongshuUrl: record.xiaohongshuUrl || '',
+      douyinUrl: record.douyinUrl || '',
+      releaseStatus: record.releaseStatus || 'synced',
+      updateFreq: record.updateFreq || '',
+      implementedFeaturesText: (record.implementedFeatures || []).join('\n'),
+      pendingFeaturesText: (record.pendingFeatures || []).join('\n'),
+      changelogText: (record.changelog || []).join('\n'),
+      releaseNotes: '',
       isListed: record.isListed,
       sortOrder: record.sortOrder,
     });
@@ -424,7 +471,13 @@ const AssistantAdmin: React.FC = () => {
     try {
       const values = await pkgForm.validateFields();
       setSavingPkg(true);
+      const splitLines = (raw?: string) =>
+        String(raw || '')
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
       const payload: AssistantSkillPackagePayload = {
+        skillCode: values.skillCode?.trim() || undefined,
         name: values.name.trim(),
         version: values.version?.trim() || 'v1.0',
         stage: values.stage.trim(),
@@ -435,8 +488,17 @@ const AssistantAdmin: React.FC = () => {
         coverImageUrl: values.coverImageUrl?.trim() || '',
         deliveryQrUrl: values.deliveryQrUrl?.trim() || '',
         deliveryUrl: values.deliveryUrl?.trim() || '',
+        workbuddyUrl: values.workbuddyUrl?.trim() || '',
         installGuide: values.installGuide?.trim() || '',
         xianyuUrl: values.xianyuUrl?.trim() || '',
+        xiaohongshuUrl: values.xiaohongshuUrl?.trim() || '',
+        douyinUrl: values.douyinUrl?.trim() || '',
+        releaseStatus: values.releaseStatus || 'synced',
+        updateFreq: values.updateFreq?.trim() || '',
+        implementedFeatures: splitLines(values.implementedFeaturesText),
+        pendingFeatures: splitLines(values.pendingFeaturesText),
+        changelog: splitLines(values.changelogText),
+        releaseNotes: values.releaseNotes?.trim() || undefined,
         isListed: values.isListed ?? true,
         sortOrder: Number.isFinite(values.sortOrder) ? values.sortOrder : 0,
       };
@@ -454,6 +516,57 @@ const AssistantAdmin: React.FC = () => {
       message.error(err?.response?.data?.message || '保存技能包失败');
     } finally {
       setSavingPkg(false);
+    }
+  };
+
+  const handleRegistryFileUpload: UploadProps['beforeUpload'] = async (file) => {
+    setLoadingImportPreview(true);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { skills?: RegistrySkillInput[] } | RegistrySkillInput[];
+      const skills = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.skills) ? parsed.skills : [];
+      if (skills.length === 0) {
+        message.error('未在 JSON 中找到 skills 数组');
+        return false;
+      }
+      const preview = await assistantAdminApi.previewRegistryImport(skills);
+      setImportSkills(skills);
+      setImportPreview(preview);
+      setImportAllowDowngrade(false);
+      setImportSelectedCodes(
+        preview.items
+          .filter((item) => item.action === 'create' || item.action === 'update')
+          .map((item) => item.skillCode),
+      );
+      setImportModalOpen(true);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || err?.message || '解析 registry.json 失败');
+    } finally {
+      setLoadingImportPreview(false);
+    }
+    return false;
+  };
+
+  const handleConfirmRegistryImport = async () => {
+    if (importSkills.length === 0) return;
+    setConfirmingImport(true);
+    try {
+      const res = await assistantAdminApi.confirmRegistryImport({
+        skills: importSkills,
+        selectedSkillCodes: importSelectedCodes.map(String),
+        allowDowngrade: importAllowDowngrade,
+      });
+      message.success(
+        `批量导入完成：新增 ${res.createdCount} 个，更新 ${res.updatedCount} 个，跳过 ${res.skippedCount} 个`,
+      );
+      setImportModalOpen(false);
+      setImportPreview(null);
+      setImportSkills([]);
+      await Promise.all([loadPackages(), loadChangeLogs()]);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || '确认导入失败');
+    } finally {
+      setConfirmingImport(false);
     }
   };
 
@@ -658,6 +771,8 @@ const AssistantAdmin: React.FC = () => {
         proPromoNote: values.proPromoNote?.trim() || '',
         promoBannerNote: values.promoBannerNote?.trim() || '',
         xianyuUrl: values.xianyuUrl?.trim() || '',
+        xiaohongshuUrl: values.xiaohongshuUrl?.trim() || '',
+        douyinUrl: values.douyinUrl?.trim() || '',
         cozeUrl: values.cozeUrl?.trim() || '',
         xianyuAccount: values.xianyuAccount?.trim() || '',
         officialWechatQrUrl: values.officialWechatQrUrl?.trim() || '',
@@ -814,18 +929,43 @@ const AssistantAdmin: React.FC = () => {
     {
       title: '技能包名称',
       dataIndex: 'name',
-      width: 200,
-      render: (name: string, record) => (
-        <Space direction="vertical" size={2}>
-          <Space size={6} wrap>
-            <Text strong>{name}</Text>
-            <Tag>{record.version || 'v1.0'}</Tag>
+      width: 240,
+      render: (name: string, record) => {
+        const statusMeta = RELEASE_STATUS_TAG_MAP[record.releaseStatus || 'synced'] || {
+          color: 'default',
+          label: record.releaseStatus || '已更新',
+        };
+        return (
+          <Space direction="vertical" size={2}>
+            <Space size={6} wrap>
+              <Text strong>{name}</Text>
+              <Tag>{record.version || 'v1.0'}</Tag>
+              <Tag color={statusMeta.color}>{statusMeta.label}</Tag>
+            </Space>
+            <Space size={6} wrap>
+              {record.skillCode && (
+                <Text code style={{ fontSize: 11 }}>
+                  {record.skillCode}
+                </Text>
+              )}
+              {record.updateFreq && (
+                <Text type="secondary" style={{ fontSize: 11 }}>
+                  {record.updateFreq}
+                </Text>
+              )}
+            </Space>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              对象：{record.targetAudience}
+              {(record.implementedFeatures?.length || 0) > 0
+                ? ` · 已实现 ${record.implementedFeatures!.length} 项`
+                : ''}
+              {(record.pendingFeatures?.length || 0) > 0
+                ? ` / 待更新 ${record.pendingFeatures!.length} 项`
+                : ''}
+            </Text>
           </Space>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            对象：{record.targetAudience}
-          </Text>
-        </Space>
-      ),
+        );
+      },
     },
     {
       title: '所属阶段',
@@ -863,9 +1003,11 @@ const AssistantAdmin: React.FC = () => {
           <Tag color={record.installGuide ? 'blue' : 'default'}>
             {record.installGuide ? '专属安装说明' : '默认说明'}
           </Tag>
-          <Tag color={record.xianyuUrl ? 'cyan' : 'default'}>
-            {record.xianyuUrl ? '已配闲鱼' : '无闲鱼'}
+          <Tag color={record.xianyuUrl ? 'gold' : 'default'}>
+            {record.xianyuUrl ? '已配闲鱼' : '用全局闲鱼'}
           </Tag>
+          {record.xiaohongshuUrl && <Tag color="red">已配小红书</Tag>}
+          {record.douyinUrl && <Tag color="geekblue">已配抖音</Tag>}
         </Space>
       ),
     },
@@ -1396,6 +1538,15 @@ const AssistantAdmin: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={loadPackages}>
               刷新
             </Button>
+            <Upload
+              accept=".json,application/json"
+              showUploadList={false}
+              beforeUpload={handleRegistryFileUpload}
+            >
+              <Button icon={<UploadOutlined />} loading={loadingImportPreview}>
+                导入 registry.json
+              </Button>
+            </Upload>
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreatePkgModal}>
               新增技能包
             </Button>
@@ -1744,16 +1895,28 @@ const AssistantAdmin: React.FC = () => {
                     <Input placeholder="例如：新品首发限时优惠，买断均含一年内版本更新" maxLength={300} />
                   </Form.Item>
 
-                  <Divider titlePlacement="start">购买入口与官方联系方式</Divider>
+                  <Divider titlePlacement="start">购买入口与官方联系方式（配置后官网点击直达对应平台）</Divider>
                   <Row gutter={16}>
                     <Col xs={24} md={12}>
-                      <Form.Item name="xianyuUrl" label="闲鱼总入口链接">
-                        <Input placeholder="留空时官网自动降级为微信二维码引导" maxLength={1000} />
+                      <Form.Item name="xianyuUrl" label="闲鱼总入口链接（全局兜底）">
+                        <Input placeholder="填写后官网点击直接打开闲鱼；留空则隐藏闲鱼入口" maxLength={1000} />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={12}>
+                      <Form.Item name="xiaohongshuUrl" label="小红书主页 / 店铺链接（全局兜底）">
+                        <Input placeholder="填写后官网点击直接打开小红书；留空则隐藏小红书入口" maxLength={1000} />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                  <Row gutter={16}>
+                    <Col xs={24} md={12}>
+                      <Form.Item name="douyinUrl" label="抖音主页 / 橱窗链接（全局兜底）">
+                        <Input placeholder="填写后官网点击直接打开抖音；留空则隐藏抖音入口" maxLength={1000} />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={12}>
                       <Form.Item name="cozeUrl" label="扣子总入口链接">
-                        <Input placeholder="留空时官网自动降级为微信二维码引导" maxLength={1000} />
+                        <Input placeholder="选填，扣子官方链接" maxLength={1000} />
                       </Form.Item>
                     </Col>
                   </Row>
@@ -2124,9 +2287,96 @@ const AssistantAdmin: React.FC = () => {
             />
           </Form.Item>
 
-          <Divider titlePlacement="start">购买入口与上架设置</Divider>
-          <Form.Item name="xianyuUrl" label="闲鱼购买链接（选填）">
-            <Input placeholder="留空时官网按钮自动降级为联系官方二维码" maxLength={1000} />
+          <Divider titlePlacement="start">版本看板与功能清单（仅公开「已实现功能」与「更新日志」）</Divider>
+          <Row gutter={16}>
+            <Col xs={24} md={8}>
+              <Form.Item name="skillCode" label="技能包标识（skillCode）">
+                <Input placeholder="例如：onlynail-quote" maxLength={80} />
+              </Form.Item>
+            </Col>
+            <Col xs={12} md={8}>
+              <Form.Item name="releaseStatus" label="发布状态（仅后台可见）">
+                <Select
+                  options={[
+                    { value: 'synced', label: '已更新' },
+                    { value: 'pending_release', label: '已改待更新' },
+                    { value: 'needs_enrichment', label: '偏薄待补' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={12} md={8}>
+              <Form.Item name="updateFreq" label="更新频率（选填）">
+                <Input placeholder="例如：高频迭代 / 中频 / 低频稳定" maxLength={40} />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item name="workbuddyUrl" label="WorkBuddy 市场链接（选填，仅后台与交付可见）">
+            <Input placeholder="粘贴 WorkBuddy 上架链接" maxLength={1000} />
+          </Form.Item>
+
+          <Form.Item
+            name="implementedFeaturesText"
+            label="已实现功能（每行一条，官网卡片公开展示）"
+          >
+            <Input.TextArea rows={4} placeholder="每行填写一项当前已实现并可交付的功能点" />
+          </Form.Item>
+
+          <Form.Item
+            name="pendingFeaturesText"
+            label="待更新功能（每行一条，仅后台可见，绝不在官网展示）"
+          >
+            <Input.TextArea rows={3} placeholder="每行填写一项计划优化或待上线的事项" />
+          </Form.Item>
+
+          <Form.Item
+            name="changelogText"
+            label="更新日志（每行一条，最新版本放第一行，官网公开展示）"
+          >
+            <Input.TextArea rows={3} placeholder="例如：v2.0.0（2026-12-25）：完成图片报价拆解升级" />
+          </Form.Item>
+
+          <Form.Item
+            name="releaseNotes"
+            label="本次版本快照说明（选填，填写或升版时自动写入版本历史）"
+          >
+            <Input placeholder="例如：修复多图识别并补充 CSV 导出指引" maxLength={500} />
+          </Form.Item>
+
+          {editingPkg?.versionHistories && editingPkg.versionHistories.length > 0 && (
+            <div style={{ marginBottom: 16 }}>
+              <Text strong style={{ display: 'block', marginBottom: 8 }}>
+                历史版本快照（最近 {editingPkg.versionHistories.length} 条）
+              </Text>
+              <Table
+                size="small"
+                rowKey="id"
+                pagination={false}
+                dataSource={editingPkg.versionHistories}
+                columns={[
+                  { title: '版本', dataIndex: 'version', width: 90, render: (v: string) => <Tag>{v}</Tag> },
+                  { title: '说明', dataIndex: 'releaseNotes', ellipsis: true },
+                  {
+                    title: '时间',
+                    dataIndex: 'publishedAt',
+                    width: 155,
+                    render: (val: string) => formatDateTime(val),
+                  },
+                ]}
+              />
+            </div>
+          )}
+
+          <Divider titlePlacement="start">购买入口与上架设置（填写后官网点击直达；留空自动复用全局链接）</Divider>
+          <Form.Item name="xianyuUrl" label="闲鱼购买链接（选填，留空用全局链接）">
+            <Input placeholder="粘贴本技能包专属闲鱼商品链接，留空自动复用全局闲鱼链接" maxLength={1000} />
+          </Form.Item>
+          <Form.Item name="xiaohongshuUrl" label="小红书购买 / 笔记链接（选填，留空用全局链接）">
+            <Input placeholder="粘贴本技能包专属小红书商品或笔记链接，留空自动复用全局小红书链接" maxLength={1000} />
+          </Form.Item>
+          <Form.Item name="douyinUrl" label="抖音购买 / 橱窗链接（选填，留空用全局链接）">
+            <Input placeholder="粘贴本技能包专属抖音商品或视频链接，留空自动复用全局抖音链接" maxLength={1000} />
           </Form.Item>
 
           <Row gutter={16}>
@@ -2267,6 +2517,137 @@ const AssistantAdmin: React.FC = () => {
                 placeholder="例如：未打开交付链接原路退款 / 重复购买退一笔"
               />
             </div>
+          </Space>
+        )}
+      </Modal>
+      {/* registry.json 批量增量导入差异预览弹窗 */}
+      <Modal
+        title="批量增量导入 registry.json · 差异预览"
+        open={importModalOpen}
+        onOk={handleConfirmRegistryImport}
+        onCancel={() => setImportModalOpen(false)}
+        confirmLoading={confirmingImport}
+        okText={`确认导入（已选 ${importSelectedCodes.length} 项）`}
+        okButtonProps={{ disabled: importSelectedCodes.length === 0 }}
+        cancelText="取消"
+        width={920}
+        destroyOnHidden
+      >
+        {importPreview && (
+          <Space direction="vertical" style={{ width: '100%' }} size={14}>
+            <Row gutter={12}>
+              <Col span={4}>
+                <Card size="small">
+                  <Statistic title="总计" value={importPreview.summary.total} />
+                </Card>
+              </Col>
+              <Col span={4}>
+                <Card size="small">
+                  <Statistic title="新增" value={importPreview.summary.create} valueStyle={{ color: '#1677ff' }} />
+                </Card>
+              </Col>
+              <Col span={4}>
+                <Card size="small">
+                  <Statistic title="更新" value={importPreview.summary.update} valueStyle={{ color: '#389e0d' }} />
+                </Card>
+              </Col>
+              <Col span={4}>
+                <Card size="small">
+                  <Statistic title="跳过" value={importPreview.summary.skip} />
+                </Card>
+              </Col>
+              <Col span={4}>
+                <Card size="small">
+                  <Statistic title="降级警告" value={importPreview.summary.warning} valueStyle={{ color: '#d46b08' }} />
+                </Card>
+              </Col>
+              <Col span={4}>
+                <Card size="small">
+                  <Statistic title="错误" value={importPreview.summary.error} valueStyle={{ color: '#cf1322' }} />
+                </Card>
+              </Col>
+            </Row>
+
+            {importPreview.summary.warning > 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                message="检测到版本疑似降级的技能包"
+                description={
+                  <Space>
+                    <span>默认跳过降级项以防误覆盖线上高版本。</span>
+                    <Switch
+                      size="small"
+                      checked={importAllowDowngrade}
+                      onChange={setImportAllowDowngrade}
+                      checkedChildren="允许降级"
+                      unCheckedChildren="拦截降级"
+                    />
+                  </Space>
+                }
+              />
+            )}
+
+            <Table
+              size="small"
+              rowKey="skillCode"
+              pagination={false}
+              scroll={{ y: 360 }}
+              dataSource={importPreview.items}
+              rowSelection={{
+                selectedRowKeys: importSelectedCodes,
+                onChange: setImportSelectedCodes,
+                getCheckboxProps: (record) => ({
+                  disabled:
+                    record.action === 'error' ||
+                    record.action === 'skip' ||
+                    (record.action === 'warning' && !importAllowDowngrade),
+                }),
+              }}
+              columns={[
+                {
+                  title: '动作',
+                  dataIndex: 'action',
+                  width: 96,
+                  render: (action: RegistryImportDiffItem['action']) => {
+                    const meta = IMPORT_ACTION_TAG_MAP[action] || { color: 'default', label: action };
+                    return <Tag color={meta.color}>{meta.label}</Tag>;
+                  },
+                },
+                {
+                  title: '技能包',
+                  key: 'name',
+                  width: 210,
+                  render: (_: unknown, record) => (
+                    <Space direction="vertical" size={0}>
+                      <Text strong>{record.name}</Text>
+                      <Text code style={{ fontSize: 11 }}>{record.skillCode}</Text>
+                    </Space>
+                  ),
+                },
+                {
+                  title: '版本变更',
+                  key: 'version',
+                  width: 145,
+                  render: (_: unknown, record) =>
+                    record.oldVersion ? `${record.oldVersion} → ${record.newVersion}` : `新建 ${record.newVersion}`,
+                },
+                {
+                  title: '变更字段 / 说明',
+                  key: 'reason',
+                  render: (_: unknown, record) => (
+                    <Space direction="vertical" size={2}>
+                      <Text style={{ fontSize: 12 }}>{record.reason}</Text>
+                      {record.changedFields.length > 0 && (
+                        <Text type="secondary" style={{ fontSize: 11 }}>
+                          {record.changedFields.join('、')}
+                        </Text>
+                      )}
+                    </Space>
+                  ),
+                },
+              ]}
+            />
           </Space>
         )}
       </Modal>

@@ -214,6 +214,8 @@ export interface PublicAssistantSkillPackage {
   coverImageUrl: string
   installGuide: string
   xianyuUrl: string
+  xiaohongshuUrl?: string
+  douyinUrl?: string
   sortOrder: number
   implementedFeatures?: string[]
   changelog?: string[]
@@ -229,6 +231,8 @@ export interface PublicAssistantConfig {
   proPromoNote: string
   promoBannerNote: string
   xianyuUrl: string
+  xiaohongshuUrl?: string
+  douyinUrl?: string
   cozeUrl: string
   xianyuAccount: string
   officialWechatQrUrl: string
@@ -276,6 +280,12 @@ export type AssistantDeliveryResponse =
       workbuddyUrl?: string
       skillMarkdown?: string
       vipRedeemCode?: string
+      vipActivation?: {
+        claimed: boolean
+        maskedPhone?: string
+        planName?: string
+        expiredAt?: string | null
+      }
       officialWechatQrUrl: string
       xianyuAccount: string
     }
@@ -287,6 +297,15 @@ export type AssistantDeliveryResponse =
       xianyuAccount: string
     }
 
+export interface ActivateDeliveryVipResponse {
+  status: 'activated' | 'already_claimed'
+  maskedPhone?: string
+  planName?: string
+  planCode?: string
+  expiredAt?: string | null
+  message: string
+}
+
 export async function consumeAssistantDelivery(token: string): Promise<AssistantDeliveryResponse> {
   const res = await fetch(`${API_BASE}/public/assistant/deliver/${encodeURIComponent(token)}`, {
     headers: { Accept: 'application/json' },
@@ -296,6 +315,27 @@ export async function consumeAssistantDelivery(token: string): Promise<Assistant
     throw new Error('加载交付链接失败，请稍后重试')
   }
   return res.json() as Promise<AssistantDeliveryResponse>
+}
+
+export async function activateAssistantDeliveryVip(
+  token: string,
+  payload: { phone: string; confirmPhone: string },
+): Promise<ActivateDeliveryVipResponse> {
+  const res = await fetch(
+    `${API_BASE}/public/assistant/deliver/${encodeURIComponent(token)}/activate-vip`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        phone: payload.phone.trim(),
+        confirmPhone: payload.confirmPhone.trim(),
+      }),
+    },
+  )
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '激活会员失败，请核对手机号后重试'))
+  }
+  return res.json() as Promise<ActivateDeliveryVipResponse>
 }
 
 /* ─── Assistant WeChat Pay Orders, SMS Lookup & Refunds ─── */
@@ -334,6 +374,13 @@ export interface AssistantOrderStatusResponse {
   smsSent: boolean
   smsSentAt: string | null
   smsError: string | null
+  vipActivation?: {
+    status: 'activated' | 'already_claimed' | 'pending_registration'
+    maskedPhone: string
+    planName?: string
+    expiredAt?: string | null
+    message: string
+  }
   delivery?: {
     token: string
     deliveryUrl: string | null
