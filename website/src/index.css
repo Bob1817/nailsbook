@@ -1,46 +1,43 @@
 @import "./colors.generated.css";
 @import "tailwindcss";
 
-/* ─── Seed Tokens (for Nudge controls) ─── */
+/* ─── Editorial Salon Craft Tokens (Light-First Unified Palette) ─── */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --nb-page: #FAF9F6;
+  --nb-page-rgb: 250, 249, 246;
+  --nb-surface: #FFFFFF;
+  --nb-surface-rgb: 255, 255, 255;
+  --nb-pressed: #F0EDE6;
+  --nb-pressed-rgb: 240, 237, 230;
+  --nb-ink: #181715;
+  --nb-ink-rgb: 24, 23, 21;
+  --nb-secondary: #57534E;
+  --nb-secondary-rgb: 87, 83, 78;
+  --nb-muted: #78716C;
+  --nb-muted-rgb: 120, 113, 108;
+  --nb-line: #E7E5E0;
+  --nb-line-rgb: 231, 229, 224;
+  --nb-control: #A8A29E;
+  --nb-control-rgb: 168, 162, 158;
+  --nb-active-surface: #F2EFE9;
+  --nb-active-surface-rgb: 242, 239, 233;
+  --nb-action: #181715;
+  --nb-action-rgb: 24, 23, 21;
+  --nb-action-pressed: #2E2C29;
+  --nb-action-pressed-rgb: 46, 44, 41;
+  --nb-inverse: #FFFFFF;
+  --nb-inverse-rgb: 255, 255, 255;
+  --nb-accent: #9F3A38;
+
   --seed-bg: var(--nb-page);
   --seed-fg: var(--nb-ink);
   --seed-primary: var(--nb-action);
-  --seed-accent: var(--nb-action);
+  --seed-accent: var(--nb-accent);
   --seed-surface: var(--nb-surface);
-  --seed-radius: 28px;
+  --seed-radius: 16px;
   --seed-spacing: 1;
   --seed-motion: 1;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --nb-page: #121212;
-    --nb-page-rgb: 18, 18, 18;
-    --nb-surface: #1B1B1B;
-    --nb-surface-rgb: 27, 27, 27;
-    --nb-pressed: #262626;
-    --nb-pressed-rgb: 38, 38, 38;
-    --nb-ink: #F2F2F2;
-    --nb-ink-rgb: 242, 242, 242;
-    --nb-secondary: #B8B8B8;
-    --nb-secondary-rgb: 184, 184, 184;
-    --nb-muted: #8E8E8E;
-    --nb-muted-rgb: 142, 142, 142;
-    --nb-line: #2E2E2E;
-    --nb-line-rgb: 46, 46, 46;
-    --nb-control: #737373;
-    --nb-control-rgb: 115, 115, 115;
-    --nb-active-surface: #242424;
-    --nb-active-surface-rgb: 36, 36, 36;
-    --nb-action: #F2F2F2;
-    --nb-action-rgb: 242, 242, 242;
-    --nb-action-pressed: #DCDCDC;
-    --nb-action-pressed-rgb: 220, 220, 220;
-    --nb-inverse: #141414;
-    --nb-inverse-rgb: 20, 20, 20;
-  }
 }
 
 /* ─── Tailwind v4 Theme ─── */
@@ -55,28 +52,28 @@
   --color-ink-soft: var(--nb-ink);
   --color-line: var(--nb-line);
   --color-surface: var(--seed-surface);
-  --color-accent-warm: var(--seed-accent);
+  --color-accent-warm: var(--nb-accent);
   --color-soft-pink: var(--nb-muted);
   --color-action: var(--nb-action);
   --color-action-pressed: var(--nb-action-pressed);
   --color-inverse: var(--nb-inverse);
-  --color-success: var(--nb-secondary);
-  --color-success-surface: var(--nb-page);
-  --color-danger: var(--nb-secondary);
-  --color-danger-surface: var(--nb-page);
-  --color-text-link: var(--nb-secondary);
+  --color-success: #1F6E4A;
+  --color-success-surface: #ECF7F1;
+  --color-danger: #9F3A38;
+  --color-danger-surface: #FDF2F2;
+  --color-text-link: var(--nb-ink);
   --color-soft-surface: var(--nb-page);
-  --color-favorite: var(--nb-secondary);
-  --color-work-featured: var(--nb-secondary);
-  --color-work-pinned: var(--nb-secondary);
+  --color-favorite: var(--nb-accent);
+  --color-work-featured: var(--nb-accent);
+  --color-work-pinned: var(--nb-ink);
   --color-active-surface: var(--nb-active-surface);
 }
 
 :root {
   color: var(--seed-fg);
   background-color: var(--seed-bg);
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
-  line-height: 1.5;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.65;
   font-weight: 400;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -93,6 +90,7 @@
     min-height: 100dvh;
     background-color: var(--seed-bg);
     color: var(--seed-fg);
+    overflow-x: clip;
   }
 
   body,
@@ -103,6 +101,16 @@
 
   #root {
     min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   *,
@@ -122,7 +130,7 @@
   :where(button, a[href], input, textarea, select, [role="button"]):focus-visible {
     outline: 2px solid var(--seed-primary);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 6px;
   }
 
   button {
@@ -147,102 +155,15 @@
 }
 
 @layer utilities {
-  /* ─── Keyframes ─── */
-  @keyframes fade-in-up {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-12px); }
-  }
-
-  @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-  }
-
-  @keyframes glow-pulse {
-    0%, 100% { opacity: 0.5; transform: scale(1); }
-    50% { opacity: 0.8; transform: scale(1.05); }
-  }
-
-  @keyframes drift {
-    0% { transform: translate(0, 0) scale(1); }
-    33% { transform: translate(30px, -20px) scale(1.02); }
-    66% { transform: translate(-20px, 15px) scale(0.98); }
-    100% { transform: translate(0, 0) scale(1); }
-  }
-
-  @keyframes count-up {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .animate-fade-in-up {
-    animation: fade-in-up 0.7s ease-out forwards;
-  }
-
-  .animate-float {
-    animation: float calc(5s * var(--seed-motion)) ease-in-out infinite;
-  }
-
-  .animate-shimmer {
-    animation: shimmer 3s ease-in-out infinite;
-    background-size: 200% 100%;
-  }
-
-  .animate-glow-pulse {
-    animation: glow-pulse calc(4s * var(--seed-motion)) ease-in-out infinite;
-  }
-
-  .animate-drift {
-    animation: drift calc(20s * var(--seed-motion)) ease-in-out infinite;
-  }
-
-  .animate-count-up {
-    animation: count-up 0.6s ease-out forwards;
-  }
-
-  .animate-delay-100 { animation-delay: 100ms; }
-  .animate-delay-200 { animation-delay: 200ms; }
-  .animate-delay-300 { animation-delay: 300ms; }
-  .animate-delay-400 { animation-delay: 400ms; }
-
-  /* ─── Gradient Text ─── */
-  .text-gradient-brand {
-    background: linear-gradient(135deg, var(--seed-primary), var(--seed-accent));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  /* ─── Glass Effect ─── */
-  .glass {
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-  }
-
-  .glass-dark {
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-  }
-
-  /* ─── Seed Token Utilities ─── */
   .radius-seed {
     border-radius: var(--seed-radius);
-  }
-
-  .spacing-seed {
-    --spacing-factor: var(--seed-spacing);
   }
 }

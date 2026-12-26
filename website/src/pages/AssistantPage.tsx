@@ -275,12 +275,11 @@ export default function AssistantPage() {
 
       <main id="main" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-16 sm:space-y-20">
         {/* Hero：一句话定位 + 快捷操作 */}
-        <section className="rounded-[28px] border border-line bg-surface p-6 sm:p-10 lg:p-12">
+        <section className="rounded-2xl border border-line bg-surface p-6 sm:p-10 lg:p-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3.5 py-1 text-xs font-semibold text-ink">
-              <Sparkles size={13} />
-              <span>{cfg.eyebrow}</span>
-            </span>
+            <p className="text-sm font-medium text-accent-warm">
+              {cfg.eyebrow}
+            </p>
             <button
               type="button"
               onClick={() => handleCopy('page-link', shareUrl)}
@@ -344,8 +343,7 @@ export default function AssistantPage() {
         {/* 1. 适合谁 */}
         <section id="audience" className="scroll-mt-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">WHO IT IS FOR</p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">适合谁用</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">适合谁用</h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
               围绕观望起步、成长进阶、生意破局三类美甲师心智打造，买回家点一次「3 选 1」就能拿到当前阶段专属路线。
             </p>
@@ -383,8 +381,7 @@ export default function AssistantPage() {
         {/* 2. 功能清单（9 大场景 · 全家桶 1 次安装全打通） */}
         <section id="features" className="scroll-mt-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">9 BUSINESS SCENARIOS</p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">9 大经营场景清单</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">9 大经营场景清单</h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
               覆盖从零基础起步、招手模求职到开店算账、报价锁单与老客复购的 9 大高频环节；全家桶只需 1 次安装即可全部调用。
             </p>
@@ -427,8 +424,7 @@ export default function AssistantPage() {
         <section id="personalization" className="scroll-mt-24">
           <div className="rounded-[28px] border border-line bg-surface p-6 sm:p-8 lg:p-10 space-y-6">
             <div className="max-w-3xl">
-              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">TAILORED FOR YOU</p>
-              <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
                 不是千篇一律的通用答案，而是更懂你本人情况的建议
               </h2>
               <p className="mt-2.5 text-sm sm:text-base leading-relaxed text-ink-muted">
@@ -484,8 +480,7 @@ export default function AssistantPage() {
 
             <div className="pt-2 space-y-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">ALL-IN-ONE SYSTEM</p>
-                <h3 className="mt-1 text-lg sm:text-xl font-bold text-ink">
+                <h3 className="text-lg sm:text-xl font-bold text-ink">
                   1 套 9 合 1 全家桶：豆包 AI 技能 × 36 份资料库 × OnlyNail 小程序三层打通
                 </h3>
               </div>
@@ -525,10 +520,7 @@ export default function AssistantPage() {
         {/* 3. 技能包与版本价格（优先按后台技能包分阶段展示，未配置时回退默认三档） */}
         <section id="pricing" className="scroll-mt-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-              {stageGroups.length > 0 ? 'SKILL PACKAGES BY STAGE' : 'PLANS & PRICING'}
-            </p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
               {stageGroups.length > 0 ? '按阶段选技能包' : '版本与价格'}
             </h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
@@ -853,8 +845,7 @@ export default function AssistantPage() {
         {/* 4. 使用说明（导入三步 + 体验版公开入口 + 第一句话 + 常用指令 + 更新方法） */}
         <section id="guide" className="scroll-mt-24 space-y-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">USER GUIDE</p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">使用说明</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">使用说明</h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
               无需下载文件，手机扫码或点链接即可导入豆包，打开就能直接开始评估和使用，不需要额外看图册文档。
             </p>
@@ -1018,8 +1009,7 @@ export default function AssistantPage() {
         {/* 5. 更新日志 */}
         <section id="changelog" className="scroll-mt-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">CHANGELOG</p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">更新日志</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">更新日志</h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
               每次技能迭代都会在此记录版本号、发布日期与具体改动，方便老用户按需更新。
             </p>
@@ -1061,8 +1051,7 @@ export default function AssistantPage() {
         {/* 6. 购买入口（闲鱼 / 扣子） */}
         <section id="purchase" className="scroll-mt-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">GET ACCESS</p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">购买与获取入口</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">购买与获取入口</h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
               支持通过闲鱼或扣子购买基础版 / 进阶版，下单后发放限时专属交付链接；如需先领免费体验版或咨询问题，也可联系官方客服。
             </p>
@@ -1163,8 +1152,7 @@ export default function AssistantPage() {
         {/* 7. 常见问题 */}
         <section id="faq" className="scroll-mt-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">FAQ</p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink">常见问题</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">常见问题</h2>
             <p className="mt-2 text-sm sm:text-base text-ink-muted">
               关于导入、版本更新与售后退款的说明都在这里。
             </p>

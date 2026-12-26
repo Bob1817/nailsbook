@@ -2,12 +2,8 @@ import { useEffect, useState } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
-  Bot,
   Check,
   QrCode,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
@@ -60,17 +56,17 @@ interface DisplayPricingTier {
 const AI_BUNDLE_TIERS = [
   {
     key: 'bundle-9in1',
-    badge: '最划算 · 强烈推荐',
+    label: '推荐方案',
     name: '9 合 1 美甲全能管家全家桶',
     price: '¥49.9',
     originalPrice: '总价值 ¥688.1',
     cycle: '一次买断 · 永久有效',
-    summary: '只需点 1 下安装进豆包，覆盖从零基础入行到开店盈利的全部 9 大场景，买即赠 1 年小程序 Pro 会员。',
+    summary: '点一下安装进豆包，覆盖从零基础入行到开店盈利的全部 9 大场景，并直接附赠 1 年小程序 Pro 会员。',
     features: [
       '1 个总控主技能调用全部 9 大经营场景（单买合计 ¥141.1）',
-      '全套 36 份经营资料库 + H5 算账伴侣（价值 ¥199，支持一键 ZIP 打包）',
+      '全套 36 份经营资料库与 H5 算账伴侣（价值 ¥199，支持一键 ZIP 打包）',
       '直赠 OnlyNail 小程序 Pro VIP 1 年兑换码（官方价 ¥29/月 = ¥348）',
-      '纯小白 3 选 1 傻瓜引导，后续 v3.x 迭代免费自动生效',
+      '纯小白 3 选 1 引导，后续 v3.x 迭代免费自动生效',
     ],
     ctaLabel: '立即购买 ¥49.9 全家桶',
     to: '/assistant#pricing',
@@ -78,17 +74,17 @@ const AI_BUNDLE_TIERS = [
   },
   {
     key: 'hero-single',
-    badge: '按需单买 · 赠半年 VIP',
+    label: '按需单买 · 赠半年 VIP',
     name: '三大主推核心单品',
     price: '¥19.9 – ¥29.9',
     originalPrice: '含半年 Pro VIP（¥174）',
     cycle: '单包买断 · 永久有效',
     summary: '适合只想先解决某一个最痛卡点（报价防亏 / 开店选址 / 获客起号）的美甲师按需单购。',
     features: [
-      'OnlyNail 定价与报价（¥19.9）：看图 1 轮拆工时算时薪 + 3 版发客话术',
-      'OnlyNail 开店与选址（¥29.9）：四线房租红线 + 三档回本 + 看房 10 问',
-      'OnlyNail 获客与运营（¥19.9）：免露脸 12 篇同城排期 + 团购防亏审计',
-      '每个主推单品均含对应配套资料 + 赠 OnlyNail 小程序半年 Pro VIP',
+      '定价与报价（¥19.9）：看图一轮拆工时算时薪 + 3 版发客话术',
+      '开店与选址（¥29.9）：四线房租红线 + 三档回本 + 看房 10 问',
+      '获客与运营（¥19.9）：免露脸 12 篇同城排期 + 团购防亏审计',
+      '每个主推单品均含对应配套资料并赠半年小程序 Pro VIP',
     ],
     ctaLabel: '去挑选主推单品',
     to: '/assistant#pricing',
@@ -96,7 +92,7 @@ const AI_BUNDLE_TIERS = [
   },
   {
     key: 'supporting-single',
-    badge: '单项补强',
+    label: '单项补强',
     name: '六大配套场景单品',
     price: '¥9.9 – ¥12.9',
     originalPrice: '买 3 个不如直接选全家桶',
@@ -284,114 +280,106 @@ export default function PricingPage() {
       </a>
       <NavBar />
 
-      <main id="main" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-16">
-        {/* 页头：统一价格说明 */}
+      <main id="main" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-20">
+        {/* 页头：清晰说明“上方直购 / 下方参考” */}
         <section className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink">
-            <ShieldCheck size={14} />
-            <span>统一透明定价 · 买 AI 技能资料包即赠小程序 Pro 会员</span>
-          </div>
-          <h1 className="mt-5 text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.16] text-ink">
-            一套价格看清全部权益，不花一分冤枉钱。
+          <p className="text-sm font-medium text-accent-warm">
+            统一透明定价 · 买技能资料包即赠小程序 Pro 会员
+          </p>
+          <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight leading-[1.18] text-ink">
+            一套价格看清全部权益，不花冤枉钱。
           </h1>
-          <p className="mt-3.5 text-sm sm:text-base leading-relaxed text-ink-muted">
-            上方为可直接购买的 <strong className="font-semibold text-ink">豆包 AI 技能包与 36 份资料库</strong> 定价（支持官网微信支付直付、闲鱼与小红书下单，买即赠小程序 Pro 会员）；页面下方为 <strong className="font-semibold text-ink">OnlyNail 小程序 SaaS</strong> 的免费权益与单独扩容参考档位。
+          <p className="mt-4 text-[15px] sm:text-base leading-[1.75] text-ink-muted">
+            上方为官网可直接购买的 <strong className="font-semibold text-ink">豆包 AI 技能包与 36 份资料库</strong>；页面下方为 <strong className="font-semibold text-ink">OnlyNail 微信小程序</strong> 的免费权益与单独扩容参考，官网不单独售卖小程序订阅。
           </p>
         </section>
 
         {/* 第一部分（置顶可购买区）：AI 技能包 & 36 份资料库定价 */}
-        <section id="ai-pricing" className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <section id="ai-pricing" className="space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-5">
             <div>
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-muted">
-                <Bot size={14} />
-                <span>01 / 官网可直接购买 · 豆包 AI 技能与 36 份资料库</span>
-              </p>
-              <h2 className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-                AI 技能包与全周期资料库定价
+              <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-ink">
+                AI 技能包与 36 份资料库（官网直购）
               </h2>
+              <p className="mt-1.5 text-sm text-ink-muted">
+                支持官网微信支付直付、闲鱼与小红书下单，买断后导入豆包永久有效。
+              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 to="/assistant/orders"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                className="inline-flex min-h-[42px] items-center rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition hover:bg-active-surface"
               >
-                <span>已购订单查询</span>
+                已购订单查询
               </Link>
               <Link
                 to="/assistant#pricing"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
               >
-                <span>去挑选全部 10 个 SKU</span>
-                <ArrowRight size={13} />
+                <span>挑选全部 10 个 SKU</span>
+                <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {AI_BUNDLE_TIERS.map((tier) => (
               <article
                 key={tier.key}
-                className={`flex flex-col justify-between rounded-3xl p-6 sm:p-7 ${
+                className={`flex flex-col justify-between rounded-2xl p-6 sm:p-8 ${
                   tier.highlighted
-                    ? 'border-2 border-ink bg-surface shadow-sm'
+                    ? 'border-2 border-ink bg-surface'
                     : 'border border-line bg-surface'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
-                        tier.highlighted
-                          ? 'bg-ink text-inverse'
-                          : 'border border-line bg-brand-bg text-ink'
-                      }`}
-                    >
-                      {tier.badge}
-                    </span>
-                  </div>
+                  <p
+                    className={`text-xs font-semibold ${
+                      tier.highlighted ? 'text-accent-warm' : 'text-ink-muted'
+                    }`}
+                  >
+                    {tier.label}
+                  </p>
 
-                  <h3 className="mt-4 text-xl font-bold tracking-tight text-ink">
+                  <h3 className="mt-2.5 text-xl font-bold tracking-tight text-ink">
                     {tier.name}
                   </h3>
 
-                  <div className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <strong className="text-3xl font-extrabold tracking-tight text-ink">
+                  <div className="mt-5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                    <strong className="text-3xl font-bold tracking-tight text-ink tabular-nums">
                       {tier.price}
                     </strong>
-                    <span className="text-xs font-medium text-ink-muted">
+                    <span className="text-xs font-medium text-ink-muted tabular-nums">
                       {tier.originalPrice}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs font-medium text-ink-muted">{tier.cycle}</p>
+                  <p className="mt-1 text-xs text-ink-muted">{tier.cycle}</p>
 
-                  <p className="mt-3 text-xs sm:text-sm leading-relaxed text-ink-muted">
+                  <p className="mt-4 text-sm leading-[1.7] text-ink-muted">
                     {tier.summary}
                   </p>
 
-                  <ul className="mt-5 space-y-2.5 border-t border-line pt-5">
+                  <ul className="mt-6 space-y-3 border-t border-line pt-6">
                     {tier.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-xs sm:text-sm text-ink">
-                        <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-bg border border-line text-ink">
-                          <Check size={10} strokeWidth={2.5} />
-                        </span>
-                        <span className="leading-relaxed">{feat}</span>
+                      <li key={feat} className="flex items-start gap-2.5 text-sm leading-[1.6] text-ink">
+                        <Check size={15} className="mt-1 shrink-0 text-ink-muted" aria-hidden="true" />
+                        <span>{feat}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="mt-7 pt-2">
+                <div className="mt-8">
                   <Link
                     to={tier.to}
-                    className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full px-5 text-xs sm:text-sm font-bold transition ${
+                    className={`inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-full px-5 text-sm font-semibold transition ${
                       tier.highlighted
                         ? 'bg-ink text-inverse hover:bg-action-pressed'
                         : 'border border-line bg-brand-bg text-ink hover:bg-active-surface'
                     }`}
                   >
                     <span>{tier.ctaLabel}</span>
-                    <ArrowRight size={14} />
+                    <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                 </div>
               </article>
@@ -399,47 +387,37 @@ export default function PricingPage() {
           </div>
         </section>
 
-        {/* 第二部分（置底参考区）：OnlyNail 微信小程序 SaaS 档位说明（官网不直接售卖，供免费体验与扩容对照） */}
-        <section id="saas-pricing" className="space-y-6 border-t border-line pt-12">
+        {/* 第二部分（置底参考区）：OnlyNail 微信小程序 SaaS 档位说明 */}
+        <section id="saas-pricing" className="space-y-8 border-t border-line pt-14">
           <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-muted">
-              <Smartphone size={14} />
-              <span>02 / OnlyNail 微信小程序 SaaS 权益与扩容参考（官网不单独售卖）</span>
+            <p className="text-xs font-semibold text-ink-muted">
+              权益对照与扩容参考（官网不单独售卖）
             </p>
-            <h2 className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-              小程序核心接单永久免费，高阶档位买全家桶直接送
+            <h2 className="mt-2 text-2xl sm:text-[26px] font-bold tracking-tight text-ink">
+              OnlyNail 微信小程序核心永久免费，高阶版买全家桶直接送
             </h2>
-            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-ink-muted">
-              以下为 OnlyNail 微信小程序官方订阅档位，用于透明展示随 AI 全家桶附赠的 Pro VIP 真实价值（¥29/月 = ¥348/年），也方便免费版用户日后在小程序或网页后台按需扩容高清云相册。
+            <p className="mt-2.5 text-sm sm:text-[15px] leading-[1.7] text-ink-muted">
+              以下为小程序官方订阅档位，用来透明对照随全家桶附赠的 1 年 Pro VIP 真实价值（¥29/月 = ¥348/年），也方便免费版用户后续按需扩容云相册。
             </p>
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span className="text-xs font-bold text-ink shrink-0">
-                小程序全版本永久免费包含：
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 border-y border-line py-4 text-sm text-ink">
+            <span className="font-semibold text-ink-muted">全版本永久免费包含：</span>
+            {FREE_CORE_GUARANTEES.map((item) => (
+              <span key={item} className="inline-flex items-center gap-1.5">
+                <Check size={14} className="text-ink-muted" aria-hidden="true" />
+                <span>{item}</span>
               </span>
-              <div className="flex flex-wrap gap-2">
-                {FREE_CORE_GUARANTEES.map((item) => (
-                  <span
-                    key={item}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-brand-bg border border-line px-3 py-1 text-xs font-medium text-ink"
-                  >
-                    <Check size={12} strokeWidth={2.5} />
-                    <span>{item}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {displayPricingTiers.map((tier) => (
               <article
                 key={tier.key}
-                className={`flex flex-col justify-between rounded-3xl p-6 transition ${
+                className={`flex flex-col justify-between rounded-2xl p-6 ${
                   tier.featured
-                    ? 'border-2 border-ink bg-surface shadow-sm'
+                    ? 'border-2 border-ink bg-surface'
                     : 'border border-line bg-surface'
                 }`}
               >
@@ -447,40 +425,40 @@ export default function PricingPage() {
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-base font-bold text-ink">{tier.name}</h3>
                     {tier.badgeText ? (
-                      <span className="rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-inverse">
+                      <span className="text-xs font-semibold text-accent-warm">
                         {tier.badgeText}
                       </span>
                     ) : null}
                   </div>
 
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <strong className="text-3xl font-extrabold tracking-tight text-ink">
+                  <div className="mt-4 flex items-baseline gap-1 tabular-nums">
+                    <strong className="text-3xl font-bold tracking-tight text-ink">
                       {tier.price}
                     </strong>
-                    <span className="text-xs font-medium text-ink-muted">{tier.cycle}</span>
+                    <span className="text-xs text-ink-muted">{tier.cycle}</span>
                     {tier.originalPrice ? (
-                      <span className="ml-1 text-xs text-ink-muted line-through opacity-70">
+                      <span className="ml-1 text-xs text-ink-muted line-through">
                         {tier.originalPrice}
                       </span>
                     ) : null}
                   </div>
 
-                  <div className="mt-4 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5">
-                    <p className="text-xs font-bold text-ink">{tier.storageHighlight}</p>
+                  <div className="mt-4 rounded-xl bg-brand-bg px-3.5 py-2.5">
+                    <p className="text-sm font-semibold text-ink">{tier.storageHighlight}</p>
                     {tier.stage ? (
-                      <p className="mt-0.5 text-[11px] text-ink-muted">{tier.stage}</p>
+                      <p className="mt-0.5 text-xs text-ink-muted">{tier.stage}</p>
                     ) : null}
                   </div>
 
                   {tier.target ? (
-                    <p className="mt-3 text-xs leading-relaxed text-ink-muted">{tier.target}</p>
+                    <p className="mt-3 text-sm leading-[1.65] text-ink-muted">{tier.target}</p>
                   ) : null}
 
                   {tier.features.length > 0 ? (
                     <ul className="mt-4 space-y-2 border-t border-line pt-4">
                       {tier.features.map((feat) => (
-                        <li key={feat} className="flex items-center gap-2 text-xs text-ink">
-                          <Check size={13} strokeWidth={2.3} className="shrink-0 text-ink" />
+                        <li key={feat} className="flex items-start gap-2 text-sm leading-snug text-ink">
+                          <Check size={14} className="mt-1 shrink-0 text-ink-muted" aria-hidden="true" />
                           <span>{feat}</span>
                         </li>
                       ))}
@@ -488,33 +466,32 @@ export default function PricingPage() {
                   ) : null}
                 </div>
 
-                <div className="mt-6 pt-2">
+                <div className="mt-6">
                   {tier.isFree ? (
                     <button
                       type="button"
                       onClick={() => setScanOpen(true)}
-                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-bold text-inverse transition hover:bg-action-pressed"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
                     >
-                      <QrCode size={14} />
+                      <QrCode size={14} aria-hidden="true" />
                       <span>微信扫码免费用</span>
                     </button>
                   ) : tier.featured ? (
                     <Link
                       to="/assistant#pricing"
-                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-1 rounded-full bg-ink px-4 text-xs font-bold text-inverse transition hover:bg-action-pressed"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
                     >
-                      <Sparkles size={13} />
-                      <span>买 ¥49.9 全家桶直接送 1 年</span>
+                      买 ¥49.9 全家桶直接送 1 年
                     </Link>
                   ) : (
                     <a
                       href={CREATOR_SUBSCRIPTION_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-1 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-brand-bg"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-brand-bg"
                     >
                       <span>小程序/后台按需扩容</span>
-                      <ArrowUpRight size={13} />
+                      <ArrowUpRight size={13} aria-hidden="true" />
                     </a>
                   )}
                 </div>
@@ -522,52 +499,49 @@ export default function PricingPage() {
             ))}
           </div>
 
-          <p className="text-xs text-ink-muted">{c.pricingNote}</p>
+          <p className="text-sm text-ink-muted">{c.pricingNote}</p>
         </section>
 
         {/* 结构化对比表 */}
-        <section aria-labelledby="pricing-compare-heading" className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">TRANSPARENT COMPARISON</p>
-            <h2 id="pricing-compare-heading" className="mt-1.5 text-lg sm:text-xl font-bold text-ink">
-              OnlyNail 与传统团购平台 / 连锁收银系统的核心区别
-            </h2>
-          </div>
+        <section aria-labelledby="pricing-compare-heading" className="space-y-5 border-t border-line pt-14">
+          <h2 id="pricing-compare-heading" className="text-xl sm:text-2xl font-bold text-ink">
+            OnlyNail 与传统团购平台、连锁收银系统的区别
+          </h2>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-xs sm:text-sm border-collapse">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+            <table className="w-full min-w-[600px] text-left text-sm border-collapse">
               <thead>
-                <tr className="border-b border-line text-ink-muted">
-                  <th className="py-3 pr-4 font-semibold">对比维度</th>
-                  <th className="py-3 px-4 font-bold text-ink">OnlyNail 小程序免费版</th>
-                  <th className="py-3 px-4 font-bold text-ink">¥49.9 全家桶（含 1 年 Pro）</th>
-                  <th className="py-3 pl-4 font-semibold">传统平台 / 连锁收银</th>
+                <tr className="border-b border-line bg-brand-bg/70 text-ink-muted">
+                  <th className="py-4 px-5 font-semibold">对比维度</th>
+                  <th className="py-4 px-5 font-semibold text-ink">小程序免费版</th>
+                  <th className="py-4 px-5 font-semibold text-ink">¥49.9 全家桶（含 1 年 Pro）</th>
+                  <th className="py-4 px-5 font-semibold">传统平台 / 连锁收银</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 <tr>
-                  <td className="py-3 pr-4 font-medium text-ink">活跃客户与月预约量</td>
-                  <td className="py-3 px-4 text-ink">不限数量（永久免费）</td>
-                  <td className="py-3 px-4 text-ink">不限数量 + 赠 1 年 Pro 扩容</td>
-                  <td className="py-3 pl-4 text-ink-muted">按门店/席位高额年费</td>
+                  <td className="py-4 px-5 font-medium text-ink">活跃客户与月预约量</td>
+                  <td className="py-4 px-5 text-ink">不限数量（永久免费）</td>
+                  <td className="py-4 px-5 text-ink">不限数量 + 赠 1 年 Pro 扩容</td>
+                  <td className="py-4 px-5 text-ink-muted">按门店/席位高额年费</td>
                 </tr>
                 <tr>
-                  <td className="py-3 pr-4 font-medium text-ink">经营 AI 与资料库</td>
-                  <td className="py-3 px-4 text-ink-muted">仅含基础接单工具</td>
-                  <td className="py-3 px-4 text-ink">9 合 1 豆包技能 + 36 份资料库</td>
-                  <td className="py-3 pl-4 text-ink-muted">无经营顾问与报价话术库</td>
+                  <td className="py-4 px-5 font-medium text-ink">经营 AI 与资料库</td>
+                  <td className="py-4 px-5 text-ink-muted">仅含基础接单工具</td>
+                  <td className="py-4 px-5 text-ink">9 合 1 豆包技能 + 36 份资料库</td>
+                  <td className="py-4 px-5 text-ink-muted">无经营顾问与报价话术库</td>
                 </tr>
                 <tr>
-                  <td className="py-3 pr-4 font-medium text-ink">交易抽成与资金流向</td>
-                  <td className="py-3 px-4 text-ink">0 抽成 · 不碰资金</td>
-                  <td className="py-3 px-4 text-ink">0 抽成 · 不碰资金</td>
-                  <td className="py-3 pl-4 text-ink-muted">平台收款抽佣或账期结算</td>
+                  <td className="py-4 px-5 font-medium text-ink">交易抽成与资金流向</td>
+                  <td className="py-4 px-5 text-ink">0 抽成 · 不碰资金</td>
+                  <td className="py-4 px-5 text-ink">0 抽成 · 不碰资金</td>
+                  <td className="py-4 px-5 text-ink-muted">平台收款抽佣或账期结算</td>
                 </tr>
                 <tr>
-                  <td className="py-3 pr-4 font-medium text-ink">主页同行比价干扰</td>
-                  <td className="py-3 px-4 text-ink">无同行推荐 · 100% 私域</td>
-                  <td className="py-3 px-4 text-ink">无同行推荐 · 100% 私域</td>
-                  <td className="py-3 pl-4 text-ink-muted">页面下方推送附近低价同行</td>
+                  <td className="py-4 px-5 font-medium text-ink">主页同行比价干扰</td>
+                  <td className="py-4 px-5 text-ink">无同行推荐 · 100% 私域</td>
+                  <td className="py-4 px-5 text-ink">无同行推荐 · 100% 私域</td>
+                  <td className="py-4 px-5 text-ink-muted">页面下方推送附近低价同行</td>
                 </tr>
               </tbody>
             </table>
@@ -575,21 +549,21 @@ export default function PricingPage() {
         </section>
 
         {/* 定价常见问题 */}
-        <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8">
-          <div className="flex items-center justify-between gap-4 mb-4">
-            <h2 className="text-lg sm:text-xl font-bold text-ink">关于收费与权益的常见问题</h2>
+        <section className="border-t border-line pt-14">
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <h2 className="text-xl sm:text-2xl font-bold text-ink">关于收费与权益的常见问题</h2>
             <Link
               to="/faq"
-              className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink"
+              className="inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink"
             >
               <span>全部 FAQ</span>
-              <ArrowRight size={14} />
+              <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
-          <div className="divide-y divide-line">
+          <div className="divide-y divide-line border-y border-line">
             {PRICING_FAQS.map((item) => (
-              <details key={item.q} className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-ink">
+              <details key={item.q} className="group py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-ink">
                   <span>{item.q}</span>
                   <span
                     aria-hidden="true"
@@ -598,7 +572,7 @@ export default function PricingPage() {
                     +
                   </span>
                 </summary>
-                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted pr-6">
+                <p className="mt-3 text-sm sm:text-[15px] leading-[1.75] text-ink-muted max-w-3xl">
                   {item.a}
                 </p>
               </details>
@@ -607,40 +581,40 @@ export default function PricingPage() {
         </section>
 
         {/* 底部收口 */}
-        <section className="rounded-3xl bg-ink p-7 sm:p-10 text-inverse">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <section className="rounded-2xl bg-ink p-8 sm:p-12 text-inverse">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
             <div className="max-w-xl">
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
                 先挑一套趁手的 AI 技能包，或直接扫码免费用小程序
               </h2>
-              <p className="mt-2 text-sm leading-relaxed opacity-85">
+              <p className="mt-3 text-[15px] leading-[1.7] text-white/80">
                 ¥49.9 全家桶一次配齐 9 大场景 AI 技能、36 份资料库与 1 年 OnlyNail 小程序 Pro 会员。
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 to="/assistant#pricing"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-inverse px-6 py-2.5 text-sm font-bold text-ink transition hover:opacity-90"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-inverse px-6 text-sm font-semibold text-ink transition hover:opacity-90"
               >
-                <Sparkles size={15} />
                 <span>去买 ¥49.9 全家桶</span>
+                <ArrowRight size={15} aria-hidden="true" />
               </Link>
               <button
                 type="button"
                 onClick={() => setScanOpen(true)}
-                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-inverse/30 px-5 py-2.5 text-sm font-semibold text-inverse transition hover:bg-inverse/10"
+                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-inverse/30 px-5 text-sm font-semibold text-inverse transition hover:bg-inverse/10"
               >
-                <QrCode size={15} />
-                <span>微信扫码免费用小程序</span>
+                <QrCode size={15} aria-hidden="true" />
+                <span>微信扫码免费用</span>
               </button>
               <a
                 href={CREATOR_CONSOLE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[48px] items-center gap-1 text-xs font-semibold text-inverse/85 hover:text-inverse underline-offset-4 hover:underline px-2"
+                className="inline-flex min-h-[48px] items-center gap-1 text-sm font-medium text-white/80 hover:text-white underline-offset-4 hover:underline px-2"
               >
-                <span>美甲师网页后台</span>
-                <ArrowUpRight size={14} />
+                <span>美甲师后台</span>
+                <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             </div>
           </div>

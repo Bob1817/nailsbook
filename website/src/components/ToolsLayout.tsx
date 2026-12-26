@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Calculator, FileText, Smartphone, Sparkles } from 'lucide-react'
+import { Calculator, FileText, Smartphone } from 'lucide-react'
 import NavBar from './NavBar'
 import SiteFooter from './SiteFooter'
 import { TOOLS_REGISTRY, type ToolKey } from '../content/tools'
@@ -47,14 +47,14 @@ export default function ToolsLayout({
                     aria-current={isActive ? 'page' : undefined}
                     className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
                       isActive
-                        ? 'bg-ink text-inverse shadow-2xs'
+                        ? 'bg-ink text-inverse'
                         : 'border border-line bg-brand-bg text-ink-muted hover:bg-active-surface hover:text-ink'
                     }`}
                   >
                     <ToolIcon toolKey={tool.key} />
                     <span>{tool.shortLabel}</span>
                     {tool.badge && !isActive ? (
-                      <span className="rounded-full bg-surface border border-line px-1.5 py-0.5 text-[10px] font-semibold text-ink leading-none">
+                      <span className="rounded-full bg-surface border border-line px-1.5 py-0.5 text-[10px] font-medium text-ink-muted leading-none">
                         {tool.badge}
                       </span>
                     ) : null}
@@ -63,8 +63,7 @@ export default function ToolsLayout({
               })}
             </nav>
 
-            <div className="hidden md:flex items-center gap-1.5 shrink-0 text-[11px] font-medium text-ink-muted">
-              <Sparkles size={12} className="text-ink" />
+            <div className="hidden md:flex items-center shrink-0 text-xs text-ink-muted">
               <span>免登录免费用 · 持续上新</span>
             </div>
           </div>
