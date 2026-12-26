@@ -23,24 +23,24 @@ interface TopNavGroup {
 
 const NAV_GROUPS: TopNavGroup[] = [
   {
+    key: 'assistant',
+    label: 'AI 技能与资料',
+    to: '/assistant',
+    badge: '9合1',
+    matchPrefixes: ['/assistant'],
+  },
+  {
     key: 'features',
-    label: '产品功能',
+    label: '小程序工作台',
     to: '/features',
     matchPrefixes: ['/features'],
     children: [
-      { to: '/features', label: '全部功能总览', desc: '痛点对比与一单完整闭环' },
+      { to: '/features', label: '小程序功能总览', desc: '痛点对比与一单完整闭环' },
       { to: '/features/quote', label: '10 秒快捷报价单', desc: '发图问价秒出明细报价卡' },
       { to: '/features/schedule', label: '自动锁档与排班', desc: '每日接待上限与到店/上门防撞单' },
       { to: '/features/portfolio', label: '独立主页与作品集', desc: '专属扫码预约门面与高清橱窗' },
       { to: '/features/crm', label: '老客甲型与复购档案', desc: '避坑提醒、实拍归档与换甲提醒' },
     ],
-  },
-  {
-    key: 'assistant',
-    label: 'AI 助手',
-    to: '/assistant',
-    badge: 'AI',
-    matchPrefixes: ['/assistant'],
   },
   {
     key: 'pricing',
