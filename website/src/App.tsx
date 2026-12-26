@@ -18,6 +18,7 @@ import ManualListPage from './pages/ManualListPage'
 import ManualDetailPage from './pages/ManualDetailPage'
 import NotFoundPage from './pages/NotFoundPage'
 import AssistantPage from './pages/AssistantPage'
+import AssistantClaimPage from './pages/AssistantClaimPage'
 import AssistantDeliverPage from './pages/AssistantDeliverPage'
 import AssistantPackageDetailPage from './pages/AssistantPackageDetailPage'
 import AssistantOrdersPage from './pages/AssistantOrdersPage'
@@ -79,6 +80,7 @@ export function AppRoutes() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/application-info" element={<ApplicationInfoPage />} />
         <Route path="/assistant" element={<AssistantPage />} />
+        <Route path="/assistant/claim" element={<AssistantClaimPage />} />
         <Route path="/assistant/orders" element={<AssistantOrdersPage />} />
         <Route path="/assistant/packages/:id" element={<AssistantPackageDetailPage />} />
         <Route path="/assistant/deliver/:token" element={<AssistantDeliverPage />} />

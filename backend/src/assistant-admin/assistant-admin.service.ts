@@ -2,10 +2,13 @@ import { randomBytes, timingSafeEqual } from 'crypto';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { DingtalkAlertService } from '../notifications/dingtalk-alert.service';
 import {
   ActivateDeliveryVipDto,
   AssistantChangelogEntryDto,
@@ -15,7 +18,9 @@ import {
   CreateAssistantSkillPackageDto,
   ImportRegistryConfirmDto,
   ImportRegistryPreviewDto,
+  ListExternalClaimsQueryDto,
   RegistrySkillItemDto,
+  SubmitExternalClaimDto,
   TriggerOrderDeliveryLinkDto,
   UpdateAssistantAutoReplyTemplateDto,
   UpdateAssistantConfigDto,
@@ -182,6 +187,12 @@ function arraysEqual(a: string[], b: string[]): boolean {
 
 const GIFT_VIP_REASON = 'assistant_gift_vip';
 const GIFT_VIP_DURATION_DAYS = 365;
+const EXTERNAL_CLAIM_PLATFORM_LABELS: Record<string, string> = {
+  xiaohongshu: '小红书',
+  xianyu: '闲鱼',
+  douyin: '抖音',
+  other: '其他平台',
+};
 
 function normalizeChinesePhone(raw?: string | null): string {
   const phone = String(raw || '').trim();
@@ -274,7 +285,12 @@ interface AdminActor {
 
 @Injectable()
 export class AssistantAdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(AssistantAdminService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly dingtalkAlert?: DingtalkAlertService,
+  ) {}
 
   private async recordAuditLog(
     adminUser: AdminActor | undefined,
@@ -1878,7 +1894,7 @@ export class AssistantAdminService {
     phone: string;
     deliveryLinkId?: number | null;
     orderNo?: string | null;
-    source: 'wechat_order' | 'delivery_page';
+    source: 'wechat_order' | 'delivery_page' | 'external_claim';
   }): Promise<{
     status: 'activated' | 'already_claimed' | 'not_registered' | 'link_already_used' | 'plan_unavailable';
     message: string;
@@ -2077,5 +2093,349 @@ export class AssistantAdminService {
     }
 
     return result;
+  }
+
+  // ==================== 外部平台（小红书/闲鱼/抖音）自助领取与审核放行 ====================
+
+  private formatExternalClaimPublic(row: {
+    id: number;
+    platform: string;
+    externalOrderNo: string;
+    phone: string;
+    packageId: number;
+    packageName: string;
+    buyerNote: string | null;
+    status: string;
+    rejectReason: string | null;
+    vipStatus: string | null;
+    vipMessage: string | null;
+    createdAt: Date;
+    reviewedAt: Date | null;
+    deliveryLink?: { token: string; expiresAt: Date; openCount: number; maxOpens: number; revokedAt: Date | null } | null;
+  }) {
+    const deliveryUrl =
+      row.status === 'approved' && row.deliveryLink?.token
+        ? this.buildDeliveryUrl(row.deliveryLink.token)
+        : '';
+    return {
+      id: row.id,
+      platform: row.platform,
+      platformLabel: EXTERNAL_CLAIM_PLATFORM_LABELS[row.platform] || row.platform,
+      externalOrderNo: row.externalOrderNo,
+      maskedPhone: maskPhone(row.phone),
+      packageId: row.packageId,
+      packageName: row.packageName,
+      buyerNote: row.buyerNote || '',
+      status: row.status as 'pending' | 'approved' | 'rejected',
+      rejectReason: row.rejectReason || '',
+      deliveryUrl,
+      deliveryExpiresAt: row.deliveryLink?.expiresAt ? row.deliveryLink.expiresAt.toISOString() : null,
+      vipStatus: row.vipStatus || '',
+      vipMessage: row.vipMessage || '',
+      createdAt: row.createdAt.toISOString(),
+      reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+    };
+  }
+
+  private notifyExternalClaimDingtalk(
+    claim: {
+      id: number;
+      platform: string;
+      externalOrderNo: string;
+      packageName: string;
+      phone: string;
+      buyerNote: string | null;
+    },
+    isResubmit: boolean,
+  ) {
+    if (!this.dingtalkAlert) return;
+    const platformLabel =
+      EXTERNAL_CLAIM_PLATFORM_LABELS[claim.platform] || claim.platform;
+    this.dingtalkAlert
+      .notifyAssistantExternalClaim({
+        claimId: claim.id,
+        platformLabel,
+        externalOrderNo: claim.externalOrderNo,
+        packageName: claim.packageName,
+        phone: claim.phone,
+        buyerNote: claim.buyerNote,
+        isResubmit,
+      })
+      .catch((err) => {
+        this.logger.error(`推送外部订单加急领取通知到钉钉失败: ${String(err)}`);
+      });
+  }
+
+  async submitExternalClaim(dto: SubmitExternalClaimDto) {
+    const phone = normalizeChinesePhone(dto.phone);
+    const confirmPhone = normalizeChinesePhone(dto.confirmPhone);
+    if (phone !== confirmPhone) {
+      throw new BadRequestException('两次输入的手机号不一致，请核对后重新提交');
+    }
+    const externalOrderNo = requireText(dto.externalOrderNo, '平台订单号');
+    if (externalOrderNo.length < 4) {
+      throw new BadRequestException('请输入完整的平台订单号（至少 4 位）');
+    }
+    const pkg = await this.prisma.assistantSkillPackage.findUnique({
+      where: { id: dto.packageId },
+    });
+    if (!pkg || !pkg.isListed) {
+      throw new NotFoundException('所选技能包不存在或已下架');
+    }
+
+    const existing = await this.prisma.assistantExternalClaim.findUnique({
+      where: {
+        platform_externalOrderNo: {
+          platform: dto.platform,
+          externalOrderNo,
+        },
+      },
+      include: { deliveryLink: true },
+    });
+
+    if (existing) {
+      if (existing.status === 'approved') {
+        if (existing.phone === phone) {
+          return this.formatExternalClaimPublic(existing);
+        }
+        throw new BadRequestException('该订单号已由其他手机号完成领取，如有疑问请联系客服');
+      }
+      if (existing.status === 'pending') {
+        if (existing.phone === phone) {
+          return this.formatExternalClaimPublic(existing);
+        }
+        throw new BadRequestException('该订单号已提交领取申请，正在审核中');
+      }
+      const resubmitted = await this.prisma.assistantExternalClaim.update({
+        where: { id: existing.id },
+        data: {
+          phone,
+          packageId: pkg.id,
+          packageName: pkg.name,
+          buyerNote: cleanText(dto.buyerNote),
+          status: 'pending',
+          rejectReason: null,
+          reviewedByAdminId: null,
+          reviewedByAdminName: null,
+          reviewedAt: null,
+        },
+        include: { deliveryLink: true },
+      });
+      this.notifyExternalClaimDingtalk(resubmitted, true);
+      return this.formatExternalClaimPublic(resubmitted);
+    }
+
+    const created = await this.prisma.assistantExternalClaim.create({
+      data: {
+        platform: dto.platform,
+        externalOrderNo,
+        phone,
+        packageId: pkg.id,
+        packageName: pkg.name,
+        buyerNote: cleanText(dto.buyerNote),
+        status: 'pending',
+      },
+      include: { deliveryLink: true },
+    });
+    this.notifyExternalClaimDingtalk(created, false);
+    return this.formatExternalClaimPublic(created);
+  }
+
+  async queryExternalClaimStatus(params: {
+    platform?: string;
+    externalOrderNo?: string;
+    phone?: string;
+  }) {
+    const platform = String(params.platform || '').trim();
+    if (!['xiaohongshu', 'xianyu', 'douyin', 'other'].includes(platform)) {
+      throw new BadRequestException('请选择正确的购买平台');
+    }
+    const externalOrderNo = requireText(params.externalOrderNo, '平台订单号');
+    const phone = normalizeChinesePhone(params.phone);
+
+    const existing = await this.prisma.assistantExternalClaim.findUnique({
+      where: {
+        platform_externalOrderNo: {
+          platform,
+          externalOrderNo,
+        },
+      },
+      include: { deliveryLink: true },
+    });
+
+    if (!existing || existing.phone !== phone) {
+      throw new NotFoundException('未查到匹配的领取记录，请核对购买平台、订单号和手机号');
+    }
+
+    return this.formatExternalClaimPublic(existing);
+  }
+
+  async listAdminExternalClaims(query: ListExternalClaimsQueryDto) {
+    const take = Math.min(Math.max(parseInt(query.limit || '100', 10) || 100, 1), 200);
+    const status = cleanText(query.status);
+    const keyword = cleanText(query.keyword);
+
+    const where: Record<string, unknown> = {};
+    if (status && ['pending', 'approved', 'rejected'].includes(status)) {
+      where.status = status;
+    }
+    if (keyword) {
+      where.OR = [
+        { externalOrderNo: { contains: keyword } },
+        { phone: { contains: keyword } },
+        { packageName: { contains: keyword } },
+        { buyerNote: { contains: keyword } },
+      ];
+    }
+
+    const [rows, pendingCount] = await Promise.all([
+      this.prisma.assistantExternalClaim.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take,
+        include: {
+          deliveryLink: {
+            select: {
+              id: true,
+              token: true,
+              expiresAt: true,
+              openCount: true,
+              maxOpens: true,
+              revokedAt: true,
+            },
+          },
+        },
+      }),
+      this.prisma.assistantExternalClaim.count({
+        where: { status: 'pending' },
+      }),
+    ]);
+
+    return {
+      pendingCount,
+      items: rows.map((row) => ({
+        id: row.id,
+        platform: row.platform,
+        platformLabel: EXTERNAL_CLAIM_PLATFORM_LABELS[row.platform] || row.platform,
+        externalOrderNo: row.externalOrderNo,
+        phone: row.phone,
+        packageId: row.packageId,
+        packageName: row.packageName,
+        buyerNote: row.buyerNote || '',
+        status: row.status as 'pending' | 'approved' | 'rejected',
+        rejectReason: row.rejectReason || '',
+        deliveryLinkId: row.deliveryLinkId,
+        deliveryUrl: row.deliveryLink?.token ? this.buildDeliveryUrl(row.deliveryLink.token) : '',
+        vipStatus: row.vipStatus || '',
+        vipMessage: row.vipMessage || '',
+        reviewedByAdminName: row.reviewedByAdminName || '',
+        reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+        createdAt: row.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  async approveExternalClaim(id: number, adminUser?: AdminActor) {
+    const claim = await this.prisma.assistantExternalClaim.findUnique({
+      where: { id },
+      include: { deliveryLink: true },
+    });
+    if (!claim) {
+      throw new NotFoundException('领取申请不存在');
+    }
+    if (claim.status === 'approved') {
+      return {
+        ...claim,
+        platformLabel: EXTERNAL_CLAIM_PLATFORM_LABELS[claim.platform] || claim.platform,
+        deliveryUrl: claim.deliveryLink?.token ? this.buildDeliveryUrl(claim.deliveryLink.token) : '',
+      };
+    }
+
+    const platformLabel = EXTERNAL_CLAIM_PLATFORM_LABELS[claim.platform] || claim.platform;
+    const link = await this.createDeliveryLink(
+      {
+        packageId: claim.packageId,
+        orderNote: `${platformLabel}订单:${claim.externalOrderNo} | 手机:${maskPhone(claim.phone)}`,
+        expiresInHours: 72,
+        maxOpens: 20,
+      },
+      adminUser,
+    );
+
+    const vipResult = await this.grantAssistantGiftVipByPhone({
+      phone: claim.phone,
+      deliveryLinkId: link.id,
+      orderNo: claim.externalOrderNo,
+      source: 'external_claim',
+    });
+
+    const now = new Date();
+    const updated = await this.prisma.assistantExternalClaim.update({
+      where: { id: claim.id },
+      data: {
+        status: 'approved',
+        rejectReason: null,
+        deliveryLinkId: link.id,
+        vipStatus: vipResult.status,
+        vipMessage: vipResult.message,
+        reviewedByAdminId: adminUser?.id ?? null,
+        reviewedByAdminName: adminUser?.realName || adminUser?.username || null,
+        reviewedAt: now,
+      },
+    });
+
+    await this.recordAuditLog(
+      adminUser,
+      `external_claim:${claim.id}:approve`,
+      `通过外部领取「${platformLabel} ${claim.externalOrderNo}」`,
+      'pending',
+      `已通过 | 套餐:${claim.packageName} | 手机:${maskPhone(claim.phone)} | 会员:${vipResult.status}`,
+    );
+
+    return {
+      ...updated,
+      platformLabel,
+      deliveryUrl: link.deliveryUrl,
+      vipStatus: vipResult.status,
+      vipMessage: vipResult.message,
+    };
+  }
+
+  async rejectExternalClaim(id: number, reason?: string, adminUser?: AdminActor) {
+    const claim = await this.prisma.assistantExternalClaim.findUnique({
+      where: { id },
+    });
+    if (!claim) {
+      throw new NotFoundException('领取申请不存在');
+    }
+    if (claim.status === 'approved') {
+      throw new BadRequestException('已通过的领取申请不可驳回，如需作废链接请在交付链接列表中操作');
+    }
+
+    const finalReason = cleanText(reason) || '未核对到有效订单，请核对订单号后重新提交';
+    const platformLabel = EXTERNAL_CLAIM_PLATFORM_LABELS[claim.platform] || claim.platform;
+    const updated = await this.prisma.assistantExternalClaim.update({
+      where: { id: claim.id },
+      data: {
+        status: 'rejected',
+        rejectReason: finalReason,
+        reviewedByAdminId: adminUser?.id ?? null,
+        reviewedByAdminName: adminUser?.realName || adminUser?.username || null,
+        reviewedAt: new Date(),
+      },
+    });
+
+    await this.recordAuditLog(
+      adminUser,
+      `external_claim:${claim.id}:reject`,
+      `驳回外部领取「${platformLabel} ${claim.externalOrderNo}」`,
+      claim.status,
+      `已驳回 | 原因:${finalReason}`,
+    );
+
+    return {
+      ...updated,
+      platformLabel,
+    };
   }
 }

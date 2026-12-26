@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Alert,
   AutoComplete,
@@ -30,6 +31,7 @@ import type { ColumnsType } from 'antd/es/table';
 import type { UploadProps } from 'antd';
 import {
   AppstoreOutlined,
+  AuditOutlined,
   CopyOutlined,
   DeleteOutlined,
   EditOutlined,
@@ -63,6 +65,7 @@ import {
   type RegistryImportPreviewResponse,
   type RegistrySkillInput,
 } from '../services/assistantAdmin';
+import AssistantExternalClaimsTab from '../components/AssistantExternalClaimsTab';
 
 const RELEASE_STATUS_TAG_MAP: Record<string, { color: string; label: string }> = {
   synced: { color: 'green', label: '已更新' },
@@ -197,8 +200,29 @@ const ORDER_STATUS_TAG_MAP: Record<string, { color: string; label: string }> = {
   failed: { color: 'red', label: '下单失败' },
 };
 
+const VALID_ASSISTANT_TABS = new Set([
+  'orders',
+  'claims',
+  'packages',
+  'delivery',
+  'templates',
+  'config',
+  'logs',
+]);
+
 const AssistantAdmin: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('packages');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(
+    initialTab && VALID_ASSISTANT_TABS.has(initialTab) ? initialTab : 'packages',
+  );
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && VALID_ASSISTANT_TABS.has(tabParam) && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
 
   // 技能包状态
   const [packages, setPackages] = useState<AssistantSkillPackageItem[]>([]);
@@ -275,6 +299,7 @@ const AssistantAdmin: React.FC = () => {
   const [refundModalOrder, setRefundModalOrder] = useState<AssistantOrderItem | null>(null);
   const [refundReasonInput, setRefundReasonInput] = useState<string>('');
   const [refundingOrder, setRefundingOrder] = useState(false);
+  const [pendingExternalClaimsCount, setPendingExternalClaimsCount] = useState<number>(0);
 
   const packageNameMap = useMemo(() => {
     const m = new Map<number, AssistantSkillPackageItem>();
@@ -1578,7 +1603,7 @@ const AssistantAdmin: React.FC = () => {
           <Button icon={<ReloadOutlined />} onClick={() => loadOrders()}>
             刷新订单
           </Button>
-        ) : activeTab === 'delivery' ? (
+        ) : activeTab === 'claims' ? null : activeTab === 'delivery' ? (
           <Button icon={<ReloadOutlined />} onClick={loadDeliveryLinks}>
             刷新列表
           </Button>
@@ -1685,6 +1710,27 @@ const AssistantAdmin: React.FC = () => {
                   scroll={{ x: 1350 }}
                 />
               </Space>
+            ),
+          },
+          {
+            key: 'claims',
+            label: (
+              <Space size={6}>
+                <AuditOutlined />
+                <span>外部订单领取审核</span>
+                {pendingExternalClaimsCount > 0 && (
+                  <Badge count={pendingExternalClaimsCount} size="small" />
+                )}
+              </Space>
+            ),
+            children: (
+              <AssistantExternalClaimsTab
+                onPendingCountChange={setPendingExternalClaimsCount}
+                onApproved={() => {
+                  loadDeliveryLinks();
+                  loadChangeLogs();
+                }}
+              />
             ),
           },
           {

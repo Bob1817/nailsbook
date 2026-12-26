@@ -210,20 +210,22 @@ docker compose restart backend       # 重启后端
 - **Swap 空间**：`2.0 GiB`
 - **网络特征**：ECS 机房直连 GitHub 443 端口经常出现 `GnuTLS recv error (-110)` 或超时重置。
 
-### 2. 2026-12-26 服务器卡死根因
-- 当次部署执行了 `docker compose build backend website`，Docker BuildKit **并行同时编译**了两个高内存占用的 Node.js / TypeScript 镜像：
-  - `backend`：`npx prisma generate` + `nest build`
-  - `website`：`validate-guides` + `tsc -b` + `vite build` + `vite build --ssr` + `prerender.mjs`
-- 两个构建进程叠加瞬间耗尽 `1.6 GiB` 物理内存并打满 `2.0 GiB` Swap，触发严重 Swap 抖动与 OOM，`sshd` 无法分配内存处理新会话（表现为 SSH 长时间无响应或 `Connection closed by 47.96.159.106 port 22`），最终必须通过阿里云 ECS 控制台重启恢复。
+### 2. 2026-12-26 服务器两次卡死根因
+- **卡死 1（并行编译）**：执行 `docker compose build backend website`，Docker BuildKit 并行同时编译 `backend` 与 `website` 两个 Node/TS 镜像，瞬间打满 `1.6 GiB` 物理内存与 `2.0 GiB` Swap，触发 OOM 与 `sshd` 失联。
+- **卡死 2（单编 `admin-web` 爆内存）**：即使串行单编 `admin-web`，`admin-frontend` 包含 Ant Design + antd-mobile 共 `4641` 个模块，在 `vite build` 的 Rollup 打包压缩阶段单进程内存峰值同样打满 `1.6 GiB` RAM + `2.0 GiB` Swap（仅 transform 就耗 666 秒），导致 `sshd` 无响应死锁。
 
 ### 3. 强制执行的防卡死部署红线
-1. **严禁并行构建多个服务**：绝对禁止执行 `docker compose build backend website`、`docker compose build`（无参）或 `docker compose up -d --build`（无参）。
-2. **必须串行逐个构建并重启**：同一时间只允许编译 1 个服务，等前一个服务构建并启动完成后再编译下一个：
+1. **严禁在 ECS 上构建 `admin-web`**：绝对禁止在 ECS 上运行 `docker compose build admin-web`。管理后台是纯静态 SPA，必须采用 **Mac 本机编译 `dist` + SSH `tar` 管道直传 + ECS 仅用 `nginx:alpine` 封装镜像**（全程约 3 秒、内存占用 <50 MiB）：
+   ```bash
+   cd /Users/shibo/Documents/Codex/nailBook/admin-frontend && VITE_API_URL=/api/admin npm run build && tar -czf - dist nginx.conf | ssh root@47.96.159.106 'set -e; rm -rf /tmp/admin-web-ctx && mkdir -p /tmp/admin-web-ctx && tar -xzf - -C /tmp/admin-web-ctx; printf "FROM nginx:alpine\nRUN sed -i '\''s/worker_processes\\s\\+auto;/worker_processes 1;/'\'' /etc/nginx/nginx.conf && sed -i '\''s/worker_connections\\s\\+[0-9]\\+;/worker_connections 256;/'\'' /etc/nginx/nginx.conf\nCOPY nginx.conf /etc/nginx/conf.d/default.conf\nCOPY dist /usr/share/nginx/html\nEXPOSE 80\n" > /tmp/admin-web-ctx/Dockerfile; IMG=$(grep "^ADMIN_WEB_IMAGE=" /opt/nailbook/.env 2>/dev/null | cut -d= -f2-); IMG=${IMG:-ghcr.io/bob1817/nailsbook-admin-web:latest}; docker build -t "$IMG" /tmp/admin-web-ctx && rm -rf /tmp/admin-web-ctx && cd /opt/nailbook && docker compose up -d --no-build --force-recreate admin-web && docker compose ps'
+   ```
+2. **严禁并行构建多个服务**：绝对禁止执行 `docker compose build backend website`、`docker compose build`（无参）或 `docker compose up -d --build`（无参）。
+3. **其余服务必须串行逐个构建并重启**：同一时间只允许编译 1 个服务，等前一个服务构建并启动完成后再编译下一个：
    ```bash
    cd /opt/nailbook && docker compose build backend && docker compose up -d backend && docker compose build website && docker compose up -d website
    ```
-3. **仅构建本次有变更的最小服务集**：只改官网就只编 `website`，只改后端就只编 `backend`，严禁顺手全量重编。
-4. **构建前先确认容量**：每次部署前优先检查 `free -h && df -h`，确认可用内存充足、Swap 未占满、磁盘未满后再开始编译；磁盘紧张时在部署结束后执行 `docker image prune -f`。
-5. **规避 ECS 直连 GitHub 超时**：优先从本地通过 SSH 管道传输 `git bundle`，或在 ECS 上使用单次 `git fetch` + `git merge --ff-only`（不要 `git fetch` 后再执行 `git pull` 重复握手）。
-6. **异常卡死应急处置**：若构建长时间无输出且另开窗口 `ssh root@47.96.159.106 "uptime && free -h"` 无响应或报 `Connection closed ... port 22`，立即 `Ctrl+C` 停止本地命令；等待 1–2 分钟若 OOM Killer 未自动释放，直接通过阿里云 ECS 控制台重启，恢复后再执行串行部署。
+4. **仅构建本次有变更的最小服务集**：只改官网就只编 `website`，只改后端就只编 `backend`，严禁顺手全量重编。
+5. **构建前先确认容量**：每次部署前优先检查 `free -h && df -h`，确认可用内存充足、Swap 未占满、磁盘未满后再开始编译；磁盘紧张时在部署结束后执行 `docker image prune -f`。
+6. **规避 ECS 直连 GitHub 超时**：优先从本地通过 SSH 管道传输 `git bundle`，或在 ECS 上使用单次 `git fetch` + `git merge --ff-only`（不要 `git fetch` 后再执行 `git pull` 重复握手）。
+7. **异常卡死应急处置**：若构建长时间无输出且另开窗口 `ssh root@47.96.159.106 "uptime && free -h"` 无响应或报 `Connection closed ... port 22`，立即 `Ctrl+C` 停止本地命令；等待 1–2 分钟若 OOM Killer 未自动释放，直接通过阿里云 ECS 控制台重启，恢复后再按本规范部署。
 

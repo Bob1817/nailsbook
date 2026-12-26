@@ -28,9 +28,12 @@ import {
   ImportRegistryConfirmDto,
   ImportRegistryPreviewDto,
   ListAdminAssistantOrdersQueryDto,
+  ListExternalClaimsQueryDto,
   LookupAssistantOrderByTradeNoDto,
+  RejectExternalClaimDto,
   RequestAssistantOrderRefundDto,
   SendAssistantOrderSmsDto,
+  SubmitExternalClaimDto,
   ToggleAssistantSkillPackageListingDto,
   TriggerOrderDeliveryLinkDto,
   UpdateAssistantAutoReplyTemplateDto,
@@ -236,6 +239,32 @@ export class AdminAssistantController {
   ) {
     return this.ordersService.adminRefundOrder(id, dto.reason, req.user);
   }
+
+  // ==================== 外部平台（小红书/闲鱼/抖音）自助领取审核 ====================
+
+  @Get('claims')
+  listExternalClaims(@Query() query: ListExternalClaimsQueryDto) {
+    return this.service.listAdminExternalClaims(query);
+  }
+
+  @Post('claims/:id/approve')
+  @OperationLog({ module: 'assistant', action: 'approve_external_claim' })
+  approveExternalClaim(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.approveExternalClaim(id, req.user);
+  }
+
+  @Post('claims/:id/reject')
+  @OperationLog({ module: 'assistant', action: 'reject_external_claim' })
+  rejectExternalClaim(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: RejectExternalClaimDto,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.service.rejectExternalClaim(id, dto.reason, req.user);
+  }
 }
 
 @Controller('public/assistant')
@@ -268,6 +297,22 @@ export class PublicAssistantController {
     @Body() dto: ActivateDeliveryVipDto,
   ) {
     return this.service.activateDeliveryGiftVip(token, dto);
+  }
+
+  @Post('claims')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  submitExternalClaim(@Body() dto: SubmitExternalClaimDto) {
+    return this.service.submitExternalClaim(dto);
+  }
+
+  @Get('claims/status')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  queryExternalClaimStatus(
+    @Query('platform') platform: string,
+    @Query('externalOrderNo') externalOrderNo: string,
+    @Query('phone') phone: string,
+  ) {
+    return this.service.queryExternalClaimStatus({ platform, externalOrderNo, phone });
   }
 
   @Post('order-deliver')

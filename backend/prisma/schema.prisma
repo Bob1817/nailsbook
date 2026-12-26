@@ -2514,6 +2514,7 @@ model AssistantSkillPackage {
   updatedAt               DateTime                       @default(now()) @updatedAt
   deliveryLinks           AssistantDeliveryLink[]
   orders                  AssistantOrder[]
+  externalClaims          AssistantExternalClaim[]
   versionHistories        AssistantSkillPackageVersion[]
 
   @@index([isListed, sortOrder])
@@ -2573,6 +2574,7 @@ model AssistantDeliveryLink {
   updatedAt             DateTime               @default(now()) @updatedAt
   skillPackage          AssistantSkillPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
   orders                AssistantOrder[]
+  externalClaims        AssistantExternalClaim[]
 
   @@index([createdAt])
   @@index([tier, expiresAt])
@@ -2616,6 +2618,34 @@ model AssistantOrder {
   @@index([status, createdAt])
   @@index([packageId, createdAt])
   @@index([deliveryLinkId])
+}
+
+/// 外部平台（小红书/闲鱼/抖音）自助领取申请，审核通过后自动生成专属交付链接并按手机号开通 1 年最高版小程序会员。
+model AssistantExternalClaim {
+  id                  Int                    @id @default(autoincrement())
+  platform            String                 // xiaohongshu | xianyu | douyin | other
+  externalOrderNo     String
+  phone               String
+  packageId           Int
+  packageName         String
+  buyerNote           String?
+  status              String                 @default("pending") // pending | approved | rejected
+  rejectReason        String?
+  deliveryLinkId      Int?
+  vipStatus           String?
+  vipMessage          String?
+  reviewedByAdminId   Int?
+  reviewedByAdminName String?
+  reviewedAt          DateTime?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @default(now()) @updatedAt
+  skillPackage        AssistantSkillPackage  @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  deliveryLink        AssistantDeliveryLink? @relation(fields: [deliveryLinkId], references: [id], onDelete: SetNull)
+
+  @@unique([platform, externalOrderNo])
+  @@index([phone, createdAt])
+  @@index([status, createdAt])
+  @@index([packageId, createdAt])
 }
 
 

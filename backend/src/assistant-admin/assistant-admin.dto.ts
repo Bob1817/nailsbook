@@ -710,4 +710,55 @@ export class ActivateDeliveryVipDto {
   confirmPhone!: string;
 }
 
+export class SubmitExternalClaimDto {
+  @IsString()
+  @IsIn(['xiaohongshu', 'xianyu', 'douyin', 'other'])
+  platform!: 'xiaohongshu' | 'xianyu' | 'douyin' | 'other';
+
+  @IsString()
+  @MaxLength(80)
+  externalOrderNo!: string;
+
+  @IsInt()
+  @Min(1)
+  packageId!: number;
+
+  @IsString()
+  @MaxLength(20)
+  phone!: string;
+
+  @IsString()
+  @MaxLength(20)
+  confirmPhone!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  buyerNote?: string;
+}
+
+export class RejectExternalClaimDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  reason?: string;
+}
+
+export class ListExternalClaimsQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  status?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  keyword?: string;
+
+  @IsOptional()
+  @IsString()
+  limit?: string;
+}
+
+
 

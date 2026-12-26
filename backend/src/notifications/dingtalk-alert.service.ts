@@ -13,7 +13,11 @@ export class DingtalkAlertService {
     }
   }
 
-  async sendMarkdown(title: string, markdownText: string): Promise<boolean> {
+  async sendMarkdown(
+    title: string,
+    markdownText: string,
+    options?: { isAtAll?: boolean; atMobiles?: string[] },
+  ): Promise<boolean> {
     if (!this.webhookUrl) return false;
     try {
       // 钉钉安全设置中要求包含关键词 OnlyNail
@@ -22,16 +26,26 @@ export class DingtalkAlertService {
         : `### OnlyNail 运营提醒\n\n${markdownText}`;
       const safeTitle = title.includes('OnlyNail') ? title : `OnlyNail - ${title}`;
 
+      const payload: Record<string, unknown> = {
+        msgtype: 'markdown',
+        markdown: {
+          title: safeTitle,
+          text: safeText,
+        },
+      };
+      if (options?.isAtAll || (options?.atMobiles && options.atMobiles.length > 0)) {
+        payload.at = {
+          isAtAll: Boolean(options.isAtAll),
+          ...(options.atMobiles && options.atMobiles.length > 0
+            ? { atMobiles: options.atMobiles }
+            : {}),
+        };
+      }
+
       const res = await fetch(this.webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          msgtype: 'markdown',
-          markdown: {
-            title: safeTitle,
-            text: safeText,
-          },
-        }),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json()) as { errcode?: number; errmsg?: string };
       if (data && data.errcode === 0) {
@@ -235,5 +249,50 @@ export class DingtalkAlertService {
       .join('\n');
 
     return this.sendMarkdown('OnlyNail 系统异常告警', text);
+  }
+
+  /** 发送外部平台（小红书/闲鱼/抖音）买家自助领取加急审核发货通知（P0 高优 + @所有人） */
+  async notifyAssistantExternalClaim(params: {
+    claimId: number;
+    platformLabel: string;
+    externalOrderNo: string;
+    packageName: string;
+    phone: string;
+    buyerNote?: string | null;
+    isResubmit?: boolean;
+  }) {
+    const timeStr = new Date().toLocaleString('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+    });
+    const adminBaseUrl = (
+      process.env.ADMIN_BASE_URL || 'https://admin.lunails.cn'
+    ).replace(/\/+$/, '');
+    const reviewUrl = `${adminBaseUrl}/admin/assistant?tab=claims`;
+    const resubmitTag = params.isResubmit ? '（驳回后重新提交）' : '';
+
+    const text = [
+      `### 🔴【P0 加急待发货】OnlyNail ${params.platformLabel}新订单领取申请${resubmitTag}`,
+      `**⚠️ 买家已付款并提交自助领取申请，请尽快核对平台订单并在后台一键放行发货！**`,
+      `• **紧急程度**：🔴 **极高（买家在线等待发货与开通会员）**`,
+      `• **申请编号**：#${params.claimId}`,
+      `• **购买平台**：${params.platformLabel}`,
+      `• **平台订单号**：\`${params.externalOrderNo}\``,
+      `• **所购技能包**：${params.packageName}`,
+      `• **开通会员手机号**：${params.phone}`,
+      params.buyerNote ? `• **买家备注**：${params.buyerNote}` : '',
+      `• **提交时间**：${timeStr}`,
+      ``,
+      `👉 [立即打开超管后台一键审核并开通](${reviewUrl})`,
+      ``,
+      `@所有人`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    return this.sendMarkdown(
+      `🔴【加急待发货】OnlyNail ${params.platformLabel}订单 #${params.claimId} 待审核`,
+      text,
+      { isAtAll: true },
+    );
   }
 }

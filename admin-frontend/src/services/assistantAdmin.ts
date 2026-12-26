@@ -360,7 +360,57 @@ export const assistantAdminApi = {
     });
     return res.data;
   },
+
+  // 外部平台（小红书/闲鱼/抖音）自助领取审核
+  listExternalClaims: async (params?: {
+    status?: string;
+    keyword?: string;
+    limit?: number;
+  }): Promise<AssistantExternalClaimsListResponse> => {
+    const res = await api.get('/assistant/claims', { params });
+    return res.data;
+  },
+  approveExternalClaim: async (
+    id: number,
+  ): Promise<AssistantExternalClaimItem> => {
+    const res = await api.post(`/assistant/claims/${id}/approve`);
+    return res.data;
+  },
+  rejectExternalClaim: async (
+    id: number,
+    reason?: string,
+  ): Promise<AssistantExternalClaimItem> => {
+    const res = await api.post(`/assistant/claims/${id}/reject`, {
+      reason: reason?.trim() || undefined,
+    });
+    return res.data;
+  },
 };
+
+export interface AssistantExternalClaimItem {
+  id: number;
+  platform: 'xiaohongshu' | 'xianyu' | 'douyin' | 'other' | string;
+  platformLabel: string;
+  externalOrderNo: string;
+  phone: string;
+  packageId: number;
+  packageName: string;
+  buyerNote: string;
+  status: 'pending' | 'approved' | 'rejected';
+  rejectReason: string;
+  deliveryLinkId?: number | null;
+  deliveryUrl: string;
+  vipStatus: string;
+  vipMessage: string;
+  reviewedByAdminName: string;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface AssistantExternalClaimsListResponse {
+  pendingCount: number;
+  items: AssistantExternalClaimItem[];
+}
 
 export interface AssistantOrdersSummary {
   paidCount: number;

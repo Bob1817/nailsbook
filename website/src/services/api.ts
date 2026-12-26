@@ -697,4 +697,74 @@ export async function confirmMockPublicSubscriptionOrder(
   return res.json() as Promise<PublicSubscriptionOrderStatusResponse>
 }
 
+/* ─── External Platform (Xiaohongshu / Xianyu / Douyin) Self-Service Claim ─── */
+
+export type ExternalClaimPlatform = 'xiaohongshu' | 'xianyu' | 'douyin' | 'other'
+
+export interface ExternalClaimResponse {
+  id: number
+  platform: ExternalClaimPlatform
+  platformLabel: string
+  externalOrderNo: string
+  maskedPhone: string
+  packageId: number
+  packageName: string
+  buyerNote: string
+  status: 'pending' | 'approved' | 'rejected'
+  rejectReason: string
+  deliveryUrl: string
+  deliveryExpiresAt: string | null
+  vipStatus: string
+  vipMessage: string
+  createdAt: string
+  reviewedAt: string | null
+}
+
+export async function submitAssistantExternalClaim(payload: {
+  platform: ExternalClaimPlatform
+  externalOrderNo: string
+  packageId: number
+  phone: string
+  confirmPhone: string
+  buyerNote?: string
+}): Promise<ExternalClaimResponse> {
+  const res = await fetch(`${API_BASE}/public/assistant/claims`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      platform: payload.platform,
+      externalOrderNo: payload.externalOrderNo.trim(),
+      packageId: payload.packageId,
+      phone: payload.phone.trim(),
+      confirmPhone: payload.confirmPhone.trim(),
+      buyerNote: payload.buyerNote?.trim() || undefined,
+    }),
+  })
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '提交领取申请失败，请核对信息后重试'))
+  }
+  return res.json() as Promise<ExternalClaimResponse>
+}
+
+export async function queryAssistantExternalClaimStatus(params: {
+  platform: ExternalClaimPlatform
+  externalOrderNo: string
+  phone: string
+}): Promise<ExternalClaimResponse> {
+  const qs = new URLSearchParams({
+    platform: params.platform,
+    externalOrderNo: params.externalOrderNo.trim(),
+    phone: params.phone.trim(),
+  })
+  const res = await fetch(`${API_BASE}/public/assistant/claims/status?${qs.toString()}`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '未查到匹配的领取记录'))
+  }
+  return res.json() as Promise<ExternalClaimResponse>
+}
+
+
 

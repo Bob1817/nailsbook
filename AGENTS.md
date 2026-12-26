@@ -102,10 +102,13 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ## 8. ECS 低内存容量与防卡死部署红线（2026-12-26 复盘）
 
 - **当前服务器容量基线（`47.96.159.106`）**：物理内存仅 `1.6 GiB`（运行 4 个常驻容器后可用约 `1.0 GiB`）+ `2.0 GiB Swap`。
-- **历史卡死根因**：`docker compose build backend website` 会并行同时编译两个 Node/TS 镜像（`prisma generate`/`nest build` + `tsc`/`vite`/`prerender`），直接打满内存与 Swap 导致 OOM 与 `sshd` 失联。
+- **历史卡死根因**：
+  1. 并行执行 `docker compose build backend website` 同时编译两个 Node/TS 镜像，直接打满内存与 Swap 导致 OOM 与 `sshd` 失联。
+  2. 即使**单独串行**在 ECS 上执行 `docker compose build admin-web`，`admin-frontend`（Ant Design + antd-mobile，4641 个模块）在 Vite/Rollup 打包压缩阶段也会耗尽 1.6 GiB 内存 + 2.0 GiB Swap 导致死锁。
 - **每次给出部署命令必须遵守**：
-  1. 严禁并行构建多个服务（禁止 `docker compose build backend website` 或无参 `build`），必须**串行逐个构建并启动**（例如 `docker compose build backend && docker compose up -d backend && docker compose build website && docker compose up -d website`）。
-  2. 只构建本次实际改动的最小服务集，并在必要时先检查 `free -h && df -h`。
-  3. 同步代码优先本机 `git bundle` 走 SSH 管道或单次 `git fetch && git merge --ff-only`，避免 ECS 直连 GitHub 443 超时或重置。
-  4. 详细复盘与应急恢复流程见 `deploy/DEPLOY.md`。
+  1. **严禁在 ECS 上构建 `admin-web`**：绝对禁止执行 `docker compose build admin-web`。`admin-web` 必须在 Mac 本机运行 `VITE_API_URL=/api/admin npx tsc -b && VITE_API_URL=/api/admin npx vite build` 产出 `dist`，通过 SSH `tar` 管道传到 ECS 仅用 `nginx:alpine` 封装镜像再 `docker compose up -d --no-build --force-recreate admin-web`（全程 3 秒、零 Node 内存占用）。
+  2. **严禁并行构建多个服务**：禁止 `docker compose build backend website` 或无参 `build`；`backend` 与 `website` 如需在 ECS 构建，必须严格串行逐个构建并启动。
+  3. **只构建本次实际改动的最小服务集**，构建前先检查 `free -h && df -h /`。
+  4. **同步代码优先本机 `git bundle` 走 SSH 管道**，避免 ECS 直连 GitHub 443 超时或重置。
+  5. 详细复盘与零内存静态部署命令见 `deploy/DEPLOY.md`。
 
