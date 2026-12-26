@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Menu, X, QrCode, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import ScanQrModal from './ScanQrModal'
+import { TOOLS_MATCH_PREFIXES, TOOLS_REGISTRY } from '../content/tools'
 
 const CREATOR_CENTER_URL = import.meta.env.VITE_CREATOR_URL || 'https://tech.lunails.cn'
 
@@ -51,11 +52,13 @@ const NAV_GROUPS: TopNavGroup[] = [
   {
     key: 'tools',
     label: '免费工具',
-    matchPrefixes: ['/quote', '/demo'],
-    children: [
-      { to: '/quote', label: '10 秒报价试算', desc: '免登录在线生成微信报价单', badge: '免费' },
-      { to: '/demo', label: '在线交互演示', desc: '无需扫码直接体验接单全流程' },
-    ],
+    matchPrefixes: TOOLS_MATCH_PREFIXES,
+    children: TOOLS_REGISTRY.map((tool) => ({
+      to: tool.to,
+      label: tool.label,
+      desc: tool.desc,
+      badge: tool.badge,
+    })),
   },
   {
     key: 'resources',

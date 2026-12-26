@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { LanguageProvider } from './i18n/LanguageContext'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import HomePage from './pages/HomePage'
@@ -25,6 +25,7 @@ import PricingPage from './pages/PricingPage'
 import FeaturesPage from './pages/FeaturesPage'
 import { QuoteCalculatorPage } from './pages/quote/QuoteCalculatorPage'
 import { QuoteDetailPage } from './pages/quote/QuoteDetailPage'
+import CompanionToolPage from './pages/CompanionToolPage'
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
@@ -82,6 +83,10 @@ export function AppRoutes() {
         <Route path="/assistant/packages/:id" element={<AssistantPackageDetailPage />} />
         <Route path="/assistant/deliver/:token" element={<AssistantDeliverPage />} />
         <Route path="/admin/assistant" element={<AdminAssistantRedirect />} />
+        <Route path="/tools" element={<Navigate to="/quote" replace />} />
+        <Route path="/tools/quote" element={<Navigate to="/quote" replace />} />
+        <Route path="/tools/companion" element={<CompanionToolPage />} />
+        <Route path="/tools/demo" element={<Navigate to="/demo" replace />} />
         <Route path="/quote" element={<QuoteCalculatorPage />} />
         <Route path="/q/:token" element={<QuoteDetailPage />} />
         <Route path="*" element={<NotFoundPage />} />

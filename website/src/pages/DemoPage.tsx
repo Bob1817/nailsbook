@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import NavBar from '../components/NavBar'
-import SiteFooter from '../components/SiteFooter'
+import ToolsLayout from '../components/ToolsLayout'
 import ScanQrModal from '../components/ScanQrModal'
 import { Meta } from '../components/Meta'
 import InteractiveDemoSection from '../components/demo/InteractiveDemoSection'
@@ -16,20 +15,17 @@ export default function DemoPage() {
   const [scanMeta, setScanMeta] = useState<{ workTitle?: string } | null>(null)
 
   return (
-    <div className="recruitment-site">
-      <Meta
-        title={isZh ? '交互式双端演示 · OnlyNail 你的专属美甲师' : 'Interactive Demo · OnlyNail'}
-        description={
-          isZh
-            ? '30 秒在线亲手体验 OnlyNail 顾客端小程序与美甲师工作台的双端实时联动：10 秒快捷报价、老客预约避坑穿透与专属主页引流。'
-            : 'Experience OnlyNail live dual-sided sync in 30 seconds: quick quote, client nail alerts, and private artist storefront.'
-        }
-      />
-      <a className="skip-link" href="#main">
-        {isZh ? '跳到主要内容' : 'Skip to content'}
-      </a>
-      <NavBar />
-      <main id="main">
+    <ToolsLayout activeTool="demo" fullWidth>
+      <div className="recruitment-site">
+        <Meta
+          title={isZh ? '交互式双端演示 · OnlyNail 你的专属美甲师' : 'Interactive Demo · OnlyNail'}
+          description={
+            isZh
+              ? '30 秒在线亲手体验 OnlyNail 顾客端小程序与美甲师工作台的双端实时联动：10 秒快捷报价、老客预约避坑穿透与专属主页引流。'
+              : 'Experience OnlyNail live dual-sided sync in 30 seconds: quick quote, client nail alerts, and private artist storefront.'
+          }
+          canonicalPath="/demo"
+        />
         <ReadOnlyShowcaseSection
           onOpenScan={(type, meta) => {
             setScanMeta(meta || null)
@@ -74,8 +70,7 @@ export default function DemoPage() {
             </div>
           </div>
         </section>
-      </main>
-      <SiteFooter />
+      </div>
       {scan && (
         <ScanQrModal
           type={scan}
@@ -89,6 +84,6 @@ export default function DemoPage() {
           }}
         />
       )}
-    </div>
+    </ToolsLayout>
   )
 }

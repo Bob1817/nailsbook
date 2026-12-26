@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createQuickQuote } from '../../services/api';
 import { Meta } from '../../components/Meta';
+import ToolsLayout from '../../components/ToolsLayout';
 import { PosterModal } from './components/PosterModal';
 import type { QuoteDraft } from './quoteTypes';
 import {
@@ -506,7 +507,7 @@ export const QuoteCalculatorPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] pb-32">
+    <ToolsLayout activeTool="quote" bottomSpacerClassName="pb-24">
       <Meta
         title="10 秒美甲在线报价单生成器 — 免费生成微信报价单与高清海报"
         description="无需注册，30 秒免费生成高定美甲明细报价单与高清长图海报。支持基础款、卸甲、延长与钻饰自动算价调平，发图问价不扯皮。"
@@ -514,42 +515,31 @@ export const QuoteCalculatorPage: React.FC = () => {
         canonicalPath="/quote"
         jsonLd={quoteJsonLd}
       />
-      {/* 顶部情绪价值与审美导航 */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#E5E5EA] px-4 py-3">
-        <div className="max-w-md mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-base tracking-tight text-[#1D1D1F]">
-              美甲定制报价凭单
-            </span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FAECEE] text-[#B42332]">
-              免费出单
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowPromoModal(true)}
-            className="text-xs text-[#6E6E73] hover:text-[#1D1D1F] flex items-center gap-1"
-          >
-            <Sparkles size={13} className="text-[#F4C95D]" />
-            <span>升级专业版</span>
-          </button>
-        </div>
-      </header>
 
-      <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
-        {/* 审美宣言 Banner */}
-        <div className="p-3.5 rounded-2xl bg-[#1D1D1F] text-white flex items-center justify-between shadow-xs">
-          <div className="space-y-0.5">
-            <div className="text-xs font-bold flex items-center gap-1">
-              <Heart size={13} className="text-[#F4C95D] fill-[#F4C95D]" />
-              <span>拒绝聊天冷冰冰报数字，用审美传递温度</span>
+      <div className="space-y-4">
+        {/* 顶部工具标题卡（与算账工具页保持一致的移动端视觉底座） */}
+        <section className="rounded-2xl border border-line bg-ink p-5 text-inverse shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
+              <Heart size={12} className="text-[#F4C95D] fill-[#F4C95D]" />
+              <span>免费出单 · 限时只读</span>
             </div>
-            <div className="text-[11px] text-[#E5E5EA]">
-              选择优雅主题，输出网页链接或高清图片发给客户
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowPromoModal(true)}
+              className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/90 hover:bg-white/20 transition"
+            >
+              <Sparkles size={12} className="text-[#F4C95D]" />
+              <span>小程序专业版</span>
+            </button>
           </div>
-          <span className="text-[10px] text-[#8A8A8F] shrink-0 ml-2">限时只读</span>
-        </div>
+          <h1 className="mt-2.5 text-xl font-bold tracking-tight">
+            10 秒美甲定制报价凭单
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-white/80">
+            拒绝聊天冷冰冰报数字，选择优雅主题，直接生成微信网页链接或高清长图海报发给顾客。
+          </p>
+        </section>
 
         {/* 1. 美甲师与个性化情绪寄语（选填） */}
         <section className="bg-white rounded-2xl p-4 border border-[#E5E5EA] shadow-xs space-y-3">
@@ -851,11 +841,11 @@ export const QuoteCalculatorPage: React.FC = () => {
             </div>
           </div>
         </section>
-      </main>
+      </div>
 
       {/* 底部生成与预览操作栏 */}
       <footer className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E5E5EA] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg">
-        <div className="max-w-md mx-auto flex items-center justify-between gap-2.5">
+        <div className="max-w-xl mx-auto flex items-center justify-between gap-2.5">
           <div>
             <div className="text-[10px] text-[#8A8A8F]">应付最终价</div>
             <div className="text-2xl font-black text-[#1D1D1F] tabular-nums">
@@ -1304,12 +1294,12 @@ export const QuoteCalculatorPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setShowPromoModal(false);
-                  navigate('/apply');
+                  navigate('/pricing');
                 }}
                 className="w-full h-11 rounded-xl bg-[#1D1D1F] text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-[#343438] active:scale-[0.99] transition-all shadow-xs"
               >
                 <Sparkles size={14} className="text-[#F4C95D]" />
-                <span>立即申请开通入驻 / 获取密钥</span>
+                <span>查看小程序与 ¥49.9 全家桶权益</span>
               </button>
               <button
                 type="button"
@@ -1322,6 +1312,6 @@ export const QuoteCalculatorPage: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+    </ToolsLayout>
   );
 };
