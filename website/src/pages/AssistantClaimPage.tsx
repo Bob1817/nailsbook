@@ -286,25 +286,25 @@ export default function AssistantClaimPage() {
 
           <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 mb-6 shadow-xs">
             <div className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-3">
-              审核通过后一次性解锁以下 3 项内容
+              审核通过后一次性解锁以下 3 项完整内容（一源双轨）
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="rounded-xl bg-[#FAF9F6] border border-stone-200/80 p-3">
-                <div className="text-xs font-semibold text-ink">① AI 技能安装包</div>
+                <div className="text-xs font-semibold text-ink">① AI 美甲全能助理</div>
                 <div className="mt-1 text-xs text-stone-500 leading-relaxed">
-                  可一键导入豆包 / WorkBuddy 的专属美甲师技能包
+                  一键导入豆包，聊天/发图直接出报价、同城文案与话术
                 </div>
               </div>
               <div className="rounded-xl bg-[#FAF9F6] border border-stone-200/80 p-3">
-                <div className="text-xs font-semibold text-ink">② 配套资料包</div>
+                <div className="text-xs font-semibold text-ink">② 3 本 PDF 手册 + 资料包</div>
                 <div className="mt-1 text-xs text-stone-500 leading-relaxed">
-                  对应场景的 SOP、话术模板与实操清单直接套用
+                  按入行/提升/经营三阶段整理，不用 AI 也能像看书一样直接用
                 </div>
               </div>
               <div className="rounded-xl bg-[#ECFDF3] border border-[#B7EBC8] p-3">
-                <div className="text-xs font-semibold text-[#065F30]">③ 1 年最高版会员</div>
+                <div className="text-xs font-semibold text-[#065F30]">③ 1 年 OnlyNail 小程序会员</div>
                 <div className="mt-1 text-xs text-[#067A3D] leading-relaxed">
-                  按手机号自动免费开通 OnlyNail 小程序 1 年会员（不可累加）
+                  按手机号自动开通（未注册也会自动保留，登录即到账，无需兑换码）
                 </div>
               </div>
             </div>
@@ -405,14 +405,12 @@ export default function AssistantClaimPage() {
                       }`}
                     >
                       <div className="font-semibold mb-1">
-                        OnlyNail 小程序 1 年最高版会员状态
+                        OnlyNail 小程序 1 年 Pro 会员状态
                       </div>
                       <div>{claimResult.vipMessage}</div>
-                      {claimResult.vipStatus === 'not_registered' && (
-                        <div className="mt-1.5 text-amber-800">
-                          你可以先扫码进入 OnlyNail 小程序用该手机号完成登录，随后在上方「专属交付页」内一键激活即可。
-                        </div>
-                      )}
+                      <div className="mt-1.5 text-stone-700">
+                        <strong>去哪里用小程序：</strong>打开微信 → 顶部搜索栏输入 <strong>「OnlyNail」</strong> 进入小程序 → 用刚才提交的同一个手机号一键登录即可自动生效。
+                      </div>
                     </div>
                   )}
 
@@ -556,7 +554,7 @@ export default function AssistantClaimPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-ink mb-1.5">
-                    OnlyNail 小程序手机号
+                    你的 11 位手机号（用于开通 1 年 OnlyNail 小程序会员）
                   </label>
                   <input
                     type="tel"
@@ -564,10 +562,13 @@ export default function AssistantClaimPage() {
                     maxLength={11}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                    placeholder="请输入 11 位手机号（用于开通 1 年最高版会员）"
+                    placeholder="请输入 11 位手机号（未注册小程序也可先填）"
                     className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone-400 focus:outline-none focus:border-ink"
                     required
                   />
+                  <p className="mt-1 text-xs text-stone-500 leading-relaxed">
+                    还没注册小程序也没关系：系统会自动登记保留你的 1 年会员。打开微信顶部搜索 <strong>「OnlyNail」</strong> 进入小程序，用这个手机号一键登录即自动到账，无需兑换码。
+                  </p>
                 </div>
 
                 {mode === 'submit' && (

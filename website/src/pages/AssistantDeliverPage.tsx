@@ -27,7 +27,12 @@ import SiteFooter from '../components/SiteFooter'
 import ScanQrModal from '../components/ScanQrModal'
 import { Meta } from '../components/Meta'
 import { ASSISTANT_CONFIG } from '../content/assistant'
-import { ALL_MATERIALS_VAULT, DELIVER_STAGES } from '../content/assistantMaterials'
+import {
+  ALL_MATERIALS_VAULT,
+  DELIVER_STAGES,
+  V4_MATERIALS_ZIP_URL,
+  V4_README_URL,
+} from '../content/assistantMaterials'
 import {
   activateAssistantDeliveryVip,
   consumeAssistantDelivery,
@@ -575,29 +580,40 @@ export default function AssistantDeliverPage() {
               </div>
             </section>
 
-            {/* 纯小白 3 选 1 傻瓜起步引导 + 36 份资料库折叠入口 */}
+            {/* v4.0 一源双轨：3 选 1 傻瓜起步引导 + 三阶段完整资料库 */}
             <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="space-y-1.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg px-3 py-1 text-xs font-semibold text-ink">
                     <Sparkles size={12} />
-                    <span>纯小白上手 · 3 选 1 千人三面</span>
+                    <span>一源双轨 · 想用 AI 聊天或直接翻 PDF 手册都可以</span>
                   </span>
                   <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
                     你现在在哪一步？点一下，只看你今天要做的 3 件事
                   </h2>
                   <p className="text-xs sm:text-sm text-ink-muted">
-                    交付链接 4 小时有效；豆包点一次导入永久有效，36 份资料建议先点右侧「一键打包下载」存到手机/电脑，以后随时查阅不怕过期。
+                    交付链接 4 小时有效；豆包点一次导入永久有效。三阶段 PDF 手册、Excel 表格、手机图卡与新手说明书建议先点右侧「一键打包下载」存到手机/电脑，随时离线查阅。
                   </p>
                 </div>
-                <a
-                  href="/materials-v3.2/OnlyNail-36份全周期美甲经营资料库-v3.2.zip"
-                  download
-                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
-                >
-                  <Download size={14} />
-                  <span>一键打包下载 36 份资料 (ZIP)</span>
-                </a>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <a
+                    href={V4_README_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-4 py-2 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                  >
+                    <BookOpen size={14} />
+                    <span>新手必读说明</span>
+                  </a>
+                  <a
+                    href={V4_MATERIALS_ZIP_URL}
+                    download
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                  >
+                    <Download size={14} />
+                    <span>一键下载三阶段资料包 (ZIP)</span>
+                  </a>
+                </div>
               </div>
 
               {/* OnlyNail 小程序 1 年最高版会员 · 手机号直接激活卡片（无需激活码） */}
@@ -612,24 +628,24 @@ export default function AssistantDeliverPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#07C160] px-2.5 py-0.5 text-[11px] font-semibold text-white">
                       <Gift size={11} aria-hidden="true" />
-                      <span>{vipActivation?.claimed ? '已激活附赠会员' : '随单直赠 · 无需激活码'}</span>
+                      <span>{vipActivation?.claimed ? '已登记 / 激活附赠会员' : '标配直赠 · 无需激活码'}</span>
                     </span>
                     <h3 className="text-sm sm:text-base font-bold text-ink">
                       {vipActivation?.claimed
-                        ? `已为 ${vipActivation.maskedPhone || '当前账号'} 开通 1 年「${vipActivation.planName || '最高版会员'}」`
+                        ? `已为 ${vipActivation.maskedPhone || '当前手机号'} 开通 1 年「${vipActivation.planName || '最高版会员'}」`
                         : '免费激活 1 年 OnlyNail 小程序最高版会员'}
                     </h3>
                   </div>
                   <p className="text-xs leading-relaxed text-ink-muted">
                     {vipActivation?.claimed
-                      ? `重新打开微信「OnlyNail」小程序即可立即生效${vipActivation.expiredAt ? `（当前会员有效期至 ${vipActivation.expiredAt.slice(0, 10)}）` : ''}。同一账号不可重复累加。`
-                      : '无论购买全家桶还是任意单项技能包，均免费赠送 1 年 OnlyNail 小程序最高版会员（同一账号不可累加）。点击右侧按钮填写你的小程序绑定手机号即可自动开通，无需输入激活码。'}
+                      ? `怎么用？打开微信 → 顶部搜索栏输入「OnlyNail」进入小程序 → 用刚才填的同一个手机号登录即可生效${vipActivation.expiredAt ? `（当前会员有效期至 ${vipActivation.expiredAt.slice(0, 10)}）` : ''}。同一账号不可重复累加。`
+                      : '无需激活码，还没注册小程序也可以先填 11 位手机号：已注册立刻到账，未注册系统会自动挂账；之后打开微信 → 顶部搜索栏搜「OnlyNail」进入小程序 → 用同一个手机号一键登录即自动生效。'}
                   </p>
                 </div>
                 {vipActivation?.claimed ? (
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-[#B7EBC8] bg-white px-4 py-2 text-xs font-semibold text-[#067A3D] shrink-0">
                     <CheckCircle2 size={14} className="text-[#07C160]" aria-hidden="true" />
-                    <span>已自动激活</span>
+                    <span>已自动匹配</span>
                   </div>
                 ) : (
                   <button
@@ -771,7 +787,7 @@ export default function AssistantDeliverPage() {
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-bold text-ink">
                   <span className="inline-flex items-center gap-2">
                     <FolderOpen size={16} className="text-ink-muted" />
-                    <span>展开查看全部 36 份全周期经营资料库（A–E 五大模块随时查阅下载）</span>
+                    <span>展开查看全部三阶段完整资料库（3 本 PDF 竖屏手册 + Excel 算账表 + 手机图卡 + H5 工具）</span>
                   </span>
                   <ChevronDown
                     size={16}
@@ -971,7 +987,7 @@ export default function AssistantDeliverPage() {
                 激活 1 年 OnlyNail 小程序最高版会员
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                输入你在「OnlyNail」微信小程序绑定的手机号，系统将自动匹配账号并立即开通 1 年最高版会员。
+                输入你的 11 位常用手机号：已注册「OnlyNail」小程序将立刻开通；尚未注册系统也会自动挂账，之后去微信搜「OnlyNail」用同一手机号登录即自动到账。
               </p>
             </div>
 
@@ -981,13 +997,16 @@ export default function AssistantDeliverPage() {
                   <div className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#07C160]" aria-hidden="true" />
                     <div>
-                      <p className="font-bold text-ink">激活成功！</p>
+                      <p className="font-bold text-ink">已处理完成！</p>
                       <p className="mt-1">{vipResultMsg}</p>
                       {vipActivation?.expiredAt && (
                         <p className="mt-1 font-semibold tabular-nums">
                           当前会员有效期至：{vipActivation.expiredAt.slice(0, 10)}
                         </p>
                       )}
+                      <p className="mt-2 rounded-lg bg-white/80 px-2.5 py-1.5 text-[11px] text-ink">
+                        <strong>怎么打开小程序？</strong>打开微信 → 顶部搜索栏输入「OnlyNail」进入小程序 → 用刚才填的同一个手机号登录即可在个人中心看到会员。
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -1006,7 +1025,7 @@ export default function AssistantDeliverPage() {
                     htmlFor="deliver-vip-phone"
                     className="block text-xs font-semibold text-ink"
                   >
-                    OnlyNail 小程序绑定手机号 <span className="text-[#D93025]">*</span>
+                    你的 11 位手机号（用于自动匹配小程序） <span className="text-[#D93025]">*</span>
                   </label>
                   <input
                     id="deliver-vip-phone"
@@ -1042,12 +1061,20 @@ export default function AssistantDeliverPage() {
                 </div>
 
                 <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-900">
-                  <p className="font-semibold">激活说明：</p>
+                  <p className="font-semibold">怎么激活 &amp; 去哪找小程序（2 步）：</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-4">
-                    <li>会员将严格按此手机号匹配「OnlyNail」微信小程序账号自动生效，请务必核对无误。</li>
-                    <li>每个小程序账号仅可领取 1 次购技能包赠送的 1 年最高版会员，多单购买不可累加时长。</li>
-                    <li>如尚未注册小程序，可先点下方按钮微信扫码登录绑定手机号后再激活。</li>
+                    <li><strong>未注册也能直接填：</strong>已注册账号立刻到账；还没注册系统会自动挂账，不丢权益。</li>
+                    <li><strong>去哪找小程序：</strong>打开微信 → 点击顶部搜索栏输入「OnlyNail」进入小程序 → 用刚才填的同一个手机号一键登录即自动生效。</li>
+                    <li>每个小程序账号仅可领取 1 次赠品会员，多单购买不可累加时长。</li>
                   </ul>
+                  <button
+                    type="button"
+                    onClick={() => setShowTryQrModal(true)}
+                    className="mt-2 inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-2"
+                  >
+                    <QrCode size={12} aria-hidden="true" />
+                    <span>在电脑上看？点此微信扫码直达 OnlyNail 小程序</span>
+                  </button>
                 </div>
 
                 <label className="flex items-start gap-2.5 cursor-pointer select-none text-xs text-ink">
@@ -1058,7 +1085,7 @@ export default function AssistantDeliverPage() {
                     className="mt-0.5 h-4 w-4 rounded border-line accent-[#07C160]"
                   />
                   <span className="leading-relaxed text-ink-muted">
-                    我已确认手机号与 OnlyNail 小程序绑定一致，知晓该赠品会员同一账号不可累加
+                    我已核对 11 位手机号无误，知晓同一小程序账号仅可领取 1 次赠品会员
                   </span>
                 </label>
 
