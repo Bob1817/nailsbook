@@ -315,17 +315,24 @@ export default function CompanionToolPage() {
 
       <div className="space-y-4">
         {/* 顶部标题卡片 */}
-        <section className="rounded-2xl border border-line bg-ink p-5 text-inverse shadow-xs">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
-            <Sparkles size={12} />
-            <span>ONLYNAIL v3.2 · 豆包 AI 伴侣工具</span>
+        <section className="rounded-2xl border border-line bg-ink p-5 text-inverse shadow-xs flex items-center gap-3.5">
+          <img
+            src="/images/persona-v4.1/mascot-avatar-transparent.png"
+            alt="OnlyNail 美甲超级助理"
+            className="h-16 w-16 shrink-0 rounded-2xl bg-white/10 object-contain p-1"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
+              <Sparkles size={12} />
+              <span>免费测算 · 免登录</span>
+            </div>
+            <h1 className="mt-1.5 text-lg sm:text-xl font-bold tracking-tight">
+              美甲时薪体检 &amp; 开店算账工具
+            </h1>
+            <p className="mt-1 text-xs leading-relaxed text-white/80">
+              10 秒算清一单到底赚不赚钱、房租有没有超红线；数据只留在你手机里，算完也能一键发给超级助理出方案。
+            </p>
           </div>
-          <h1 className="mt-2.5 text-xl font-bold tracking-tight">
-            美甲经营算账 &amp; 4 行档案卡
-          </h1>
-          <p className="mt-1 text-xs leading-relaxed text-white/80">
-            确定性公式 0 误差算清利润与房租红线；数据仅保存在你的手机本地，算完一键粘贴给豆包技能直接出方案。
-          </p>
         </section>
 
         {/* 主交互卡片 */}
@@ -783,24 +790,31 @@ export default function CompanionToolPage() {
           <div className="border-t border-line bg-brand-bg/60 px-4 py-3 text-[11px] leading-relaxed text-ink-muted flex items-start gap-2">
             <ShieldAlert size={14} className="shrink-0 mt-0.5 text-ink-muted" />
             <span>
-              所有数据仅保存在你的手机本地浏览器，不上传服务器；算账红线与 OnlyNail v3.2 九大 AI 技能 100% 同步。
+              所有数据仅保存在你的手机本地浏览器，不上传服务器；算账红线与 OnlyNail 美甲超级助理（v4.1）保持同步。
             </span>
           </div>
         </section>
 
-        {/* 自然转化引导卡：把刚复制好的结果带进豆包技能包 */}
+        {/* 自然转化引导卡：把刚复制好的结果带进超级助理或小程序 */}
         <section className="rounded-2xl border border-line bg-surface p-5 space-y-4 shadow-xs">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-semibold text-ink">
-              <Sparkles size={12} />
-              <span>算完下一步 · 配合豆包 AI 技能直接出方案</span>
-            </span>
-            <h2 className="text-base font-bold text-ink">
-              把刚复制的算账结果 / 4 行档案卡，直接粘进 OnlyNail 豆包技能
-            </h2>
-            <p className="text-xs leading-relaxed text-ink-muted">
-              无需自己琢磨提示词。粘进去一轮就能拿到对应你城市与客单价的发客报价话术、开店排雷清单与可执行步骤；买 ¥49.9 九合一全家桶还同步附赠 36 份全周期经营资料库与 1 年小程序 Pro 会员。
-            </p>
+          <div className="flex items-start gap-3">
+            <img
+              src="/images/persona-v4.1/mascot-avatar-transparent.png"
+              alt="OnlyNail 美甲超级助理"
+              className="h-12 w-12 shrink-0 rounded-2xl bg-sand object-contain p-1"
+            />
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-semibold text-ink">
+                <Sparkles size={12} />
+                <span>算完下一步 · 交给美甲超级助理出具体方案</span>
+              </span>
+              <h2 className="text-base font-bold text-ink">
+                把刚算完的结果发给 OnlyNail 超级助理，直接拿话术和排雷清单
+              </h2>
+              <p className="text-xs leading-relaxed text-ink-muted">
+                不用懂任何 AI 技巧，像发微信一样粘贴进去就能拿到发客话术、选址建议与提价步骤。分阶段版 ¥19.9 起，三合一全周期完整版 ¥39.9，均附赠分阶段 PDF 资料与 1 年 OnlyNail 微信小程序 Pro 会员。
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5">
@@ -808,14 +822,14 @@ export default function CompanionToolPage() {
               to="/assistant#pricing"
               className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
             >
-              <span>了解 ¥49.9 全家桶与 36 份资料</span>
+              <span>了解美甲超级助理（¥19.9 起）</span>
               <ArrowRight size={14} />
             </Link>
             <Link
-              to="/pricing"
+              to="/quote"
               className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-5 text-xs font-semibold text-ink transition hover:bg-active-surface"
             >
-              <span>查看版本价格</span>
+              <span>免费生成美甲报价单</span>
             </Link>
           </div>
         </section>

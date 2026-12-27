@@ -135,6 +135,8 @@ export const QuoteCalculatorPage: React.FC = () => {
     finalPriceFen: number;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedScriptKey, setCopiedScriptKey] = useState<string | null>(null);
+  const [materialCost, setMaterialCost] = useState<number>(20);
   const [showPromoModal, setShowPromoModal] = useState(false);
 
   // 计算组合原价
@@ -147,6 +149,44 @@ export const QuoteCalculatorPage: React.FC = () => {
 
   // 最终报价
   const finalPrice = customFinalPrice !== '' ? Number(customFinalPrice) : sumPrice;
+
+  // 实时真实时薪体检（扣完耗材后的净时薪）
+  const safeHours = Math.max(0.25, totalDuration / 60);
+  const netProfit = Math.max(0, finalPrice - materialCost);
+  const hourlyRate = Number((netProfit / safeHours).toFixed(1));
+  const targetPrice35 = Math.ceil(35 * safeHours + materialCost);
+  const hourlyStatus: 'ok' | 'warn' | 'danger' =
+    hourlyRate < 20 ? 'danger' : hourlyRate < 35 ? 'warn' : 'ok';
+
+  // 动态生成 3 档可直接复制发给客人的微信话术
+  const itemSummaryText = enabledItems.map((i) => `${i.name}¥${i.price}`).join(' + ');
+  const wechatScripts = [
+    {
+      key: 'warm',
+      label: '温柔亲和版',
+      text: `宝子好呀～帮你按明细算好啦：${itemSummaryText}，预计需要 ${totalDuration} 分钟左右，合计 ¥${finalPrice.toFixed(0)}（含基础修型和 7 天内非人为掉钻/起翘免费修补）。具体以到店看本甲状态为准，你看这个安排合适吗？`,
+    },
+    {
+      key: 'pro',
+      label: '专业明细版',
+      text: `您好，本次美甲明细如下：${itemSummaryText}，总计 ¥${finalPrice.toFixed(0)}，预估时长约 ${totalDuration} 分钟。我们坚持一客一消毒和精细建构，提前发您确认，没问题我就帮您预留档期～`,
+    },
+    {
+      key: 'firm',
+      label: '守价防砍版',
+      text: `亲，这款做下来要 ${totalDuration} 分钟左右，光细节打磨和材料就很花功夫，明细是 ${itemSummaryText}，总共 ¥${finalPrice.toFixed(0)} 已经是透明一口价啦～如果预算想控制在低一点，我可以帮你减掉部分钻饰或简化款式哦。`,
+    },
+  ];
+
+  const handleCopyScript = (key: string, text: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    setCopiedScriptKey(key);
+    setTimeout(() => {
+      setCopiedScriptKey((cur) => (cur === key ? null : cur));
+    }, 2000);
+  };
 
   // 自动调平逻辑
   let adjustmentType: 'NONE' | 'OTHER' | 'DISCOUNT' = 'NONE';
@@ -766,6 +806,82 @@ export const QuoteCalculatorPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* 真实时薪体检条（扣耗材后是否亏本一眼看清） */}
+          <div
+            className={`mt-3 rounded-xl border p-3 space-y-2 ${
+              hourlyStatus === 'danger'
+                ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                : hourlyStatus === 'warn'
+                  ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
+                  : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 text-xs font-bold">
+              <span>
+                {hourlyStatus === 'danger'
+                  ? '红牌提醒：这单扣完耗材低于 ¥20/时'
+                  : hourlyStatus === 'warn'
+                    ? '黄牌警戒：这单时薪低于 ¥35/时'
+                    : '绿标健康：这单真实时薪可控'}
+              </span>
+              <span className="tabular-nums text-sm">约 ¥{hourlyRate}/时</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#48484D]">
+              <span>
+                估算耗材：¥{materialCost} · 耗时 {totalDuration} 分钟
+                {hourlyStatus !== 'ok' ? ` · 建议调至 ≥¥${targetPrice35}` : ''}
+              </span>
+              <div className="flex items-center gap-1">
+                {[
+                  { label: '纯色¥12', val: 12 },
+                  { label: '款式¥20', val: 20 },
+                  { label: '重工¥38', val: 38 },
+                ].map((opt) => (
+                  <button
+                    key={opt.val}
+                    type="button"
+                    onClick={() => setMaterialCost(opt.val)}
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold border transition ${
+                      materialCost === opt.val
+                        ? 'border-[#1D1D1F] bg-[#1D1D1F] text-white'
+                        : 'border-[#E5E5EA] bg-white text-[#48484D]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 3.5 一键复制微信防砍价发客话术 */}
+        <section className="bg-white rounded-2xl p-4 border border-[#E5E5EA] shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-bold text-sm text-[#1D1D1F]">附赠：一键复制发客微信话术</h2>
+              <p className="text-[11px] text-[#6E6E73] mt-0.5">发完报价图顺手配一句话，提前说明时长与保障少扯皮</p>
+            </div>
+          </div>
+          <div className="space-y-2">
+            {wechatScripts.map((s) => (
+              <div key={s.key} className="rounded-xl border border-[#E5E5EA] bg-[#F5F5F7] p-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#1D1D1F]">{s.label}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyScript(s.key, s.text)}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#1D1D1F] px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-[#343438]"
+                  >
+                    {copiedScriptKey === s.key ? <Check size={11} /> : <Copy size={11} />}
+                    <span>{copiedScriptKey === s.key ? '已复制' : '复制话术'}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] leading-relaxed text-[#48484D]">{s.text}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* 4. 视觉主题选择器 */}
@@ -839,6 +955,42 @@ export const QuoteCalculatorPage: React.FC = () => {
                 <div className={`text-sm font-black tabular-nums ${themeDetails.finalPriceColor}`}>¥{finalPrice.toFixed(2)}</div>
               </div>
             </div>
+          </div>
+        </section>
+            {/* 4.5 超级助理与小程序自然衔接卡 */}
+        <section className="rounded-2xl border border-[#E5E5EA] bg-white p-4 shadow-xs space-y-3">
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/persona-v4.1/mascot-avatar-transparent.png"
+              alt="OnlyNail 美甲超级助理"
+              className="h-14 w-14 shrink-0 rounded-2xl bg-[#F2EDE4] object-contain p-1"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-bold text-[#1D1D1F]">
+                客人直接发网图问价，不知道怎么拆工时？
+              </div>
+              <p className="text-[11px] leading-relaxed text-[#6E6E73] mt-0.5">
+                把图发给 OnlyNail 美甲超级助理，10 秒拆清卸甲/建构/钻饰耗时，并直接给你防砍价微信回复。
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/assistant')}
+              className="h-10 rounded-xl bg-[#1D1D1F] text-white text-xs font-bold flex items-center justify-center gap-1 hover:bg-[#343438] transition"
+            >
+              <Sparkles size={13} className="text-[#F4C95D]" />
+              <span>认识美甲超级助理</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPromoModal(true)}
+              className="h-10 rounded-xl border border-[#E5E5EA] bg-[#F5F5F7] text-[#1D1D1F] text-xs font-bold flex items-center justify-center gap-1 hover:bg-[#ECECEF] transition"
+            >
+              <span>存进 OnlyNail 小程序</span>
+            </button>
           </div>
         </section>
       </div>
@@ -1287,19 +1439,19 @@ export const QuoteCalculatorPage: React.FC = () => {
             </div>
 
             <div className="pt-2 border-t border-[#E5E5EA] space-y-2">
-              <div className="text-center text-xs font-semibold text-[#1D1D1F]">
-                获取专属密钥激活微信小程序【OnlyNail】
+              <div className="rounded-xl bg-[#F5F5F7] p-2.5 text-center text-[11px] leading-relaxed text-[#1D1D1F]">
+                打开微信 → 顶部搜索栏输入 <strong>OnlyNail</strong> → 进入小程序即可免费体验；购买任意阶段超级助理（¥19.9 起）即赠 1 年 Pro 会员。
               </div>
               <button
                 type="button"
                 onClick={() => {
                   setShowPromoModal(false);
-                  navigate('/pricing');
+                  navigate('/assistant#pricing');
                 }}
                 className="w-full h-11 rounded-xl bg-[#1D1D1F] text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-[#343438] active:scale-[0.99] transition-all shadow-xs"
               >
                 <Sparkles size={14} className="text-[#F4C95D]" />
-                <span>查看小程序与 ¥49.9 全家桶权益</span>
+                <span>查看美甲超级助理（¥19.9 起赠 1 年 Pro）</span>
               </button>
               <button
                 type="button"

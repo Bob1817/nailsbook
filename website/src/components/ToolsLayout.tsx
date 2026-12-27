@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Calculator, FileText, Smartphone } from 'lucide-react'
+import {
+  Calculator,
+  CalendarDays,
+  ClipboardList,
+  FileText,
+  Megaphone,
+  Smartphone,
+} from 'lucide-react'
 import NavBar from './NavBar'
 import SiteFooter from './SiteFooter'
 import { TOOLS_REGISTRY, type ToolKey } from '../content/tools'
@@ -16,6 +23,9 @@ interface ToolsLayoutProps {
 
 function ToolIcon({ toolKey, size = 14 }: { toolKey: ToolKey; size?: number }) {
   if (toolKey === 'quote') return <FileText size={size} aria-hidden="true" />
+  if (toolKey === 'schedule') return <CalendarDays size={size} aria-hidden="true" />
+  if (toolKey === 'price-list') return <ClipboardList size={size} aria-hidden="true" />
+  if (toolKey === 'promo') return <Megaphone size={size} aria-hidden="true" />
   if (toolKey === 'companion') return <Calculator size={size} aria-hidden="true" />
   return <Smartphone size={size} aria-hidden="true" />
 }

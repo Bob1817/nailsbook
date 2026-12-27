@@ -112,7 +112,10 @@ export function getSkillCardSet(
   const code = resolveSkillCode(skillCode, name)
   if (!code) return null
   const base = `/images/skill-cards/${code}`
-  const cover = `${base}/01-cover.png`
+  const cover =
+    code === 'onlynail-master'
+      ? '/images/persona-v4.1/01-cover-full-bundle.jpg'
+      : `${base}/01-cover.png`
   const features = `${base}/02-features.png`
   const usage = `${base}/03-usage.png`
   return {

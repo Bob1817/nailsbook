@@ -1,4 +1,4 @@
-export type ToolKey = 'quote' | 'companion' | 'demo'
+export type ToolKey = 'quote' | 'schedule' | 'price-list' | 'promo' | 'companion' | 'demo'
 
 export interface FreeToolItem {
   key: ToolKey
@@ -22,6 +22,30 @@ export const TOOLS_REGISTRY: FreeToolItem[] = [
     shortLabel: '10 秒报价单',
     desc: '免登录在线生成微信报价凭单与高清海报',
     badge: '免费',
+  },
+  {
+    key: 'schedule',
+    to: '/tools/schedule-poster',
+    label: '排期日历与放假公告',
+    shortLabel: '排期与放假公告',
+    desc: '点选每日约满/店休状态，一键出放假与预约公告图',
+    badge: '新上线',
+  },
+  {
+    key: 'price-list',
+    to: '/tools/price-list',
+    label: '店铺价目表设计器',
+    shortLabel: '店铺价目表',
+    desc: '免 PS 填项目价格，生成 A4/A5 可打印与朋友圈价目表',
+    badge: '可打印',
+  },
+  {
+    key: 'promo',
+    to: '/tools/promo-poster',
+    label: '活动与招手模海报',
+    shortLabel: '活动与招手模',
+    desc: '节假日特惠与招手模海报，支持朋友圈、桌牌与易拉宝',
+    badge: '可打印',
   },
   {
     key: 'companion',
