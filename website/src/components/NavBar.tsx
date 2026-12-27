@@ -25,9 +25,9 @@ interface TopNavGroup {
 const NAV_GROUPS: TopNavGroup[] = [
   {
     key: 'assistant',
-    label: 'AI 技能与资料',
+    label: '美甲超级助理',
     to: '/assistant',
-    badge: '9合1',
+    badge: '3合1',
     matchPrefixes: ['/assistant'],
   },
   {

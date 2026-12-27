@@ -1440,7 +1440,7 @@ export const QuoteCalculatorPage: React.FC = () => {
 
             <div className="pt-2 border-t border-[#E5E5EA] space-y-2">
               <div className="rounded-xl bg-[#F5F5F7] p-2.5 text-center text-[11px] leading-relaxed text-[#1D1D1F]">
-                打开微信 → 顶部搜索栏输入 <strong>OnlyNail</strong> → 进入小程序即可免费体验；购买任意阶段超级助理（¥19.9 起）即赠 1 年 Pro 会员。
+                打开微信 → 顶部搜索栏输入 <strong>OnlyNail</strong> → 进入小程序即可免费体验；1 个月首发促销期间，任意阶段超级助理仅 ¥16.9（原价 ¥19.9）即赠 1 年 Pro 会员。
               </div>
               <button
                 type="button"
@@ -1451,7 +1451,7 @@ export const QuoteCalculatorPage: React.FC = () => {
                 className="w-full h-11 rounded-xl bg-[#1D1D1F] text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-[#343438] active:scale-[0.99] transition-all shadow-xs"
               >
                 <Sparkles size={14} className="text-[#F4C95D]" />
-                <span>查看美甲超级助理（¥19.9 起赠 1 年 Pro）</span>
+                <span>查看美甲超级助理（首发 ¥16.9 起赠 1 年 Pro）</span>
               </button>
               <button
                 type="button"

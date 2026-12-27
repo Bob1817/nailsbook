@@ -812,7 +812,7 @@ export default function CompanionToolPage() {
                 把刚算完的结果发给 OnlyNail 超级助理，直接拿话术和排雷清单
               </h2>
               <p className="text-xs leading-relaxed text-ink-muted">
-                不用懂任何 AI 技巧，像发微信一样粘贴进去就能拿到发客话术、选址建议与提价步骤。分阶段版 ¥19.9 起，三合一全周期完整版 ¥39.9，均附赠分阶段 PDF 资料与 1 年 OnlyNail 微信小程序 Pro 会员。
+                不用懂任何 AI 技巧，像发微信一样粘贴进去就能拿到发客话术、选址建议与提价步骤。1 个月首发促销分阶段版 ¥16.9（原价 ¥19.9），三合一全周期完整版 ¥39.9（原价 ¥49.9），均附赠分阶段 PDF 资料与 1 年 OnlyNail 微信小程序 Pro 会员。
               </p>
             </div>
           </div>
@@ -822,7 +822,7 @@ export default function CompanionToolPage() {
               to="/assistant#pricing"
               className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
             >
-              <span>了解美甲超级助理（¥19.9 起）</span>
+              <span>了解美甲超级助理（首发 ¥16.9 起）</span>
               <ArrowRight size={14} />
             </Link>
             <Link

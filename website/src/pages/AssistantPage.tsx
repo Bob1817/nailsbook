@@ -252,7 +252,7 @@ export default function AssistantPage() {
         '@type': 'Offer',
         price: '39.9',
         priceCurrency: 'CNY',
-        description: '¥39.9 全周期三合一完整版，含三阶段资料库与 1 年 OnlyNail 小程序 Pro 会员',
+        description: '1 个月首发促销 ¥39.9（原价 ¥49.9）全周期三合一完整版，含三阶段资料库与 1 年 OnlyNail 小程序 Pro 会员',
       },
     },
     {
@@ -317,7 +317,7 @@ export default function AssistantPage() {
                   href="#pricing"
                   className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.99]"
                 >
-                  <span>挑选适合你的版本（¥19.9 起）</span>
+                  <span>限时促销 ¥16.9 起 · 选你的阶段版本</span>
                   <ArrowRight size={15} aria-hidden="true" />
                 </a>
                 <Link
@@ -449,10 +449,10 @@ export default function AssistantPage() {
               </div>
               <div>
                 <p className="text-sm font-bold text-ink">
-                  还没决定买不买？先免费用这 2 个美甲小工具，好用再说
+                  还没决定买不买？先免费用这 5 款美甲小工具，好用再说
                 </p>
                 <p className="mt-0.5 text-xs text-ink-muted">
-                  免注册免下载：10 秒生成高定微信报价单（带时薪红牌体检 + 3 档防砍价话术），或测开店房租红线。
+                  免登录直接用：10 秒报价单、排期放假公告、店铺可打印价目表、活动招手模海报与时薪房租体检。
                 </p>
               </div>
             </div>
@@ -462,14 +462,25 @@ export default function AssistantPage() {
                 className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
               >
                 <FileText size={13} aria-hidden="true" />
-                <span>免费美甲报价单</span>
+                <span>10 秒报价单</span>
               </Link>
               <Link
-                to="/tools/companion"
+                to="/tools/price-list"
                 className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-4 text-xs font-semibold text-ink transition hover:bg-sand"
               >
-                <Calculator size={13} aria-hidden="true" />
-                <span>免费时薪/房租体检</span>
+                <span>店铺价目表</span>
+              </Link>
+              <Link
+                to="/tools/schedule-poster"
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-4 text-xs font-semibold text-ink transition hover:bg-sand"
+              >
+                <span>排期放假图</span>
+              </Link>
+              <Link
+                to="/tools/promo-poster"
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-4 text-xs font-semibold text-ink transition hover:bg-sand"
+              >
+                <span>招手模海报</span>
               </Link>
             </div>
           </div>
@@ -1009,9 +1020,16 @@ export default function AssistantPage() {
                           )}
                           <div className="mt-2 flex items-baseline justify-between gap-2">
                             <h3 className="font-display text-xl font-bold text-ink">{plan.name}</h3>
-                            <strong className="font-display text-2xl font-bold text-ink tabular-nums">
-                              {plan.price}
-                            </strong>
+                            <div className="flex items-baseline gap-1.5 shrink-0 tabular-nums">
+                              <strong className="font-display text-2xl font-bold text-ink">
+                                {plan.price}
+                              </strong>
+                              {plan.originalPrice && (
+                                <span className="text-xs text-ink-muted line-through">
+                                  {plan.originalPrice}
+                                </span>
+                              )}
+                            </div>
                           </div>
                           <p className="mt-1 text-xs text-ink-muted">{plan.priceNote}</p>
                           <p className="mt-3 text-sm leading-[1.7] text-ink-muted">{plan.summary}</p>

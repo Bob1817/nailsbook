@@ -60,57 +60,60 @@ interface DisplayPricingTier {
 
 const AI_BUNDLE_TIERS = [
   {
-    key: 'bundle-9in1',
-    label: '推荐方案',
-    name: '9 合 1 美甲全能管家全家桶',
-    price: '¥49.9',
-    originalPrice: '总价值 ¥688.1',
+    key: 'bundle-3in1',
+    label: '1 个月首发促销 · 推荐首选',
+    name: '全周期三合一完整版',
+    price: '¥39.9',
+    strikePrice: '原价 ¥49.9',
+    valueNote: '立省 ¥10 · 总价值 ¥400+',
     cycle: '一次买断 · 永久有效',
-    summary: '点一下装进豆包，覆盖从入行避坑到开店盈利的全部 9 大场景，再赠 1 年小程序 Pro 会员。',
+    summary: '一次配齐入门避坑、接单提升、开店经营全部 3 大阶段资料与全周期美甲超级助理，直赠 1 年小程序 Pro 会员。',
     features: [
-      '1 个总控主技能调用全部 9 大经营场景（单买合计 ¥141.1）',
-      '全套 36 份实战资料库与 H5 算账伴侣（价值 ¥199，支持一键 ZIP 打包）',
-      '直赠 1 年 OnlyNail 小程序最高版会员（手机号自动/直充激活，无需激活码）',
-      '纯小白 3 选 1 引导，后续 v3.x 迭代免费自动生效',
+      '覆盖从 0 基础学美甲到个人工作室开店盈利的全周期超级助理',
+      '3 大阶段全部实战 PDF 资料、报价话术与算账清单一次领齐',
+      '直赠 1 年 OnlyNail 小程序 Pro 会员（价值 ¥348/年，手机号一键激活）',
+      '纯小白 3 步上手，无需折腾配置，后续版本迭代免费同步',
     ],
-    ctaLabel: '立即购买 ¥49.9 全家桶',
+    ctaLabel: '限时 ¥39.9 领三合一完整版',
     to: '/assistant#pricing',
     highlighted: true,
   },
   {
-    key: 'hero-single',
-    label: '按需单买 · 同赠 1 年会员',
-    name: '三大主推核心单品',
-    price: '¥19.9 – ¥29.9',
-    originalPrice: '同赠 1 年最高版会员（不可累加）',
+    key: 'stage-single',
+    label: '1 个月首发活动价 · 先用起来',
+    name: '三大阶段专精单包（3 选 1）',
+    price: '¥16.9',
+    strikePrice: '原价 ¥19.9',
+    valueNote: '同样直赠 1 年 Pro 会员',
     cycle: '单包买断 · 永久有效',
-    summary: '只想先解决某一个最痛卡点（报价防亏 / 开店选址 / 获客起号）时按需单购。',
+    summary: '按你当前所在阶段任选其一，先把眼下最头疼的避坑、报价或开店卡点解决掉。',
     features: [
-      '定价与报价（¥19.9）：看图一轮拆工时算时薪 + 3 版发客话术',
-      '开店与选址（¥29.9）：四线房租红线 + 三档回本 + 看房 10 问',
-      '获客与运营（¥19.9）：免露脸 12 篇同城排期 + 团购防亏审计',
-      '均赠 1 年 OnlyNail 小程序最高版会员（同一账号不可累加）',
+      '入门避坑版（¥16.9）：挑工具、避开培训班坑、招手模与求职试工',
+      '接单提升版（¥16.9）：看图拆工时报底价、3 版发客话术与老客复购',
+      '开店经营版（¥16.9）：四线房租红线、回本测算、看房清单与同城获客',
+      '同样附赠 1 年 OnlyNail 小程序 Pro 会员（同一账号限领 1 次，不可累加）',
     ],
-    ctaLabel: '去挑选主推单品',
+    ctaLabel: '限时 ¥16.9 选你的阶段版本',
     to: '/assistant#pricing',
     highlighted: false,
   },
   {
-    key: 'supporting-single',
-    label: '单项补强 · 同赠 1 年会员',
-    name: '六大配套场景单品',
-    price: '¥9.9 – ¥12.9',
-    originalPrice: '买 3 个不如直接选全家桶',
-    cycle: '单包买断 · 永久有效',
-    summary: '覆盖起步避坑、招手模求职、独立攒钱、选款配胶、客户沟通与老客复购等细分场景。',
+    key: 'free-tools',
+    label: '免登录 · 永久免费',
+    name: '官网 5 款免费工具 + 小程序免费版',
+    price: '¥0',
+    strikePrice: '',
+    valueNote: '打开即用 · 0 门槛',
+    cycle: '永久免费 · 无需付费即可体验',
+    summary: '先免费把日常接单和发图工具用顺手，觉得真的省时间，再决定要不要配齐超级助理。',
     features: [
-      '入门与自学 / 进阶与求职 / 独立与过渡 / 选款与配胶（各 ¥12.9）',
-      '沟通与服务 / 老客与复购（各 ¥9.9）',
-      '同样附赠 1 年 OnlyNail 小程序最高版会员（手机号一键激活，不可累加）',
-      '支持微信支付、闲鱼与小红书下单，买断永久有效',
+      '免费用报价防亏计算器、月度排期/休假海报、店铺价目表、活动/招手模海报',
+      '免费用美甲 AI 算账伴侣，支持保存高清大图直接发朋友圈或小红书',
+      'OnlyNail 微信小程序核心接单功能永久免费，不限客户数与预约单量',
+      '0 抽成、不碰资金、无同行比价干扰，客户 100% 沉淀在自己手里',
     ],
-    ctaLabel: '查看全部单项技能',
-    to: '/assistant#pricing',
+    ctaLabel: '先去免费用 5 款工具',
+    to: '/#free-tools',
     highlighted: false,
   },
 ]
@@ -126,12 +129,12 @@ const FREE_CORE_GUARANTEES = [
 
 const PRICING_FAQS = [
   {
-    q: '买了 AI 技能包，还需要单独花钱开 OnlyNail 小程序会员吗？',
-    a: '不需要。无论购买 ¥49.9 九合一全家桶还是任意付费单项技能包，都会免费赠送 1 年 OnlyNail 小程序最高版会员（同一小程序账号仅可领取 1 次，不可累加）。官网微信支付填写手机号后自动激活；闲鱼/小红书下单则在专属交付页填写手机号一键激活，无需激活码。',
+    q: '买了美甲超级助理，还需要单独花钱开 OnlyNail 小程序会员吗？',
+    a: '不需要。无论购买首发促销 ¥39.9 的全周期三合一完整版（原价 ¥49.9），还是 ¥16.9 的任意阶段单包（原价 ¥19.9），都会免费赠送 1 年 OnlyNail 小程序 Pro 会员（价值 ¥348/年，同一小程序账号限领 1 次，不可累加）。官网微信支付填写手机号后自动激活；闲鱼/小红书下单则在专属交付页填写手机号一键激活，无需激活码。',
   },
   {
-    q: 'AI 技能包和 OnlyNail 小程序可以只用其中一个吗？',
-    a: '都可以。小程序核心接单工具永久免费，微信扫码就能直接用；AI 技能包导入豆包后也能独立帮你算账、报价、写文案。两者配合使用效果最好，买全家桶等于把小程序 1 年 Pro 会员也一并配齐。',
+    q: '美甲超级助理和 OnlyNail 小程序可以只用其中一个吗？',
+    a: '都可以。官网 5 款海报/算账工具和小程序核心接单功能都永久免费，打开或微信扫码就能直接用；美甲超级助理和阶段资料也能独立帮你避坑、报价、算房租、写文案。两者配合使用效果最好，买三合一等于把 1 年小程序 Pro 会员也一并配齐。',
   },
   {
     q: '小程序免费版真的不限客户数和预约单量吗？',
@@ -189,7 +192,7 @@ function mapApiPlansToTiers(plans: PublicPlanApiItem[]): DisplayPricingTier[] {
       storageHighlight: formatStorageHighlight(plan.maxStorageBytes, plan.metrics),
       features: Array.isArray(plan.featureLabels) ? plan.featureLabels : [],
       featured: Boolean(plan.isRecommended),
-      badgeText: plan.badgeText || (plan.isRecommended ? '全家桶直赠 1 年' : undefined),
+      badgeText: plan.badgeText || (plan.isRecommended ? '买助理直赠 1 年' : undefined),
       isFree,
     }
   })
@@ -249,7 +252,7 @@ export default function PricingPage() {
             storageHighlight: storageMetric,
             features: tier.features || [],
             featured: Boolean(tier.featured),
-            badgeText: tier.featured ? '全家桶直赠 1 年' : undefined,
+            badgeText: tier.featured ? '买助理直赠 1 年' : undefined,
             isFree: tier.price === '¥0',
           }
         })
@@ -274,7 +277,7 @@ export default function PricingPage() {
       offers: {
         '@type': 'AggregateOffer',
         lowPrice: '0',
-        highPrice: '49.9',
+        highPrice: '39.9',
         priceCurrency: 'CNY',
         offerCount: AI_BUNDLE_TIERS.length + displayPricingTiers.length,
       },
@@ -296,9 +299,9 @@ export default function PricingPage() {
   return (
     <div className="min-h-screen bg-brand-bg text-ink">
       <Meta
-        title="版本与价格 — AI 技能资料包定价 & 小程序会员说明"
-        description="OnlyNail 统一版本与价格：¥49.9 九合一豆包 AI 技能与 36 份资料库全家桶（直赠 1 年 OnlyNail 小程序 Pro VIP）；小程序核心接单功能永久免费、0 抽成。"
-        keywords="OnlyNail价格,美甲AI技能包价格,美甲预约系统收费,独立美甲师软件免费版"
+        title="版本与价格 — 美甲超级助理首发促销 & 小程序会员说明"
+        description="OnlyNail 1 个月首发促销：分阶段单包限时 ¥16.9（原价 ¥19.9），全周期三合一完整版限时 ¥39.9（原价 ¥49.9），均直赠 1 年 OnlyNail 小程序 Pro VIP；官网 5 款工具与小程序接单永久免费。"
+        keywords="OnlyNail价格,美甲超级助理价格,美甲预约系统收费,独立美甲师软件免费版"
         canonicalPath="/pricing"
         jsonLd={jsonLd}
       />
@@ -308,19 +311,19 @@ export default function PricingPage() {
       <NavBar />
 
       <main id="main">
-        {/* Band 1（暖米白 #FAF9F6）：置顶可直购 AI 技能包与资料库 */}
+        {/* Band 1（暖米白 #FAF9F6）：置顶美甲超级助理 3+1 首发促销 */}
         <section id="ai-pricing" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-16 sm:pb-24 space-y-10 sm:space-y-12">
           <div className="max-w-3xl">
             <p className="text-sm font-medium text-accent-warm">
-              价格公开透明 · 买全家桶直赠 1 年 Pro 会员
+              1 个月首发促销 · 限时 ¥16.9 起 · 同样直赠 1 年 Pro 会员
             </p>
             <h1 className="font-display mt-3 text-[30px] sm:text-[44px] font-bold leading-[1.18] text-ink">
               一套价格看清全部权益，
               <br className="sm:hidden" />
-              不花冤枉钱。
+              先用起来再说。
             </h1>
             <p className="mt-4 text-[15px] sm:text-base leading-[1.75] text-ink-muted">
-              AI 技能与 36 份资料库一次买断，买全家桶直接送 1 年小程序 Pro 会员；只想先用小程序接单，核心功能永久免费。
+              首发促销期间，单阶段版限时 ¥16.9（原价 ¥19.9）、全周期三合一限时 ¥39.9（原价 ¥49.9），买任意版本都送价值 ¥348 的 1 年小程序 Pro 会员；只想先用 5 款免费工具或小程序接单，核心功能永久免费。
             </p>
           </div>
 
@@ -328,10 +331,10 @@ export default function PricingPage() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-5">
               <div>
                 <h2 className="font-display text-2xl sm:text-[30px] font-bold text-ink">
-                  豆包 AI 技能包与 36 份资料库
+                  OnlyNail 美甲超级助理与分阶段资料（3+1）
                 </h2>
                 <p className="mt-1.5 text-sm text-ink-muted">
-                  支持微信支付、闲鱼与小红书下单，一次买断永久有效。
+                  支持微信支付、闲鱼与小红书下单，一次买断永久有效，无后续年费。
                 </p>
               </div>
               <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:gap-3 shrink-0">
@@ -386,12 +389,21 @@ export default function PricingPage() {
                       >
                         {tier.price}
                       </strong>
+                      {tier.strikePrice ? (
+                        <span
+                          className={`text-xs font-medium tabular-nums line-through ${
+                            tier.highlighted ? 'text-white/55' : 'text-ink-muted'
+                          }`}
+                        >
+                          {tier.strikePrice}
+                        </span>
+                      ) : null}
                       <span
                         className={`text-xs font-medium tabular-nums ${
-                          tier.highlighted ? 'text-white/65' : 'text-ink-muted'
+                          tier.highlighted ? 'text-[#E5B8B4]' : 'text-accent-warm'
                         }`}
                       >
-                        {tier.originalPrice}
+                        {tier.valueNote}
                       </span>
                     </div>
                     <p
@@ -467,7 +479,7 @@ export default function PricingPage() {
                 相册空间按需扩容
               </h2>
               <p className="mt-3 text-[15px] leading-[1.7] text-ink-muted">
-                不限客户数、不限月预约单量、0 抽成；支持官网微信支付按手机号直接开通生效，或买 ¥49.9 全家桶直接赠送 1 年 Pro 会员。
+                不限客户数、不限月预约单量、0 抽成；支持官网微信支付按手机号直接开通生效，或购买首发 ¥16.9 起美甲超级助理（三合一 ¥39.9）直接赠送 1 年 Pro 会员。
               </p>
             </div>
 
@@ -559,7 +571,7 @@ export default function PricingPage() {
                             to="/assistant#pricing"
                             className="inline-flex min-h-[36px] w-full items-center justify-center rounded-full border border-line bg-brand-bg px-3 text-[11px] font-semibold text-ink transition hover:bg-sand"
                           >
-                            或买 ¥49.9 全家桶直接送 1 年 →
+                            或买 ¥16.9 起超级助理直接送 1 年 →
                           </Link>
                         ) : null}
                       </>
@@ -590,7 +602,7 @@ export default function PricingPage() {
                     <tr className="border-b border-line bg-brand-bg text-ink-muted">
                       <th className="py-4 px-5 font-semibold">对比维度</th>
                       <th className="py-4 px-5 font-semibold text-ink">小程序免费版</th>
-                      <th className="py-4 px-5 font-semibold text-ink">¥49.9 全家桶（含 1 年 Pro）</th>
+                      <th className="py-4 px-5 font-semibold text-ink">三合一完整版（首发 ¥39.9）</th>
                       <th className="py-4 px-5 font-semibold">传统平台 / 连锁收银</th>
                     </tr>
                   </thead>
@@ -602,9 +614,9 @@ export default function PricingPage() {
                       <td className="py-4 px-5 text-ink-muted">按门店/席位高额年费</td>
                     </tr>
                     <tr>
-                      <td className="py-4 px-5 font-medium text-ink">经营 AI 与资料库</td>
-                      <td className="py-4 px-5 text-ink-muted">仅含基础接单工具</td>
-                      <td className="py-4 px-5 text-ink">9 合 1 豆包技能 + 36 份资料库</td>
+                      <td className="py-4 px-5 font-medium text-ink">超级助理与实战资料</td>
+                      <td className="py-4 px-5 text-ink-muted">含官网 5 款免费工具</td>
+                      <td className="py-4 px-5 text-ink">全周期超级助理 + 3 阶段完整资料</td>
                       <td className="py-4 px-5 text-ink-muted">无经营顾问与报价话术库</td>
                     </tr>
                     <tr>
@@ -661,12 +673,12 @@ export default function PricingPage() {
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7">
                 <div className="max-w-xl">
                   <h2 className="font-display text-2xl sm:text-3xl font-bold leading-[1.24] text-white">
-                    挑一套趁手的 AI 技能包，
+                    趁 1 个月首发促销配齐超级助理，
                     <br className="sm:hidden" />
                     或直接扫码免费用小程序
                   </h2>
                   <p className="mt-3 text-[15px] leading-[1.7] text-white/75">
-                    ¥49.9 全家桶一次配齐 9 大场景 AI 技能、36 份资料库与 1 年 OnlyNail 小程序 Pro 会员。
+                    单阶段版限时 ¥16.9（原价 ¥19.9），全周期三合一限时 ¥39.9（原价 ¥49.9），均直赠 1 年 OnlyNail 小程序 Pro 会员。
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 shrink-0">
@@ -674,7 +686,7 @@ export default function PricingPage() {
                     to="/assistant#pricing"
                     className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-ink transition hover:opacity-90"
                   >
-                    <span>去买 ¥49.9 全家桶</span>
+                    <span>限时 ¥16.9 起选版本</span>
                     <ArrowRight size={15} aria-hidden="true" />
                   </Link>
                   <button
