@@ -85,6 +85,17 @@ function sendErrorReport(payload: WebsiteErrorPayload): void {
   }
 }
 
+function isFirstPartyResourceUrl(rawUrl: string): boolean {
+  if (!rawUrl || typeof window === 'undefined') return false
+  if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) return true
+  try {
+    const parsed = new URL(rawUrl, window.location.origin)
+    return parsed.origin === window.location.origin
+  } catch {
+    return false
+  }
+}
+
 export function reportWebsiteResourceError(params: {
   url: string
   tagName?: string
@@ -94,6 +105,7 @@ export function reportWebsiteResourceError(params: {
   const tag = (params.tagName || 'IMG').toUpperCase()
   const url = String(params.url || '').trim()
   if (!url) return
+  if (!isFirstPartyResourceUrl(url)) return
   const altSuffix = params.alt ? ` (${params.alt})` : ''
   const reasonSuffix = params.reason ? ` - ${params.reason}` : ''
   sendErrorReport({

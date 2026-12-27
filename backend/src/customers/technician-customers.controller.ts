@@ -62,6 +62,48 @@ export class TechnicianCustomersController {
     );
   }
 
+  @Post()
+  @ApiOperation({ summary: '手动新建客户' })
+  @ApiResponse({ status: 201, description: '客户创建成功' })
+  create(
+    @Req() request: { user: { technicianId: number } },
+    @Body()
+    body: {
+      name: string;
+      phone?: string;
+      wechat?: string;
+      notes?: string;
+      tags?: string;
+    },
+  ) {
+    return this.customersService.createForTechnician(
+      request.user.technicianId,
+      body,
+    );
+  }
+
+  @Post('import')
+  @ApiOperation({ summary: '批量导入客户' })
+  @ApiResponse({ status: 201, description: '批量导入完成' })
+  batchImport(
+    @Req() request: { user: { technicianId: number } },
+    @Body()
+    body: {
+      customers: Array<{
+        name: string;
+        phone?: string;
+        wechat?: string;
+        notes?: string;
+        tags?: string;
+      }>;
+    },
+  ) {
+    return this.customersService.batchImportForTechnician(
+      request.user.technicianId,
+      body?.customers,
+    );
+  }
+
   @Get('tags')
   @ApiOperation({ summary: '获取客户标签列表' })
   @ApiResponse({ status: 200, description: '返回标签列表' })

@@ -1167,6 +1167,181 @@ export class CustomersService {
     });
   }
 
+  private mergeWechatIntoNotes(wechat?: string, notes?: string): string | null {
+    const cleanWechat = String(wechat || '').trim();
+    const cleanNotes = String(notes || '').trim();
+    if (!cleanWechat) return cleanNotes || null;
+    if (cleanNotes.includes(cleanWechat)) return cleanNotes;
+    const wechatLine = `微信号：${cleanWechat}`;
+    return cleanNotes ? `${wechatLine}\n${cleanNotes}` : wechatLine;
+  }
+
+  async createForTechnician(
+    technicianId: number,
+    payload: {
+      name?: string;
+      phone?: string;
+      wechat?: string;
+      notes?: string;
+      tags?: string;
+    },
+  ) {
+    const name = String(payload?.name || '').trim();
+    if (!name) {
+      throw new BadRequestException('客户名称不能为空');
+    }
+    if (name.length > 50) {
+      throw new BadRequestException('客户名称不能超过 50 个字');
+    }
+
+    const phone = String(payload?.phone || '').trim() || null;
+    const notes = this.mergeWechatIntoNotes(payload?.wechat, payload?.notes);
+    const tags = String(payload?.tags || '').trim() || null;
+
+    if (phone) {
+      const existing = await this.prisma.customer.findFirst({
+        where: { technicianId, phone, archivedAt: null },
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          notes: true,
+          tags: true,
+          sourceType: true,
+          pendingProfileReview: true,
+          createdAt: true,
+        },
+      });
+      if (existing) {
+        if (!existing.notes && notes) {
+          return this.prisma.customer.update({
+            where: { id: existing.id },
+            data: { notes },
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              notes: true,
+              tags: true,
+              sourceType: true,
+              pendingProfileReview: true,
+              createdAt: true,
+            },
+          });
+        }
+        return existing;
+      }
+    }
+
+    return this.prisma.customer.create({
+      data: {
+        technicianId,
+        name,
+        phone,
+        notes,
+        tags,
+        sourceType: 'manual',
+        pendingProfileReview: false,
+      },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        notes: true,
+        tags: true,
+        sourceType: true,
+        pendingProfileReview: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  async batchImportForTechnician(
+    technicianId: number,
+    customers: Array<{
+      name?: string;
+      phone?: string;
+      wechat?: string;
+      notes?: string;
+      tags?: string;
+    }>,
+  ) {
+    if (!Array.isArray(customers) || customers.length === 0) {
+      throw new BadRequestException('请提供至少一位待导入客户');
+    }
+    if (customers.length > 200) {
+      throw new BadRequestException('单次最多导入 200 位客户');
+    }
+
+    const existingWithPhone = await this.prisma.customer.findMany({
+      where: { technicianId, archivedAt: null, phone: { not: null } },
+      select: { phone: true },
+    });
+    const seenPhones = new Set(
+      existingWithPhone
+        .map((c) => String(c.phone || '').trim())
+        .filter(Boolean),
+    );
+
+    const toCreate: Array<{
+      technicianId: number;
+      name: string;
+      phone: string | null;
+      notes: string | null;
+      tags: string | null;
+      sourceType: string;
+      pendingProfileReview: boolean;
+    }> = [];
+    let skippedCount = 0;
+
+    for (const raw of customers) {
+      const name = String(raw?.name || '').trim().slice(0, 50);
+      if (!name) {
+        skippedCount++;
+        continue;
+      }
+      const phone = String(raw?.phone || '').trim() || null;
+      if (phone) {
+        if (seenPhones.has(phone)) {
+          skippedCount++;
+          continue;
+        }
+        seenPhones.add(phone);
+      }
+      toCreate.push({
+        technicianId,
+        name,
+        phone,
+        notes: this.mergeWechatIntoNotes(raw?.wechat, raw?.notes),
+        tags: String(raw?.tags || '').trim() || null,
+        sourceType: 'manual_import',
+        pendingProfileReview: false,
+      });
+    }
+
+    const created = await this.prisma.$transaction(
+      toCreate.map((data) =>
+        this.prisma.customer.create({
+          data,
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            notes: true,
+            tags: true,
+            createdAt: true,
+          },
+        }),
+      ),
+    );
+
+    return {
+      importedCount: created.length,
+      skippedCount,
+      items: created,
+    };
+  }
+
   async getDistinctTags(technicianId: number) {
     const [customers, templates] = await Promise.all([
       this.prisma.customer.findMany({

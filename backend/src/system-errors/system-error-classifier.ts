@@ -175,8 +175,17 @@ export function classifySystemError(
   const isImageResourceError =
     isResourceLoadError &&
     /\[img\]|\.(?:webp|png|jpe?g|gif|svg|ico|avif)\b/i.test(message);
+  const resourceHostMatch = isResourceLoadError
+    ? message.match(/https?:\/\/([^/\s]+)/i)
+    : null;
+  const isThirdPartyResourceError = Boolean(
+    resourceHostMatch &&
+      !/(?:^|\.)(?:lunails\.cn|onlynail\.(?:cn|com)|localhost|127\.0\.0\.1)(?::\d+)?$/i.test(
+        resourceHostMatch[1],
+      ),
+  );
 
-  if (isLikelyExternalRouteProbe) {
+  if (isLikelyExternalRouteProbe || isThirdPartyResourceError) {
     priority = 'P3';
   } else if (isApiRouteMissing) {
     priority = 'P0';
@@ -227,6 +236,13 @@ export function classifySystemError(
           fixHint:
             '客户端请求了后端不存在的 /api/* 路由，通常为新版小程序/前端已发布但 ECS 后端仍为旧镜像，请立即更新后端并重启 Nginx',
         }
+      : isThirdPartyResourceError
+        ? {
+            categoryLabel: '第三方浏览器/插件注入资源失败',
+            fixAction: '观察忽略（非本站资源）',
+            fixHint:
+              '该资源域名不属于本站，通常为手机内置浏览器（如抖音/荣耀等）或浏览器插件注入的第三方脚本加载失败，不影响本站功能',
+          }
       : isResourceLoadError
         ? {
             categoryLabel: '静态资源/图片加载失败',
