@@ -136,6 +136,13 @@ export default function AssistantPage() {
     [mergedPlans],
   )
 
+  const masterDisplayPrice = masterPackage?.price
+    ? `¥${masterPackage.price.replace(/^[¥￥]+/, '')}`
+    : fullFallbackPlan.price
+  const masterOriginalPrice = masterPackage?.originalPrice
+    ? `¥${masterPackage.originalPrice.replace(/^[¥￥]+/, '')}`
+    : fullFallbackPlan.originalPrice
+
   const mergedFaqs = useMemo(() => {
     if (remoteCfg?.faqs && remoteCfg.faqs.length > 0) {
       return remoteCfg.faqs
@@ -159,10 +166,10 @@ export default function AssistantPage() {
       description: cfg.tagline,
       offers: {
         '@type': 'Offer',
-        price: '39.9',
+        price: masterDisplayPrice.replace(/^[¥￥]+/, ''),
         priceCurrency: 'CNY',
         description:
-          '技能资料版 ¥49.9 一次性买断：24 小时全周期专业美甲助理 + 3 阶段实战资料 + 官网后续持续上新模板 + 直赠首年小程序进阶版免费（价值 ¥199/年）',
+          `技能资料版 ${masterDisplayPrice} 一次性买断：24 小时全周期专业美甲助理 + 3 阶段实战资料 + 官网后续持续上新模板 + 直赠首年小程序进阶版免费（价值 ¥199/年）`,
       },
     },
     {
@@ -213,14 +220,14 @@ export default function AssistantPage() {
                     className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
                   >
                     <Wallet size={15} aria-hidden="true" />
-                    <span>¥49.9 立即开通（赠首年进阶版）</span>
+                    <span>{masterDisplayPrice} 立即开通（赠首年进阶版）</span>
                   </button>
                 ) : (
                   <Link
                     to="/pricing"
                     className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
                   >
-                    <span>¥49.9 立即开通（赠首年进阶版）</span>
+                    <span>{masterDisplayPrice} 立即开通（赠首年进阶版）</span>
                     <ArrowRight size={15} aria-hidden="true" />
                   </Link>
                 )}
@@ -371,7 +378,7 @@ export default function AssistantPage() {
               选一个适合你的版本，付款即刻自动发货
             </h2>
             <p className="mt-3 text-[15px] leading-[1.75] text-ink-muted">
-              一次买断无自动续费。推荐直接选 ¥49.9 技能资料版（全周期陪伴会员），3 个阶段全覆盖且官网后续持续上新模板免费同步，直赠首年小程序进阶版免费（价值 ¥199/年）。
+              一次买断无自动续费。推荐直接选 {masterDisplayPrice} 技能资料版（全周期陪伴会员），3 个阶段全覆盖且官网后续持续上新模板免费同步，直赠首年小程序进阶版免费（价值 ¥199/年）。
             </p>
           </div>
 
@@ -406,10 +413,15 @@ export default function AssistantPage() {
               </div>
 
               <div className="lg:col-span-5 lg:border-l lg:border-inverse/15 lg:pl-8 space-y-5">
-                <div className="flex items-baseline gap-3">
+                <div className="flex flex-wrap items-baseline gap-3">
                   <span className="font-display text-5xl font-bold tabular-nums text-inverse">
-                    ¥49.9
+                    {masterDisplayPrice}
                   </span>
+                  {masterOriginalPrice && masterOriginalPrice !== masterDisplayPrice && (
+                    <span className="text-base line-through tabular-nums text-inverse/55">
+                      {masterOriginalPrice}
+                    </span>
+                  )}
                   <span className="text-sm text-inverse/75">
                     一次性买断 · 赠首年小程序进阶版
                   </span>
@@ -510,7 +522,7 @@ export default function AssistantPage() {
                   className="rounded-2xl border border-line bg-surface p-6 space-y-2.5"
                 >
                   <div className="text-xs font-medium text-accent-warm">{stage.tag}</div>
-                  <h3 className="text-base font-bold text-ink">{stage.stageName} · 已全部包含在 ¥49.9 内</h3>
+                  <h3 className="text-base font-bold text-ink">{stage.stageName} · 已全部包含在 {masterDisplayPrice} 内</h3>
                   <p className="text-sm leading-[1.7] text-ink-muted">{stage.summary}</p>
                 </div>
               ))}
