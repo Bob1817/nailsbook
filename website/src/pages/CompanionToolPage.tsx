@@ -7,7 +7,6 @@ import {
   Copy,
   RotateCcw,
   ShieldAlert,
-  Sparkles,
   Store,
   UserSquare2,
 } from 'lucide-react'
@@ -313,64 +312,52 @@ export default function CompanionToolPage() {
         jsonLd={jsonLd}
       />
 
-      <div className="space-y-4">
-        {/* 顶部标题卡片 */}
-        <section className="rounded-2xl border border-line bg-ink p-5 text-inverse shadow-xs flex items-center gap-3.5">
-          <img
-            src="/images/persona-v4.1/mascot-avatar-transparent.png"
-            alt="OnlyNail 美甲超级助理"
-            className="h-16 w-16 shrink-0 rounded-2xl bg-white/10 object-contain p-1"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
-              <Sparkles size={12} />
-              <span>免费测算 · 免登录</span>
-            </div>
-            <h1 className="mt-1.5 text-lg sm:text-xl font-bold tracking-tight">
-              美甲时薪体检 &amp; 开店算账工具
-            </h1>
-            <p className="mt-1 text-xs leading-relaxed text-white/80">
-              10 秒算清一单到底赚不赚钱、房租有没有超红线；数据只留在你手机里，算完也能一键发给超级助理出方案。
-            </p>
-          </div>
+      <div className="space-y-5">
+        {/* 极简工具标题（遵守 DESIGN.md 工具沉浸模式） */}
+        <section className="pt-1">
+          <h1 className="font-display text-[26px] sm:text-[30px] font-bold leading-[1.24] text-ink">
+            美甲时薪体检 &amp; 开店算账
+          </h1>
+          <p className="mt-1.5 text-sm leading-[1.7] text-ink-muted">
+            10 秒算清每单真实时薪与房租 25% 红线；所有数据仅保存在本地，算完可一键复制 4 行档案卡发给美甲助理。
+          </p>
         </section>
 
         {/* 主交互卡片 */}
-        <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
-          {/* 3 项功能 Tab */}
-          <div
-            role="tablist"
-            aria-label="算账与档案卡切换"
-            className="grid grid-cols-3 border-b border-line bg-brand-bg/70"
-          >
-            {[
-              { key: 'pricing' as const, label: '报价/团购算账', icon: Calculator },
-              { key: 'studio' as const, label: '开店/独立体检', icon: Store },
-              { key: 'profile' as const, label: '4 行档案卡', icon: UserSquare2 },
-            ].map((tab) => {
-              const Icon = tab.icon
-              const isSelected = activeTab === tab.key
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`relative flex min-h-[48px] items-center justify-center gap-1 px-2 text-xs sm:text-[13px] font-semibold transition ${
-                    isSelected
-                      ? 'bg-surface text-ink'
-                      : 'text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  <Icon size={14} className="shrink-0 hidden sm:inline-block" />
-                  <span className="truncate">{tab.label}</span>
-                  {isSelected ? (
-                    <span className="absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-ink" />
-                  ) : null}
-                </button>
-              )
-            })}
+        <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+          {/* 3 项功能分段胶囊切换（Apple 分段控件风格，无生硬黑框） */}
+          <div className="border-b border-line bg-brand-bg/60 p-2">
+            <div
+              role="tablist"
+              aria-label="算账与档案卡切换"
+              className="grid grid-cols-3 gap-1 rounded-xl bg-sand/70 p-1"
+            >
+              {[
+                { key: 'pricing' as const, label: '报价/团购算账', icon: Calculator },
+                { key: 'studio' as const, label: '开店/独立体检', icon: Store },
+                { key: 'profile' as const, label: '4 行档案卡', icon: UserSquare2 },
+              ].map((tab) => {
+                const Icon = tab.icon
+                const isSelected = activeTab === tab.key
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs sm:text-[13px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/25 ${
+                      isSelected
+                        ? 'bg-surface text-ink shadow-2xs'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    <Icon size={14} className="shrink-0 hidden sm:inline-block" />
+                    <span className="truncate">{tab.label}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           <div className="p-4 sm:p-5">
@@ -732,10 +719,10 @@ export default function CompanionToolPage() {
                           key={pref}
                           type="button"
                           onClick={() => togglePref(pref)}
-                          className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3 text-xs font-medium transition ${
+                          className={`flex min-h-[44px] items-center gap-2.5 rounded-xl border px-3.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/25 ${
                             checked
-                              ? 'border-ink bg-active-surface text-ink font-semibold'
-                              : 'border-line bg-brand-bg text-ink-muted hover:text-ink'
+                              ? 'border-transparent bg-sand text-ink font-semibold'
+                              : 'border-line bg-brand-bg/60 text-ink-muted hover:text-ink'
                           }`}
                         >
                           <span
@@ -795,41 +782,30 @@ export default function CompanionToolPage() {
           </div>
         </section>
 
-        {/* 自然转化引导卡：把刚复制好的结果带进超级助理或小程序 */}
-        <section className="rounded-2xl border border-line bg-surface p-5 space-y-4 shadow-xs">
-          <div className="flex items-start gap-3">
-            <img
-              src="/images/persona-v4.1/mascot-avatar-transparent.png"
-              alt="OnlyNail 美甲超级助理"
-              className="h-12 w-12 shrink-0 rounded-2xl bg-sand object-contain p-1"
-            />
-            <div className="space-y-1">
-              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-2.5 py-0.5 text-[11px] font-semibold text-ink">
-                <Sparkles size={12} />
-                <span>算完下一步 · 交给美甲超级助理出具体方案</span>
-              </span>
-              <h2 className="text-base font-bold text-ink">
-                把刚算完的结果发给 OnlyNail 超级助理，直接拿话术和排雷清单
-              </h2>
-              <p className="text-xs leading-relaxed text-ink-muted">
-                不用懂任何 AI 技巧，像发微信一样粘贴进去就能拿到发客话术、选址建议与提价步骤。1 个月首发促销分阶段版 ¥16.9（原价 ¥19.9），三合一全周期完整版 ¥39.9（原价 ¥49.9），均附赠分阶段 PDF 资料与 1 年 OnlyNail 微信小程序 Pro 会员。
-              </p>
-            </div>
+        {/* 轻量化后置引导卡：把刚复制好的结果带进 24 小时美甲助理 */}
+        <section className="rounded-2xl bg-ink p-6 text-inverse space-y-4">
+          <div className="space-y-1.5">
+            <h2 className="text-base font-semibold text-inverse">
+              把刚复制好的档案卡发给 24 小时美甲助理
+            </h2>
+            <p className="text-sm leading-[1.7] text-inverse/80">
+              它会记住你的城市、阶段与偏好，按真实工时和房租红线直接给出能照做的报价话术与选址建议。¥49.9 一次买断技能资料版，含后续持续上新模板并直赠首年小程序进阶版免费。
+            </p>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5">
             <Link
-              to="/assistant#pricing"
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+              to="/pricing"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-full bg-surface px-5 text-sm font-semibold text-ink transition hover:opacity-90"
             >
-              <span>了解美甲超级助理（首发 ¥16.9 起）</span>
-              <ArrowRight size={14} />
+              <span>查看早鸟永久会员</span>
+              <ArrowRight size={14} aria-hidden="true" />
             </Link>
             <Link
-              to="/quote"
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-5 text-xs font-semibold text-ink transition hover:bg-active-surface"
+              to="/assistant"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-inverse/25 px-5 text-sm font-medium text-inverse transition hover:bg-inverse/10"
             >
-              <span>免费生成美甲报价单</span>
+              了解美甲助理
             </Link>
           </div>
         </section>

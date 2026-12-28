@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Image as ImageIcon, Plus, Sparkles, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Plus, Star, Trash2 } from 'lucide-react'
 import ToolsLayout from '../../components/ToolsLayout'
 import { Meta } from '../../components/Meta'
 import { StudioIdentityCard } from './StudioIdentityCard'
-import { PosterPreviewModal } from './PosterPreviewModal'
+import { PosterResultStep } from './PosterResultStep'
 import {
   CANVAS_FONT_SANS,
-  POSTER_THEMES,
   drawRoundedRect,
   drawStudioFooter,
   getPosterTheme,
@@ -149,7 +148,11 @@ export default function PriceListToolPage() {
     GUARANTEE_OPTIONS[2],
   ])
 
-  const [modalOpen, setModalOpen] = useState(false)
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const goStep = (next: 1 | 2 | 3) => {
+    setStep(next)
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
   const [rendering, setRendering] = useState(false)
   const [posterUrl, setPosterUrl] = useState('')
 
@@ -236,7 +239,6 @@ export default function PriceListToolPage() {
   }
 
   const renderPoster = async () => {
-    setModalOpen(true)
     setRendering(true)
     try {
       const isTwoCol = layoutMode === 'print-2col'
@@ -427,181 +429,213 @@ export default function PriceListToolPage() {
     }
   }
 
+  useEffect(() => {
+    if (step === 3) {
+      void renderPoster()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, themeKey, layoutMode])
+
+  const totalItemsCount = categories.reduce((acc, c) => acc + c.items.length, 0)
+
   return (
-    <ToolsLayout activeTool="price-list">
+    <ToolsLayout
+      activeTool="price-list"
+      progress={step === 1 ? 33 : step === 2 ? 66 : 100}
+      stepLabel={`第 ${step} / 3 步`}
+      bottomSpacerClassName={step < 3 ? 'pb-28' : 'pb-12'}
+    >
       <Meta
         title="美甲店铺价目表设计器 — 免费排版可打印 A4/A5 桌牌与朋友圈长图"
-        description="不会用 PS 也能 1 分钟做出高颜值美甲价目表！自由添加服务与价格，支持 5 套工作室审美模板，一键导出高清 PNG 或打印成 A4/A5 桌牌。"
+        description="不会用 PS 也能 3 步做出高颜值美甲价目表！自由添加服务与价格，支持 5 套工作室审美模板，实时预览换肤并一键导出高清 PNG 或打印成 A4/A5 桌牌。"
         keywords="美甲价目表模板,美甲店价目表设计,美甲价格表打印,美甲师价目单生成器,OnlyNail"
         canonicalPath="/tools/price-list"
       />
 
-      <div className="space-y-4">
-        <section className="rounded-2xl border border-line bg-ink p-5 text-inverse shadow-xs">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
-            <Sparkles size={12} className="text-[#F4C95D]" />
-            <span>免 PS · 线下打印 &amp; 发朋友圈通用</span>
-          </div>
-          <h1 className="mt-2.5 text-xl font-bold tracking-tight">
-            店铺美甲价目表设计器
-          </h1>
-          <p className="mt-1 text-xs leading-relaxed text-white/80">
-            选一套现成模板改价格，一键生成可打印的 A4/A5 桌牌价目表，或单栏高清图直接发给微信问价客人。
-          </p>
-        </section>
-
-        {/* 共用工作室名片底座 */}
-        <StudioIdentityCard profile={profile} onChange={setProfile} />
-
-        {/* 1. 标题与行业预设 */}
-        <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs space-y-3">
+      {/* 第 1 步：模板、标题与工作室名片 */}
+      {step === 1 && (
+        <section className="py-2 sm:py-6 space-y-6">
           <div>
-            <div className="text-[11px] font-semibold text-ink-muted mb-1.5">一键套用常见价目模板：</div>
-            <div className="flex flex-wrap gap-1.5">
-              {MENU_PRESETS.map((preset) => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() => applyPreset(preset)}
-                  className="rounded-full border border-line bg-brand-bg px-3 py-1 text-[11px] font-semibold text-ink hover:bg-sand"
-                >
-                  {preset.name}
-                </button>
-              ))}
-            </div>
+            <h1 className="font-display text-[26px] sm:text-[32px] font-bold leading-[1.24] text-ink">
+              选一套价目表模板起步
+            </h1>
+            <p className="mt-2 text-sm sm:text-[15px] leading-[1.7] text-ink-muted">
+              套用现成结构再改你的价格，省去从零排版的麻烦。
+            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <label className="block space-y-1">
-              <span className="text-xs font-semibold text-ink">价目表主标题</span>
-              <input
-                type="text"
-                value={menuTitle}
-                onChange={(e) => setMenuTitle(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl border border-line bg-brand-bg px-3 text-xs text-ink focus:border-ink focus:bg-surface focus:outline-none"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-semibold text-ink">顶部小标（选填）</span>
-              <input
-                type="text"
-                value={menuSubtitle}
-                onChange={(e) => setMenuSubtitle(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl border border-line bg-brand-bg px-3 text-xs text-ink focus:border-ink focus:bg-surface focus:outline-none"
-              />
-            </label>
-          </div>
-        </section>
-
-        {/* 2. 分组服务与价格编辑 */}
-        <section className="space-y-3">
-          {categories.map((cat) => (
-            <div
-              key={cat.id}
-              className="rounded-2xl border border-line bg-surface p-4 shadow-xs space-y-2.5"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
-                <input
-                  type="text"
-                  value={cat.title}
-                  onChange={(e) => updateCategoryTitle(cat.id, e.target.value)}
-                  className="flex-1 text-sm font-bold text-ink bg-transparent focus:outline-none"
-                  placeholder="分类名称（如：基础单色）"
-                />
-                {categories.length > 1 && (
+          <div className="rounded-2xl border border-line bg-surface p-5 space-y-4">
+            <div>
+              <div className="text-xs font-medium text-ink-muted mb-2">常见工作室模板一键套用</div>
+              <div className="flex flex-wrap gap-2">
+                {MENU_PRESETS.map((preset) => (
                   <button
+                    key={preset.name}
                     type="button"
-                    onClick={() => removeCategory(cat.id)}
-                    className="p-1 text-ink-muted hover:text-[#B42332]"
-                    aria-label="删除分类"
+                    onClick={() => applyPreset(preset)}
+                    className="min-h-[38px] rounded-full border border-line bg-brand-bg px-3.5 text-xs font-medium text-ink hover:bg-sand transition"
                   >
-                    <Trash2 size={14} />
+                    {preset.name}
                   </button>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                {cat.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-line bg-brand-bg p-2.5 space-y-1.5"
-                  >
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={item.name}
-                        onChange={(e) => updateItem(cat.id, item.id, { name: e.target.value })}
-                        placeholder="项目名称"
-                        className="flex-1 min-w-0 text-xs font-semibold text-ink bg-transparent focus:outline-none"
-                      />
-                      <div className="flex items-center rounded-lg border border-line bg-surface px-2 py-1 w-22 shrink-0">
-                        <span className="text-[11px] font-bold text-ink-muted mr-0.5">¥</span>
-                        <input
-                          type="text"
-                          value={item.price}
-                          onChange={(e) => updateItem(cat.id, item.id, { price: e.target.value })}
-                          placeholder="128"
-                          className="w-full text-xs font-bold text-right text-ink bg-transparent focus:outline-none"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => updateItem(cat.id, item.id, { hot: !item.hot })}
-                        title="设为招牌推荐"
-                        className={`p-1 rounded-lg border transition ${
-                          item.hot
-                            ? 'border-accent-warm bg-sand text-accent-warm'
-                            : 'border-line bg-surface text-ink-muted'
-                        }`}
-                      >
-                        <Star size={13} className={item.hot ? 'fill-current' : ''} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(cat.id, item.id)}
-                        className="p-1 text-ink-muted hover:text-[#B42332]"
-                        aria-label="删除项目"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                    <input
-                      type="text"
-                      value={item.note}
-                      onChange={(e) => updateItem(cat.id, item.id, { note: e.target.value })}
-                      placeholder="补充说明（选填，如：含建构找平 / 约 60 分钟）"
-                      className="w-full text-[11px] text-ink-muted bg-transparent focus:outline-none"
-                    />
-                  </div>
                 ))}
               </div>
-
-              <button
-                type="button"
-                onClick={() => addItem(cat.id)}
-                className="w-full py-2 rounded-xl border border-dashed border-ink/25 text-xs font-semibold text-ink-muted hover:bg-brand-bg hover:text-ink flex items-center justify-center gap-1"
-              >
-                <Plus size={13} />
-                <span>在此分类添加项目</span>
-              </button>
             </div>
-          ))}
 
-          <button
-            type="button"
-            onClick={addCategory}
-            className="w-full py-2.5 rounded-2xl border border-dashed border-ink/30 bg-surface text-xs font-bold text-ink hover:bg-sand flex items-center justify-center gap-1"
-          >
-            <Plus size={14} />
-            <span>新增一个服务分类</span>
-          </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-ink">价目表主标题</span>
+                <input
+                  type="text"
+                  value={menuTitle}
+                  onChange={(e) => setMenuTitle(e.target.value)}
+                  className="w-full h-11 rounded-xl border border-line bg-brand-bg px-3.5 text-base sm:text-sm text-ink focus:border-ink focus:bg-surface focus:outline-none"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-ink">顶部小标（选填）</span>
+                <input
+                  type="text"
+                  value={menuSubtitle}
+                  onChange={(e) => setMenuSubtitle(e.target.value)}
+                  className="w-full h-11 rounded-xl border border-line bg-brand-bg px-3.5 text-base sm:text-sm text-ink focus:border-ink focus:bg-surface focus:outline-none"
+                />
+              </label>
+            </div>
+          </div>
+
+          <StudioIdentityCard profile={profile} onChange={setProfile} />
         </section>
+      )}
 
-        {/* 3. 服务须知 + 排版与主题 */}
-        <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs space-y-4">
+      {/* 第 2 步：编辑服务项目、价格与须知 */}
+      {step === 2 && (
+        <section className="py-2 sm:py-6 space-y-6">
           <div>
-            <div className="text-xs font-bold text-ink mb-2">勾选印在底部的服务须知</div>
-            <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => goStep(1)}
+              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink mb-3"
+            >
+              <ArrowLeft size={13} aria-hidden="true" />
+              <span>返回上一步</span>
+            </button>
+            <div className="flex items-baseline justify-between gap-2">
+              <h1 className="font-display text-[26px] sm:text-[32px] font-bold leading-[1.24] text-ink">
+                修改项目与价格
+              </h1>
+              <span className="text-xs text-ink-muted tabular-nums shrink-0">
+                {categories.length} 组 · {totalItemsCount} 项
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {categories.map((cat) => (
+              <div
+                key={cat.id}
+                className="rounded-2xl border border-line bg-surface p-4 sm:p-5 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+                  <input
+                    type="text"
+                    value={cat.title}
+                    onChange={(e) => updateCategoryTitle(cat.id, e.target.value)}
+                    className="flex-1 text-base font-bold text-ink bg-transparent focus:outline-none"
+                    placeholder="分类名称（如：基础单色）"
+                  />
+                  {categories.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeCategory(cat.id)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:text-danger"
+                      aria-label="删除分类"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  {cat.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-line bg-brand-bg/60 p-3 space-y-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={item.name}
+                          onChange={(e) => updateItem(cat.id, item.id, { name: e.target.value })}
+                          placeholder="项目名称"
+                          className="flex-1 min-w-0 text-base sm:text-sm font-medium text-ink bg-transparent focus:outline-none"
+                        />
+                        <div className="flex items-center rounded-lg border border-line bg-surface px-2.5 py-1.5 w-24 shrink-0">
+                          <span className="text-xs font-semibold text-ink-muted mr-1">¥</span>
+                          <input
+                            type="text"
+                            value={item.price}
+                            onChange={(e) => updateItem(cat.id, item.id, { price: e.target.value })}
+                            placeholder="128"
+                            className="w-full text-base sm:text-sm font-semibold text-right tabular-nums text-ink bg-transparent focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => updateItem(cat.id, item.id, { hot: !item.hot })}
+                          title="设为招牌推荐"
+                          aria-label="设为招牌推荐"
+                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
+                            item.hot
+                              ? 'border-accent-warm bg-sand text-accent-warm'
+                              : 'border-line bg-surface text-ink-muted'
+                          }`}
+                        >
+                          <Star size={14} className={item.hot ? 'fill-current' : ''} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(cat.id, item.id)}
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:text-danger"
+                          aria-label="删除项目"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={item.note}
+                        onChange={(e) => updateItem(cat.id, item.id, { note: e.target.value })}
+                        placeholder="补充说明（选填，如：含建构找平 / 约 60 分钟）"
+                        className="w-full text-xs text-ink-muted bg-transparent focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => addItem(cat.id)}
+                  className="w-full min-h-[44px] rounded-xl border border-dashed border-ink/25 text-xs font-medium text-ink-muted hover:bg-brand-bg hover:text-ink flex items-center justify-center gap-1.5"
+                >
+                  <Plus size={14} />
+                  <span>在此分类添加项目</span>
+                </button>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={addCategory}
+              className="w-full min-h-[44px] rounded-2xl border border-dashed border-ink/30 bg-surface text-xs font-semibold text-ink hover:bg-sand flex items-center justify-center gap-1.5"
+            >
+              <Plus size={14} />
+              <span>新增一个服务分类</span>
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-line bg-surface p-5">
+            <div className="text-xs font-semibold text-ink mb-2.5">印在底部的服务须知（可多选）</div>
+            <div className="flex flex-wrap gap-2">
               {GUARANTEE_OPTIONS.map((text) => {
                 const active = guarantees.includes(text)
                 return (
@@ -609,7 +643,7 @@ export default function PriceListToolPage() {
                     key={text}
                     type="button"
                     onClick={() => toggleGuarantee(text)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    className={`min-h-[36px] rounded-full border px-3 text-xs font-medium transition ${
                       active
                         ? 'border-ink bg-ink text-inverse'
                         : 'border-line bg-brand-bg text-ink-muted hover:text-ink'
@@ -622,80 +656,65 @@ export default function PriceListToolPage() {
               })}
             </div>
           </div>
+        </section>
+      )}
 
-          <div>
-            <div className="text-xs font-bold text-ink mb-2">选择排版方式</div>
-            <div className="grid grid-cols-2 gap-2">
+      {/* 第 3 步：全宽实时预览 + 排版/主题切换 + 一键保存 + 后置会员钩子 */}
+      {step === 3 && (
+        <PosterResultStep
+          title="你的店铺价目表已就绪"
+          downloadName={`${profile.shopName || '美甲'}_店铺价目表.png`}
+          imageUrl={posterUrl}
+          rendering={rendering}
+          themeKey={themeKey}
+          onThemeChange={setThemeKey}
+          onBack={() => goStep(2)}
+          extraControls={
+            <div className="grid grid-cols-2 gap-2.5">
               {[
-                { key: 'print-2col' as const, label: 'A4 / A5 桌牌双栏打印版' },
-                { key: 'mobile-1col' as const, label: '手机发圈 / 微信单栏版' },
+                { key: 'print-2col' as const, label: 'A4 / A5 双栏打印版' },
+                { key: 'mobile-1col' as const, label: '手机发圈单栏版' },
               ].map((opt) => (
                 <button
                   key={opt.key}
                   type="button"
                   onClick={() => setLayoutMode(opt.key)}
-                  className={`min-h-[42px] rounded-xl border px-2.5 text-xs font-semibold transition ${
+                  className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition ${
                     layoutMode === opt.key
                       ? 'border-ink bg-ink text-inverse'
-                      : 'border-line bg-brand-bg text-ink hover:bg-sand'
+                      : 'border-line bg-surface text-ink-muted hover:text-ink'
                   }`}
                 >
                   {opt.label}
                 </button>
               ))}
             </div>
+          }
+          hookTitle="以后调价或上新款，不想每次重新做图打印？"
+          hookDesc="在 OnlyNail 小程序建一次电子价目表随时改价、客人扫码直约；进阶版 ¥19.9/月（年付 ¥199 免 2 个月），买 ¥49.9 技能资料版直赠首年进阶版免费。"
+        />
+      )}
+
+      {/* 第 1、2 步吸底栏：仅 1 个全宽主按钮 */}
+      {step < 3 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-brand-bg/95 backdrop-blur-md px-4 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto max-w-xl">
+            <p className="mb-2 text-center text-xs text-ink-muted tabular-nums truncate">
+              {step === 1
+                ? `${menuTitle || '美甲价目表'} · ${categories.length} 个分类`
+                : `共 ${categories.length} 组 · ${totalItemsCount} 个服务项目`}
+            </p>
+            <button
+              type="button"
+              onClick={() => goStep(step === 1 ? 2 : 3)}
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.99]"
+            >
+              <span>{step === 1 ? '下一步：编辑项目与价格' : '下一步：实时预览与换肤'}</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </button>
           </div>
-
-          <div>
-            <div className="text-xs font-bold text-ink mb-2">选择视觉风格</div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {POSTER_THEMES.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setThemeKey(t.key)}
-                  className={`rounded-xl border-2 p-2.5 text-left flex items-center gap-2 transition ${
-                    themeKey === t.key
-                      ? 'border-ink bg-sand/70'
-                      : 'border-line bg-surface hover:border-ink/40'
-                  }`}
-                >
-                  <span
-                    className="h-8 w-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border border-black/10"
-                    style={{ backgroundColor: t.bg, color: t.accent }}
-                  >
-                    {t.symbol}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-ink truncate">{t.name}</div>
-                    <div className="text-[10px] text-ink-muted truncate">{t.desc}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={renderPoster}
-            className="w-full min-h-[48px] rounded-xl bg-ink text-inverse text-sm font-bold flex items-center justify-center gap-2 hover:bg-action-pressed active:scale-[0.99] transition"
-          >
-            <ImageIcon size={16} />
-            <span>生成高清价目表（支持下载与打印）</span>
-          </button>
-        </section>
-      </div>
-
-      <PosterPreviewModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="店铺美甲价目表预览"
-        downloadName={`${profile.shopName || '美甲'}_店铺价目表.png`}
-        imageUrl={posterUrl}
-        rendering={rendering}
-        miniProgramTip="以后调价或上新款不想每次重新做图打印？微信搜 OnlyNail 小程序，建一次电子价目表随时改价、客人还能直接点选预约。"
-        assistantTip="拿不准某个款式定多少钱不亏？用免费时薪体检，或直接问 OnlyNail 超级助理。"
-      />
+        </div>
+      )}
     </ToolsLayout>
   )
 }

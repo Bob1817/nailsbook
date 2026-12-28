@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Image as ImageIcon, Megaphone, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import ToolsLayout from '../../components/ToolsLayout'
 import { Meta } from '../../components/Meta'
 import { StudioIdentityCard } from './StudioIdentityCard'
-import { PosterPreviewModal } from './PosterPreviewModal'
+import { PosterResultStep } from './PosterResultStep'
 import {
   CANVAS_FONT_SANS,
-  POSTER_THEMES,
   drawRoundedRect,
   drawStudioFooter,
   getPosterTheme,
@@ -104,7 +103,11 @@ export default function PromoPosterPage() {
   const [rules, setRules] = useState<string>(DISCOUNT_PRESETS[0].rules)
   const [modelReqs, setModelReqs] = useState<string[]>(MODEL_PRESETS[0].requirements)
 
-  const [modalOpen, setModalOpen] = useState(false)
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const goStep = (next: 1 | 2 | 3) => {
+    setStep(next)
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
   const [rendering, setRendering] = useState(false)
   const [posterUrl, setPosterUrl] = useState('')
 
@@ -142,7 +145,6 @@ export default function PromoPosterPage() {
   }
 
   const renderPoster = async () => {
-    setModalOpen(true)
     setRendering(true)
     try {
       const dims: Record<ExportSize, { w: number; h: number }> = {
@@ -281,111 +283,147 @@ export default function PromoPosterPage() {
     }
   }
 
+  useEffect(() => {
+    if (step === 3) {
+      void renderPoster()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, themeKey, exportSize])
+
   return (
-    <ToolsLayout activeTool="promo">
+    <ToolsLayout
+      activeTool="promo"
+      progress={step === 1 ? 33 : step === 2 ? 66 : 100}
+      stepLabel={`第 ${step} / 3 步`}
+      bottomSpacerClassName={step < 3 ? 'pb-28' : 'pb-12'}
+    >
       <Meta
         title="美甲活动 & 招手模海报生成器 — 免费做朋友圈、桌牌与易拉宝"
-        description="免登录免费生成美甲门店优惠活动海报与作品集手模招募图，支持朋友圈 3:4、桌牌 A5 与 2:5 易拉宝比例，带微信二维码一键下载打印。"
+        description="免登录免费生成美甲门店优惠活动海报与作品集手模招募图，支持朋友圈 3:4、桌牌 A5 与 2:5 易拉宝比例，实时预览换肤并一键下载打印。"
         keywords="美甲活动海报模板,美甲招手模海报,美甲易拉宝设计,美甲师朋友圈宣传图,OnlyNail"
         canonicalPath="/tools/promo-poster"
       />
 
-      <div className="space-y-4">
-        <section className="rounded-2xl border border-line bg-ink p-5 text-inverse shadow-xs">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90">
-            <Megaphone size={12} className="text-[#F4C95D]" />
-            <span>免费出图 · 朋友圈 / 桌牌 / 易拉宝通用</span>
-          </div>
-          <h1 className="mt-2.5 text-xl font-bold tracking-tight">
-            活动 &amp; 招手模海报生成器
-          </h1>
-          <p className="mt-1 text-xs leading-relaxed text-white/80">
-            套用门店优惠或招手模模板，填好时间、价格和二维码，10 秒生成高清宣传图或直接拿去印易拉宝。
-          </p>
-        </section>
-
-        {/* 共用工作室名片底座 */}
-        <StudioIdentityCard profile={profile} onChange={setProfile} />
-
-        {/* 模式与内容表单 */}
-        <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs space-y-4">
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { key: 'discount' as const, label: '门店优惠活动海报' },
-              { key: 'model' as const, label: '招手模 / 作品集招募' },
-            ].map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => switchMode(item.key)}
-                className={`min-h-[44px] rounded-xl border px-3 text-xs font-bold transition ${
-                  mode === item.key
-                    ? 'border-ink bg-ink text-inverse'
-                    : 'border-line bg-brand-bg text-ink hover:bg-sand'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          {/* 快捷预设 */}
+      {/* 第 1 步：选海报类型与工作室名片 */}
+      {step === 1 && (
+        <section className="py-2 sm:py-6 space-y-6">
           <div>
-            <div className="text-[11px] font-semibold text-ink-muted mb-1.5 flex items-center gap-1">
-              <Sparkles size={12} className="text-accent-warm" />
-              <span>一键套用常见模板：</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {mode === 'discount'
-                ? DISCOUNT_PRESETS.map((p) => (
-                    <button
-                      key={p.name}
-                      type="button"
-                      onClick={() => {
-                        setBadge(p.badge)
-                        setTitle(p.title)
-                        setHighlight(p.highlight)
-                        setSubtitle(p.subtitle)
-                        setPeriod(p.period)
-                        setRules(p.rules)
-                      }}
-                      className="rounded-full border border-line bg-brand-bg px-3 py-1 text-[11px] font-semibold text-ink hover:bg-sand"
-                    >
-                      {p.name}
-                    </button>
-                  ))
-                : MODEL_PRESETS.map((p) => (
-                    <button
-                      key={p.name}
-                      type="button"
-                      onClick={() => {
-                        setBadge(p.badge)
-                        setTitle(p.title)
-                        setHighlight(p.highlight)
-                        setSubtitle(p.subtitle)
-                        setPeriod(p.period)
-                        setModelReqs(p.requirements)
-                      }}
-                      className="rounded-full border border-line bg-brand-bg px-3 py-1 text-[11px] font-semibold text-ink hover:bg-sand"
-                    >
-                      {p.name}
-                    </button>
-                  ))}
-            </div>
+            <h1 className="font-display text-[26px] sm:text-[32px] font-bold leading-[1.24] text-ink">
+              你要做什么类型的宣传海报？
+            </h1>
+            <p className="mt-2 text-sm sm:text-[15px] leading-[1.7] text-ink-muted">
+              选好类型并填一下工作室名片（选填），下一步直接套模板改字出图。
+            </p>
           </div>
 
-          <div className="space-y-3">
-            <label className="block space-y-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              {
+                key: 'discount' as const,
+                label: '门店优惠活动海报',
+                desc: '节假日特惠、新客体验、老带新立减',
+              },
+              {
+                key: 'model' as const,
+                label: '招手模 / 作品集招募',
+                desc: '练手提速、拍 9 图作品集，自带手模要求',
+              },
+            ].map((item) => {
+              const active = mode === item.key
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => switchMode(item.key)}
+                  className={`min-h-[76px] rounded-2xl border p-4 text-left transition ${
+                    active
+                      ? 'border-ink bg-ink text-inverse'
+                      : 'border-line bg-surface text-ink hover:border-ink/40'
+                  }`}
+                >
+                  <div className="text-base font-semibold">{item.label}</div>
+                  <div className={`mt-1 text-xs ${active ? 'text-inverse/75' : 'text-ink-muted'}`}>
+                    {item.desc}
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+
+          <StudioIdentityCard profile={profile} onChange={setProfile} />
+        </section>
+      )}
+
+      {/* 第 2 步：填写活动或招手模文案 */}
+      {step === 2 && (
+        <section className="py-2 sm:py-6 space-y-6">
+          <div>
+            <button
+              type="button"
+              onClick={() => goStep(1)}
+              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink mb-3"
+            >
+              <ArrowLeft size={13} aria-hidden="true" />
+              <span>返回上一步</span>
+            </button>
+            <h1 className="font-display text-[26px] sm:text-[32px] font-bold leading-[1.24] text-ink">
+              {mode === 'discount' ? '填写活动优惠与规则' : '填写招手模福利与要求'}
+            </h1>
+          </div>
+
+          <div className="rounded-2xl border border-line bg-surface p-5 space-y-4">
+            <div>
+              <div className="text-xs font-medium text-ink-muted mb-2">常见模板一键套用</div>
+              <div className="flex flex-wrap gap-2">
+                {mode === 'discount'
+                  ? DISCOUNT_PRESETS.map((p) => (
+                      <button
+                        key={p.name}
+                        type="button"
+                        onClick={() => {
+                          setBadge(p.badge)
+                          setTitle(p.title)
+                          setHighlight(p.highlight)
+                          setSubtitle(p.subtitle)
+                          setPeriod(p.period)
+                          setRules(p.rules)
+                        }}
+                        className="min-h-[36px] rounded-full border border-line bg-brand-bg px-3.5 text-xs font-medium text-ink hover:bg-sand"
+                      >
+                        {p.name}
+                      </button>
+                    ))
+                  : MODEL_PRESETS.map((p) => (
+                      <button
+                        key={p.name}
+                        type="button"
+                        onClick={() => {
+                          setBadge(p.badge)
+                          setTitle(p.title)
+                          setHighlight(p.highlight)
+                          setSubtitle(p.subtitle)
+                          setPeriod(p.period)
+                          setModelReqs(p.requirements)
+                        }}
+                        className="min-h-[36px] rounded-full border border-line bg-brand-bg px-3.5 text-xs font-medium text-ink hover:bg-sand"
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+              </div>
+            </div>
+
+            <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-ink">主标题</span>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl border border-line bg-brand-bg px-3 text-xs font-bold text-ink focus:border-ink focus:bg-surface focus:outline-none"
+                className="w-full h-11 rounded-xl border border-line bg-brand-bg px-3.5 text-base sm:text-sm font-semibold text-ink focus:border-ink focus:bg-surface focus:outline-none"
               />
             </label>
 
-            <label className="block space-y-1">
+            <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-ink">
                 {mode === 'discount' ? '醒目优惠 / 价格标签' : '手模收费 / 福利标签'}
               </span>
@@ -393,21 +431,21 @@ export default function PromoPosterPage() {
                 type="text"
                 value={highlight}
                 onChange={(e) => setHighlight(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl border border-line bg-brand-bg px-3 text-xs font-bold text-accent-warm focus:border-ink focus:bg-surface focus:outline-none"
+                className="w-full h-11 rounded-xl border border-line bg-brand-bg px-3.5 text-base sm:text-sm font-semibold text-accent-warm focus:border-ink focus:bg-surface focus:outline-none"
               />
             </label>
 
-            <label className="block space-y-1">
+            <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-ink">一句话补充亮点</span>
               <input
                 type="text"
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl border border-line bg-brand-bg px-3 text-xs text-ink focus:border-ink focus:bg-surface focus:outline-none"
+                className="w-full h-11 rounded-xl border border-line bg-brand-bg px-3.5 text-base sm:text-sm text-ink focus:border-ink focus:bg-surface focus:outline-none"
               />
             </label>
 
-            <label className="block space-y-1">
+            <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-ink">
                 {mode === 'discount' ? '活动有效时间' : '约拍时间说明'}
               </span>
@@ -415,24 +453,24 @@ export default function PromoPosterPage() {
                 type="text"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl border border-line bg-brand-bg px-3 text-xs text-ink focus:border-ink focus:bg-surface focus:outline-none"
+                className="w-full h-11 rounded-xl border border-line bg-brand-bg px-3.5 text-base sm:text-sm text-ink focus:border-ink focus:bg-surface focus:outline-none"
               />
             </label>
 
             {mode === 'discount' ? (
-              <label className="block space-y-1">
+              <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-ink">活动规则（换行即分条）</span>
                 <textarea
                   rows={4}
                   value={rules}
                   onChange={(e) => setRules(e.target.value)}
-                  className="w-full rounded-xl border border-line bg-brand-bg p-3 text-xs leading-relaxed text-ink focus:border-ink focus:bg-surface focus:outline-none"
+                  className="w-full rounded-xl border border-line bg-brand-bg p-3.5 text-base sm:text-sm leading-relaxed text-ink focus:border-ink focus:bg-surface focus:outline-none"
                 />
               </label>
             ) : (
               <div>
                 <div className="text-xs font-semibold text-ink mb-2">勾选手模要求</div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {MODEL_REQ_OPTIONS.map((req) => {
                     const active = modelReqs.includes(req)
                     return (
@@ -440,7 +478,7 @@ export default function PromoPosterPage() {
                         key={req}
                         type="button"
                         onClick={() => toggleReq(req)}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                        className={`min-h-[36px] rounded-full border px-3 text-xs font-medium transition ${
                           active
                             ? 'border-ink bg-ink text-inverse'
                             : 'border-line bg-brand-bg text-ink-muted hover:text-ink'
@@ -456,84 +494,66 @@ export default function PromoPosterPage() {
             )}
           </div>
         </section>
+      )}
 
-        {/* 尺寸与风格 */}
-        <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs space-y-4">
-          <div>
-            <div className="text-xs font-bold text-ink mb-2">选择海报尺寸比例</div>
+      {/* 第 3 步：全宽实时预览 + 尺寸/主题切换 + 一键保存 + 后置会员钩子 */}
+      {step === 3 && (
+        <PosterResultStep
+          title={mode === 'discount' ? '你的活动海报已就绪' : '你的招手模海报已就绪'}
+          downloadName={`${profile.shopName || '美甲'}_${title || '活动海报'}.png`}
+          imageUrl={posterUrl}
+          rendering={rendering}
+          themeKey={themeKey}
+          onThemeChange={setThemeKey}
+          onBack={() => goStep(2)}
+          extraControls={
             <div className="grid grid-cols-3 gap-2">
               {[
                 { key: 'social-3x4' as const, label: '朋友圈 / 小红书', sub: '3:4 竖图' },
-                { key: 'table-a5' as const, label: '门店桌牌打印', sub: 'A5 比例' },
-                { key: 'banner-2x5' as const, label: '易拉宝立牌', sub: '2:5 竖版' },
+                { key: 'table-a5' as const, label: '门店桌牌', sub: 'A5 比例' },
+                { key: 'banner-2x5' as const, label: '易拉宝', sub: '2:5 竖版' },
               ].map((opt) => (
                 <button
                   key={opt.key}
                   type="button"
                   onClick={() => setExportSize(opt.key)}
-                  className={`rounded-xl border p-2.5 text-center transition ${
+                  className={`min-h-[52px] rounded-xl border p-2 text-center transition ${
                     exportSize === opt.key
                       ? 'border-ink bg-ink text-inverse'
-                      : 'border-line bg-brand-bg text-ink hover:bg-sand'
+                      : 'border-line bg-surface text-ink-muted hover:text-ink'
                   }`}
                 >
-                  <div className="text-xs font-bold">{opt.label}</div>
+                  <div className="text-xs font-semibold">{opt.label}</div>
                   <div className="text-[10px] opacity-75 mt-0.5">{opt.sub}</div>
                 </button>
               ))}
             </div>
+          }
+          hookTitle="发完海报怕手模放鸽子，或拿不准活动怎么定价不亏？"
+          hookDesc="¥49.9 一次买断技能资料版，让 24 小时越用越懂你的美甲助理帮你写防放鸽子规则与活动测算，含后续持续上新模板并直赠首年小程序进阶版免费。"
+        />
+      )}
+
+      {/* 第 1、2 步吸底栏：仅 1 个全宽主按钮 */}
+      {step < 3 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-brand-bg/95 backdrop-blur-md px-4 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto max-w-xl">
+            <p className="mb-2 text-center text-xs text-ink-muted truncate">
+              {step === 1
+                ? `已选：${mode === 'discount' ? '门店优惠活动海报' : '招手模 / 作品集招募'}`
+                : `${title || '活动海报'} · ${highlight}`}
+            </p>
+            <button
+              type="button"
+              onClick={() => goStep(step === 1 ? 2 : 3)}
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-inverse transition hover:bg-action-pressed active:scale-[0.99]"
+            >
+              <span>{step === 1 ? '下一步：填写海报内容' : '下一步：实时预览与换肤'}</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </button>
           </div>
-
-          <div>
-            <div className="text-xs font-bold text-ink mb-2">选择海报视觉风格</div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {POSTER_THEMES.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setThemeKey(t.key)}
-                  className={`rounded-xl border-2 p-2.5 text-left flex items-center gap-2 transition ${
-                    themeKey === t.key
-                      ? 'border-ink bg-sand/70'
-                      : 'border-line bg-surface hover:border-ink/40'
-                  }`}
-                >
-                  <span
-                    className="h-8 w-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 border border-black/10"
-                    style={{ backgroundColor: t.bg, color: t.accent }}
-                  >
-                    {t.symbol}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-ink truncate">{t.name}</div>
-                    <div className="text-[10px] text-ink-muted truncate">{t.desc}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={renderPoster}
-            className="w-full min-h-[48px] rounded-xl bg-ink text-inverse text-sm font-bold flex items-center justify-center gap-2 hover:bg-action-pressed active:scale-[0.99] transition"
-          >
-            <ImageIcon size={16} />
-            <span>生成高清活动海报（支持下载与打印）</span>
-          </button>
-        </section>
-      </div>
-
-      <PosterPreviewModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={mode === 'discount' ? '门店活动海报预览' : '招手模海报预览'}
-        downloadName={`${profile.shopName || '美甲'}_${title || '活动海报'}.png`}
-        imageUrl={posterUrl}
-        rendering={rendering}
-        miniProgramTip="发完海报怕微信一个个回不过来、或者手模临时放鸽子？微信搜 OnlyNail 小程序，直接发起在线报名并收集手图。"
-        assistantTip="不知道活动怎么定价不亏、或者防放鸽子文案怎么写？问 OnlyNail 超级助理 10 秒出稿。"
-      />
+        </div>
+      )}
     </ToolsLayout>
   )
 }

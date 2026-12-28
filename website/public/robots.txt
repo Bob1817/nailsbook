@@ -6,6 +6,7 @@ Allow: /assistant
 Allow: /guides
 Allow: /manual
 Allow: /quote
+Allow: /tools/
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /assistant/deliver/
@@ -55,6 +56,18 @@ Disallow: /assistant/deliver/
 Disallow: /q/
 Disallow: /admin/
 
+User-agent: DeepSeekBot
+Allow: /
+Disallow: /assistant/deliver/
+Disallow: /q/
+Disallow: /admin/
+
+User-agent: MoonshotBot
+Allow: /
+Disallow: /assistant/deliver/
+Disallow: /q/
+Disallow: /admin/
+
 User-agent: Baiduspider
 Allow: /
 Disallow: /assistant/deliver/
@@ -62,6 +75,12 @@ Disallow: /q/
 Disallow: /admin/
 
 User-agent: Googlebot
+Allow: /
+Disallow: /assistant/deliver/
+Disallow: /q/
+Disallow: /admin/
+
+User-agent: Sogou web spider
 Allow: /
 Disallow: /assistant/deliver/
 Disallow: /q/

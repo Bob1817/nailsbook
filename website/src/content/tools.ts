@@ -1,4 +1,11 @@
-export type ToolKey = 'quote' | 'schedule' | 'price-list' | 'promo' | 'companion' | 'demo'
+export type ToolKey =
+  | 'self-check'
+  | 'quote'
+  | 'schedule'
+  | 'price-list'
+  | 'promo'
+  | 'companion'
+  | 'demo'
 
 export interface FreeToolItem {
   key: ToolKey
@@ -15,6 +22,14 @@ export interface FreeToolItem {
  * 后续新增免费工具只需在此数组追加一项即可全站同步。
  */
 export const TOOLS_REGISTRY: FreeToolItem[] = [
+  {
+    key: 'self-check',
+    to: '/tools/self-check',
+    label: '30 秒起步阶段自测',
+    shortLabel: '30 秒起步自测',
+    desc: '选当前阶段、城市与预算，立刻拿专属避坑解读与行动路线',
+    badge: '小白必测',
+  },
   {
     key: 'quote',
     to: '/quote',

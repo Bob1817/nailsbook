@@ -30,6 +30,7 @@ import CompanionToolPage from './pages/CompanionToolPage'
 import SchedulePosterPage from './pages/tools/SchedulePosterPage'
 import PriceListToolPage from './pages/tools/PriceListToolPage'
 import PromoPosterPage from './pages/tools/PromoPosterPage'
+import SelfCheckToolPage from './pages/tools/SelfCheckToolPage'
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
@@ -90,6 +91,7 @@ export function AppRoutes() {
         <Route path="/admin/assistant" element={<AdminAssistantRedirect />} />
         <Route path="/tools" element={<Navigate to="/quote" replace />} />
         <Route path="/tools/quote" element={<Navigate to="/quote" replace />} />
+        <Route path="/tools/self-check" element={<SelfCheckToolPage />} />
         <Route path="/tools/schedule-poster" element={<SchedulePosterPage />} />
         <Route path="/tools/price-list" element={<PriceListToolPage />} />
         <Route path="/tools/promo-poster" element={<PromoPosterPage />} />

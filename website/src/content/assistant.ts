@@ -280,7 +280,7 @@ export const ASSISTANT_CONFIG = {
       price: '¥39.9',
       originalPrice: '¥49.9',
       priceNote: '1 个月首发促销（原价 ¥49.9）· 含 3 阶段全套资料 + 全周期超级助理 + 1 年小程序 Pro（价值 ¥348）',
-      cover: '/images/persona-v4.1/01-cover-full-bundle.jpg',
+      cover: '/images/sku-v4.1/01-bundle-3in1.webp',
       highlighted: true,
       summary: '只装 1 个全能超级助理，从零基础选校、接单报价一路陪你到独立开店经营，以后升级免再掏钱。',
       features: [
@@ -299,7 +299,7 @@ export const ASSISTANT_CONFIG = {
       price: '¥16.9',
       originalPrice: '¥19.9',
       priceNote: '1 个月首发活动价（原价 ¥19.9）· 含入门 PDF 资料 + 超级助理 + 1 年小程序 Pro',
-      cover: '/images/persona-v4.1/02-cover-stage1-start.jpg',
+      cover: '/images/sku-v4.1/02-stage1-start.webp',
       summary: '专治选培训学校怕踩坑、不知道首批买哪些胶、自学没方向。',
       features: [
         '超级助理（入门选校、配胶、自学提速方向）永久使用',
@@ -316,7 +316,7 @@ export const ASSISTANT_CONFIG = {
       price: '¥16.9',
       originalPrice: '¥19.9',
       priceNote: '1 个月首发活动价（原价 ¥19.9）· 含接单 PDF 资料 + 超级助理 + 1 年小程序 Pro',
-      cover: '/images/persona-v4.1/03-cover-stage2-upgrade.jpg',
+      cover: '/images/sku-v4.1/03-stage2-upgrade.webp',
       summary: '专治看图不会报价、客人一砍价就心软、发小红书没灵感。',
       features: [
         '超级助理（看图报价、防砍价话术、小红书文案方向）永久使用',
@@ -333,7 +333,7 @@ export const ASSISTANT_CONFIG = {
       price: '¥16.9',
       originalPrice: '¥19.9',
       priceNote: '1 个月首发活动价（原价 ¥19.9）· 含开店 PDF 资料 + 超级助理 + 1 年小程序 Pro',
-      cover: '/images/persona-v4.1/04-cover-stage3-studio.jpg',
+      cover: '/images/sku-v4.1/04-stage3-studio.webp',
       summary: '专治选址房租拿不准、装修怕超支、老客做完一次就失联。',
       features: [
         '超级助理（选址房租红线、回本测算、老客复购方向）永久使用',

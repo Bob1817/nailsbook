@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import {
   ArrowRight,
-  BookOpen,
-  Calculator,
   CalendarDays,
   Check,
   ChevronRight,
@@ -16,7 +14,6 @@ import { Link, useParams } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import SiteFooter from '../components/SiteFooter'
 import ScanQrModal from '../components/ScanQrModal'
-import FlagshipShowcaseSection from '../components/FlagshipShowcaseSection'
 import { Meta } from '../components/Meta'
 
 type ModuleKey = 'quote' | 'schedule' | 'portfolio' | 'crm'
@@ -264,94 +261,10 @@ const FEATURE_MODULES: FeatureModuleDetail[] = [
   },
 ]
 
-const COMPARISON_ROWS = [
-  {
-    topic: '发图问价',
-    before: '翻聊天记录口头算价 15 分钟，做到一半容易因为加钻/卸甲产生误会',
-    after: '10 秒勾选基础款、卸甲和饰品，自动生成明细报价卡片直发微信',
-  },
-  {
-    topic: '档期排班',
-    before: '微信备忘录手工记时间，忙起来极易忘记录入或前后两单时间撞车',
-    after: '设好每日接待上限与服务缓冲间隔，客户预约自动锁档并双向提醒',
-  },
-  {
-    topic: '老客复购',
-    before: '靠脑子记老客的甲型偏好、色系和敏感部位，每次来都要重新问一遍',
-    after: '每次服务自动归档实拍与偏好，下次预约前系统自动高亮避坑提醒',
-  },
-  {
-    topic: '客户归属',
-    before: '大平台抽成、强推低价团购，还在你的页面下面给客户推荐同行比价',
-    after: '不做支付、不碰资金、0 抽成；客户仅从你的分享进入，资料随时导出',
-  },
-]
-
-const WORKFLOW_STEPS = [
-  {
-    key: 'quote',
-    step: '01',
-    tab: '快捷报价',
-    title: '客户微信发来参考图，10 秒回一张明细报价卡',
-    desc: '不再手打长文字算加减法。选好基础款、卸甲、建构与钻饰，一键发出带预约入口的明细报价单，客户看得明明白白、更快拍板。',
-    cardTitle: '微信快捷报价单 · 实时明细',
-    cardBadge: '免扯皮',
-    rows: [
-      { label: '猫眼渐变基础款（含建构）', value: '¥198' },
-      { label: '本甲卸甲（他店）', value: '+¥30' },
-      { label: '立体蝴蝶结 + 施华洛世奇碎钻', value: '+¥68' },
-    ],
-    totalLabel: '预计总价 · 支持预约锁档',
-    totalValue: '¥296',
-    ctaText: '现在就试算一张报价单',
-    ctaTo: '/quote',
-  },
-  {
-    key: 'schedule',
-    step: '02',
-    tab: '自动锁档',
-    title: '按你设定的每日上限与间隔，自动放出可约时段',
-    desc: '每天最多接几单、两单之间留多久消毒整理，全部自己做主。满额自动提示，避免临时插单手忙脚乱，临近预约前微信双向提醒。',
-    cardTitle: '周六接待排期 · 自动计算余位',
-    cardBadge: '剩余 1 席',
-    rows: [
-      { label: '10:30–12:30 · 林女士（到店 · 极光延长）', value: '已锁定' },
-      { label: '12:30–13:00 · 整理桌面与工具消毒', value: '30 分钟缓冲' },
-      { label: '14:30–16:30 · 可预约空档', value: '开放预约' },
-    ],
-    totalLabel: '今日接待上限 4 单 · 预约前 1 小时提醒',
-    totalValue: '0 撞单',
-    ctaText: '在线体验完整预约流程',
-    ctaTo: '/demo',
-  },
-  {
-    key: 'crm',
-    step: '03',
-    tab: '老客复购',
-    title: '下次见面不用从头再问，老客进门就有默契',
-    desc: '完工随手拍张照记一笔实收，系统自动沉淀进客户专属档案。下次她再约时，敏感甲床、偏爱短方圆、上次款式立刻高亮置顶。',
-    cardTitle: '熟客档案 · 陈小姐（第 5 次到店）',
-    cardBadge: '换甲周期到',
-    rows: [
-      { label: '甲型与偏好', value: '短方圆 · 显白裸透色系' },
-      { label: '避坑提醒', value: '指缘偏薄，打磨需轻柔' },
-      { label: '上次服务（26 天前）', value: '烟岚水墨大理石 · ¥268' },
-    ],
-    totalLabel: '累计消费 ¥1,480 · 建议本周提醒换新',
-    totalValue: '老客留存',
-    ctaText: '阅读独立美甲师经营指南',
-    ctaTo: '/guides',
-  },
-]
-
 export default function FeaturesPage() {
   const { module: moduleParam } = useParams<{ module?: string }>()
   const activeModule = FEATURE_MODULES.find((m) => m.key === moduleParam) || null
-  const [activeWorkflowIdx, setActiveWorkflowIdx] = useState(0)
   const [scan, setScan] = useState<'try' | 'follow' | 'artist' | null>(null)
-  const [scanMeta, setScanMeta] = useState<{ workTitle?: string } | null>(null)
-
-  const currentWorkflow = WORKFLOW_STEPS[activeWorkflowIdx] || WORKFLOW_STEPS[0]
 
   const siteOrigin = ['https:', '', 'lunails.cn'].join('/')
   const featuresJsonLd = activeModule
@@ -409,12 +322,12 @@ export default function FeaturesPage() {
         title={
           activeModule
             ? activeModule.seoTitle
-            : '小程序工作台 — 快捷报价、自动锁档、独立主页与老客档案'
+            : '小程序工作台 — 快捷报价、自动锁档、独立主页与老客档案 | OnlyNail'
         }
         description={
           activeModule
             ? activeModule.seoDesc
-            : '专为独立美甲师打造的 4 大高频功能：10 秒微信快捷报价单、到店/上门防撞单排班、专属预约主页与作品集、老客甲型与复购档案。'
+            : '专为独立美甲师打造的 4 大高频功能：10 秒微信快捷报价单、到店/上门防撞单排班、专属预约主页与作品集、老客甲型与复购档案。核心永久免费，0 抽成。'
         }
         keywords={
           activeModule
@@ -430,8 +343,8 @@ export default function FeaturesPage() {
       <NavBar />
 
       <main id="main">
-        {/* 顶部面包屑与横向可滚动模块切换条 */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-6 space-y-4">
+        {/* 顶部面包屑与极简模块切换 */}
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-6 space-y-5">
           <nav aria-label="面包屑" className="flex items-center gap-1.5 text-xs text-ink-muted">
             <Link to="/" className="hover:text-ink">
               首页
@@ -453,7 +366,7 @@ export default function FeaturesPage() {
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
             <Link
               to="/features"
-              className={`inline-flex min-h-[38px] shrink-0 items-center rounded-full px-4 text-xs font-semibold transition ${
+              className={`inline-flex min-h-[40px] shrink-0 items-center rounded-full px-4 text-xs font-semibold transition ${
                 !activeModule
                   ? 'bg-ink text-inverse'
                   : 'border border-line bg-surface text-ink-muted hover:text-ink hover:bg-sand'
@@ -467,13 +380,12 @@ export default function FeaturesPage() {
                 <Link
                   key={m.key}
                   to={`/features/${m.key}`}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition ${
+                  className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition ${
                     isCurrent
                       ? 'bg-ink text-inverse'
                       : 'border border-line bg-surface text-ink-muted hover:text-ink hover:bg-sand'
                   }`}
                 >
-                  <span className="tabular-nums opacity-70">{m.index}</span>
                   <span>{m.shortLabel}</span>
                 </Link>
               )
@@ -484,34 +396,20 @@ export default function FeaturesPage() {
         {activeModule ? (
           /* 单个功能模块深度展示页 (/features/:module) */
           <>
-            <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-4 pb-14 sm:pb-20">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-4 pb-16 sm:pb-24">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                 <div className="lg:col-span-6">
-                  <p className="text-sm font-medium text-accent-warm">
-                    核心功能 {activeModule.index} · {activeModule.title}
-                  </p>
-                  <h1 className="font-display mt-3 text-[28px] sm:text-[40px] font-bold leading-[1.18] text-ink">
+                  <h1 className="font-display text-[30px] sm:text-[42px] font-bold leading-[1.18] tracking-[-0.02em] text-ink text-balance">
                     {activeModule.headline}
                   </h1>
-                  <p className="mt-4 text-[15px] sm:text-base leading-[1.75] text-ink-muted">
+                  <p className="mt-4 text-[15px] sm:text-[17px] leading-[1.75] text-ink-muted">
                     {activeModule.summary}
                   </p>
 
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {activeModule.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
                     <Link
                       to={activeModule.primaryCta.to}
-                      className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
                     >
                       <span>{activeModule.primaryCta.label}</span>
                       <ArrowRight size={15} aria-hidden="true" />
@@ -519,444 +417,190 @@ export default function FeaturesPage() {
                     <button
                       type="button"
                       onClick={() => setScan('try')}
-                      className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink transition hover:bg-sand"
+                      className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full border border-ink/20 bg-surface px-6 text-sm font-semibold text-ink transition hover:bg-sand"
                     >
                       <QrCode size={15} aria-hidden="true" />
-                      <span>微信扫码免费用</span>
+                      <span>扫码免费用小程序</span>
                     </button>
                   </div>
                 </div>
 
+                {/* 右侧极简结构预览卡 */}
                 <div className="lg:col-span-6">
-                  <div className="rounded-[24px] border border-line bg-surface p-5 sm:p-7">
-                    <div className="flex items-center justify-between gap-2 border-b border-line pb-3.5">
-                      <strong className="text-sm font-bold text-ink">{activeModule.preview.title}</strong>
-                      <span className="shrink-0 rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-semibold text-ink">
-                        {activeModule.preview.badge}
-                      </span>
-                    </div>
-                    <div className="mt-4 space-y-2.5">
-                      {activeModule.preview.rows.map((r) => (
-                        <div
-                          key={r.label}
-                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 rounded-xl bg-brand-bg border border-line px-4 py-3 text-sm"
-                        >
-                          <span className="text-ink leading-snug">{r.label}</span>
-                          <span className="font-semibold text-ink shrink-0 tabular-nums">{r.value}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 rounded-xl bg-ink px-4 py-3.5 text-inverse">
-                      <span className="text-xs text-white/80">{activeModule.preview.footerLabel}</span>
-                      <strong className="font-display text-base sm:text-lg font-bold tabular-nums">
-                        {activeModule.preview.footerValue}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* 使用前后对比（燕麦沙色带） */}
-            <section className="border-y border-line bg-sand">
-              <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                  <div className="rounded-2xl border border-line bg-surface/75 p-6 sm:p-7">
-                    <h2 className="text-sm font-bold text-ink-muted border-b border-line pb-3.5">
-                      过去：纯靠微信聊天 + 手工记忆
-                    </h2>
-                    <ul className="mt-4 space-y-3.5">
-                      {activeModule.before.map((text) => (
-                        <li key={text} className="flex items-start gap-3 text-sm text-ink-muted">
-                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line bg-brand-bg">
-                            <X size={12} aria-hidden="true" />
-                          </span>
-                          <span className="leading-[1.7]">{text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="rounded-2xl ring-2 ring-ink bg-surface p-6 sm:p-7">
-                    <h2 className="text-sm font-bold text-ink border-b border-line pb-3.5">
-                      现在：使用 OnlyNail「{activeModule.shortLabel}」
-                    </h2>
-                    <ul className="mt-4 space-y-3.5">
-                      {activeModule.after.map((text) => (
-                        <li key={text} className="flex items-start gap-3 text-sm text-ink">
-                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-inverse">
-                            <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                          </span>
-                          <span className="leading-[1.7]">{text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* 细节设计 + 配套手册 + 其他模块 */}
-            <section className="bg-surface">
-              <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20 space-y-14">
-                <div className="space-y-6">
-                  <h2 className="font-display text-2xl sm:text-[30px] font-bold text-ink">
-                    细节设计
-                  </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {activeModule.highlights.map((item, idx) => (
-                      <article key={item.title} className="border-t border-ink/15 pt-5">
-                        <span className="font-display text-lg font-bold text-ink/35 tabular-nums">
-                          0{idx + 1}
+                  <div className="rounded-2xl bg-sand p-6 sm:p-8">
+                    <div className="rounded-2xl bg-surface p-5 sm:p-6">
+                      <div className="flex items-center justify-between gap-2 border-b border-line pb-4">
+                        <span className="text-sm font-bold text-ink">
+                          {activeModule.preview.title}
                         </span>
-                        <h3 className="mt-2.5 text-base font-bold text-ink">{item.title}</h3>
-                        <p className="mt-2 text-sm leading-[1.7] text-ink-muted">{item.desc}</p>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-line bg-brand-bg p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-warm">
-                      <BookOpen size={14} aria-hidden="true" />
-                      <span>配套上手资料</span>
-                    </div>
-                    <h2 className="mt-2 text-lg font-bold text-ink">想看详细配置步骤或同行实战案例？</h2>
-                    <p className="mt-1 text-sm text-ink-muted">
-                      我们把操作步骤和独立美甲师经营经验拆成了图文手册与专题指南。
-                    </p>
-                  </div>
-                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 shrink-0">
-                    {activeModule.manualLinks.map((ml) => (
-                      <Link
-                        key={ml.to}
-                        to={ml.to}
-                        className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
-                      >
-                        <span>{ml.label}</span>
-                        <ArrowRight size={13} aria-hidden="true" />
-                      </Link>
-                    ))}
-                    <Link
-                      to={activeModule.guideCategory.to}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink transition hover:bg-sand"
-                    >
-                      <span>{activeModule.guideCategory.label}</span>
-                      <ArrowRight size={13} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-                    继续了解其他核心功能
-                  </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {FEATURE_MODULES.filter((m) => m.key !== activeModule.key).map((m) => {
-                      const Icon = m.icon
-                      return (
-                        <Link
-                          key={m.key}
-                          to={`/features/${m.key}`}
-                          className="group rounded-2xl border border-line bg-brand-bg p-5 transition hover:border-ink/40"
-                        >
-                          <div className="flex items-center justify-between">
-                            <Icon size={18} className="text-ink" aria-hidden="true" />
-                            <span className="font-display text-sm font-bold text-ink/35 tabular-nums">
-                              {m.index}
-                            </span>
+                        <span className="text-xs font-medium text-accent-warm">
+                          {activeModule.preview.badge}
+                        </span>
+                      </div>
+                      <dl className="mt-4 divide-y divide-line">
+                        {activeModule.preview.rows.map((row) => (
+                          <div
+                            key={row.label}
+                            className="flex items-center justify-between gap-4 py-3 text-sm"
+                          >
+                            <dt className="text-ink-muted">{row.label}</dt>
+                            <dd className="font-semibold text-ink tabular-nums text-right">
+                              {row.value}
+                            </dd>
                           </div>
-                          <h3 className="mt-3 text-sm font-bold text-ink group-hover:underline underline-offset-4">
-                            {m.title}
-                          </h3>
-                          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted line-clamp-2">
-                            {m.summary}
-                          </p>
-                        </Link>
-                      )
-                    })}
+                        ))}
+                      </dl>
+                      <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
+                        <span className="text-xs text-ink-muted">
+                          {activeModule.preview.footerLabel}
+                        </span>
+                        <span className="font-display text-2xl font-bold text-ink tabular-nums">
+                          {activeModule.preview.footerValue}
+                        </span>
+                      </div>
+                    </div>
                   </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 使用前后对比 */}
+            <section className="bg-sand py-16 sm:py-24">
+              <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                <h2 className="font-display text-[26px] sm:text-[32px] font-bold text-ink">
+                  用之前 vs 用上 OnlyNail 以后
+                </h2>
+                <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="rounded-2xl bg-brand-bg p-6 sm:p-8 space-y-4">
+                    <h3 className="text-sm font-semibold text-ink-muted">以前的做法</h3>
+                    <ul className="space-y-3 text-sm leading-[1.7] text-ink-muted">
+                      {activeModule.before.map((line) => (
+                        <li key={line} className="flex items-start gap-2.5">
+                          <X size={15} className="mt-1 shrink-0 text-danger" aria-hidden="true" />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl bg-surface p-6 sm:p-8 space-y-4">
+                    <h3 className="text-sm font-semibold text-ink">用上 OnlyNail 以后</h3>
+                    <ul className="space-y-3 text-sm leading-[1.7] text-ink">
+                      {activeModule.after.map((line) => (
+                        <li key={line} className="flex items-start gap-2.5">
+                          <Check size={15} className="mt-1 shrink-0 text-ink" aria-hidden="true" />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+                  {activeModule.highlights.map((h) => (
+                    <div key={h.title} className="border-t border-ink/20 pt-5">
+                      <h3 className="text-base font-bold text-ink">{h.title}</h3>
+                      <p className="mt-2 text-sm leading-[1.7] text-ink-muted">{h.desc}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
             </section>
           </>
         ) : (
-          /* 产品功能总览页 (/features) */
+          /* 小程序工作台总览页 (/features) */
           <>
-            {/* Band 1（暖米白 #FAF9F6）：Hero + 4 大模块开放式 2×2 网格 */}
-            <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-4 pb-14 sm:pb-20 space-y-12">
-              <div className="max-w-3xl">
-                <p className="text-sm font-medium text-accent-warm">
-                  OnlyNail 微信小程序 · 核心功能永久免费
-                </p>
-                <h1 className="font-display mt-3 text-[30px] sm:text-[42px] font-bold leading-[1.18] text-ink">
-                  把每天耗在微信里的琐碎沟通，
-                  <br className="hidden sm:inline" />
-                  收进一个体面的工作台。
+            <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-4 pb-16 sm:pb-24">
+              <div className="max-w-2xl">
+                <h1 className="font-display text-[32px] sm:text-[44px] font-bold leading-[1.18] tracking-[-0.02em] text-ink text-balance">
+                  专为独立美甲师设计的小程序工作台
                 </h1>
-                <p className="mt-4 text-[15px] sm:text-base leading-[1.75] text-ink-muted">
-                  不套用连锁大店的复杂收银流程，只做好独立美甲师每天用得上的 4 件事：发图报价、自动锁档、独立主页与老客档案。
+                <p className="mt-4 text-[15px] sm:text-[17px] leading-[1.75] text-ink-muted">
+                  不照搬连锁大店的多员工收银系统，也不碰资金抽成。只把一个人单干最高频的 4 件事做到顺手体面，核心功能永久免费。
                 </p>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {FEATURE_MODULES.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <article
-                      key={item.key}
-                      className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-6 sm:p-7 transition hover:border-ink/35"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sand text-ink">
-                            <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-                          </div>
-                          <span className="font-display text-lg font-bold text-ink/30 tabular-nums">
-                            {item.index}
-                          </span>
-                        </div>
-                        <h2 className="mt-5 text-lg sm:text-xl font-bold text-ink">
-                          {item.title}
-                        </h2>
-                        <p className="mt-2 text-sm leading-[1.7] text-ink-muted">
-                          {item.summary}
-                        </p>
-                      </div>
-
-                      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                        <div className="flex flex-wrap gap-1.5">
-                          {item.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="rounded-full bg-brand-bg px-2.5 py-1 text-[11px] font-medium text-ink-muted"
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                        <Link
-                          to={`/features/${item.key}`}
-                          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-ink hover:underline underline-offset-4"
-                        >
-                          <span>查看详情</span>
-                          <ArrowRight size={13} aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </article>
-                  )
-                })}
-              </div>
-            </section>
-
-            {/* Band 2（燕麦沙 #F2EDE4）：效率前后对比 */}
-            <section className="border-y border-line bg-sand">
-              <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-24 space-y-8">
-                <div className="max-w-2xl">
-                  <p className="text-sm font-medium text-accent-warm">日常接单对比</p>
-                  <h2 className="font-display mt-2 text-[26px] sm:text-[34px] font-bold leading-[1.2] text-ink">
-                    用和不用 OnlyNail，一天能省出多少沟通精力？
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                  <div className="rounded-2xl border border-line bg-surface/75 p-6 sm:p-7">
-                    <div className="flex items-center justify-between gap-2 border-b border-line pb-4">
-                      <h3 className="text-sm font-bold text-ink-muted">过去：纯靠微信聊天 + 备忘录</h3>
-                      <span className="shrink-0 rounded-full bg-brand-bg px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
-                        容易漏单扯皮
-                      </span>
-                    </div>
-                    <ul className="mt-5 space-y-4">
-                      {COMPARISON_ROWS.map((row) => (
-                        <li key={row.topic} className="flex items-start gap-3">
-                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line bg-brand-bg text-ink-muted">
-                            <X size={12} aria-hidden="true" />
-                          </span>
-                          <div>
-                            <p className="text-xs font-bold text-ink-muted">{row.topic}</p>
-                            <p className="mt-0.5 text-sm leading-[1.65] text-ink-muted">{row.before}</p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="rounded-2xl ring-2 ring-ink bg-surface p-6 sm:p-7">
-                    <div className="flex items-center justify-between gap-2 border-b border-line pb-4">
-                      <h3 className="text-sm font-bold text-ink">现在：使用 OnlyNail 独立美甲师工作台</h3>
-                      <span className="shrink-0 rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-inverse">
-                        清晰省心
-                      </span>
-                    </div>
-                    <ul className="mt-5 space-y-4">
-                      {COMPARISON_ROWS.map((row) => (
-                        <li key={row.topic} className="flex items-start gap-3">
-                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-inverse">
-                            <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                          </span>
-                          <div>
-                            <p className="text-xs font-bold text-ink">{row.topic}</p>
-                            <p className="mt-0.5 text-sm leading-[1.65] text-ink">{row.after}</p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Band 3（纯白 #FFFFFF）：交互式 3 步闭环 */}
-            <section className="bg-surface">
-              <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-24">
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-                  <div className="max-w-2xl">
-                    <p className="text-sm font-medium text-accent-warm">一单服务的完整闭环</p>
-                    <h2 className="font-display mt-2 text-[26px] sm:text-[34px] font-bold leading-[1.2] text-ink">
-                      点一下，看看一笔微信预约怎么跑完
-                    </h2>
-                  </div>
-
-                  <div
-                    role="tablist"
-                    aria-label="服务闭环切换"
-                    className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+                <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setScan('try')}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
                   >
-                    {WORKFLOW_STEPS.map((step, idx) => (
-                      <button
-                        key={step.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={activeWorkflowIdx === idx}
-                        onClick={() => setActiveWorkflowIdx(idx)}
-                        className={`min-h-[40px] shrink-0 rounded-full px-4 text-xs font-semibold transition ${
-                          activeWorkflowIdx === idx
-                            ? 'bg-ink text-inverse'
-                            : 'border border-line bg-brand-bg text-ink-muted hover:text-ink'
-                        }`}
-                      >
-                        {step.step} · {step.tab}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                  <div className="lg:col-span-5">
-                    <span className="font-display text-2xl font-bold text-ink/30 tabular-nums">
-                      {currentWorkflow.step}
-                    </span>
-                    <h3 className="mt-2 text-xl sm:text-2xl font-bold leading-snug text-ink">
-                      {currentWorkflow.title}
-                    </h3>
-                    <p className="mt-3 text-sm sm:text-[15px] leading-[1.7] text-ink-muted">
-                      {currentWorkflow.desc}
-                    </p>
-                    <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
-                      <Link
-                        to={currentWorkflow.ctaTo}
-                        className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
-                      >
-                        <span>{currentWorkflow.ctaText}</span>
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => setScan('try')}
-                        className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink hover:bg-sand"
-                      >
-                        <QrCode size={14} aria-hidden="true" />
-                        <span>小程序里真机体验</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="lg:col-span-7">
-                    <div className="rounded-2xl border border-line bg-brand-bg p-5 sm:p-6">
-                      <div className="flex items-center justify-between gap-2 border-b border-line pb-3.5">
-                        <strong className="text-sm font-bold text-ink">{currentWorkflow.cardTitle}</strong>
-                        <span className="shrink-0 rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11px] font-semibold text-ink">
-                          {currentWorkflow.cardBadge}
-                        </span>
-                      </div>
-
-                      <div className="mt-4 space-y-2.5">
-                        {currentWorkflow.rows.map((r) => (
-                          <div
-                            key={r.label}
-                            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 rounded-xl bg-surface border border-line px-4 py-3 text-sm"
-                          >
-                            <span className="text-ink leading-snug">{r.label}</span>
-                            <span className="font-semibold text-ink shrink-0 tabular-nums">{r.value}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 rounded-xl bg-ink px-4 py-3.5 text-inverse">
-                        <span className="text-xs text-white/80">{currentWorkflow.totalLabel}</span>
-                        <strong className="font-display text-base sm:text-lg font-bold tabular-nums">
-                          {currentWorkflow.totalValue}
-                        </strong>
-                      </div>
-                    </div>
-                  </div>
+                    <QrCode size={15} aria-hidden="true" />
+                    <span>微信扫码免费用</span>
+                  </button>
+                  <Link
+                    to="/demo"
+                    className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-ink/20 bg-surface px-6 text-sm font-semibold text-ink transition hover:bg-sand"
+                  >
+                    在线体验双端演示
+                  </Link>
                 </div>
               </div>
-            </section>
 
-            {/* Band 4：样板间真实主页 */}
-            <FlagshipShowcaseSection
-              onOpenScan={(type, meta) => {
-                setScanMeta(meta || null)
-                setScan(type)
-              }}
-            />
-
-            {/* 底部 CTA */}
-            <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-              <div className="rounded-[24px] sm:rounded-[28px] bg-ink p-6 sm:p-12 text-inverse">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7">
-                  <div className="max-w-xl">
-                    <h2 className="font-display text-2xl sm:text-3xl font-bold leading-[1.24] text-white">
-                      以上 4 大核心功能，
-                      <br className="sm:hidden" />
-                      全部永久免费不限量
-                    </h2>
-                    <p className="mt-3 text-[15px] leading-[1.7] text-white/75">
-                      不限活跃客户数与每月预约单量，现在就可以微信扫码开通，或先免登录试算一张报价单。
-                    </p>
-                  </div>
-                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setScan('try')}
-                      className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-ink transition hover:opacity-90"
-                    >
-                      <QrCode size={16} aria-hidden="true" />
-                      <span>微信扫码免费用</span>
-                    </button>
-                    <Link
-                      to="/quote"
-                      className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-white/25 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
-                    >
-                      <Calculator size={15} aria-hidden="true" />
-                      <span>10 秒报价试算</span>
-                    </Link>
-                    <Link
-                      to="/pricing"
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1 text-sm font-medium text-white/75 hover:text-white underline-offset-4 hover:underline px-2"
-                    >
-                      <span>查看版本价格</span>
-                      <ArrowRight size={14} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
+              <div className="mt-14 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
+                {FEATURE_MODULES.map((m) => (
+                  <Link
+                    key={m.key}
+                    to={`/features/${m.key}`}
+                    className="group border-t border-ink/20 pt-6 flex flex-col justify-between"
+                  >
+                    <div>
+                      <span className="font-display text-base font-bold text-ink/35 tabular-nums">
+                        {m.index}
+                      </span>
+                      <h2 className="mt-2 text-xl font-bold text-ink group-hover:underline underline-offset-4">
+                        {m.title}
+                      </h2>
+                      <p className="mt-2.5 text-sm sm:text-[15px] leading-[1.75] text-ink-muted">
+                        {m.summary}
+                      </p>
+                    </div>
+                    <span className="mt-5 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-ink">
+                      <span>了解详情</span>
+                      <ArrowRight
+                        size={14}
+                        className="transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </Link>
+                ))}
               </div>
             </section>
           </>
         )}
+
+        {/* 底部统一收口 */}
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+          <div className="rounded-2xl bg-ink p-8 sm:p-12 text-inverse">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7">
+              <div className="max-w-xl">
+                <h2 className="font-display text-2xl sm:text-[32px] font-bold leading-[1.24] text-inverse text-balance">
+                  核心预约永久免费，也可以先从免费小工具开始
+                </h2>
+                <p className="mt-3 text-[15px] leading-[1.75] text-inverse/75">
+                  0 抽成、不碰资金；进阶版仅 ¥19.9/月（年付 ¥199 免 2 个月），购买 ¥49.9 技能资料版直赠首年免费。
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setScan('try')}
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-surface px-7 text-sm font-semibold text-ink transition hover:opacity-90"
+                >
+                  <QrCode size={15} aria-hidden="true" />
+                  <span>扫码免费用小程序</span>
+                </button>
+                <Link
+                  to="/pricing"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-inverse/25 px-6 text-sm font-medium text-inverse transition hover:bg-inverse/10"
+                >
+                  查看会员方案
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />
@@ -967,11 +611,7 @@ export default function FeaturesPage() {
           artistId={55}
           artistName="贝贝"
           shopName="听栖美甲工作室"
-          workTitle={scanMeta?.workTitle}
-          onClose={() => {
-            setScan(null)
-            setScanMeta(null)
-          }}
+          onClose={() => setScan(null)}
         />
       )}
     </div>

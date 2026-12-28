@@ -260,14 +260,14 @@ export default function AssistantPackageDetailPage() {
                 <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-line bg-[#FAF9F7] p-4 sm:p-5 flex flex-col justify-center gap-3">
                   {activeCard ? (
                     <>
-                      <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line bg-[#FAF8F5]">
+                      <div className={`${activeCard.key === 'cover' ? 'aspect-square' : 'aspect-[3/4]'} w-full overflow-hidden rounded-2xl border border-line bg-[#FAF8F5]`}>
                         <img
                           src={activeCard.src}
                           alt={`${pkg.name} ${activeCard.label}`}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-5 gap-1.5">
                         {cardSet!.items.map((item, idx) => {
                           const isActive = idx === activeCardIdx
                           return (
@@ -281,7 +281,7 @@ export default function AssistantPackageDetailPage() {
                                   : 'border-line bg-surface/60 hover:border-ink/40'
                               }`}
                             >
-                              <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#FAF8F5]">
+                              <div className="aspect-square w-full overflow-hidden rounded-lg bg-[#FAF8F5]">
                                 <img
                                   src={item.src}
                                   alt={item.label}
@@ -290,7 +290,7 @@ export default function AssistantPackageDetailPage() {
                                 />
                               </div>
                               <span
-                                className={`mt-1 block text-[11px] font-semibold ${
+                                className={`mt-1 block text-[10px] font-semibold truncate ${
                                   isActive ? 'text-ink' : 'text-ink-muted'
                                 }`}
                               >
@@ -611,11 +611,11 @@ export default function AssistantPackageDetailPage() {
                       >
                         <div>
                           {relCover && (
-                            <div className="aspect-[4/3] w-full overflow-hidden border-b border-line bg-[#FAF8F5]">
+                            <div className="aspect-square w-full overflow-hidden border-b border-line bg-[#FAF8F5]">
                               <img
                                 src={relCover}
                                 alt={item.name}
-                                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                                className="h-full w-full object-contain transition duration-300 group-hover:scale-[1.02]"
                                 loading="lazy"
                               />
                             </div>
