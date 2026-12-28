@@ -126,6 +126,110 @@ export class StorageService {
     return { url };
   }
 
+  /**
+   * 上传任意原始文件（PDF / XLSX / PNG / HTML / TXT / ZIP）到阿里云 OSS（私有/独立前缀）或本地 uploads 目录。
+   */
+  async uploadRawFile(
+    buffer: Buffer,
+    options: { key: string; mimetype: string; cacheControl?: string },
+  ): Promise<{ storageKey: string; storageProvider: 'oss' | 'local'; url: string }> {
+    if (!buffer || buffer.length === 0) {
+      throw new BadRequestException('上传文件内容为空');
+    }
+    const cleanKey = options.key.replace(/^\/+/, '');
+
+    if (this.useOss) {
+      const client = this.getOssClient();
+      const maxRetries = 2;
+      let lastError: unknown;
+      for (let attempt = 1; attempt <= maxRetries + 1; attempt += 1) {
+        try {
+          const result = await client.put(cleanKey, buffer, {
+            mime: options.mimetype,
+            headers: {
+              'Cache-Control': options.cacheControl || 'private, max-age=3600',
+            },
+          });
+          const baseUrl = this.configService.get<string>('OSS_BASE_URL');
+          const url = baseUrl
+            ? `${baseUrl.replace(/\/+$/, '')}/${cleanKey}`
+            : result.url;
+          this.logger.log(`[OSS] 原始文件上传成功：${cleanKey} (${buffer.length} bytes)`);
+          return { storageKey: cleanKey, storageProvider: 'oss', url };
+        } catch (error) {
+          lastError = error;
+          this.logger.warn(
+            `[OSS] 原始文件上传 ${cleanKey} 第 ${attempt} 次失败：${(error as Error).message}`,
+          );
+          if (attempt > maxRetries) break;
+          await new Promise((r) => setTimeout(r, 300 * attempt));
+        }
+      }
+      this.logger.error(
+        `[OSS] 原始文件上传最终失败：${(lastError as Error)?.message}`,
+      );
+      throw new BadRequestException('文件上传失败，请重试');
+    }
+
+    const url = this.putToLocal(cleanKey, buffer);
+    return { storageKey: cleanKey, storageProvider: 'local', url };
+  }
+
+  /**
+   * 读取已上传的原始文件字节（用于在线预览 Excel/TXT/HTML 以及后台动态打 ZIP 包）。
+   */
+  async readRawFile(storageKey: string, storageProvider?: string): Promise<Buffer> {
+    const cleanKey = String(storageKey || '').replace(/^\/+/, '');
+    if (!cleanKey) {
+      throw new BadRequestException('文件路径为空');
+    }
+    if (storageProvider === 'oss' || (storageProvider !== 'local' && this.useOss)) {
+      const client = this.getOssClient();
+      const res = await client.get(cleanKey);
+      return Buffer.isBuffer(res.content) ? res.content : Buffer.from(res.content);
+    }
+    const uploadsDir = path.resolve(process.cwd(), 'uploads');
+    const rel = cleanKey.startsWith('uploads/') ? cleanKey.slice('uploads/'.length) : cleanKey;
+    const targetPath = path.resolve(uploadsDir, rel);
+    if (targetPath !== uploadsDir && !targetPath.startsWith(uploadsDir + path.sep)) {
+      throw new BadRequestException('非法文件路径');
+    }
+    if (!fs.existsSync(targetPath)) {
+      throw new BadRequestException(`文件不存在：${cleanKey}`);
+    }
+    return fs.readFileSync(targetPath);
+  }
+
+  /**
+   * 生成带有效期的临时访问/下载链接（OSS 走 signatureUrl，本地开发回退 /uploads/...）。
+   */
+  getSignedFileUrl(
+    storageKey: string,
+    storageProvider?: string,
+    options?: { expiresSeconds?: number; filename?: string; inline?: boolean },
+  ): string {
+    const cleanKey = String(storageKey || '').replace(/^\/+/, '');
+    if (!cleanKey) return '';
+    if (storageProvider === 'oss' || (storageProvider !== 'local' && this.useOss)) {
+      const client = this.getOssClient();
+      const expires = options?.expiresSeconds ?? 900;
+      const response: Record<string, string> = {};
+      if (options?.inline) {
+        response['content-disposition'] = 'inline';
+      } else if (options?.filename) {
+        const encoded = encodeURIComponent(options.filename);
+        response['content-disposition'] = `attachment; filename*=UTF-8''${encoded}`;
+      }
+      const signed = client.signatureUrl(
+        cleanKey,
+        Object.keys(response).length > 0 ? { expires, response } : { expires },
+      );
+      return signed;
+    }
+    const rel = cleanKey.startsWith('uploads/') ? cleanKey.slice('uploads/'.length) : cleanKey;
+    return `/uploads/${rel}`;
+  }
+
   async deleteImageVariants(urls: string[]) {
     const uniqueUrls = [...new Set(urls.filter(Boolean))];
     if (this.useOss) {

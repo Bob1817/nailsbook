@@ -408,7 +408,157 @@ export const assistantAdminApi = {
     const res = await api.post(`/assistant/pending-gift-vips/${id}/cancel`);
     return res.data;
   },
+
+  // 配套物料与资料库（OSS + 在线预览 + 版本历史 + 一键重打 ZIP）
+  listMaterials: async (params?: {
+    stage?: number;
+    keyword?: string;
+    includeInactive?: boolean;
+  }): Promise<AssistantMaterialsListResponse> => {
+    const res = await api.get('/assistant/materials', { params });
+    return res.data;
+  },
+  createMaterial: async (formData: FormData): Promise<AssistantMaterialItem> => {
+    const res = await api.post('/assistant/materials', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    });
+    return res.data;
+  },
+  updateMaterial: async (
+    id: number,
+    payload: {
+      title?: string;
+      stage?: number;
+      packageCodes?: string[];
+      releaseNotes?: string;
+      sortOrder?: number;
+      isActive?: boolean;
+    },
+  ): Promise<AssistantMaterialItem> => {
+    const res = await api.put(`/assistant/materials/${id}`, payload);
+    return res.data;
+  },
+  replaceMaterialFile: async (
+    id: number,
+    formData: FormData,
+  ): Promise<AssistantMaterialItem> => {
+    const res = await api.post(`/assistant/materials/${id}/replace`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    });
+    return res.data;
+  },
+  rollbackMaterialVersion: async (
+    id: number,
+    versionId: number,
+  ): Promise<AssistantMaterialItem> => {
+    const res = await api.post(`/assistant/materials/${id}/rollback/${versionId}`);
+    return res.data;
+  },
+  deleteMaterial: async (id: number): Promise<{ deleted: boolean; id: number }> => {
+    const res = await api.delete(`/assistant/materials/${id}`);
+    return res.data;
+  },
+  previewMaterial: async (id: number): Promise<AssistantMaterialPreviewResponse> => {
+    const res = await api.get(`/assistant/materials/${id}/preview`, { timeout: 30000 });
+    return res.data;
+  },
+  rebuildMaterialZips: async (): Promise<{
+    rebuiltCount: number;
+    bundleVersion: string;
+    results: Array<{
+      packageId: number;
+      skillCode: string;
+      name: string;
+      fileCount: number;
+      sizeBytes: number;
+      bundleVersion: string;
+    }>;
+  }> => {
+    const res = await api.post('/assistant/materials/rebuild-zips', {}, { timeout: 120000 });
+    return res.data;
+  },
 };
+
+export interface AssistantMaterialVersionItem {
+  id: number;
+  version: string;
+  fileName: string;
+  sizeBytes: number;
+  releaseNotes: string;
+  uploadedByName: string;
+  createdAt: string;
+}
+
+export interface AssistantMaterialItem {
+  id: number;
+  code: string;
+  title: string;
+  stage: number;
+  stageLabel?: string;
+  category: 'pdf' | 'xlsx' | 'image' | 'html' | 'text' | 'zip' | string;
+  packageCodes: string[];
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  storageProvider: string;
+  version: string;
+  releaseNotes: string;
+  sortOrder: number;
+  isActive: boolean;
+  downloadUrl?: string;
+  inlineUrl?: string;
+  updatedAt: string;
+  createdAt: string;
+  versions: AssistantMaterialVersionItem[];
+}
+
+export interface AssistantMaterialPackageBundleInfo {
+  id: number;
+  skillCode: string | null;
+  name: string;
+  version: string;
+  bundleZipVersion: string;
+  bundleZipSizeBytes: number;
+  bundleZipUpdatedAt: string | null;
+  bundleZipUrl: string;
+}
+
+export interface AssistantMaterialsListResponse {
+  summary: {
+    totalCount: number;
+    activeCount: number;
+    totalSizeBytes: number;
+  };
+  packages: AssistantMaterialPackageBundleInfo[];
+  items: AssistantMaterialItem[];
+}
+
+export interface AssistantMaterialPreviewSheet {
+  name: string;
+  totalRows: number;
+  truncated: boolean;
+  rows: string[][];
+}
+
+export interface AssistantMaterialPreviewResponse {
+  id: number;
+  code: string;
+  title: string;
+  version: string;
+  fileName: string;
+  category?: string;
+  mimeType: string;
+  sizeBytes: number;
+  releaseNotes: string;
+  mode: 'pdf' | 'image' | 'html' | 'text' | 'xlsx' | 'unsupported';
+  inlineUrl: string;
+  downloadUrl: string;
+  text?: string;
+  html?: string;
+  sheets?: AssistantMaterialPreviewSheet[];
+}
 
 export interface AssistantPendingGiftVipItem {
   id: number;

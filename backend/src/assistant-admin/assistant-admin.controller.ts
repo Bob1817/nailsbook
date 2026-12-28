@@ -11,8 +11,11 @@ import {
   Put,
   Query,
   Req,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SuperAdminGuard } from '../auth/super-admin.guard';
@@ -44,7 +47,9 @@ import {
   VerifyAssistantOrderSmsDto,
 } from './assistant-admin.dto';
 import { AssistantAdminService } from './assistant-admin.service';
+import { AssistantMaterialsService } from './assistant-materials.service';
 import { AssistantOrdersService } from './assistant-orders.service';
+import type { UploadFile } from '../common/storage/storage.service';
 
 interface AdminReqUser {
   id?: number;
@@ -77,6 +82,7 @@ export class AdminAssistantController {
   constructor(
     private readonly service: AssistantAdminService,
     private readonly ordersService: AssistantOrdersService,
+    private readonly materialsService: AssistantMaterialsService,
   ) {}
 
   @Get('config')
@@ -292,6 +298,76 @@ export class AdminAssistantController {
   ) {
     return this.service.cancelPendingGiftVip(id, req.user);
   }
+
+  // ==================== 物料与资料库（在线预览 / 版本更新 / 一键打 ZIP） ====================
+
+  @Get('materials')
+  listMaterials() {
+    return this.materialsService.listAdminMaterials();
+  }
+
+  @Post('materials')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 30 * 1024 * 1024 } }))
+  @OperationLog({ module: 'assistant', action: 'create_material' })
+  createMaterial(
+    @UploadedFile() file: UploadFile,
+    @Body() body: Record<string, any>,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.materialsService.createMaterial(file, body, req.user);
+  }
+
+  @Put('materials/:id')
+  @OperationLog({ module: 'assistant', action: 'update_material' })
+  updateMaterial(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: Record<string, any>,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.materialsService.updateMaterialMetadata(id, body, req.user);
+  }
+
+  @Post('materials/:id/replace')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 30 * 1024 * 1024 } }))
+  @OperationLog({ module: 'assistant', action: 'replace_material_file' })
+  replaceMaterialFile(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() file: UploadFile,
+    @Body() body: { version?: string; releaseNotes?: string },
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.materialsService.replaceMaterialFile(id, file, body || {}, req.user);
+  }
+
+  @Post('materials/:id/rollback/:versionId')
+  @OperationLog({ module: 'assistant', action: 'rollback_material_version' })
+  rollbackMaterialVersion(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('versionId', ParseIntPipe) versionId: number,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.materialsService.rollbackMaterialVersion(id, versionId, req.user);
+  }
+
+  @Get('materials/:id/preview')
+  previewMaterial(@Param('id', ParseIntPipe) id: number) {
+    return this.materialsService.getMaterialPreview(id);
+  }
+
+  @Delete('materials/:id')
+  @OperationLog({ module: 'assistant', action: 'delete_material' })
+  deleteMaterial(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: { user?: AdminReqUser },
+  ) {
+    return this.materialsService.deleteMaterial(id, req.user);
+  }
+
+  @Post('materials/rebuild-zips')
+  @OperationLog({ module: 'assistant', action: 'rebuild_material_zips' })
+  rebuildMaterialZips(@Req() req: { user?: AdminReqUser }) {
+    return this.materialsService.rebuildAllPackageZips(req.user);
+  }
 }
 
 @Controller('public/assistant')
@@ -299,6 +375,7 @@ export class PublicAssistantController {
   constructor(
     private readonly service: AssistantAdminService,
     private readonly ordersService: AssistantOrdersService,
+    private readonly materialsService: AssistantMaterialsService,
   ) {}
 
   @Get('config')
@@ -315,6 +392,16 @@ export class PublicAssistantController {
   @Throttle({ default: { limit: 12, ttl: 60000 } })
   consumeDeliveryLink(@Param('token') token: string) {
     return this.service.consumeDeliveryLink(token);
+  }
+
+  @Get('deliver/:token/materials/:materialId/preview')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  async previewDeliveryMaterial(
+    @Param('token') token: string,
+    @Param('materialId', ParseIntPipe) materialId: number,
+  ) {
+    await this.service.assertDeliveryLinkValidForPreview(token);
+    return this.materialsService.getMaterialPreview(materialId);
   }
 
   @Post('deliver/:token/activate-vip')

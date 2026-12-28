@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { DingtalkAlertService } from '../notifications/dingtalk-alert.service';
+import { AssistantMaterialsService } from './assistant-materials.service';
 import {
   ActivateDeliveryVipDto,
   AssistantChangelogEntryDto,
@@ -292,6 +293,7 @@ export class AssistantAdminService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly dingtalkAlert?: DingtalkAlertService,
+    @Optional() private readonly materialsService?: AssistantMaterialsService,
   ) {}
 
   private async recordAuditLog(
@@ -1688,6 +1690,20 @@ export class AssistantAdminService {
    * 公开校验并消费一次交付链接打开次数。
    * 优先使用该链接生成时快照的源链接（支持源链接轮换：新链接用新源链接，旧链接按原过期规则失效）。
    */
+  async assertDeliveryLinkValidForPreview(token: string) {
+    const normalizedToken = String(token || '').trim();
+    if (!normalizedToken || normalizedToken.length < 16 || normalizedToken.length > 128) {
+      throw new BadRequestException('交付链接无效');
+    }
+    const link = await this.prisma.assistantDeliveryLink.findUnique({
+      where: { token: normalizedToken },
+    });
+    if (!link || link.revokedAt || link.expiresAt.getTime() <= Date.now()) {
+      throw new BadRequestException('交付链接已失效，请重新获取后再预览');
+    }
+    return link;
+  }
+
   async consumeDeliveryLink(token: string) {
     const normalizedToken = String(token || '').trim();
     const cfg = await this.getAdminConfig();
@@ -1774,12 +1790,17 @@ export class AssistantAdminService {
 
     if (link.skillPackage) {
       const pkg = link.skillPackage;
-      const effectiveShareUrl = link.sourceUrlSnapshot || pkg.deliveryUrl || '';
-      const effectiveVersion = link.sourceVersionSnapshot || pkg.version || 'v1.0';
+      // 优先使用服务器当前最新的技能包源链接与版本，保证用户永远拿到最新版
+      const effectiveShareUrl = pkg.deliveryUrl || link.sourceUrlSnapshot || '';
+      const effectiveVersion = pkg.version || link.sourceVersionSnapshot || 'v1.0';
       const pkgChangelog = parseStringArrayJson(pkg.changelogJson);
       const hasUpdate =
         Boolean(pkg.version) &&
-        compareSemver(pkg.version, effectiveVersion) > 0;
+        Boolean(link.sourceVersionSnapshot) &&
+        compareSemver(pkg.version, link.sourceVersionSnapshot) > 0;
+      const materialsBundle = this.materialsService
+        ? await this.materialsService.getDeliveryMaterialsForPackage(pkg)
+        : null;
       return {
         valid: true as const,
         tier: 'package' as const,
@@ -1789,7 +1810,7 @@ export class AssistantAdminService {
         version: effectiveVersion,
         hasUpdate,
         latestVersion: pkg.version || effectiveVersion,
-        latestReleaseNotes: hasUpdate ? pkgChangelog[0] || '' : '',
+        latestReleaseNotes: pkgChangelog[0] || '',
         stage: pkg.stage,
         targetAudience: pkg.targetAudience,
         description: pkg.description,
@@ -1807,6 +1828,7 @@ export class AssistantAdminService {
         skillMarkdown: pkg.skillMarkdown || '',
         vipRedeemCode: extractVipRedeemCode(link.orderNote),
         vipActivation,
+        materialsBundle,
         ...supportFallback,
       };
     }

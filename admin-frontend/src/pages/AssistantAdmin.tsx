@@ -36,6 +36,7 @@ import {
   CrownOutlined,
   DeleteOutlined,
   EditOutlined,
+  FolderOpenOutlined,
   HistoryOutlined,
   LinkOutlined,
   MessageOutlined,
@@ -68,6 +69,7 @@ import {
 } from '../services/assistantAdmin';
 import AssistantExternalClaimsTab from '../components/AssistantExternalClaimsTab';
 import AssistantPendingGiftVipsTab from '../components/AssistantPendingGiftVipsTab';
+import AssistantMaterialsTab from '../components/AssistantMaterialsTab';
 
 const RELEASE_STATUS_TAG_MAP: Record<string, { color: string; label: string }> = {
   synced: { color: 'green', label: '已更新' },
@@ -207,6 +209,7 @@ const VALID_ASSISTANT_TABS = new Set([
   'claims',
   'pending-vips',
   'packages',
+  'materials',
   'delivery',
   'templates',
   'config',
@@ -1607,7 +1610,7 @@ const AssistantAdmin: React.FC = () => {
           <Button icon={<ReloadOutlined />} onClick={() => loadOrders()}>
             刷新订单
           </Button>
-        ) : activeTab === 'claims' || activeTab === 'pending-vips' ? null : activeTab === 'delivery' ? (
+        ) : activeTab === 'claims' || activeTab === 'pending-vips' || activeTab === 'materials' ? null : activeTab === 'delivery' ? (
           <Button icon={<ReloadOutlined />} onClick={loadDeliveryLinks}>
             刷新列表
           </Button>
@@ -1781,6 +1784,22 @@ const AssistantAdmin: React.FC = () => {
                   scroll={{ x: 1050 }}
                 />
               </Space>
+            ),
+          },
+          {
+            key: 'materials',
+            label: (
+              <span>
+                <FolderOpenOutlined /> 物料与资料库
+              </span>
+            ),
+            children: (
+              <AssistantMaterialsTab
+                onChanged={() => {
+                  loadPackages();
+                  loadChangeLogs();
+                }}
+              />
             ),
           },
           {

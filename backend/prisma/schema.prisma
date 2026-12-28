@@ -2508,6 +2508,11 @@ model AssistantSkillPackage {
   changelogJson           String?
   isListed                Boolean                        @default(true)
   sortOrder               Int                            @default(0)
+  bundleZipKey            String?
+  bundleZipProvider       String?
+  bundleZipVersion        String?
+  bundleZipSizeBytes      Int?
+  bundleZipUpdatedAt      DateTime?
   createdBy               Int?
   updatedBy               Int?
   createdAt               DateTime                       @default(now())
@@ -2519,6 +2524,52 @@ model AssistantSkillPackage {
 
   @@index([isListed, sortOrder])
   @@index([stage, sortOrder])
+}
+
+/// 美甲师助手配套物料与资料库（PDF 手册 / Excel 表格 / 手机图卡 / H5 工具，支持超管在线预览与版本替换）。
+model AssistantMaterial {
+  id               Int                        @id @default(autoincrement())
+  code             String                     @unique
+  title            String
+  stage            Int                        @default(0) // 0=通用与工具 1=阶段一入门 2=阶段二接单 3=阶段三开店
+  category         String                     @default("pdf") // pdf | xlsx | image | html | text | other
+  fileName         String
+  mimeType         String
+  sizeBytes        Int                        @default(0)
+  storageKey       String
+  storageProvider  String                     @default("local") // oss | local
+  version          String                     @default("v4.1")
+  releaseNotes     String?
+  packageCodesJson String                     @default("[\"onlynail-master\"]")
+  sortOrder        Int                        @default(0)
+  isActive         Boolean                    @default(true)
+  createdBy        Int?
+  updatedBy        Int?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @default(now()) @updatedAt
+  versions         AssistantMaterialVersion[]
+
+  @@index([stage, sortOrder])
+  @@index([isActive, sortOrder])
+}
+
+/// 美甲师助手物料历史版本快照（每次上传替换自动留档，支持一键回滚）。
+model AssistantMaterialVersion {
+  id              Int               @id @default(autoincrement())
+  materialId      Int
+  version         String
+  fileName        String
+  mimeType        String
+  sizeBytes       Int               @default(0)
+  storageKey      String
+  storageProvider String            @default("local")
+  releaseNotes    String?
+  uploadedBy      Int?
+  uploadedByName  String?
+  createdAt       DateTime          @default(now())
+  material        AssistantMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([materialId, createdAt])
 }
 
 /// 美甲师助手技能包版本快照（每次升版或批量导入更新时自动留档）。

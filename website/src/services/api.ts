@@ -253,6 +253,53 @@ export async function getPublicAssistantConfig(): Promise<PublicAssistantConfig>
   return res.json() as Promise<PublicAssistantConfig>
 }
 
+export interface AssistantDeliveryMaterialItem {
+  id: number
+  code: string
+  title: string
+  stage: number
+  stageLabel: string
+  category: 'pdf' | 'xlsx' | 'image' | 'html' | 'text' | 'zip' | string
+  fileName: string
+  version: string
+  sizeBytes: number
+  releaseNotes: string
+  previewUrl: string
+  downloadUrl: string
+  updatedAt: string
+}
+
+export interface AssistantDeliveryMaterialsBundle {
+  bundleVersion: string
+  bundleZipUrl: string
+  bundleZipSizeBytes: number
+  bundleZipUpdatedAt: string | null
+  items: AssistantDeliveryMaterialItem[]
+}
+
+export interface AssistantDeliveryMaterialPreviewResponse {
+  id: number
+  code: string
+  title: string
+  version: string
+  fileName: string
+  category: string
+  mimeType: string
+  sizeBytes: number
+  releaseNotes: string
+  mode: 'pdf' | 'image' | 'html' | 'text' | 'xlsx' | 'unsupported'
+  inlineUrl: string
+  downloadUrl: string
+  text?: string
+  html?: string
+  sheets?: Array<{
+    name: string
+    totalRows: number
+    truncated: boolean
+    rows: string[][]
+  }>
+}
+
 export type AssistantDeliveryResponse =
   | {
       valid: true
@@ -279,6 +326,7 @@ export type AssistantDeliveryResponse =
       skillCode?: string
       workbuddyUrl?: string
       skillMarkdown?: string
+      materialsBundle?: AssistantDeliveryMaterialsBundle | null
       vipRedeemCode?: string
       vipActivation?: {
         claimed: boolean
@@ -315,6 +363,23 @@ export async function consumeAssistantDelivery(token: string): Promise<Assistant
     throw new Error('加载交付链接失败，请稍后重试')
   }
   return res.json() as Promise<AssistantDeliveryResponse>
+}
+
+export async function previewAssistantDeliveryMaterial(
+  token: string,
+  materialId: number,
+): Promise<AssistantDeliveryMaterialPreviewResponse> {
+  const res = await fetch(
+    `${API_BASE}/public/assistant/deliver/${encodeURIComponent(token)}/materials/${materialId}/preview`,
+    {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    },
+  )
+  if (!res.ok) {
+    throw new Error(await parseApiError(res, '加载物料在线预览失败，请稍后重试'))
+  }
+  return res.json() as Promise<AssistantDeliveryMaterialPreviewResponse>
 }
 
 export async function activateAssistantDeliveryVip(

@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Eye,
   FolderOpen,
   Gift,
   MessageSquare,
@@ -36,6 +37,9 @@ import {
 import {
   activateAssistantDeliveryVip,
   consumeAssistantDelivery,
+  previewAssistantDeliveryMaterial,
+  type AssistantDeliveryMaterialItem,
+  type AssistantDeliveryMaterialPreviewResponse,
   type AssistantDeliveryResponse,
 } from '../services/api'
 import { getSkillCardSet } from '../utils/skillCards'
@@ -77,6 +81,13 @@ function formatCountdown(ms: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)}`
 }
 
+function formatFileSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
 export default function AssistantDeliverPage() {
   const { token = '' } = useParams<{ token: string }>()
   const cfg = ASSISTANT_CONFIG
@@ -107,6 +118,30 @@ export default function AssistantDeliverPage() {
   const [selectedStage, setSelectedStage] = useState<1 | 2 | 3>(1)
   const activeStage =
     DELIVER_STAGES.find((stage) => stage.id === selectedStage) || DELIVER_STAGES[0]
+
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState<string | null>(null)
+  const [previewSourceItem, setPreviewSourceItem] = useState<AssistantDeliveryMaterialItem | null>(null)
+  const [previewData, setPreviewData] = useState<AssistantDeliveryMaterialPreviewResponse | null>(null)
+  const [previewSheetIdx, setPreviewSheetIdx] = useState(0)
+
+  const handleOpenMaterialPreview = async (mat: AssistantDeliveryMaterialItem) => {
+    setPreviewSourceItem(mat)
+    setPreviewOpen(true)
+    setPreviewLoading(true)
+    setPreviewError(null)
+    setPreviewData(null)
+    setPreviewSheetIdx(0)
+    try {
+      const data = await previewAssistantDeliveryMaterial(token, mat.id)
+      setPreviewData(data)
+    } catch (err) {
+      setPreviewError(err instanceof Error ? err.message : '加载在线预览失败，请稍后重试')
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
 
   const handleCopy = (key: string, text: string) => {
     copyText(text, () => {
@@ -313,6 +348,29 @@ export default function AssistantDeliverPage() {
           .map((line) => line.trim())
           .filter(Boolean)
       : []
+
+  const materialsBundle = result?.valid ? result.materialsBundle || null : null
+  const serverMaterialsByCode = new Map<string, AssistantDeliveryMaterialItem>(
+    (materialsBundle?.items || []).map((item) => [item.code, item]),
+  )
+  const groupedServerMaterials = (() => {
+    if (!materialsBundle?.items?.length) return []
+    const map = new Map<string, AssistantDeliveryMaterialItem[]>()
+    for (const item of materialsBundle.items) {
+      const key = item.stageLabel || `阶段 ${item.stage}`
+      const list = map.get(key) || []
+      list.push(item)
+      map.set(key, list)
+    }
+    return Array.from(map.entries()).map(([stageLabel, items]) => ({ stageLabel, items }))
+  })()
+  const readmeMaterial = materialsBundle?.items?.find(
+    (item) => item.code === '00-README' || item.fileName.includes('说明') || item.fileName.includes('README'),
+  )
+  const effectiveZipUrl = materialsBundle?.bundleZipUrl || V4_MATERIALS_ZIP_URL
+  const effectiveZipLabel = materialsBundle?.bundleZipUrl
+    ? `一键下载最新资料包 (${materialsBundle.bundleVersion}${materialsBundle.bundleZipSizeBytes ? ` · ${formatFileSize(materialsBundle.bundleZipSizeBytes)}` : ''})`
+    : '一键下载三阶段资料包 (ZIP)'
 
   return (
     <div className="min-h-screen bg-brand-bg text-ink">
@@ -596,22 +654,33 @@ export default function AssistantDeliverPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {readmeMaterial ? (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenMaterialPreview(readmeMaterial)}
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-4 py-2 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                    >
+                      <BookOpen size={14} />
+                      <span>新手必读说明</span>
+                    </button>
+                  ) : (
+                    <a
+                      href={V4_README_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-4 py-2 text-xs font-semibold text-ink transition hover:bg-active-surface"
+                    >
+                      <BookOpen size={14} />
+                      <span>新手必读说明</span>
+                    </a>
+                  )}
                   <a
-                    href={V4_README_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-line bg-brand-bg px-4 py-2 text-xs font-semibold text-ink transition hover:bg-active-surface"
-                  >
-                    <BookOpen size={14} />
-                    <span>新手必读说明</span>
-                  </a>
-                  <a
-                    href={V4_MATERIALS_ZIP_URL}
+                    href={effectiveZipUrl}
                     download
                     className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
                   >
                     <Download size={14} />
-                    <span>一键下载三阶段资料包 (ZIP)</span>
+                    <span>{effectiveZipLabel}</span>
                   </a>
                 </div>
               </div>
@@ -759,23 +828,63 @@ export default function AssistantDeliverPage() {
 
                       {step.mats.length > 0 && (
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          {step.mats.map((mat) => (
-                            <a
-                              key={mat.code}
-                              href={mat.href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center justify-between gap-2 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-xs font-medium text-ink transition hover:border-ink/40 hover:bg-active-surface"
-                            >
-                              <span className="min-w-0 truncate">
-                                <span className="mr-1.5 font-mono font-bold text-ink-muted">
-                                  [{mat.code}]
+                          {step.mats.map((mat) => {
+                            const liveMat = serverMaterialsByCode.get(mat.code)
+                            if (liveMat) {
+                              return (
+                                <div
+                                  key={mat.code}
+                                  className="flex items-center justify-between gap-2 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-xs font-medium text-ink"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenMaterialPreview(liveMat)}
+                                    className="min-w-0 flex-1 truncate text-left hover:underline"
+                                  >
+                                    <span className="mr-1.5 font-mono font-bold text-ink-muted">
+                                      [{liveMat.code}]
+                                    </span>
+                                    {liveMat.title}
+                                  </button>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenMaterialPreview(liveMat)}
+                                      className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink hover:bg-active-surface"
+                                    >
+                                      <Eye size={11} />
+                                      <span>预览</span>
+                                    </button>
+                                    <a
+                                      href={liveMat.downloadUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink hover:bg-active-surface"
+                                    >
+                                      <Download size={11} />
+                                    </a>
+                                  </div>
+                                </div>
+                              )
+                            }
+                            return (
+                              <a
+                                key={mat.code}
+                                href={mat.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center justify-between gap-2 rounded-xl border border-line bg-brand-bg px-3.5 py-2.5 text-xs font-medium text-ink transition hover:border-ink/40 hover:bg-active-surface"
+                              >
+                                <span className="min-w-0 truncate">
+                                  <span className="mr-1.5 font-mono font-bold text-ink-muted">
+                                    [{mat.code}]
+                                  </span>
+                                  {mat.name}
                                 </span>
-                                {mat.name}
-                              </span>
-                              <ExternalLink size={12} className="shrink-0 text-ink-muted" />
-                            </a>
-                          ))}
+                                <ExternalLink size={12} className="shrink-0 text-ink-muted" />
+                              </a>
+                            )
+                          })}
                         </div>
                       )}
                     </div>
@@ -787,7 +896,11 @@ export default function AssistantDeliverPage() {
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-bold text-ink">
                   <span className="inline-flex items-center gap-2">
                     <FolderOpen size={16} className="text-ink-muted" />
-                    <span>展开查看全部三阶段完整资料库（3 本 PDF 竖屏手册 + Excel 算账表 + 手机图卡 + H5 工具）</span>
+                    <span>
+                      {groupedServerMaterials.length > 0
+                        ? `展开查看服务器最新完整资料库（共 ${materialsBundle!.items.length} 份 · 支持免下载在线预览）`
+                        : '展开查看全部三阶段完整资料库（3 本 PDF 竖屏手册 + Excel 算账表 + 手机图卡 + H5 工具）'}
+                    </span>
                   </span>
                   <ChevronDown
                     size={16}
@@ -795,32 +908,80 @@ export default function AssistantDeliverPage() {
                   />
                 </summary>
                 <div className="border-t border-line px-5 py-5 space-y-5">
-                  {ALL_MATERIALS_VAULT.map((group) => (
-                    <div key={group.mod} className="space-y-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-                        {group.mod}
-                      </h4>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {group.items.map(([code, name, href]) => (
-                          <a
-                            key={code}
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink transition hover:border-ink/40 hover:bg-active-surface"
-                          >
-                            <span className="min-w-0 truncate">
-                              <span className="mr-1.5 font-mono font-semibold text-ink-muted">
-                                {code}
-                              </span>
-                              {name}
-                            </span>
-                            <ExternalLink size={12} className="shrink-0 text-ink-muted" />
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+                  {groupedServerMaterials.length > 0
+                    ? groupedServerMaterials.map((group) => (
+                        <div key={group.stageLabel} className="space-y-2">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                            {group.stageLabel}
+                          </h4>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {group.items.map((mat) => (
+                              <div
+                                key={mat.id}
+                                className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate font-medium">
+                                    <span className="mr-1.5 font-mono font-semibold text-ink-muted">
+                                      {mat.code}
+                                    </span>
+                                    {mat.title}
+                                  </div>
+                                  <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink-muted">
+                                    <span>{mat.version}</span>
+                                    {mat.sizeBytes > 0 && <span>{formatFileSize(mat.sizeBytes)}</span>}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenMaterialPreview(mat)}
+                                    className="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg px-2.5 py-1 text-[11px] font-semibold text-ink transition hover:bg-active-surface"
+                                  >
+                                    <Eye size={12} />
+                                    <span>在线预览</span>
+                                  </button>
+                                  <a
+                                    href={mat.downloadUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-inverse transition hover:bg-action-pressed"
+                                  >
+                                    <Download size={12} />
+                                    <span>下载</span>
+                                  </a>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))
+                    : ALL_MATERIALS_VAULT.map((group) => (
+                        <div key={group.mod} className="space-y-2">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                            {group.mod}
+                          </h4>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {group.items.map(([code, name, href]) => (
+                              <a
+                                key={code}
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink transition hover:border-ink/40 hover:bg-active-surface"
+                              >
+                                <span className="min-w-0 truncate">
+                                  <span className="mr-1.5 font-mono font-semibold text-ink-muted">
+                                    {code}
+                                  </span>
+                                  {name}
+                                </span>
+                                <ExternalLink size={12} className="shrink-0 text-ink-muted" />
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
                 </div>
               </details>
             </section>
@@ -956,6 +1117,178 @@ export default function AssistantDeliverPage() {
 
       {showFollowModal && <ScanQrModal type="follow" onClose={() => setShowFollowModal(false)} />}
       {showTryQrModal && <ScanQrModal type="try" onClose={() => setShowTryQrModal(false)} />}
+
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="物料在线预览"
+          onClick={() => setPreviewOpen(false)}
+        >
+          <div
+            className="relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-[24px] border border-line bg-surface shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  {previewSourceItem && (
+                    <span className="rounded-full border border-line bg-brand-bg px-2.5 py-0.5 font-mono text-[11px] font-bold text-ink">
+                      {previewSourceItem.code}
+                    </span>
+                  )}
+                  <h3 className="truncate text-sm sm:text-base font-bold text-ink">
+                    {previewData?.title || previewSourceItem?.title || '物料在线预览'}
+                  </h3>
+                  {(previewData?.version || previewSourceItem?.version) && (
+                    <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-inverse">
+                      {previewData?.version || previewSourceItem?.version}
+                    </span>
+                  )}
+                </div>
+                {previewData?.releaseNotes && (
+                  <p className="mt-0.5 truncate text-[11px] text-ink-muted">
+                    更新说明：{previewData.releaseNotes}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {(previewData?.downloadUrl || previewSourceItem?.downloadUrl) && (
+                  <a
+                    href={previewData?.downloadUrl || previewSourceItem?.downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-inverse transition hover:bg-action-pressed"
+                  >
+                    <Download size={13} />
+                    <span>下载此文件</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-ink-muted transition hover:bg-brand-bg hover:text-ink"
+                  aria-label="关闭预览"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-4 sm:p-5 bg-brand-bg">
+              {previewLoading ? (
+                <div className="py-20 text-center text-sm text-ink-muted">
+                  正在加载在线预览内容...
+                </div>
+              ) : previewError ? (
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-center text-xs text-red-700">
+                  {previewError}
+                </div>
+              ) : !previewData ? (
+                <div className="py-20 text-center text-sm text-ink-muted">
+                  暂无可预览内容
+                </div>
+              ) : previewData.mode === 'pdf' ? (
+                <iframe
+                  title={previewData.title}
+                  src={previewData.inlineUrl}
+                  className="h-[72vh] w-full rounded-xl border border-line bg-surface"
+                />
+              ) : previewData.mode === 'image' ? (
+                <div className="flex justify-center">
+                  <img
+                    src={previewData.inlineUrl}
+                    alt={previewData.title}
+                    className="max-h-[72vh] w-auto rounded-xl border border-line object-contain bg-surface"
+                  />
+                </div>
+              ) : previewData.mode === 'html' ? (
+                <iframe
+                  title={previewData.title}
+                  srcDoc={previewData.html || ''}
+                  sandbox="allow-scripts allow-same-origin"
+                  className="h-[72vh] w-full rounded-xl border border-line bg-surface"
+                />
+              ) : previewData.mode === 'text' ? (
+                <pre className="max-h-[72vh] overflow-auto rounded-xl border border-line bg-surface p-4 text-xs sm:text-sm leading-relaxed text-ink whitespace-pre-wrap break-words">
+                  {previewData.text || ''}
+                </pre>
+              ) : previewData.mode === 'xlsx' && previewData.sheets && previewData.sheets.length > 0 ? (
+                <div className="space-y-3">
+                  {previewData.sheets.length > 1 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {previewData.sheets.map((s, idx) => (
+                        <button
+                          key={`${idx}-${s.name}`}
+                          type="button"
+                          onClick={() => setPreviewSheetIdx(idx)}
+                          className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                            idx === previewSheetIdx
+                              ? 'bg-ink text-inverse'
+                              : 'border border-line bg-surface text-ink hover:bg-active-surface'
+                          }`}
+                        >
+                          {s.name} ({s.totalRows}行)
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {(() => {
+                    const activeSheet = previewData.sheets[previewSheetIdx] || previewData.sheets[0]
+                    const maxCols = activeSheet.rows.reduce((m, r) => Math.max(m, r.length), 0)
+                    const header = activeSheet.rows[0] || []
+                    const body = activeSheet.rows.slice(1)
+                    return (
+                      <div className="space-y-2">
+                        {activeSheet.truncated && (
+                          <p className="text-xs text-ink-muted">
+                            当前工作表共 {activeSheet.totalRows} 行，在线预览展示前 200 行；如需编辑公式或查看全部请点右上角「下载此文件」。
+                          </p>
+                        )}
+                        <div className="max-h-[64vh] overflow-auto rounded-xl border border-line bg-surface">
+                          <table className="min-w-full border-collapse text-xs">
+                            <thead className="sticky top-0 bg-brand-bg">
+                              <tr>
+                                {Array.from({ length: maxCols }, (_, cIdx) => (
+                                  <th
+                                    key={cIdx}
+                                    className="border-b border-r border-line px-3 py-2 text-left font-semibold text-ink whitespace-nowrap"
+                                  >
+                                    {header[cIdx] || `列 ${cIdx + 1}`}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {body.map((row, rIdx) => (
+                                <tr key={rIdx} className="odd:bg-surface even:bg-brand-bg/40">
+                                  {Array.from({ length: maxCols }, (_, cIdx) => (
+                                    <td
+                                      key={cIdx}
+                                      className="border-b border-r border-line px-3 py-1.5 text-ink whitespace-nowrap"
+                                    >
+                                      {row[cIdx] ?? ''}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )
+                  })()}
+                </div>
+              ) : (
+                <div className="py-16 text-center text-sm text-ink-muted">
+                  该文件格式暂不支持内置预览，请点击右上角「下载此文件」查看。
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {showVipModal && (
         <div
