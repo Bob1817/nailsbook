@@ -24,6 +24,11 @@ export interface CreateMaterialMetadataInput {
   code?: string;
   title?: string;
   stage?: number | string;
+  layer?: string;
+  contentType?: string;
+  priority?: string;
+  tags?: string[] | string;
+  summary?: string;
   packageCodes?: string[] | string;
   version?: string;
   releaseNotes?: string;
@@ -34,6 +39,11 @@ export interface CreateMaterialMetadataInput {
 export interface UpdateMaterialMetadataInput {
   title?: string;
   stage?: number | string;
+  layer?: string;
+  contentType?: string;
+  priority?: string;
+  tags?: string[] | string;
+  summary?: string;
   packageCodes?: string[] | string;
   version?: string;
   releaseNotes?: string;
@@ -46,6 +56,22 @@ const STAGE_FOLDER_NAMES: Record<number, string> = {
   1: '01-阶段一-入门避坑与配胶',
   2: '02-阶段二-接单报价与防砍价',
   3: '03-阶段三-开店选址与老客复购',
+};
+
+const LAYER_LABELS: Record<string, string> = {
+  industry: '行业与市场调研',
+  practice: '日常实战与经营工具',
+  selection: '选品与设备装修避坑',
+};
+
+const CONTENT_TYPE_LABELS: Record<string, string> = {
+  report: '调研报告',
+  handbook: '实操手册',
+  calculator: '算账表格',
+  checklist: '避坑清单',
+  script: '话术文案',
+  card: '速查图卡',
+  tool: '互动工具',
 };
 
 const ALLOWED_EXT_CATEGORY: Record<string, { category: string; mime: string }> = {
@@ -125,6 +151,46 @@ function parseBoolean(val?: boolean | string, defaultVal = true): boolean {
   return val === 'true' || val === '1';
 }
 
+function normalizeLayer(val?: string | null): string {
+  const s = String(val || '').trim().toLowerCase();
+  return s in LAYER_LABELS ? s : 'practice';
+}
+
+function normalizeContentType(val?: string | null): string {
+  const s = String(val || '').trim().toLowerCase();
+  return s in CONTENT_TYPE_LABELS ? s : 'handbook';
+}
+
+function normalizePriority(val?: string | null): string {
+  const s = String(val || '').trim().toUpperCase();
+  return s === 'P0' || s === 'P1' || s === 'P2' ? s : 'P1';
+}
+
+function parseTags(raw?: string[] | string | null): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return [...new Set(raw.map((s) => String(s).trim()).filter(Boolean))];
+  }
+  const str = String(raw).trim();
+  if (!str) return [];
+  try {
+    const parsed = JSON.parse(str);
+    if (Array.isArray(parsed)) {
+      return [...new Set(parsed.map((s) => String(s).trim()).filter(Boolean))];
+    }
+  } catch {
+    // fallback comma-separated
+  }
+  return [
+    ...new Set(
+      str
+        .split(/[,，、;；\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
 function bumpMinorVersion(current?: string | null): string {
   const raw = String(current || 'v4.1').trim();
   const match = raw.match(/^(v?)(\d+)\.(\d+)(?:\.(\d+))?$/i);
@@ -171,6 +237,11 @@ export class AssistantMaterialsService {
     code: string;
     title: string;
     stage: number;
+    layer: string;
+    contentType: string;
+    priority: string;
+    tagsJson: string;
+    summary: string | null;
     category: string;
     fileName: string;
     mimeType: string;
@@ -195,12 +266,23 @@ export class AssistantMaterialsService {
     }>;
   }) {
     const packageCodes = parsePackageCodes(row.packageCodesJson);
+    const layer = normalizeLayer(row.layer);
+    const contentType = normalizeContentType(row.contentType);
+    const priority = normalizePriority(row.priority);
+    const tags = parseTags(row.tagsJson);
     return {
       id: row.id,
       code: row.code,
       title: row.title,
       stage: row.stage,
       stageLabel: STAGE_FOLDER_NAMES[row.stage] || `阶段 ${row.stage}`,
+      layer,
+      layerLabel: LAYER_LABELS[layer] || layer,
+      contentType,
+      contentTypeLabel: CONTENT_TYPE_LABELS[contentType] || contentType,
+      priority,
+      tags,
+      summary: row.summary || '',
       category: row.category,
       fileName: row.fileName,
       mimeType: row.mimeType,
@@ -318,7 +400,12 @@ export class AssistantMaterialsService {
     const stage = Number.isFinite(Number(input.stage))
       ? Math.max(0, Math.min(3, Number(input.stage)))
       : 0;
-    const version = String(input.version || '').trim() || 'v4.1';
+    const layer = normalizeLayer(input.layer);
+    const contentType = normalizeContentType(input.contentType);
+    const priority = normalizePriority(input.priority);
+    const tags = parseTags(input.tags);
+    const summary = String(input.summary || '').trim() || null;
+    const version = String(input.version || '').trim() || 'v4.2';
     const releaseNotes = String(input.releaseNotes || '').trim() || '初始上传';
     const packageCodes = parsePackageCodes(input.packageCodes);
     const sortOrder = Number.isFinite(Number(input.sortOrder))
@@ -346,6 +433,11 @@ export class AssistantMaterialsService {
           code,
           title,
           stage,
+          layer,
+          contentType,
+          priority,
+          tagsJson: JSON.stringify(tags),
+          summary,
           category: meta.category,
           fileName,
           mimeType: meta.mimeType,
@@ -414,6 +506,21 @@ export class AssistantMaterialsService {
           : {}),
         ...(input.stage !== undefined && Number.isFinite(Number(input.stage))
           ? { stage: Math.max(0, Math.min(3, Number(input.stage))) }
+          : {}),
+        ...(input.layer !== undefined
+          ? { layer: normalizeLayer(input.layer) }
+          : {}),
+        ...(input.contentType !== undefined
+          ? { contentType: normalizeContentType(input.contentType) }
+          : {}),
+        ...(input.priority !== undefined
+          ? { priority: normalizePriority(input.priority) }
+          : {}),
+        ...(input.tags !== undefined
+          ? { tagsJson: JSON.stringify(parseTags(input.tags)) }
+          : {}),
+        ...(input.summary !== undefined
+          ? { summary: String(input.summary).trim() || null }
           : {}),
         ...(input.packageCodes !== undefined
           ? { packageCodesJson: JSON.stringify(parsePackageCodes(input.packageCodes)) }
@@ -722,7 +829,7 @@ export class AssistantMaterialsService {
     }
 
     const now = new Date();
-    const versionStamp = `v4.1.${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+    const versionStamp = `v4.2.${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
     const results: Array<{
       packageId: number;
       skillCode: string;
@@ -853,29 +960,85 @@ export class AssistantMaterialsService {
       bundleZipUpdatedAt: pkg.bundleZipUpdatedAt
         ? pkg.bundleZipUpdatedAt.toISOString()
         : null,
-      items: matched.map((mat) => ({
-        id: mat.id,
-        code: mat.code,
-        title: mat.title,
-        stage: mat.stage,
-        stageLabel: STAGE_FOLDER_NAMES[mat.stage] || `阶段 ${mat.stage}`,
-        category: mat.category,
-        fileName: mat.fileName,
-        version: mat.version,
-        sizeBytes: mat.sizeBytes,
-        releaseNotes: mat.releaseNotes || '',
-        previewUrl: this.storage.getSignedFileUrl(
-          mat.storageKey,
-          mat.storageProvider,
-          { expiresSeconds, inline: true },
-        ),
-        downloadUrl: this.storage.getSignedFileUrl(
-          mat.storageKey,
-          mat.storageProvider,
-          { expiresSeconds, filename: mat.fileName, inline: false },
-        ),
-        updatedAt: mat.updatedAt.toISOString(),
-      })),
+      items: matched.map((mat) => {
+        const layer = normalizeLayer(mat.layer);
+        const contentType = normalizeContentType(mat.contentType);
+        return {
+          id: mat.id,
+          code: mat.code,
+          title: mat.title,
+          stage: mat.stage,
+          stageLabel: STAGE_FOLDER_NAMES[mat.stage] || `阶段 ${mat.stage}`,
+          layer,
+          layerLabel: LAYER_LABELS[layer] || layer,
+          contentType,
+          contentTypeLabel: CONTENT_TYPE_LABELS[contentType] || contentType,
+          priority: normalizePriority(mat.priority),
+          tags: parseTags(mat.tagsJson),
+          summary: mat.summary || '',
+          category: mat.category,
+          fileName: mat.fileName,
+          version: mat.version,
+          sizeBytes: mat.sizeBytes,
+          releaseNotes: mat.releaseNotes || '',
+          previewUrl: this.storage.getSignedFileUrl(
+            mat.storageKey,
+            mat.storageProvider,
+            { expiresSeconds, inline: true },
+          ),
+          downloadUrl: this.storage.getSignedFileUrl(
+            mat.storageKey,
+            mat.storageProvider,
+            { expiresSeconds, filename: mat.fileName, inline: false },
+          ),
+          updatedAt: mat.updatedAt.toISOString(),
+        };
+      }),
     };
+  }
+
+  /**
+   * 供官网公开 SKU 详情页展示本资料包包含的全部资料清单（严格只读元数据，绝不返回任何 OSS storageKey 或下载链接）。
+   */
+  async listPublicCatalogItems() {
+    const rows = await this.prisma.assistantMaterial.findMany({
+      where: { isActive: true },
+      orderBy: [{ stage: 'asc' }, { sortOrder: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        code: true,
+        title: true,
+        stage: true,
+        layer: true,
+        contentType: true,
+        priority: true,
+        tagsJson: true,
+        summary: true,
+        category: true,
+        version: true,
+        packageCodesJson: true,
+      },
+    });
+    return rows.map((row) => {
+      const layer = normalizeLayer(row.layer);
+      const contentType = normalizeContentType(row.contentType);
+      return {
+        id: row.id,
+        code: row.code,
+        title: row.title,
+        stage: row.stage,
+        stageLabel: STAGE_FOLDER_NAMES[row.stage] || `阶段 ${row.stage}`,
+        layer,
+        layerLabel: LAYER_LABELS[layer] || layer,
+        contentType,
+        contentTypeLabel: CONTENT_TYPE_LABELS[contentType] || contentType,
+        priority: normalizePriority(row.priority),
+        tags: parseTags(row.tagsJson),
+        summary: row.summary || '',
+        category: row.category,
+        version: row.version,
+        packageCodes: parsePackageCodes(row.packageCodesJson),
+      };
+    });
   }
 }

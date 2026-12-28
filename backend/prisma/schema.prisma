@@ -2532,13 +2532,18 @@ model AssistantMaterial {
   code             String                     @unique
   title            String
   stage            Int                        @default(0) // 0=通用与工具 1=阶段一入门 2=阶段二接单 3=阶段三开店
+  layer            String                     @default("practice") // industry | practice | selection
+  contentType      String                     @default("handbook") // report | handbook | spreadsheet | card | scripts | tool
+  priority         String                     @default("P1") // P0 | P1 | P2
+  tagsJson         String                     @default("[]")
+  summary          String?
   category         String                     @default("pdf") // pdf | xlsx | image | html | text | other
   fileName         String
   mimeType         String
   sizeBytes        Int                        @default(0)
   storageKey       String
   storageProvider  String                     @default("local") // oss | local
-  version          String                     @default("v4.1")
+  version          String                     @default("v4.2")
   releaseNotes     String?
   packageCodesJson String                     @default("[\"onlynail-master\"]")
   sortOrder        Int                        @default(0)
@@ -2550,6 +2555,7 @@ model AssistantMaterial {
   versions         AssistantMaterialVersion[]
 
   @@index([stage, sortOrder])
+  @@index([layer, priority])
   @@index([isActive, sortOrder])
 }
 

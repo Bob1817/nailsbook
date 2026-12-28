@@ -430,6 +430,11 @@ export const assistantAdminApi = {
     payload: {
       title?: string;
       stage?: number;
+      layer?: string;
+      contentType?: string;
+      priority?: string;
+      tags?: string[];
+      summary?: string;
       packageCodes?: string[];
       releaseNotes?: string;
       sortOrder?: number;
@@ -497,6 +502,13 @@ export interface AssistantMaterialItem {
   title: string;
   stage: number;
   stageLabel?: string;
+  layer?: 'industry' | 'practice' | 'selection' | string;
+  layerLabel?: string;
+  contentType?: string;
+  contentTypeLabel?: string;
+  priority?: 'P0' | 'P1' | 'P2' | string;
+  tags?: string[];
+  summary?: string;
   category: 'pdf' | 'xlsx' | 'image' | 'html' | 'text' | 'zip' | string;
   packageCodes: string[];
   fileName: string;

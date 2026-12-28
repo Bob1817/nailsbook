@@ -74,6 +74,22 @@ export interface PublicAssistantSkillPackage {
   implementedFeatures: string[];
   changelog: string[];
   latestReleaseNotes: string;
+  materialsCatalog: Array<{
+    id: number;
+    code: string;
+    title: string;
+    stage: number;
+    stageLabel: string;
+    layer: string;
+    layerLabel: string;
+    contentType: string;
+    contentTypeLabel: string;
+    priority: string;
+    tags: string[];
+    summary: string;
+    category: string;
+    version: string;
+  }>;
 }
 
 const WEBSITE_PUBLIC_ORIGIN =
@@ -376,15 +392,29 @@ export class AssistantAdminService {
    * 公开官网技能包列表：仅返回已上架技能包，严格不返回 deliveryQrUrl、deliveryUrl、workbuddyUrl、pendingFeatures 与 releaseStatus。
    */
   async listPublicSkillPackages(): Promise<PublicAssistantSkillPackage[]> {
-    const rows = await this.prisma.assistantSkillPackage.findMany({
-      where: { isListed: true },
-      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
-    });
+    const [rows, catalogItems] = await Promise.all([
+      this.prisma.assistantSkillPackage.findMany({
+        where: { isListed: true },
+        orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+      }),
+      this.materialsService
+        ? this.materialsService.listPublicCatalogItems()
+        : Promise.resolve([]),
+    ]);
     return rows.map((row) => {
       const changelog = parseStringArrayJson(row.changelogJson);
+      const code = row.skillCode || '';
+      const matchedCatalog = catalogItems
+        .filter(
+          (item) =>
+            item.packageCodes.includes('*') ||
+            (code && item.packageCodes.includes(code)) ||
+            code === 'onlynail-master',
+        )
+        .map(({ packageCodes: _codes, ...pub }) => pub);
       return {
         id: row.id,
-        skillCode: row.skillCode || '',
+        skillCode: code,
         name: row.name,
         version: row.version || 'v1.0',
         stage: row.stage,
@@ -401,6 +431,7 @@ export class AssistantAdminService {
         implementedFeatures: parseStringArrayJson(row.implementedFeaturesJson),
         changelog: changelog.slice(0, 3),
         latestReleaseNotes: changelog[0] || '',
+        materialsCatalog: matchedCatalog,
       };
     });
   }

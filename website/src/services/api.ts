@@ -201,6 +201,23 @@ export interface PublicAssistantFaqEntry {
   a: string
 }
 
+export interface PublicAssistantMaterialCatalogItem {
+  id: number
+  code: string
+  title: string
+  stage: number
+  stageLabel: string
+  layer: 'industry' | 'practice' | 'selection' | string
+  layerLabel: string
+  contentType: string
+  contentTypeLabel: string
+  priority: 'P0' | 'P1' | 'P2' | string
+  tags: string[]
+  summary: string
+  category: string
+  version: string
+}
+
 export interface PublicAssistantSkillPackage {
   id: number
   skillCode?: string
@@ -220,6 +237,7 @@ export interface PublicAssistantSkillPackage {
   implementedFeatures?: string[]
   changelog?: string[]
   latestReleaseNotes?: string
+  materialsCatalog?: PublicAssistantMaterialCatalogItem[]
 }
 
 export interface PublicAssistantConfig {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   AutoComplete,
@@ -204,6 +204,31 @@ const ORDER_STATUS_TAG_MAP: Record<string, { color: string; label: string }> = {
   failed: { color: 'red', label: '下单失败' },
 };
 
+export type AssistantAdminSection =
+  | 'packages'
+  | 'materials'
+  | 'orders'
+  | 'claims'
+  | 'pending-vips'
+  | 'delivery'
+  | 'settings';
+
+interface AssistantAdminProps {
+  section?: AssistantAdminSection;
+}
+
+const SECTION_TITLES: Record<AssistantAdminSection, string> = {
+  packages: '技能包管理',
+  materials: '物料与资料库',
+  orders: '订单与退款',
+  claims: '外部订单审核',
+  'pending-vips': '待发会员登记',
+  delivery: '专属交付链接',
+  settings: '话术与全局配置',
+};
+
+const SETTINGS_SUB_TABS = new Set(['templates', 'config', 'logs']);
+
 const VALID_ASSISTANT_TABS = new Set([
   'orders',
   'claims',
@@ -216,19 +241,36 @@ const VALID_ASSISTANT_TABS = new Set([
   'logs',
 ]);
 
-const AssistantAdmin: React.FC = () => {
+const AssistantAdmin: React.FC<AssistantAdminProps> = ({ section }) => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState(
-    initialTab && VALID_ASSISTANT_TABS.has(initialTab) ? initialTab : 'packages',
-  );
+  const resolveInitialTab = () => {
+    const tabParam = searchParams.get('tab');
+    if (section === 'settings') {
+      return tabParam && SETTINGS_SUB_TABS.has(tabParam) ? tabParam : 'templates';
+    }
+    if (section) {
+      return section;
+    }
+    return tabParam && VALID_ASSISTANT_TABS.has(tabParam) ? tabParam : 'packages';
+  };
+  const [activeTab, setActiveTab] = useState(resolveInitialTab);
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
+    if (section === 'settings') {
+      const next = tabParam && SETTINGS_SUB_TABS.has(tabParam) ? tabParam : 'templates';
+      setActiveTab((prev) => (SETTINGS_SUB_TABS.has(prev) && !tabParam ? prev : next));
+      return;
+    }
+    if (section) {
+      setActiveTab(section);
+      return;
+    }
     if (tabParam && VALID_ASSISTANT_TABS.has(tabParam) && tabParam !== activeTab) {
       setActiveTab(tabParam);
     }
-  }, [searchParams]);
+  }, [section, searchParams]);
 
   // 技能包状态
   const [packages, setPackages] = useState<AssistantSkillPackageItem[]>([]);
@@ -668,7 +710,11 @@ const AssistantAdmin: React.FC = () => {
       });
       await copyText(fullUrl, `已一键生成并复制「${pkgLabel}」专属交付链接（4小时/3次有效）`);
       deliveryForm.setFieldsValue({ targetKey: `pkg:${pkg.id}` });
-      setActiveTab('delivery');
+      if (section) {
+        navigate('/admin/assistant/delivery');
+      } else {
+        setActiveTab('delivery');
+      }
       await loadDeliveryLinks();
     } catch (err: any) {
       message.error(err?.response?.data?.message || '一键生成交付链接失败');
@@ -1563,7 +1609,7 @@ const AssistantAdmin: React.FC = () => {
 
   return (
     <Card
-      title="美甲师助手 · 技能包与交付管理"
+      title={section ? SECTION_TITLES[section] : '美甲师助手 · 技能包与交付管理'}
       extra={
         activeTab === 'packages' ? (
           <Space>
@@ -1621,10 +1667,8 @@ const AssistantAdmin: React.FC = () => {
         )
       }
     >
-      <Tabs
-        activeKey={activeTab}
-        onChange={setActiveTab}
-        items={[
+      {(() => {
+        const allTabItems = [
           {
             key: 'orders',
             label: (
@@ -2219,8 +2263,27 @@ const AssistantAdmin: React.FC = () => {
               </Space>
             ),
           },
-        ]}
-      />
+        ];
+        if (section && section !== 'settings') {
+          return allTabItems.find((item) => item.key === section)?.children ?? null;
+        }
+        if (section === 'settings') {
+          return (
+            <Tabs
+              activeKey={SETTINGS_SUB_TABS.has(activeTab) ? activeTab : 'templates'}
+              onChange={setActiveTab}
+              items={allTabItems.filter((item) => SETTINGS_SUB_TABS.has(item.key))}
+            />
+          );
+        }
+        return (
+          <Tabs
+            activeKey={activeTab}
+            onChange={setActiveTab}
+            items={allTabItems}
+          />
+        );
+      })()}
 
       {/* 技能包新增 / 编辑弹窗 */}
       <Modal

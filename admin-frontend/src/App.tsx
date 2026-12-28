@@ -315,8 +315,15 @@ const App: React.FC = () => {
               <Route path="launch-config" element={<ProtectedRoute permission="feature_flag:view"><LaunchConfig /></ProtectedRoute>} />
               <Route path="system-notifications" element={<ProtectedRoute superAdmin><SystemNotifications /></ProtectedRoute>} />
               <Route path="official-contact" element={<ProtectedRoute superAdmin><OfficialContactConfig /></ProtectedRoute>} />
-              <Route path="admin/assistant" element={<ProtectedRoute superAdmin><AssistantAdmin /></ProtectedRoute>} />
-              <Route path="assistant" element={<Navigate to="/admin/assistant" replace />} />
+              <Route path="admin/assistant" element={<Navigate to="/admin/assistant/packages" replace />} />
+              <Route path="admin/assistant/packages" element={<ProtectedRoute superAdmin><AssistantAdmin section="packages" /></ProtectedRoute>} />
+              <Route path="admin/assistant/materials" element={<ProtectedRoute superAdmin><AssistantAdmin section="materials" /></ProtectedRoute>} />
+              <Route path="admin/assistant/orders" element={<ProtectedRoute superAdmin><AssistantAdmin section="orders" /></ProtectedRoute>} />
+              <Route path="admin/assistant/claims" element={<ProtectedRoute superAdmin><AssistantAdmin section="claims" /></ProtectedRoute>} />
+              <Route path="admin/assistant/pending-vips" element={<ProtectedRoute superAdmin><AssistantAdmin section="pending-vips" /></ProtectedRoute>} />
+              <Route path="admin/assistant/delivery" element={<ProtectedRoute superAdmin><AssistantAdmin section="delivery" /></ProtectedRoute>} />
+              <Route path="admin/assistant/settings" element={<ProtectedRoute superAdmin><AssistantAdmin section="settings" /></ProtectedRoute>} />
+              <Route path="assistant" element={<Navigate to="/admin/assistant/packages" replace />} />
               <Route path="releases" element={<ProtectedRoute superAdmin><Releases /></ProtectedRoute>} />
               <Route path="admin-users" element={<ProtectedRoute superAdmin><AdminUsers /></ProtectedRoute>} />
               <Route path="roles" element={<ProtectedRoute superAdmin><Roles /></ProtectedRoute>} />

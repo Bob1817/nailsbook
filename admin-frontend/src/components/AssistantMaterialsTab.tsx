@@ -60,6 +60,40 @@ const STAGE_OPTIONS = [
   { value: 3, label: '03 · 阶段三（开店选址与老客复购）' },
 ];
 
+const LAYER_OPTIONS = [
+  { value: 'industry', label: '行业与市场调研' },
+  { value: 'practice', label: '日常实战与经营工具' },
+  { value: 'selection', label: '选品与设备装修避坑' },
+];
+
+const CONTENT_TYPE_OPTIONS = [
+  { value: 'report', label: '调研报告' },
+  { value: 'handbook', label: '实操手册' },
+  { value: 'calculator', label: '算账表格' },
+  { value: 'checklist', label: '避坑清单' },
+  { value: 'script', label: '话术文案' },
+  { value: 'card', label: '速查图卡' },
+  { value: 'tool', label: '互动工具' },
+];
+
+const PRIORITY_OPTIONS = [
+  { value: 'P0', label: 'P0 · 核心必看' },
+  { value: 'P1', label: 'P1 · 进阶推荐' },
+  { value: 'P2', label: 'P2 · 拓展选修' },
+];
+
+const LAYER_META: Record<string, { label: string; color: string }> = {
+  industry: { label: '行业调研', color: 'geekblue' },
+  practice: { label: '实战工具', color: 'cyan' },
+  selection: { label: '选品避坑', color: 'purple' },
+};
+
+const PRIORITY_META: Record<string, { label: string; color: string }> = {
+  P0: { label: 'P0 必看', color: 'red' },
+  P1: { label: 'P1 推荐', color: 'gold' },
+  P2: { label: 'P2 进阶', color: 'default' },
+};
+
 const SKU_OPTIONS = [
   { value: 'onlynail-master', label: '全周期三合一完整版' },
   { value: 'onlynail-stage1', label: '阶段01·入门避坑版' },
@@ -108,6 +142,8 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
   const [packages, setPackages] = useState<AssistantMaterialPackageBundleInfo[]>([]);
   const [summary, setSummary] = useState({ totalCount: 0, activeCount: 0, totalSizeBytes: 0 });
   const [stageFilter, setStageFilter] = useState<number | 'all'>('all');
+  const [layerFilter, setLayerFilter] = useState<string>('all');
+  const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [keyword, setKeyword] = useState('');
   const [rebuildingZips, setRebuildingZips] = useState(false);
 
@@ -160,14 +196,18 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
     const kw = keyword.trim().toLowerCase();
     return items.filter((item) => {
       if (stageFilter !== 'all' && item.stage !== stageFilter) return false;
+      if (layerFilter !== 'all' && (item.layer || 'practice') !== layerFilter) return false;
+      if (priorityFilter !== 'all' && (item.priority || 'P1') !== priorityFilter) return false;
       if (!kw) return true;
       return (
         item.code.toLowerCase().includes(kw) ||
         item.title.toLowerCase().includes(kw) ||
-        item.fileName.toLowerCase().includes(kw)
+        item.fileName.toLowerCase().includes(kw) ||
+        (item.summary || '').toLowerCase().includes(kw) ||
+        (item.tags || []).some((t) => t.toLowerCase().includes(kw))
       );
     });
-  }, [items, stageFilter, keyword]);
+  }, [items, stageFilter, layerFilter, priorityFilter, keyword]);
 
   const handleOpenPreview = async (record: AssistantMaterialItem) => {
     setPreviewSourceItem(record);
@@ -198,6 +238,11 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
       if (values.code) fd.append('code', values.code.trim());
       if (values.title) fd.append('title', values.title.trim());
       fd.append('stage', String(values.stage ?? 0));
+      fd.append('layer', values.layer || 'practice');
+      fd.append('contentType', values.contentType || 'handbook');
+      fd.append('priority', values.priority || 'P1');
+      fd.append('tags', JSON.stringify(values.tags || []));
+      if (values.summary) fd.append('summary', values.summary.trim());
       fd.append('packageCodes', JSON.stringify(values.packageCodes || ['onlynail-master']));
       if (values.version) fd.append('version', values.version.trim());
       if (values.releaseNotes) fd.append('releaseNotes', values.releaseNotes.trim());
@@ -224,6 +269,11 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
     editForm.setFieldsValue({
       title: record.title,
       stage: record.stage,
+      layer: record.layer || 'practice',
+      contentType: record.contentType || 'handbook',
+      priority: record.priority || 'P1',
+      tags: record.tags || [],
+      summary: record.summary || '',
       packageCodes: record.packageCodes,
       releaseNotes: record.releaseNotes,
       sortOrder: record.sortOrder,
@@ -358,7 +408,12 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
               </Tag>
               <Text strong>{record.title}</Text>
             </Space>
-            <Text type="secondary" style={{ fontSize: 12 }}>
+            {record.summary && (
+              <Text type="secondary" style={{ fontSize: 12 }} ellipsis={{ tooltip: record.summary }}>
+                {record.summary}
+              </Text>
+            )}
+            <Text type="secondary" style={{ fontSize: 11 }}>
               {record.fileName}（{formatBytes(record.sizeBytes)}）
             </Text>
           </Space>
@@ -366,13 +421,38 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
       },
     },
     {
-      title: '阶段',
-      dataIndex: 'stage',
-      width: 110,
-      render: (stage: number) => {
+      title: '阶段 / 层面 / 重要性',
+      key: 'taxonomy',
+      width: 220,
+      render: (_: unknown, record) => {
         const labels = ['通用/工具', '阶段一·入门', '阶段二·接单', '阶段三·开店'];
         const colors = ['default', 'green', 'volcano', 'blue'];
-        return <Tag color={colors[stage] || 'default'}>{labels[stage] || `阶段${stage}`}</Tag>;
+        const layerMeta = LAYER_META[record.layer || 'practice'] || { label: record.layerLabel || '实战工具', color: 'cyan' };
+        const prioMeta = PRIORITY_META[record.priority || 'P1'] || { label: record.priority || 'P1', color: 'default' };
+        return (
+          <Space direction="vertical" size={4}>
+            <Space size={4} wrap>
+              <Tag color={colors[record.stage] || 'default'} style={{ marginInlineEnd: 0 }}>
+                {labels[record.stage] || `阶段${record.stage}`}
+              </Tag>
+              <Tag color={layerMeta.color} style={{ marginInlineEnd: 0 }}>
+                {layerMeta.label}
+              </Tag>
+              <Tag color={prioMeta.color} style={{ marginInlineEnd: 0 }}>
+                {prioMeta.label}
+              </Tag>
+            </Space>
+            {record.tags && record.tags.length > 0 && (
+              <Space size={4} wrap>
+                {record.tags.slice(0, 4).map((tag) => (
+                  <Tag key={tag} style={{ marginInlineEnd: 0, fontSize: 11 }}>
+                    #{tag}
+                  </Tag>
+                ))}
+              </Space>
+            )}
+          </Space>
+        );
       },
     },
     {
@@ -425,7 +505,7 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
     {
       title: '操作',
       key: 'actions',
-      width: 310,
+      width: 355,
       fixed: 'right',
       render: (_: unknown, record) => (
         <Space size="small" wrap>
@@ -674,7 +754,12 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
                   createForm.resetFields();
                   createForm.setFieldsValue({
                     stage: 0,
-                    version: 'v4.1',
+                    layer: 'practice',
+                    contentType: 'handbook',
+                    priority: 'P1',
+                    tags: [],
+                    summary: '',
+                    version: 'v4.2',
                     packageCodes: ['onlynail-master'],
                     sortOrder: items.length * 10,
                     isActive: true,
@@ -730,7 +815,7 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
       <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
         <Space wrap>
           <Select
-            style={{ width: 220 }}
+            style={{ width: 210 }}
             value={stageFilter}
             onChange={(v) => setStageFilter(v)}
             options={[
@@ -738,10 +823,28 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
               ...STAGE_OPTIONS,
             ]}
           />
+          <Select
+            style={{ width: 175 }}
+            value={layerFilter}
+            onChange={(v) => setLayerFilter(v)}
+            options={[
+              { value: 'all', label: '全部三大层面' },
+              ...LAYER_OPTIONS,
+            ]}
+          />
+          <Select
+            style={{ width: 150 }}
+            value={priorityFilter}
+            onChange={(v) => setPriorityFilter(v)}
+            options={[
+              { value: 'all', label: '全部重要性' },
+              ...PRIORITY_OPTIONS,
+            ]}
+          />
           <Input.Search
-            style={{ width: 280 }}
+            style={{ width: 260 }}
             allowClear
-            placeholder="搜索编码 / 资料名称 / 文件名"
+            placeholder="搜索编码 / 名称 / 摘要 / 标签"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
           />
@@ -755,7 +858,7 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
         columns={columns}
         dataSource={filteredItems}
         pagination={{ pageSize: 30 }}
-        scroll={{ x: 1120 }}
+        scroll={{ x: 1260 }}
       />
 
       {/* 在线预览弹窗（支持 PDF / 图片 / HTML / TXT / Excel 表格） */}
@@ -874,11 +977,34 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="version" label="初始版本号">
-                <Input placeholder="v4.1" />
+              <Form.Item name="layer" label="资料层面">
+                <Select options={LAYER_OPTIONS} />
               </Form.Item>
             </Col>
           </Row>
+          <Row gutter={12}>
+            <Col span={8}>
+              <Form.Item name="contentType" label="内容类型">
+                <Select options={CONTENT_TYPE_OPTIONS} />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="priority" label="重要性">
+                <Select options={PRIORITY_OPTIONS} />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="version" label="初始版本号">
+                <Input placeholder="v4.2" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="tags" label="场景标签（输入回车添加）">
+            <Select mode="tags" placeholder="如：选课避坑、报价、美团运营" />
+          </Form.Item>
+          <Form.Item name="summary" label="官网展示简介（一句话讲清包含什么与解决什么问题）">
+            <Input.TextArea rows={2} placeholder="展示在官网 SKU 详情页资料清单里，让买家一目了然" />
+          </Form.Item>
           <Form.Item name="packageCodes" label="哪些 SKU 买家可见">
             <Select mode="multiple" options={SKU_OPTIONS} placeholder="选择可见 SKU" />
           </Form.Item>
@@ -920,8 +1046,35 @@ const AssistantMaterialsTab: React.FC<AssistantMaterialsTabProps> = ({ onChanged
           >
             <Input />
           </Form.Item>
-          <Form.Item name="stage" label="所属阶段">
-            <Select options={STAGE_OPTIONS} />
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="stage" label="所属阶段">
+                <Select options={STAGE_OPTIONS} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="layer" label="资料层面">
+                <Select options={LAYER_OPTIONS} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="contentType" label="内容类型">
+                <Select options={CONTENT_TYPE_OPTIONS} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="priority" label="重要性">
+                <Select options={PRIORITY_OPTIONS} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="tags" label="场景标签">
+            <Select mode="tags" placeholder="输入后回车添加标签" />
+          </Form.Item>
+          <Form.Item name="summary" label="官网展示简介">
+            <Input.TextArea rows={2} placeholder="展示在官网 SKU 详情页资料清单里" />
           </Form.Item>
           <Form.Item name="packageCodes" label="哪些 SKU 买家可见">
             <Select mode="multiple" options={SKU_OPTIONS} />
