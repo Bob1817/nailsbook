@@ -231,17 +231,17 @@ export default function PricingPage() {
                   <button
                     type="button"
                     onClick={() => setAssistantPayOpen(true)}
-                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-surface px-6 text-sm font-semibold text-ink transition hover:opacity-90"
+                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#07C160] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(7,193,96,0.55)] transition hover:bg-[#06AD56] active:scale-[0.99]"
                   >
                     <Wallet size={15} aria-hidden="true" />
-                    <span>¥49.9 一次性买断（赠首年进阶版）</span>
+                    <span>微信支付 ¥{masterPkg.price.replace(/^[¥￥]+/, '')} 买断（赠首年进阶版）</span>
                   </button>
                 ) : (
                   <Link
                     to="/assistant#pricing"
-                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-surface px-6 text-sm font-semibold text-ink transition hover:opacity-90"
+                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#07C160] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(7,193,96,0.55)] transition hover:bg-[#06AD56] active:scale-[0.99]"
                   >
-                    <span>¥49.9 一次性买断（赠首年进阶版）</span>
+                    <span>¥39.9 一次性买断（赠首年进阶版）</span>
                     <ArrowRight size={15} aria-hidden="true" />
                   </Link>
                 )}
@@ -329,7 +329,7 @@ export default function PricingPage() {
                 <button
                   type="button"
                   onClick={() => setSubModalOpen(true)}
-                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#07C160] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(7,193,96,0.5)] transition hover:bg-[#06AD56] active:scale-[0.99]"
                 >
                   <Wallet size={15} aria-hidden="true" />
                   <span>

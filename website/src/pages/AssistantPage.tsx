@@ -217,7 +217,7 @@ export default function AssistantPage() {
                   <button
                     type="button"
                     onClick={() => setWechatModalPkg(masterPackage)}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#07C160] px-7 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(7,193,96,0.5)] transition hover:bg-[#06AD56] active:scale-[0.99]"
                   >
                     <Wallet size={15} aria-hidden="true" />
                     <span>{masterDisplayPrice} 立即开通（赠首年进阶版）</span>
@@ -225,7 +225,7 @@ export default function AssistantPage() {
                 ) : (
                   <Link
                     to="/pricing"
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#07C160] px-7 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(7,193,96,0.5)] transition hover:bg-[#06AD56] active:scale-[0.99]"
                   >
                     <span>{masterDisplayPrice} 立即开通（赠首年进阶版）</span>
                     <ArrowRight size={15} aria-hidden="true" />
@@ -435,7 +435,7 @@ export default function AssistantPage() {
                     <button
                       type="button"
                       onClick={() => setWechatModalPkg(masterPackage)}
-                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-surface px-6 text-sm font-semibold text-ink transition hover:opacity-90"
+                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#07C160] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(7,193,96,0.55)] transition hover:bg-[#06AD56] active:scale-[0.99]"
                     >
                       <Wallet size={16} aria-hidden="true" />
                       <span>微信支付立即领取（¥{masterPackage.price.replace(/^[¥￥]+/, '')}）</span>
@@ -444,7 +444,7 @@ export default function AssistantPage() {
                     <button
                       type="button"
                       onClick={() => setShowFollowModal(true)}
-                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-surface px-6 text-sm font-semibold text-ink transition hover:opacity-90"
+                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#07C160] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(7,193,96,0.55)] transition hover:bg-[#06AD56] active:scale-[0.99]"
                     >
                       <QrCode size={16} aria-hidden="true" />
                       <span>联系客服 / 扫码领取（{fullFallbackPlan.price}）</span>
@@ -498,7 +498,7 @@ export default function AssistantPage() {
                       <button
                         type="button"
                         onClick={() => setWechatModalPkg(pkg)}
-                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-sm font-semibold text-inverse transition hover:bg-action-pressed"
+                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#07C160] px-5 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgba(7,193,96,0.5)] transition hover:bg-[#06AD56] active:scale-[0.99]"
                       >
                         <Wallet size={15} aria-hidden="true" />
                         <span>微信支付 ¥{pkg.price.replace(/^[¥￥]+/, '')}</span>
